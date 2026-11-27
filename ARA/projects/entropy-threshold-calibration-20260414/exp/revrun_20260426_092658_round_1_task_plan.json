@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation for Finite-Sample Calibration of Entropy Thresholds",
+  "research_question": "How can existing experiment artifacts be reused to tighten the inferential protocol, add one stronger small-sample baseline family, and produce publication-ready evidence on finite-sample threshold stability for abstaining binary classifiers?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Protocol audit and reproducibility checklist",
+      "type": "setup",
+      "description": "Audit the existing experiment artifacts, manifests, seeds, and split files already present in the workspace; verify that repeated-resampling results can be exactly regenerated from stored configurations; and produce a short reproducibility checklist plus a finite-population correction note for the sampling-without-replacement protocol.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local artifacts under projects/entropy-abstention-openml-20260415 and reports/root_artifacts_archive",
+        "Stored run metadata, seed files, split manifests, and result CSV/JSON files"
+      ],
+      "outputs": [
+        "reproducibility_checklist.md or .json",
+        "protocol_audit.json with exact artifact coverage and missing-item flags",
+        "finite_population_correction_note.md summarizing when sampling-without-replacement deviations matter"
+      ],
+      "success_criteria": "The script confirms which results are fully reproducible from saved artifacts, identifies any missing seeds or split manifests, and emits a concise checklist that can be cited in the paper.",
+      "estimated_compute": "minimal",
+      "code_hint": "Walk the existing project directories, hash or inventory manifests and result files, verify seed/split coverage, and compute simple diagnostics for repeated-resampling and fixed-test-set assumptions. Write a compact audit report with exact file references and reproducibility status."
+    },
+    {
+      "id": "task_02",
+      "name": "Alternative small-sample bounds and test-noise baseline",
+      "type": "baseline",
+      "description": "Reuse the existing selective-prediction score tables to compare the current Wilson/Exact/Beta/DKW-style bounds against additional small-sample alternatives such as Jeffreys, Agresti-Coull, mid-p Clopper-Pearson, and continuity-corrected Wilson; in the same pass, estimate test-set finiteness noise by bootstrap resampling of stored test predictions where available.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing score tables and per-run metrics in projects/entropy-abstention-openml-20260415 and reports/root_artifacts_archive",
+        "Stored predictions or summary tables sufficient for bootstrap re-evaluation",
+        "Target operating points and coverage/risk thresholds already used in the paper"
+      ],
+      "outputs": [
+        "alternative_bounds_comparison.csv",
+        "test_set_resampling_noise.csv",
+        "paired_baseline_tests.csv",
+        "optional compact figure or table artifact for the best-performing bound family"
+      ],
+      "success_criteria": "The script produces paired comparisons for the new interval/bound rules and quantifies added evaluation noise from test-set resampling without retraining any model.",
+      "estimated_compute": "low",
+      "code_hint": "Load the saved selective metrics, recompute lower-confidence or conservative threshold rules using closed-form binomial intervals where possible, add bootstrap or subsample resampling over test labels/predictions, and compare the new rules against the current frontier using paired deltas and confidence intervals."
+    },
+    {
+      "id": "task_03",
+      "name": "Final aggregation and paper-ready figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final tables and figures that directly address the review blockers: reproducibility, finite-population caveats, uncertainty bars, and the expanded baseline frontier. Produce summary statistics usable in the revision narrative and clearly separate confirmatory findings from descriptive ones.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Outputs from task_01 and task_02",
+        "Existing summary tables and figure artifacts",
+        "Paper claim targets and operating-point settings"
+      ],
+      "outputs": [
+        "final_remediation_summary.csv",
+        "final_remediation_summary.json",
+        "figure_uncertainty_bands.png",
+        "figure_baseline_frontier.png",
+        "figure_reproducibility_audit.png",
+        "publication_ready_table.csv"
+      ],
+      "success_criteria": "The script generates a complete, internally consistent results package with uncertainty bars, baseline-frontier comparisons, and a concise machine-readable claim summary suitable for direct insertion into the manuscript.",
+      "estimated_compute": "low",
+      "code_hint": "Merge audit and baseline outputs, compute paired confidence intervals and effect sizes, build summary tables by dataset/model/threshold regime, and render compact figures emphasizing variability, finite-population caveats, and the revised claim scope."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts and result tables under projects/entropy-abstention-openml-20260415",
+      "Archived summary outputs under reports/root_artifacts_archive/20260421_root_cleanup"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

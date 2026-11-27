@@ -1,0 +1,123 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually candid about negative results, artifact missingness, and provenance collapse, which is a strong scientific norm in security benchmarking work.",
+    "The decomposition of replay readiness into implementation completeness and environment executability is conceptually sensible and relevant to DeFi incident reproduction.",
+    "The manuscript is clearly written, and the evidentiary distinction between archival evidence, tool findings, manual triage, and replay-confirmed behavior is a useful reporting principle.",
+    "The work addresses an important but under-discussed problem: benchmark validity for historical DeFi incident replay, not just attack taxonomy."
+  ],
+  "weaknesses": [
+    "The empirical study does not validate the proposed model: all 12 cases collapse to the same scalar score and the same two-axis coordinate, so the paper provides almost no evidence that the representation is discriminative or useful in practice.",
+    "There is a serious evidentiary inconsistency between the claimed replay labels in the method section (1 verified, 2 attempted-unreplayable, 9 no-test) and the experiments section, which states that the missing replay artifacts prevent defensible recovery of case-level replay outcomes.",
+    "The scoring design is under-justified: equal weights, hard necessity gates, and duplicated features across axes appear ad hoc, and no sensitivity analysis shows that conclusions are robust to these choices.",
+    "The reported comparisons are weak or misleading. The attack-family baseline is effectively a case identifier, so purity 1.0 is mechanically obtained and not an informative benchmark.",
+    "Much of the paper's contribution is methodological framing rather than empirical evidence, but the presentation still spends substantial space on quantitative evaluation that is not meaningful under the recovered data conditions."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is strong and the problem is well framed for blockchain-security benchmarking. The introduction does a good job separating replay feasibility from bug detection. However, the contribution framing still overstates the empirical side relative to the evidence. Given the recovered corpus collapse, the introduction should more explicitly present the paper as a methodological audit or benchmark-validity case study, not as an evaluation of a readiness model on a functioning 12-case benchmark. The three listed contributions should also distinguish clearly between conceptual contribution and validated empirical finding.",
+    "related_work": "The related work review is competent on DeFi attacks, static analysis, fuzzing, and trace forensics. What is missing is a stronger connection to reproducibility, benchmark construction, artifact evaluation, and dataset validity literature, including work from empirical software engineering and security measurement. That would better support the paper's claimed gap, which is really about evidence quality and benchmark auditability rather than attack categorization alone. I would also like clearer discussion of prior incident datasets or postmortem corpora, if any were considered and rejected for insufficient replay metadata.",
+    "method": "The formalization is readable, but the operationalization is not yet convincing. The choice of equal weights and hard gates for both axes is insufficiently justified, especially because some features appear in both axes (for example replay_test_presence and chain_support), which blurs the intended conceptual separation. The manual coding protocol is also underspecified: who performed the coding, under what rubric, with what ambiguity resolution rules, and with what reproducibility checks? Most importantly, the paper must explain exactly where the three-state replay labels came from if the local experiment tree does not contain the replay artifacts needed to re-establish them. Without that clarification, the evaluation target is not auditable.",
+    "experiments": "This is the paper's main weakness. The reproducible result is essentially that the benchmark is broken or incomplete, which is itself useful, but it does not validate the proposed model. Metrics such as purity, leave-one-out purity, and any discussion of ranking become difficult to interpret when there is only one numeric score and one two-axis coordinate for all cases. The attack-family comparison is not informative because the labels are effectively case-unique. The experiment section should either become a strict artifact-audit report with descriptive counts only, or be strengthened with a repaired corpus containing incident-specific provenance and replay artifacts. As written, the quantitative analysis looks more precise than the evidence warrants.",
+    "discussion": "The discussion is appropriately conservative and is arguably the strongest section. It correctly interprets the result as a provenance and measurement-validity failure rather than a proof that the axes are useless. That said, the discussion should go further in stating that the current evidence cannot support model comparison at all, only diagnosis of corpus collapse. It would also benefit from a more explicit statement of what would count as a minimally valid next-step benchmark: per-case manifests, contract/source linkage, transaction anchors, replay harnesses, and verifiable replay outcomes.",
+    "conclusion": "The conclusion is largely well calibrated and avoids many overclaims. Still, it could be sharper about the paper's actual empirical contribution: the present study demonstrates the fragility of replay-readiness evaluation under shared provenance and missing downstream artifacts, not the effectiveness of a two-axis model. The final paragraph should make that distinction explicit and avoid implying that controlled counterfactual checks provide substantive support beyond conceptual sanity checking."
+  },
+  "required_changes": [
+    "Resolve the inconsistency between the claimed three-state replay labels and the statement that incident-specific replay artifacts are missing; either provide auditable per-case evidence for the labels or remove label-based evaluation claims.",
+    "Re-scope the paper so that the title, abstract, introduction, and conclusions consistently present the work as a methodological pilot and artifact-audit study unless a non-degenerate corpus can be restored.",
+    "Replace the attack-family comparison with a meaningful baseline for provenance and artifact completeness, or remove the comparison if no such baseline is available.",
+    "Justify the scoring design more rigorously, including weights, gating rules, and duplicated features across axes, and test whether conclusions are robust to reasonable alternatives.",
+    "Provide incident-specific provenance and artifact tables that let readers verify what evidence exists for each case rather than relying on aggregate statements about missingness."
+  ],
+  "change_requests": [
+    {
+      "request": "Narrow the paper's framing throughout to a methodological pilot and benchmark-validity audit unless the authors can restore incident-specific replay artifacts that support actual model validation.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript is strongest as a careful negative-result audit of benchmark collapse. Presenting it as an empirical evaluation of a replay-readiness model overstates what the recovered evidence supports.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify the provenance of the three-state replay labels and the binary verified-versus-non-verified reduction, or remove purity and other label-based evaluation results that cannot be independently audited from the available artifacts.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper currently claims specific replay labels in the method section while also stating that replay artifacts are missing in the experiments section. This undermines the validity of the evaluation target itself.",
+      "text_only": true
+    },
+    {
+      "request": "Add a meaningful baseline centered on provenance and artifact completeness, such as a provenance-integrity or manifest-completeness baseline, and remove the attack-family purity comparison if it is effectively using case-unique labels.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The attack-family baseline is not a credible comparator for replay readiness because its singleton grouping is mechanically pure. A baseline should test whether the proposed representation adds value beyond simpler artifact-quality signals.",
+      "text_only": false
+    },
+    {
+      "request": "Repair or expand the corpus so that at least some cases have incident-specific provenance, linkage, and replay-side artifacts, and then re-run the evaluation on that non-degenerate corpus.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without case-level variation, the paper cannot support claims about discriminative value, model comparison, or even basic usefulness of the proposed axes for empirical benchmarking.",
+      "text_only": false
+    },
+    {
+      "request": "Run a sensitivity analysis over the scoring rubric, including alternative weights, removal of duplicated features across axes, and ablations of the hard gating rules.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current operationalization is ad hoc, and because the model is intended as a measurement framework, readers need evidence that its conclusions are not artifacts of one arbitrary weighting and gating design.",
+      "text_only": false
+    },
+    {
+      "request": "Add a case-level evidence table or figure listing, for each incident, chain, transaction anchor, contract/source linkage, manifest status, replay harness status, and provenance URL/hash status.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A central claim of the paper is about evidentiary separation and provenance quality. Readers need per-case visibility into the actual evidence inventory to assess that claim.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core empirical evaluation is degenerate and internally inconsistent about label provenance, so the paper does not currently validate its proposed replay-readiness model."
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 5.0,
+    "scores": {
+      "clarity": 8,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 5,
+      "overall": 4
+    }
+  }
+}

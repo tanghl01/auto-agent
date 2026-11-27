@@ -1,0 +1,93 @@
+{
+  "project_title": "Targeted Revision Remediation for Temperature-Task Interaction Effects on LLM Output Quality and Diversity",
+  "research_question": "Can the paper’s main qualitative claims remain reproducible and interpretable after explicitly specifying the simulator’s output-generation process for diversity, adding a compact real-output control benchmark, and demonstrating robustness to alternative parameterizations and utility definitions?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Specify and Validate Diversity-Capable Simulator",
+      "type": "baseline",
+      "description": "Implement the missing stochastic output-generation layer r_i for the simulator so that pairwise distances and diversity are well-defined, then run a compact reproducibility check on the exact task families used in the paper. The script should instantiate sigma(T,c), sample textual or token-level proxy outputs from latent quality q_i, and recompute Q, D, and U under the paper’s original settings. This is the minimum repair for the reproducibility blocker and provides the control condition against which all robustness checks are compared.",
+      "dependencies": [],
+      "inputs": [
+        "Existing simulator code or paper parameter table for task families (math, structured/JSON, creative writing)",
+        "Existing latent quality model q_i and any prior temperature/complexity grids already used in the paper",
+        "Existing output artifacts or cached results if available"
+      ],
+      "outputs": [
+        "Patched simulator outputs with explicit sampled responses r_i saved per task family and condition",
+        "Recomputed baseline metrics table for Q, D, and U under the original paper settings",
+        "A short machine-readable config file documenting sigma(T,c), generation rules, and random seeds"
+      ],
+      "success_criteria": "Diversity D becomes computable from generated outputs rather than latent variables alone; the script reproduces the original qualitative ranking trend (math degrades earliest, structured generation later, creative most robust) under the paper’s default parameters; all generation assumptions are explicit enough for another researcher to rerun locally.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single script that loads the existing simulator settings, defines sigma(T,c), samples n outputs per condition, computes pairwise distance-based diversity, recomputes Q and U=Q*D, and writes CSV/JSON outputs for downstream analysis."
+    },
+    {
+      "id": "task_02",
+      "name": "Robustness and Real-Output Control Check",
+      "type": "ablation",
+      "description": "Run a tightly scoped robustness suite plus one compact real-model control benchmark. For the simulator, sweep a small set of alternative sigma magnitudes, logistic steepness/threshold choices, and non-multiplicative structured-quality aggregations (for example min[V,S] and harmonic mean) to test whether the core ranking is invariant. For external grounding, generate small-scale outputs from one or two lightweight HuggingFace models on a narrow prompt set spanning math, JSON, and creative writing, then measure quality/diversity trends across 3 temperatures. This addresses the reviewer’s concerns about parameter arbitrariness, utility sensitivity, and overreliance on an underspecified simulator without requiring any training.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Simulator implementation and baseline outputs from task_01",
+        "A compact prompt set with approximately 10 prompts per task family generated from public or synthetic sources",
+        "Small public causal LM checkpoints such as gpt2 and Qwen2.5-0.5B-Instruct or TinyLlama-1.1B",
+        "Simple automatic evaluators: exact match or parse validity for math/JSON, and an LLM-judge or rubric-based scorer plus lexical/embedding diversity for creative writing"
+      ],
+      "outputs": [
+        "Sensitivity analysis CSV covering alternative sigma values, logistic parameters, structured-quality formulations, and alternative utility aggregations",
+        "Control benchmark CSV with model, task family, temperature, quality metric, diversity metric, and aggregate score",
+        "A robustness summary JSON stating whether each qualitative claim is preserved or violated under each perturbation"
+      ],
+      "success_criteria": "At least 80% of tested simulator variants preserve the main qualitative ranking; the real-model control exhibits the same directional pattern at minimum in ordering of task-family robustness or degradation onset; creative-writing evaluation includes a stronger signal than distinct-2 alone by adding an automatic judge or rubric-based quality score plus semantic diversity.",
+      "estimated_compute": "medium",
+      "code_hint": "Write one script with two phases: a small simulator sensitivity sweep and a compact real-generation benchmark using transformers on GPU with short prompts, 3 temperatures, small sample counts, and cached outputs; compute exact-match, JSON validity, rubric/LLM-judge scores, distinct-n, and embedding-based diversity."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Analysis",
+      "type": "analysis",
+      "description": "Aggregate the repaired simulator baseline and the robustness/control results into publication-ready tables and figures. The script should generate the final evidence package: one table specifying the simulator’s output-generation process, one robustness table summarizing invariance of qualitative claims, and one figure comparing baseline versus alternative parameterizations and the compact real-model control. It should also emit concise textual claims suitable for the revision, explicitly caveating heuristic utility choices while showing that the headline conclusions do not depend on one arbitrary formulation.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Baseline metrics and generation config from task_01",
+        "Sensitivity and real-output control results from task_02"
+      ],
+      "outputs": [
+        "Final merged results table in CSV",
+        "Paper-ready plots in PNG/PDF showing task-family degradation curves and robustness summaries",
+        "A revision summary JSON containing key claims, caveats, and exact numbers for insertion into the manuscript or rebuttal"
+      ],
+      "success_criteria": "Produces at least one table and one figure directly answering the blocking review items; clearly documents the simulator specification; quantitatively shows whether the main conclusions are robust to alternative parameterizations and utility definitions; outputs are immediately usable in the paper revision.",
+      "estimated_compute": "low",
+      "code_hint": "Write a plotting/aggregation script that reads prior CSV/JSON artifacts, computes summary statistics and rank-stability indicators, generates compact figures with matplotlib/seaborn, and exports a structured summary of manuscript-ready claims."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "scikit-learn",
+      "transformers",
+      "torch",
+      "sentence-transformers",
+      "jsonschema"
+    ],
+    "data_sources": [
+      "Existing simulator code, configs, and any cached outputs from the paper",
+      "Synthetic or manually curated prompt set spanning math, JSON/structured generation, and creative writing",
+      "Public HuggingFace model checkpoints such as gpt2 and Qwen2.5-0.5B-Instruct or TinyLlama-1.1B"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 85
+  }
+}

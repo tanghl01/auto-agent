@@ -1,0 +1,202 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually candid about label leakage: it explicitly interprets the perfect in-sample result as report-assisted partition replay rather than independent predictive accuracy.",
+    "The provenance-first framing is practically relevant. Preserving original alerts, recording merge decisions, and logging removal rationales could improve the auditability of empirical smart-contract studies.",
+    "The paper distinguishes several evaluation units—raw alerts, retained findings, evidence groups, and report-backed groups—and uses complementary clustering metrics rather than relying only on compression.",
+    "The negative robustness results are reported rather than hidden: the leakage-aware method's pair-F1 of 0.414 and its large deficit relative to the reported structural baseline materially constrain the conclusions.",
+    "The deterministic rule ordering, pairwise predicate, and discussion of transitive connected components provide a useful conceptual starting point for a reproducible implementation.",
+    "The writing is generally clear, and the abstract, discussion, and conclusion mostly maintain an appropriately narrow scope."
+  ],
+  "weaknesses": [
+    "The central positive result is nearly tautological: the target partition is defined using report-backed identifiers, and the evaluated method directly merges records sharing those identifiers. Perfect reconstruction therefore demonstrates implementation consistency, not an empirically validated grouping method.",
+    "The only leakage-resistant evaluation strongly disfavors the proposed method. Pair-F1 falls to 0.414 while the comparator reaches 0.975, leaving no evidence that the proposed grouping rules improve over a straightforward structural heuristic under a deployable setting.",
+    "The strongest baseline is not specified consistently. It is called leakage-free and scanner-native but uses a normalized title family, while earlier sections classify that field as label-adjacent and state that it is withheld. This ambiguity could invalidate the main robustness comparison.",
+    "The paper states that the strongest comparator was selected as the highest-scoring member of a predefined family after settings were fixed, but it does not enumerate the family, report all candidates, identify the selection data, or correct for selection on the evaluation benchmark.",
+    "The 276 removals are treated as false-positive or scope boundaries without independent adjudication, inter-rater reliability, executable validation, or a labeled retained-versus-removed test set. Compression and retention cannot establish that the removals are correct.",
+    "The reference partition is locally curated and apparently constructed using incident and normalized-title information closely related to the evaluated features. The manuscript provides no annotation protocol, number or expertise of annotators, disagreement analysis, or blinded adjudication.",
+    "Reproducibility is insufficient for a deterministic-method paper. The manuscript does not provide the complete 16 conditions, alias tables, canonicalization rules, corpus access path, implementation, hashes, or per-edge decision ledger needed to independently replay the result.",
+    "The leave-one-protocol-out protocol is underspecified. Because the method is described as fixed and non-learned, it is unclear what is trained, calibrated, or withheld in each fold and whether title aliases or rules were developed using the held-out protocol.",
+    "The bootstrap analysis lacks essential details such as resampling unit, number of replicates, interval construction, treatment of protocols with no positive pairs, and whether protocol-size weighting was used.",
+    "Evidence-channel ablations report only retention. Identical retention can conceal radically different partitions, so they do not quantify the structural contribution of individual channels.",
+    "There are internal accounting and terminology problems. The cohort table calls 613 records 'benchmark rows with stable assignment trace' despite the benchmark containing 358 rows; descriptions also vary on whether the 285 evidence groups are produced before or after filtering.",
+    "The pairwise hard-boundary veto is not guaranteed to remain satisfied after connected-component closure: two alerts forbidden from merging can still become connected through a third alert. No component-level constraint check or violation count is reported.",
+    "The related-work section duplicates an entire paragraph and does not adequately position the method against constrained clustering, entity resolution, record linkage, or clustering evaluation under label leakage.",
+    "The contribution is primarily corpus curation and replay engineering, but the corpus and artifacts are not presented in a form that currently establishes broader scientific utility or enables independent inspection."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, but the contribution list still gives too much weight to exact replay. State earlier that sharing the report identifier is itself a merge rule and that exact recovery is consequently an integrity check. Clarify the intended user and use case: historical evidence-ledger reconstruction, prospective alert grouping, and false-positive triage are different tasks. The claim that raw findings overstate issue counts by nearly an order of magnitude also needs precise denominators because the manuscript alternates among approximately 65 findings, 87 audit issues, 155 reference groups, and 285 evidence groups.",
+    "related_work": "Remove the duplicated paragraph. Expand the comparison with constrained clustering, entity resolution, record linkage, duplicate-warning aggregation, and leakage-aware benchmark construction. A comparison table would help distinguish inputs, supervision, grouping unit, provenance preservation, boundary constraints, and evaluation regime. The current text asserts differences from constrained clustering without citing representative work or explaining why existing must-link/cannot-link formulations are inadequate.",
+    "method": "The method needs an operational specification sufficient for independent implementation. Publish all 16 conditions, exact canonicalizers, title aliases, missing-value behavior, rule precedence, tie handling, span-overlap definition, sink extraction, and examples drawn from real anonymized records rather than schematic cases. Resolve whether title family is scanner-native or report-calibrated. Most importantly, address the incompatibility between pairwise vetoes and transitive closure: either enforce component-level cannot-link constraints or report and justify all resulting violations. Separate grouping from removal classification formally, since they have different labels and validation requirements.",
+    "experiments": "The report-assisted experiment is best presented as a replay consistency test, not a main accuracy comparison. The primary scientific evaluation should use strictly pre-report features and partitions adjudicated independently of those features. Fully specify and report every member of the baseline family, avoid selecting the best comparator on the test benchmark, and add incident-, analyzer-, and protocol-held-out evaluations with development/test separation. Validate removals independently and report precision, recall, uncertainty, and annotator agreement. Recompute every channel ablation with pair-F1, ARI, exact recovery, split rate, merge rate, and group count. Explain the bootstrap design and reconcile every cohort denominator.",
+    "discussion": "The limitations are more forthright than in most submissions, which is a strength. However, the practical claim that the pipeline separates retained findings from unsupported scanner inflation remains unsupported until removal correctness is evaluated. Compression is not evidence of validity. Discuss possible false negatives from each boundary rule, the consequences of transitive boundary violations, selection bias from report-backed rows, and the limited meaning of protocol holdout if rules or aliases were curated globally.",
+    "conclusion": "The conclusion is appropriately restrained about transfer but still states that the method separates retained findings from unsupported scanner inflation. Replace this with a claim about reproducing locally curated retention decisions unless independent validation is added. Also distinguish the counts of 155 benchmark groups and 285 full-corpus evidence groups so readers do not infer that they are nested versions of the same evaluated partition."
+  },
+  "required_changes": [
+    "Resolve the leakage-free baseline contradiction by documenting exactly how normalized titles are created, demonstrating that no report-derived aliases or held-out labels enter the comparator, and rerunning the comparison if necessary.",
+    "Provide a genuinely independent evaluation in which grouping rules and normalization resources are fixed without access to test annotations, using at least protocol- and incident-held-out splits.",
+    "Independently validate the removal rules on a representative labeled sample or full corpus, with blinded adjudication, annotator agreement, and precision/recall or equivalent error estimates.",
+    "Report paired structural metrics for every evidence-channel and rule ablation; retention alone is not a grouping-quality measurement.",
+    "Enumerate all baseline-family candidates and disclose the selection protocol. Use a validation set for any rule or baseline selection and reserve a separate test set for final reporting.",
+    "Make the deterministic procedure reproducible by releasing or fully specifying the corpus schema, complete rule set, canonicalization and alias resources, implementation version, configuration, and per-record decision provenance.",
+    "Test whether connected-component closure violates any hard non-merge boundary and either enforce component-level constraints or revise the claimed boundary guarantee.",
+    "Correct the cohort-flow inconsistencies and use stable terminology and denominators throughout the method, experiments, figures, and conclusion.",
+    "Specify the statistical analysis, including bootstrap unit, weighting, replicate count, interval method, handling of degenerate groups, and per-protocol results.",
+    "Remove duplicated related-work text and add appropriate citations and concrete comparisons to constrained clustering and entity-resolution methods."
+  ],
+  "change_requests": [
+    {
+      "request": "Reframe the title, abstract, introduction, and conclusion so that the headline contribution is deterministic replay and provenance accounting, with perfect recovery explicitly described as an implementation-consistency result produced using target-adjacent identifiers.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current title is narrow, but the manuscript still intermittently treats replay and removals as evidence of grouping or false-positive accuracy.",
+      "text_only": true
+    },
+    {
+      "request": "Define the leakage-free comparator field by field, disclose its complete predefined family and selection procedure, and rerun the evaluation with strictly scanner-native title processing if any alias was derived from reports or the full labeled corpus.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The comparator is simultaneously described as using normalized title family and as excluding that label-adjacent channel, making the decisive robustness result uninterpretable.",
+      "text_only": false
+    },
+    {
+      "request": "Add incident-, protocol-, and analyzer-held-out experiments with all rules, alias tables, and normalization decisions frozen using development data only.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Independent holdouts are required to determine whether either the main method or structural baseline generalizes beyond the locally curated partition.",
+      "text_only": false
+    },
+    {
+      "request": "Conduct independent, preferably blinded, adjudication of retained and removed alerts and report agreement, class prevalence, removal precision, removal recall, confidence intervals, and errors by rule family.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claim that 276 alerts are unsupported inflation cannot be inferred from compression or author-derived rationales alone.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute leave-one-channel-out and leave-one-rule-out analyses with pair-F1, ARI, exact recovery, split rate, predicted-group count, and removal-validity metrics where applicable.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Retention does not reveal whether an ablation preserves the target partition, overmerges, or fragments groups.",
+      "text_only": false
+    },
+    {
+      "request": "Check every final connected component for pairs that trigger a hard boundary veto, report the violation count and examples, and implement constraint-preserving component construction if violations occur.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Pairwise edge rejection does not ensure a cannot-link constraint after transitive closure, so the claimed hard boundaries may not actually hold.",
+      "text_only": false
+    },
+    {
+      "request": "Provide the complete operational rule catalog, canonicalization definitions, alias resources, exact overlap predicate, missing-data behavior, and real trace examples showing all accepted and rejected edges for selected groups.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "A deterministic replay contribution must be independently implementable and auditable rather than specified only through high-level rule families.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the cohort-flow table and harmonize the ordering and meanings of filtering, grouping, evidence groups, retained findings, report-backed rows, and stable assignment traces.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current 358-versus-613 benchmark terminology and before/after-filtering descriptions impede verification of the reported counts.",
+      "text_only": true
+    },
+    {
+      "request": "Document the bootstrap and aggregation protocol and add uncertainty estimates for aggregate clustering and removal metrics, using an appropriate clustered resampling unit.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The reported interval cannot be evaluated without knowing the resampling unit, weighting, or interval construction, and row-wise resampling would ignore group and protocol dependence.",
+      "text_only": false
+    },
+    {
+      "request": "Remove the duplicated related-work paragraph and add cited comparisons with constrained clustering, entity resolution, and leakage-aware record-linkage evaluation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The closest methodological literature is currently mentioned only generically, weakening the novelty assessment and obscuring available alternatives.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The manuscript is transparent and potentially useful as an artifact or case-study report, but its positive result follows directly from using report-backed target identifiers, while its deployable variant is substantially worse than an ambiguously specified baseline. Missing independent validation of removals, possible leakage in the comparator, insufficient holdout design, and incomplete reproducibility prevent the work from supporting a top-tier conference claim.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable empirical evidence-engineering study could emerge, but it requires a new review cycle centered on independently adjudicated removals, clean development/test separation, unambiguous leakage-free baselines, component-level boundary validation, complete structural ablations, and a reproducible artifact. These are central scientific additions rather than editorial revisions.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The perfect result is target-assisted replay, while the leakage-free method underperforms an ambiguously specified baseline and the removal decisions lack independent validation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

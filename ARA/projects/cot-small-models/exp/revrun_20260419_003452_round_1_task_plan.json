@@ -1,0 +1,96 @@
+{
+  "project_title": "Targeted Revision Remediation for Compressed CoT in Sub-1B Models",
+  "research_question": "After repairing evaluation anomalies, does compressed chain-of-thought provide any measurable benefit over direct and verbose prompting for sub-1B models once uncertainty, format-adherence, and a strong inference-time/control baseline are accounted for?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Evaluation Audit and Compact Re-run",
+      "type": "experiment",
+      "description": "Audit prior artifacts for logging/execution failures, then rerun only the core affected conditions on a compact but higher-power slice to produce trustworthy per-condition results. Focus on one arithmetic dataset (GSM8K subset) and one logical dataset (syllogism or SAT, whichever already exists in the repo) across the original small base models and the three prompt formats already studied. Record exact match, answer rate, parseability, marker rate, exact schema compliance, prompt/output lengths, truncation rate, and per-seed results. Use 5 seeds if feasible within budget; otherwise use 3 seeds plus bootstrap confidence intervals over examples.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment configs, prompt templates, and prior result artifacts/logs from the ARA framework",
+        "Existing GSM8K evaluation subset or a reproducible 200-example public subset",
+        "Existing logical reasoning subset already used in the paper (target 100-150 examples)",
+        "Original small base models already evaluated in the paper (prioritize 410M and 1B if full set is too slow)"
+      ],
+      "outputs": [
+        "Clean rerun result JSON/CSV per model-task-format-seed condition",
+        "Audit report identifying any zero-token or malformed-run conditions and whether they were repaired",
+        "Per-condition metrics table with uncertainty estimates and token-length statistics"
+      ],
+      "success_criteria": "All retained conditions execute without zero-token anomalies; every condition has complete metrics for accuracy and format adherence; at least one quantitative table is produced that can replace placeholder manuscript results.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single script that loads prior run metadata, flags anomalous rows (e.g., zero input/output/decoded tokens), reconstructs the minimal evaluation matrix, runs generation with the existing prompting code, parses outputs into answer/adherence metrics, computes bootstrap CIs, and saves tidy result tables."
+    },
+    {
+      "id": "task_02",
+      "name": "Strong Baseline Check: Self-Consistency and One Instruction-Tuned Small Model",
+      "type": "baseline",
+      "description": "Add the minimal high-leverage comparison requested by reviewers: one standard self-consistency baseline and one small instruction-tuned model. Run these only on the same compact evaluation slice from task_01 and only for the most informative formats: direct, verbose CoT, and the best compressed format. Use a single instruction-tuned model that fits locally (for example Qwen2.5-0.5B-Instruct or TinyLlama-1.1B-Chat) and compare greedy versus self-consistency with a small sample count (e.g., 5 samples) to test whether missing inference-time strategy, rather than prompt format alone, explains prior null results.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Clean evaluation slice and prompt templates from task_01",
+        "One public instruction-tuned small model compatible with 12GB VRAM",
+        "Original strongest base model from the paper for self-consistency comparison"
+      ],
+      "outputs": [
+        "Baseline comparison table covering greedy vs self-consistency and base vs instruction-tuned model",
+        "Per-condition metrics including exact match, answer rate, parseability, schema compliance, and token cost",
+        "Compact result file suitable for manuscript baseline paragraph/table"
+      ],
+      "success_criteria": "At least one reviewer-requested stronger baseline is quantified under the same evaluation protocol; results are sufficient to determine whether the paper's headline claim should remain, narrow, or shift to benchmark-conditional guidance.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single script that reuses the task_01 loader/evaluator, adds one HF instruction-tuned model with 4-bit loading if needed, implements self-consistency by sampling 5 completions and majority-voting parsed answers, then saves comparable tidy metrics and token-budget summaries."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Synthesis for Paper Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate tasks 01-02 into the final evidence package for the revision. Produce manuscript-ready tables and figures: per-model/per-task quantitative results with uncertainty, adherence-versus-correctness decomposition, and explicit length-efficiency plots showing accuracy against total tokens with truncation rates. Also emit a machine-readable claim summary that labels findings as confirmatory or descriptive so unsupported mechanism claims can be downgraded if needed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All rerun and baseline result files from tasks 01-02",
+        "Prompt-format metadata and token counts",
+        "Original manuscript condition labels for consistent table naming"
+      ],
+      "outputs": [
+        "Final combined CSV/JSON summary table for the paper",
+        "Publication-ready plots: length-accuracy scatter, truncation-rate chart, adherence vs correctness chart, and main result bar/error plot",
+        "Short claim-discipline summary indicating which claims are supported, descriptive only, or should be removed"
+      ],
+      "success_criteria": "Produces a complete replacement for placeholder results and directly addresses the blocked review items on quantitative evidence, uncertainty, adherence metrics, and token-efficiency visualization.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single analysis script that merges all result files, computes grouped summaries and uncertainty intervals, generates matplotlib/seaborn figures, exports LaTeX/CSV-ready tables, and writes a small JSON/text summary separating confirmatory from descriptive findings."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "torch",
+      "bitsandbytes",
+      "accelerate",
+      "datasets",
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn",
+      "tqdm"
+    ],
+    "data_sources": [
+      "Existing ARA experiment artifacts and logs from the current paper revision",
+      "HuggingFace datasets: GSM8K and the already-used logical reasoning subset or local cached equivalent",
+      "HuggingFace model hub: original evaluated small models plus one instruction-tuned small model such as Qwen2.5-0.5B-Instruct or TinyLlama-1.1B-Chat"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 85
+  }
+}

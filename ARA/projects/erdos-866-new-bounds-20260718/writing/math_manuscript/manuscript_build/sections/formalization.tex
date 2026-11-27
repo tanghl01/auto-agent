@@ -1,0 +1,119 @@
+\section{Formal Verification and Reproducibility}\label{sec:formalization}
+The upper-bound argument was formalized in Lean 4 using mathlib
+\citep{deMoura2021lean,mathlib2020}.  The formal development defines
+\begin{quote}\small
+\texttt{HasPairwiseSums A k}
+\end{quote}
+as the existence of an injective map from \(\mathrm{Fin}\,k\) to the integers
+whose pair sums lie in the finite set \(A\), and defines \(g_k(N)\) as the
+least excess satisfying the interval property.  It verifies the central
+extension, tail dichotomy, the explicit CES majorants, the uniform
+missing-odd comparison, exact-cardinality reduction, and the final
+asymptotic packaging.
+
+For reference, the definition correspondence is exact:
+\begin{center}\small
+\begin{tabular}{@{}p{0.32\linewidth}p{0.58\linewidth}@{}}
+\toprule
+Manuscript object & Lean object \\
+\midrule
+\(A\subseteq[1,2N]\) &
+\texttt{A : Finset Int} with \texttt{A $\subseteq$ Finset.Icc 1 (2*N)} \\
+\(k\) distinct integer witnesses &
+\texttt{b : Fin k $\to$ Int} with \texttt{Function.Injective b} \\
+All pair sums for \(i<j\) &
+\texttt{HasPairwiseSums A k} requires \texttt{b i + b j $\in$ A} \\
+Least admissible excess \(g_k(N)\) &
+\texttt{gFun k N} is the natural-number \texttt{sInf} of exactly the
+universal interval-and-cardinality property \\
+Sets above the threshold &
+\nolinkurl{k7_of_card_ge_upper_excess} reduces to an exact-cardinality
+subset before invoking the finite argument \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The bundle records the following machine-checked frontier:
+\[
+ N^{5/9}<288g_7(N),\qquad
+ g_7(N)<C_{\mathrm{Lean}}N^{7/8}\quad(N\geq1).
+\]
+The terminal declaration is
+\(\texttt{MathProject.erdos866\_k7\_verified\_frontier}\).  Its source-facing
+metadata is reproduced below.
+
+The evidence boundary is summarized in one place:
+\begin{center}\small
+\begin{tabular}{@{}p{0.26\linewidth}p{0.25\linewidth}p{0.39\linewidth}@{}}
+\toprule
+Result & Evidence & Lean declaration \\
+\midrule
+\(g_7(N)=O(N^{7/8})\) & Lean checked &
+\nolinkurl{erdos866_k7_upper_seven_eighths} \\
+\(N^{5/9}<288g_7(N)\) & Lean checked &
+\nolinkurl{erdos866_k7_verified_frontier} \\
+\(g_7(N)\gg N^{2/3}\) & Prose proof only & Not formalized \\
+Quadratic-graph barrier & Prose proof only & Not formalized \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+The target Lean module is:
+\begin{quote}\footnotesize
+\path{formal_support/MathProject/ErdosProblem866K7Frontier.lean}
+\end{quote}
+The target declarations are:
+\begin{itemize}
+  \item \texttt{MathProject.erdos866\_k7\_verified\_frontier}
+  \item \texttt{MathProject.erdos866\_k7\_upper\_seven\_eighths}
+\end{itemize}
+The recorded build command is:
+\begin{quote}\footnotesize
+\path{lake build && lake env lean MathProject/ErdosProblem866K7AxiomAudit.lean}
+\end{quote}
+The support manifest reports verification status \(\texttt{verified}\).  The build summary is:
+\begin{quote}\small
+Lean 4.26.0 built the complete standalone project successfully on 2026-07-19 (3087 jobs), followed by a successful axiom audit. The distributed source scan found no sorry, admit, user axiom, opaque, or placeholder declarations.
+\end{quote}
+
+
+A second, independent clean-extraction build of the frozen submission ZIP
+completed successfully on 25 July 2026 (all \(3087\) Lake jobs).  The replay
+record is
+\path{supplement/lean_artifact/build_reports/CLEAN_BUILD_RESULT.md}, and the
+exact \texttt{\#print axioms} output is
+\path{supplement/lean_artifact/build_reports/AXIOM_AUDIT.txt}.
+A marker scan of the target development found no
+\(\texttt{sorry}\), \(\texttt{admit}\), user \(\texttt{axiom}\),
+\(\texttt{opaque}\), or placeholder declarations.  Lean's
+\(\texttt{\#print axioms}\) command reports only
+\(\texttt{propext}\), \(\texttt{Classical.choice}\), and
+\(\texttt{Quot.sound}\), the standard logical dependencies routinely present
+in mathlib developments.
+
+The source bundle also contains exploratory results outside the scope of this
+paper; those are not manuscript claims.
+
+The reproducibility archive \texttt{erdos866\_lean\_support.v1.zip} contains
+the full \texttt{MathProject} source tree, \texttt{lakefile.lean}, the pinned
+\texttt{lean-toolchain}, the complete \texttt{lake-manifest.json}, an axiom
+audit module, and exact build commands.  Thus the formal claims can be
+checked from the distributed archive rather than from excerpts embedded in
+the paper.  From the extracted archive root, run
+\begin{quote}\footnotesize
+\path{lake build}\\
+\path{lake env lean MathProject/ErdosProblem866K7AxiomAudit.lean}.
+\end{quote}
+The distributed ZIP has SHA-256 digest
+\nolinkurl{4113996a47b50905171fc0e48c60011b8fd502b8006d446596e29afe21e8338c}.
+The ZIP is supplied alongside the manuscript as a submission supplement.
+A persistent public location should be added at publication time without
+changing this reviewed archive; its digest then provides the identity check.
+
+The manuscript and support package were assembled with the ARA manuscript
+pipeline from an AMRA experiment bundle.  AI systems assisted the research
+exploration, formal proof engineering, and drafting.  Human authors remain
+responsible for independently checking every mathematical argument, citation,
+and priority statement, and for making the disclosure required by the target
+venue.

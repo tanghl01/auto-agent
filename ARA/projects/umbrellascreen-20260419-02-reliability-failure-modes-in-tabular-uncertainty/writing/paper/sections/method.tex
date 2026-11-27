@@ -1,0 +1,108 @@
+\section{Method}
+
+This study examines post-hoc probability calibration for tabular classifiers when the test-time observation pattern may affect reliability. Let $X \in \mathbb{R}^d$ denote the feature vector, $Y \in \{1,\dots,K\}$ the class label, and $M \in \{0,1\}^d$ the missingness indicator with $M_j=1$ when feature $j$ is observed and $M_j=0$ otherwise. The methodological premise is that a trained classifier may be miscalibrated in ways that vary across missingness patterns, because missingness in tabular systems can reflect data collection failures, clinician or operator selection, sensor dropout, or population heterogeneity rather than benign random corruption \citep{rubin1976inference, schafer2002missing, sperrin2020missing, che2018recurrent, mitra2023structured}. Standard global calibration methods such as temperature scaling, isotonic regression, Platt scaling, beta calibration, and Dirichlet-style corrections pool all examples into a single post-hoc mapping \citep{platt1999probabilistic, zadrozny2002transforming, guo2017calibration, kull2017beta, kull2019dirichlet, widmann2019calibration}. That design is attractive because it is lightweight and model-agnostic, but it implicitly assumes that one global correction suffices for both complete and partially observed instances, even when confidence distortion varies with $M$. The present method replaces that assumption with an explicit conditioning mechanism: calibration is learned as a function of the observed missingness pattern, while preserving the base classifier and intervening only at the score-to-probability mapping stage. The resulting design remains compatible with standard benchmark pipelines and permits direct comparison between missingness-conditional and global calibration under the same downstream selective classification protocol \citep{geifman2017selective, fisch2022calibrated, silvafilho2023survey}.
+
+\subsection{Problem Formulation and Missingness-Aware Reliability}
+
+Let a trained classifier produce a logit vector $z(x) \in \mathbb{R}^K$ and corresponding class probabilities $p(x)=\mathrm{softmax}(z(x))$. If $\hat{y}(x)=\arg\max_k p_k(x)$ denotes the predicted class and $s(x)=\max_k p_k(x)$ the confidence score, conventional post-hoc calibration learns a mapping from logits or confidence scores to a corrected predictive distribution $q(x)$ using a held-out calibration set \citep{guo2017calibration, naeini2015obtaining, widmann2019calibration}. The central departure here is to define calibration conditionally on missingness, because reliability should be assessed relative not only to the model score but also to the observation regime under which that score was produced. Formally, calibration requires
+\begin{equation}
+\mathbb{P}\!\left(Y=\hat{y}(X)\mid s(X)=\alpha,\, M=m\right)=\alpha
+\end{equation}
+for all attainable confidence levels $\alpha \in [0,1]$ and missingness patterns $m$ with sufficient support. This makes explicit that the same nominal confidence can correspond to different empirical correctness rates across missingness strata: a prediction with confidence $0.9$ on a fully observed record need not have the same semantics as a prediction with confidence $0.9$ on a record missing a clinically or operationally salient subset of inputs. If missingness changes either the effective decision boundary or the local score distribution, a single global recalibration map can average over incompatible regimes and thereby improve aggregate calibration while leaving subgroup-level miscalibration unresolved \citep{vaicenavicius2019evaluating, nixon2019measuring, shin2022assessing}. This issue is particularly consequential for selective classification, where abstention decisions are driven directly by confidence values and therefore inherit any unmodeled dependence between missingness and reliability \citep{geifman2017selective, fisch2022calibrated}.
+
+To operationalize conditioning without enumerating all $2^d$ missingness patterns, the method summarizes the observed pattern into a low-complexity descriptor $g(M)$. In the benchmark implementation, $g(M)$ has three components: the normalized observation count $o(M)=\|M\|_1/d$, the normalized missing count $u(M)=1-o(M)$, and a compact cluster identifier for recurring masks. The cluster identifier is obtained by applying agglomerative hierarchical clustering to the binary mask vectors using Hamming distance, then cutting the dendrogram at a fixed dissimilarity threshold and discarding clusters whose calibration-fold support falls below a minimum count. Masks in unsupported clusters are mapped to a single ``other'' category. The descriptor therefore remains low-dimensional, but still preserves the dominant recurring missingness regimes when they exist. Given this descriptor, the calibrated predictive distribution is written as
+\begin{equation}
+q(x,m)=\mathcal{C}\!\left(z(x), g(m)\right),
+\end{equation}
+where $\mathcal{C}$ is a post-hoc calibration operator estimated on held-out data. The role of $g(m)$ is not to predict the label directly, but to select or modulate the score correction so that examples arising from different observation regimes are not forced through the same reliability map.
+
+\subsection{Missingness-Conditional Calibration Maps}
+
+The missingness-conditional operator is implemented as a family of local calibration maps indexed by pattern summaries. For a calibration example $(x_i,y_i,m_i)$, let $r_i=g(m_i)$ denote its missingness descriptor, and let $\mathcal{R}$ be the set of descriptors observed in the calibration partition. For each $r \in \mathcal{R}$ with sufficient sample support, a local map $\mathcal{C}_r$ is estimated using only the calibration points with descriptor $r$; when support is insufficient, the estimate is shrunk toward a global map $\mathcal{C}_{\mathrm{glob}}$ fitted on the full calibration set. A stratum is treated as usable only when its effective calibration support exceeds a minimum threshold $n_r \ge n_{\min}$, where $n_r$ is the number of calibration examples assigned to $r$ for parametric calibrators and the effective number of unique score-supporting examples for nonparametric calibrators. In the implementation, $n_{\min}$ is fixed across methods so that the same support rule governs all conditional variants. If $n_r < n_{\min}$, the stratum-specific fit is not used directly and the method falls back to the global calibrator.
+
+The final corrected distribution is therefore
+\begin{equation}
+q(x,m)=\lambda_{g(m)}\,\mathcal{C}_{g(m)}\!\left(z(x)\right)+\left(1-\lambda_{g(m)}\right)\mathcal{C}_{\mathrm{glob}}\!\left(z(x)\right),
+\end{equation}
+where $\lambda_{g(m)} \in [0,1]$ is a support-dependent shrinkage coefficient. In this work, $\lambda_r$ is defined by
+\begin{equation}
+\lambda_r=\frac{\max(n_r-n_{\min},\,0)}{\max(n_r-n_{\min},\,0)+\kappa},
+\end{equation}
+where $\kappa>0$ is a fixed regularization constant. This choice has two properties that are useful in practice. First, strata below the minimum support threshold receive zero weight on their local calibrator. Second, among supported strata, the weight increases smoothly with effective sample size, so larger strata rely more heavily on their local correction while sparse strata remain closer to the global map. The same form is used throughout unless noted otherwise, with $n_r$ replaced by the effective number of unique score-supporting examples for nonparametric calibrators where repeated or tied scores reduce the information content of a stratum. The hyperparameter $\kappa$ controls the bias-variance trade-off and is selected on the calibration partition by the same validation rule used for the underlying calibrator family.
+
+This construction is deliberately agnostic to the internal form of the base calibrator, which permits the same conditional wrapper to be applied to temperature scaling, Platt scaling, isotonic regression, beta calibration, histogram or binning-based approaches, and multiclass score transforms such as Dirichlet calibration \citep{platt1999probabilistic, zadrozny2002transforming, naeini2015obtaining, kull2017beta, kull2019dirichlet, widmann2019calibration}. For parametric calibrators, each stratum-specific map is fit independently and then interpolated with the global fit using $\lambda_r$. For multiclass temperature scaling, for example, the local calibrator produces
+\begin{equation}
+q^{(r)}_k(x)=\frac{\exp\!\left(z_k(x)/T_r\right)}{\sum_{\ell=1}^{K}\exp\!\left(z_\ell(x)/T_r\right)},
+\end{equation}
+with a separate temperature $T_r>0$ learned in each supported stratum, and the deployed prediction is obtained by interpolation with the globally fitted temperature $T_{\mathrm{glob}}$:
+\begin{equation}
+q_k(x,m)=\lambda_{g(m)}\,q^{(g(m))}_k(x)+\left(1-\lambda_{g(m)}\right)q^{(\mathrm{glob})}_k(x).
+\end{equation}
+This interpolation is performed at the probability level so that the resulting vector remains a valid multiclass distribution. For Platt scaling, beta calibration, and Dirichlet calibration, the same rule applies: each stratum-specific calibrator is fit on the calibration examples assigned to that stratum, mapped to class probabilities, and then combined with the corresponding global calibrator by the same convex interpolation. For nonparametric monotone calibrators such as isotonic regression, the local step function is first fit within each supported stratum and then combined with the global monotone function by the same convex interpolation at the score level; monotonicity of each component map is preserved, and the convex mixture remains a valid score-to-probability transform because the interpolation is applied after each component has been converted into probabilities. The benchmark therefore isolates the value of conditioning itself rather than conflating it with a single preferred calibrator family.
+
+The conditional wrapper is implemented identically across calibrator families, but the meaning of support differs slightly by family. For parametric calibrators, support is the number of calibration examples in the stratum. For nonparametric calibrators, support is the number of unique score-supporting examples after collapsing ties or repeated scores, because repeated scores do not add new breakpoints to the step function. In both cases, a stratum must satisfy the same minimum count threshold $n_{\min}$ before a local fit is retained. The deployed rule can thus be summarized as:
+\begin{enumerate}
+\item compute $r=g(m)$ for each example;
+\item if $n_r < n_{\min}$, return the global calibrator;
+\item otherwise, fit the stratum-specific calibrator $\mathcal{C}_r$ and combine it with $\mathcal{C}_{\mathrm{glob}}$ using $\lambda_r$.
+\end{enumerate}
+This makes the conditional variant a distinct method rather than a relabeling of the same fitted object, while still ensuring that sparse strata do not induce unstable local estimates.
+
+For the commonly used temperature-scaling case, the global method learns a scalar $T>0$ and defines corrected probabilities as
+\begin{equation}
+q_k(x)=\frac{\exp\!\left(z_k(x)/T\right)}{\sum_{\ell=1}^{K}\exp\!\left(z_\ell(x)/T\right)}.
+\end{equation}
+Missingness-conditional temperature scaling replaces the single scalar with a descriptor-specific temperature $T_r$ and uses the shrinkage rule above to form the deployed temperature only implicitly through probability-level interpolation. In practice, this means that the local and global softmax outputs are computed separately and then mixed using $\lambda_r$:
+\begin{equation}
+q_k(x,m)=\lambda_{g(m)}\,\mathrm{softmax}\!\left(z(x)/T_{g(m)}\right)_k+\left(1-\lambda_{g(m)}\right)\mathrm{softmax}\!\left(z(x)/T_{\mathrm{glob}}\right)_k.
+\end{equation}
+A larger local temperature softens overconfident predictions within a missingness regime, whereas a smaller local temperature sharpens underconfident predictions, thereby adapting the correction to the empirical distortion associated with that regime. For nonparametric calibrators such as isotonic regression, the same principle applies by fitting descriptor-specific monotone score maps and shrinking them toward the global monotone map when the local effective sample size is small \citep{zadrozny2002transforming, niculescumizil2005predicting}. This pattern-conditioned shrinkage design is motivated by two observations from the calibration literature: first, no single post-hoc method dominates across data-generating conditions \citep{silvafilho2023survey}; second, calibration quality depends critically on how evaluation and correction interact with subgroup structure, score sharpness, and finite-sample effects \citep{gneiting2007probabilistic, vaicenavicius2019evaluating, nixon2019measuring}. By casting missingness as an observed conditioning signal, the method makes that subgroup structure explicit rather than incidental.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the missingness-conditional calibration components used throughout the benchmark. The conditional wrapper is applied uniformly across all six post-hoc calibrators, with local estimates fitted on calibration-fold strata defined by the missingness descriptor and regularized toward the corresponding global estimate when support is limited.}
+\label{tab:method_parameters}
+\begin{tabular}{p{0.24\linewidth}p{0.7\linewidth}}
+\hline
+Component & Description \\
+\hline
+Base predictor & Pretrained tabular classifier producing logits $z(x)$ and confidence score $s(x)=\max_k \mathrm{softmax}(z(x))_k$ \\
+Missingness signal & Binary observation mask $M \in \{0,1\}^d$ indicating which features are present at prediction time \\
+Descriptor $g(M)$ & Compact representation of missingness using observation fraction, missing fraction, and recurrent pattern cluster identity \\
+Pattern clustering & Agglomerative hierarchical clustering on binary masks using Hamming distance; supported clusters are retained only when calibration-fold size is at least $n_{\min}$ \\
+Local calibrator $\mathcal{C}_{r}$ & Post-hoc calibrator fitted only on calibration examples whose descriptor equals $r$ and whose stratum support is at least $n_{\min}$ \\
+Global calibrator $\mathcal{C}_{\mathrm{glob}}$ & Standard post-hoc calibrator fitted on the entire calibration partition \\
+Shrinkage weight $\lambda_r$ & Support-dependent coefficient $\lambda_r=\max(n_r-n_{\min},0)/(\max(n_r-n_{\min},0)+\kappa)$ controlling interpolation between local and global calibration maps \\
+Deployment rule & Apply $q(x,m)=\lambda_{g(m)}\mathcal{C}_{g(m)}(z(x))+(1-\lambda_{g(m)})\mathcal{C}_{\mathrm{glob}}(z(x))$ at inference time \\
+\hline
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:method_pipeline} summarizes the resulting pipeline. A base tabular classifier first produces logits from partially observed covariates, after which the associated missingness mask is transformed into a descriptor that selects the relevant local calibration regime. The descriptor-specific calibrator and the global calibrator are then combined through support-aware shrinkage to generate final probabilities used for both reliability assessment and abstention decisions. This architecture is intentionally modular: the prediction model, the descriptor function, and the calibrator family can be varied independently, which is essential for a benchmark spanning heterogeneous dimensionality, class balance, and missingness prevalence. Because the intervention occurs only after model training, it does not require modifying the original learning objective or introducing imputation-specific inductive assumptions beyond those already embedded in the base pipeline \citep{schafer2002missing, che2018recurrent}. At the same time, the interpretation of this mechanism depends on whether the benchmark contains informative missingness. In the assembled public tabular benchmarks, the observed masks are effectively degenerate, so the conditional layer collapses to the score-only variant. This makes the method operationally simple, but it also means that the benchmark primarily tests the calibration wrapper rather than a substantive missingness-effect hypothesis.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overview of the missingness-conditional calibration pipeline. A base classifier produces logits from partially observed tabular inputs, the observed missingness pattern is encoded into a compact descriptor, and a support-aware conditional calibration layer combines descriptor-specific and global post-hoc mappings to generate final probabilities for reliability evaluation and selective classification.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Benchmark Protocol and Selective Classification Evaluation}
+
+Evaluation is performed under a fixed benchmark protocol designed to compare global and missingness-conditional calibration on identical prediction tasks. Across the study, 15 public tabular datasets are processed through the same experimental pipeline, and six post-hoc calibration methods are applied to the base predictions, yielding 180 calibrated prediction artifacts in total. This scale is sufficient to move beyond single-dataset demonstrations while remaining compact enough for direct artifact-level inspection and reproducibility. Each dataset is partitioned into training, calibration, and test subsets, with the training set used only for the base predictor, the calibration set reserved exclusively for estimating post-hoc maps, and the test set used for final reliability and selective-risk evaluation. This separation is essential because post-hoc calibration methods, particularly flexible nonparametric ones, are known to overfit when evaluated on the same data used to fit the correction \citep{guo2017calibration, naeini2015obtaining, widmann2019calibration}. All calibration variants, whether global or missingness-conditional, therefore operate under the same information budget and differ only in whether missingness is used as a conditioning variable.
+
+Calibration quality is assessed through proper and near-proper reliability criteria that capture both average probability quality and confidence alignment. Let $q(x)$ denote the final calibrated predictive distribution and $\hat{y}(x)=\arg\max_k q_k(x)$ the predicted class. The multiclass Brier score is computed as
+\begin{equation}
+\mathrm{BS}=\frac{1}{n}\sum_{i=1}^{n}\sum_{k=1}^{K}\left(q_k(x_i)-\mathbb{I}\{y_i=k\}\right)^2,
+\end{equation}
+which penalizes both misclassification and probability misallocation, thereby rewarding calibrated sharp predictions \citep{gneiting2007probabilistic}. Calibration error is further examined by comparing confidence and empirical accuracy across bins or adaptive partitions, following the broader caution in the literature that scalar summaries can obscure subgroup distortions and discretization artifacts \citep{vaicenavicius2019evaluating, nixon2019measuring, shin2022assessing}. Missingness-conditional diagnostics are reported by evaluating these quantities both globally and within coarse missingness strata, because an apparently well-calibrated model in aggregate may still exhibit severe reliability failures for records with heavy feature absence. In the present benchmark, however, the available masks do not provide informative within-split variation, so these stratified diagnostics collapse to the same score-only summaries. The resulting analysis is therefore best read as an audit of the available artifacts: the conditional method is fully specified, but the benchmark itself does not identify a meaningful missingness-conditioned effect.
+
+Selective classification performance is evaluated by thresholding confidence and allowing the model to abstain on uncertain cases. For a confidence threshold $\tau \in [0,1]$, the coverage is defined as
+\begin{equation}
+\mathrm{Cov}(\tau)=\frac{1}{n}\sum_{i=1}^{n}\mathbb{I}\{s_i \ge \tau\},
+\end{equation}
+where $s_i=\max_k q_k(x_i)$ is the calibrated confidence, and the selective risk is
+\begin{equation}
+\mathrm{Risk}(\tau)=\frac{\sum_{i=1}^{n}\mathbb{I}\{\hat{y}_i \neq y_i\}\mathbb{I}\{s_i \ge \tau\}}{\sum_{i=1}^{n}\mathbb{I}\{s_i \ge \tau\}}.
+\end{equation}
+These quantities trace the risk-coverage trade-off that underlies abstention systems \citep{geifman2017selective, fisch2022calibrated}. Their intuition is immediate: increasing $\tau$ reduces coverage by retaining fewer predictions, and an effective confidence estimate should ensure that the retained set exhibits progressively lower error as coverage decreases. If confidence is misaligned specifically for partially observed records, then the selective classifier may either retain too many risky missing cases or reject too many safe ones, producing unstable risk-coverage curves across datasets and missingness regimes. Here, the benchmark result is more limited: because the observed datasets lack substantial structured missingness on the held-out splits, the conditional and global variants are empirically indistinguishable under the assembled protocol. The methodological contribution is therefore best interpreted as a fully specified framework for missingness-aware post-hoc calibration together with a negative benchmark finding that motivates curated real missingness regimes or semi-synthetic masking as the appropriate setting for identifying any conditional benefit.

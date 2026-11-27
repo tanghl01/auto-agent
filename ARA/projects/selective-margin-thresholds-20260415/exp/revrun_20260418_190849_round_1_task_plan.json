@@ -1,0 +1,91 @@
+{
+  "project_title": "Targeted Revision Remediation for Calibrated Margin-Based Abstention on Tabular Benchmarks",
+  "research_question": "Using the existing artifacts and trained models, can the paper provide an internally consistent, statistically credible benchmark showing how calibrated margin-based abstention compares against a strong confidence/conformal baseline, while clarifying binary-versus-multiclass behavior and exact dataset accounting?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Benchmark Audit and Artifact Inventory",
+      "type": "data",
+      "description": "Audit the existing experiment directory, dataset manifests, and cached outputs to produce a single authoritative benchmark ledger. Reconcile the 32-versus-27-versus-15 discrepancy by listing candidate datasets, exclusions, completed runs, task type (binary or multiclass), available prediction artifacts, and any missing pieces that prevent reuse.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA experiment directories and result files",
+        "Dataset manifest/config files used by the paper",
+        "Any cached prediction files, calibration outputs, or logs from prior runs"
+      ],
+      "outputs": [
+        "benchmark_audit.csv with one row per dataset and columns for candidate/selected/completed status, exclusion reason, binary/multiclass label, artifact availability, and split identifiers",
+        "artifact_inventory.json summarizing which model-score combinations can be recomputed from existing outputs without retraining",
+        "dataset_accounting_summary.json containing the final counts to report in the paper"
+      ],
+      "success_criteria": "A single script produces a non-contradictory accounting of all datasets and artifacts, with enough information to define the exact evaluation subset and to state clearly which datasets were excluded and why.",
+      "estimated_compute": "minimal",
+      "code_hint": "Walk the experiment root, parse manifests and result filenames, infer dataset status from presence of prediction/calibration artifacts, and emit a normalized ledger plus a short summary JSON for manuscript tables."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Re-evaluation with Strong Baseline and Stability Estimates",
+      "type": "baseline",
+      "description": "On the audited completed datasets only, recompute selective metrics from existing prediction artifacts for the main claimed comparison: calibrated margin versus a calibrated confidence threshold and one conformal-style abstention baseline. Stratify results into binary and multiclass subsets, explicitly mark margin/max-probability redundancy on binary tasks, and estimate uncertainty with repeated bootstrap over test examples and paired cross-dataset tests over dataset-level deltas.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "benchmark_audit.csv and artifact_inventory.json from task_01",
+        "Stored class probabilities/logits, labels, and calibration split identifiers for completed datasets",
+        "Existing calibration outputs if available; otherwise validation predictions needed for lightweight post-hoc calibration only"
+      ],
+      "outputs": [
+        "per_dataset_metrics.csv with AURC, coverage-risk curves, matched-coverage risks, and bootstrap confidence intervals for each score rule",
+        "aggregate_comparisons.json with overall, binary-only, and multiclass-only mean deltas, win counts, paired test results, and best/worst dataset outcomes",
+        "baseline_method_card.json documenting exact implementation and tuning budget for confidence-threshold and conformal baselines"
+      ],
+      "success_criteria": "The script produces quantitative results with no placeholders, includes at least one real comparator baseline beyond margin, reports binary versus multiclass separately, and yields auditable uncertainty summaries without any model retraining.",
+      "estimated_compute": "medium",
+      "code_hint": "Load saved probabilities/logits and labels, derive margin and max-probability scores, fit or apply temperature scaling if calibration artifacts exist, implement a lightweight split-conformal acceptance rule from validation residuals/confidence scores, compute AURC and matched-coverage metrics, bootstrap within each dataset, and run paired nonparametric or permutation-style tests across datasets."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Aggregation and Claim Reconciliation",
+      "type": "analysis",
+      "description": "Aggregate the audited benchmark accounting and re-evaluation results into final tables and figures for the paper. Generate manuscript-ready outputs for abstract/Table 1/main results, including exact benchmark counts, aggregate AURC and matched-coverage numbers, binary-versus-multiclass stratification, win counts, confidence intervals, and a concise claim status summary that distinguishes confirmatory versus descriptive findings.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "dataset_accounting_summary.json from task_01",
+        "per_dataset_metrics.csv and aggregate_comparisons.json from task_02"
+      ],
+      "outputs": [
+        "final_results_table.csv with all aggregate numbers needed to replace placeholders",
+        "dataset_breakdown_table.csv listing candidate/selected/completed datasets and exclusion reasons",
+        "fig_coverage_risk_summary.png and fig_binary_multiclass_comparison.png",
+        "claim_reconciliation.json mapping each blocking review item to evidence produced or to a narrowed manuscript claim"
+      ],
+      "success_criteria": "The script emits the exact numbers and figure files needed to remove placeholders, resolves the benchmark-size inconsistency, and produces a claim-evidence mapping that supports a narrower but defensible paper narrative if the stronger claim does not hold.",
+      "estimated_compute": "low",
+      "code_hint": "Join the audit ledger with evaluation outputs, compute final aggregate summaries used in the manuscript, render compact matplotlib/seaborn figures, and export a structured evidence-to-claim JSON that can drive abstract/discussion/conclusion revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python>=3.10",
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyyaml",
+      "jsonschema"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, manifests, logs, and cached prediction files from the current paper",
+      "Public benchmark metadata only if needed to verify dataset identities or task types; no new dataset collection required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

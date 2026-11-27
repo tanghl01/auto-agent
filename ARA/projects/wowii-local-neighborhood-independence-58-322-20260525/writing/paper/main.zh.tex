@@ -1,0 +1,409 @@
+\documentclass[UTF8]{ctexart}
+
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage{epstopdf}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage[numbers,sort&compress,merge]{natbib}
+\bibpunct[, ]{(}{)}{,}{n}{,}{,}
+\renewcommand\bibfont{\fontsize{10}{12}\selectfont}
+\renewcommand\citenumfont[1]{\textit{#1}}
+\renewcommand\bibnumfmt[1]{(#1)}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\usepackage{microtype}
+\usepackage{authblk}
+\input{math_commands.tex}
+
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}{引理}
+\newtheorem{proposition}{命题}
+\newtheorem{corollary}{推论}
+\theoremstyle{definition}
+\newtheorem{definition}{定义}
+\newtheorem{remark}{注}
+
+\title{邻域独立数中的一类局部平均反例族}
+\author[1]{Zhipeng Chen\thanks{联系人：Zhipeng Chen. Email: chenzhipeng@sdju.edu.cn}}
+\author[1]{Jingyi Zhan}
+\affil[1]{上海电机学院，人工智能与数据科学学院，Agent Lab，上海 201306，中国}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+本文的主要结果是针对 Written on the Wall II 中一个局部邻域独立性命题给出一族反例：我们构造了一类连通图，使得诱导二部数经局部平均归一化后的值严格大于诱导森林数。按照下文固定的记号，这些图对每个 \(k\ge 55\) 都满足 \(\bip(G_k)=6\)、\(\forest(G_k)=5\) 以及 \(\left\lceil \bip(G_k)/\ell_{\avg}(G_k)\right\rceil=6\)。一个 Lean 形式化开发以精确算术验证了首个成员 \(G_{55}\)，即一个具有 61 个顶点的反例，而全文则证明了该阈值族的完整结论。作为较短的配套观察，我们还记录了 WOWII 322 原始补图局部表述的一个初等解决：若对每个顶点都有 \(\alpha(\overline G[N_{\overline G}(v)])\le 1\)，则 \(G\) 的每条边都是一个由两个顶点组成的全支配集，因此所有极小全支配集的基数都等于 2。形式化部分覆盖了这一具体反例实例以及该补图局部全支配论证。
+\end{abstract}
+
+\paragraph{关键词}
+局部独立性；诱导森林；诱导二部子图；全支配；形式化验证
+
+\paragraph{MSC分类}
+Primary 05C69; Secondary 05C35, 05C38.
+
+\section{引言}
+本文讨论第二版 \emph{Written on the Wall}（WOWII）问题集中两个图论问题。该问题集是一个在图论社区中流传、由社区贡献开放问题与猜想汇集而成的列表。本文的主要结果是一族关于诱导二部子图与诱导森林之间局部平均型命题的反例；第二个结果则较短，记录了一个逐点补图局部条件背后的初等刚性机制。标记为 WOWII 58 和 WOWII 322 的表述在 \Cref{app:wowii-formulations} 中被明确固定，因此本文所针对的数学命题是自包含的。对于图 \(G\)，记
+\[
+  \ell(v)=\alpha(G[N(v)])
+\]
+为由顶点 \(v\) 的开邻域诱导的图的独立数，并记 \(\overline G\) 为补图。下文所用的 WOWII~322 条件即为 \(\overline G\) 中对应的局部邻域条件。
+
+本文的主要贡献围绕 WOWII 猜想 58 展开。这一部分给出新的障碍反例族。设 \(\bip(G)\) 为诱导二部子图的最大阶，\(\forest(G)\) 为诱导森林的最大阶，并定义
+\[
+  \ell_{\avg}(G)=|V(G)|^{-1}\sum_v \ell(v).
+\]
+该平均值仅对非空图使用。这正是原始表述中“\(\lambda(v)\) 的平均值”这一说法的自然定义域，而反例族中的所有图均为连通且非空。按本文记号，猜想命题问的是：对于 WOWII 表述所涵盖的图，是否总有
+\[
+  \left\lceil \frac{\bip(G)}{\ell_{\avg}(G)}\right\rceil \le \forest(G).
+\]
+我们用一个显式无穷族 \(G_k\) 否定了该命题，并在文中证明其对所有 \(k\ge 55\) 成立。对于这些图，左端恒等于 \(6\)，而最大诱导森林的阶为 \(5\)，因此该不等式严格失效。配套的 Lean 开发验证了这个族中的一个具体成员，即 61 个顶点的图 \(G_{55}\)，从而在不形式化全部 \(k\ge 55\) 阈值命题的前提下，为该猜想的失败提供了一个经形式检查的见证。
+
+本文讨论的第二个 WOWII 条目是 WOWII 322。之所以纳入本文，是为了对另一个局部独立性条目给出配套性的封闭结论，而非作为本文新颖性的主要来源。该条目在补图上施加一个逐点条件。原始表述使用 \(\overline G\) 中的最大局部独立数；在本文记号下，这恰好是断言对每个顶点 \(v\) 都有
+\[
+  \alpha\bigl(\overline G[N_{\overline G}(v)]\bigr)\le 1
+\]
+其中 \(G\) 为有限、连通且满足 \(|V(G)|\ge 5\)。它的结论是 \(G\) 是良好全支配图。我们在这里的任务并非提出一个同样深刻的定理，而是提炼出支撑这一结论的初等刚性机制。关键点在于，这个补图局部条件使得 \(\overline G\) 中的每个开邻域在 \(\overline G\) 里都是团。若 \(xy\) 是 \(G\) 的一条边，而某个顶点 \(z\) 同时不邻接于 \(x\) 和 \(y\)，则 \(x\) 与 \(y\) 将成为 \(\overline G[N_{\overline G}(z)]\) 中两个不相邻的顶点，这与局部假设矛盾。因此，\(G\) 的每条边都是一个由两个顶点组成的全支配集。于是每个极小全支配集的基数都为 2。连通性和 \(|V(G)|\ge 5\) 的假设被保留下来，仅为与 WOWII 原始表述保持一致；在分析极小全支配集时，证明本身只用到了补图局部假设和非空性。
+
+这两个结果之间的非对称性解释了它们为何被并列讨论。对 \(\ell(v)\) 取平均太不稳定，无法控制诱导森林的大小：取 \(\ell(v)=1\) 的顶点可以压低分母，却不改变构造核心所造成的障碍。相比之下，WOWII~322 中逐点的补图局部界足够刚性，以至于使每条边都成为全支配边。真正具有实质新意的现象是猜想 58 的反例族；而关于猜想 322 的讨论则作为对应逐点条目的简短配套结论而纳入。
+
+该构造是显式给出的，而非通过计算搜索得到。一个 \(K_{3,3}\) 核心提供了一个六顶点诱导二部见证；选择它是方便的，因为它是最小的完全二部图，使得其整个顶点集已经给出目标值 \(\bip(G_k)=6\)，同时又对强制出现环的附加结构高度敏感。本文无意声称该构造具有典范性或全局极小性，而阈值 \(k=55\) 也仅针对本文所构造的这一族断言。随后，将一个大团附着在核心的一条边上，可以把 \(\ell_{\avg}(G_k)\) 压低到足以使上取整项超过森林数。验证 \(\forest(G_k)=5\) 的过程是对六顶点诱导子图的一个有限结构分析。WOWII 322 的论证则短得多，它把补图局部假设直接转化为“每条边都是一个二顶点全支配集”的断言。因此，本文可置于有关诱导森林与诱导二部子图的基础图论主题之中 \citep{diestel2017graph,bondy2008graph,west2001introduction}，以及有关良好全支配的研究背景之中 \citep{haynes1998domination,henning2013total}；同时，文章的主要贡献仍明确聚焦于反例族，而第二个结果仅用于补全对应 WOWII 条目的讨论。
+
+Lean 形式化的范围也相应地是具体而有限的。它在一个支持包中验证了 WOWII 猜想 58 的具体 61 顶点反例实例 \(G_{55}\)，以及用于 WOWII 322 的补图局部全支配定理 \citep{chainstartFormalProof}；至于 \(k\ge 55\) 时 \(G_k\) 的族层面阈值命题，则由本文以通常数学证明方式建立。
+
+\section{与既有工作的关系}
+诱导森林与诱导二部子图都是标准的图参数，常用于度量一个图距离包含短奇环或循环障碍还有多远；参见 \citep{diestel2017graph,bondy2008graph,west2001introduction}。本文并不意图为这些参数本身提出新的普适理论。我们的目标是本文所讨论的 Written on the Wall II（WOWII）具体表述：猜想 58 将 \(\forest(G)\) 与 \(\bip(G)\) 进行比较，其中 \(\bip(G)\) 要先用局部邻域独立性数值 \(\ell(v)=\alpha(G[N(v)])\) 的平均值归一化；而猜想 322 则在补图上施加一个逐点局部邻域条件。因此，本文的新意不在于引入这些参数，而在于解决两个具体的猜想列表条目，尤其在于识别 WOWII~58 中所用局部平均归一化的一个精确障碍。
+
+DeLaVi{\~n}a 关于 Graffiti.pc 的论述及相关综述将 WOWII 描述为 Graffiti 与 Graffiti.pc 程序生成并持续维护的编号猜想来源 \citep{delavina2002graffitipc,delavina2005graffiti}。后续一些全支配研究也以此意义引用 WOWII \citep{desormeauxHenning2016}。我们使用这一问题列表背景，仅仅是为了标识本文所解决的两个命题。本文采用的数学表述展示于 \Cref{app:wowii-formulations}，而本文引用的 Lean 开发则是当前证明的可复现实物，而非猜想本身的来源。
+
+因此，本文对贡献的表述刻意保持审慎。所引 WOWII 材料被用作表述来源，而不是用来完整证明这些条目在别处尚无独立解决。本文避免依赖这种否定性主张：我们真正证明的是，所展示的 WOWII~58 不等式可由一个显式族否定，而所展示的补图局部 WOWII~322 命题则可由一个简短的全支配论证推出。若将来发现完全相同表述已有更早的解决，那么本文的结果应被理解为针对这些表述所给出的一个自包含构造、证明与可复现支持包，而非对所有既有工作的优先权主张。
+
+由于本文解决的是外部来源的具体命题，因此被解决的精确表述在文中被明确展示。\Cref{app:wowii-formulations} 记录了两个固定目标，说明正文中使用的记号，用规范化数学符号给出原始表述，并记录 WOWII~322 是一个补图局部命题这一修正：其条件应为 \(\alpha(\overline G[N_{\overline G}(v)])\le 1\)，而不是 \(\alpha(G[N_G(v)])\le 1\)。这样便将猜想来源问题与反例族的证明分离开来。
+
+这也固定了本文贡献的范围。本文并不声称如下观察的优先性：若一个连通图的所有开邻域都是团，则该图必为完全图；也不声称建立了诱导二部子图、诱导森林与局部邻域参数之间的广泛理论。具有实质新意的内容是 WOWII~58 的显式稠密加 \(K_{3,3}\) 反例族。WOWII~322 的部分被纳入，是因为它完成了同一局部邻域背景下第二个被引用问题的讨论，但其数学作用刻意较窄：补图局部假设使得每条边都变成一个二顶点全支配集。因此，本文的贡献层级是有意非对称的：首先是一个新的反例族，其次是一个较短的配套验证。本文更接近于针对拟议诱导子图不等式的障碍构造，而不是关于支配理论或局部图参数的一般理论推进。
+
+对于诱导子图参数的极值构造，常见模式是把一个刚性的稀疏核心与一个稠密部分结合起来，从而对某个不变量的扰动远大于对另一个不变量的扰动；本文的反例族正符合这一模式。在这里，\(K_{3,3}\) 核心固定了一个六顶点诱导二部见证，并强制产生与诱导森林相关的循环障碍；附加的团则贡献了许多满足 \(\ell(v)=1\) 的顶点，从而压低所提议的归一化值，却不会扩大极值诱导二部见证。一旦这一构造被识别出来，不变量计算本身便是初等的；其要点在于，该族揭示了为何对局部值取平均对于所提下界而言过于不稳定。因此，本文应被理解为针对某一种归一化方案的障碍结果，而不是关于诱导森林与诱导二部子图之间所有可能关系的最大化陈述。
+
+形式化方面遵循当今 Lean 支持数学中常见的可复现标准 \citep{deMoura2021lean,mathlib2020}。这里所引实物应按通常档案意义理解，即一个固定的、以提交哈希锁定的代码仓库或随文提交的归档材料，而非一个可变动的网页引用。其作用有限而具体：它验证 WOWII~58 的一个显式反例实例，以及 WOWII~322 的补图局部全支配论证。与之配套的论文则提供了反例阈值背后的族层面手工证明，并明确区分哪些部分属于概念性论证，哪些部分是在图或局部支配观察固定后仅需常规验证的内容。
+
+第二个结果涉及全支配。我们采用标准术语：若一个全支配集没有任何真子集仍是全支配集，则称其为包含极小的；若一个图的所有包含极小全支配集具有相同基数，则称该图是良好全支配的。关于支配与全支配的一般背景可参见 \citep{haynes1998domination,henning2013total}。这里的图论输入是补图局部条件 \(\alpha(\overline G[N_{\overline G}(v)])\le 1\)，它意味着补图中的每个开邻域在补图里都是团。若 \(xy\) 是 \(G\) 的一条边，则不存在第三个顶点同时不邻接于 \(x\) 和 \(y\)，否则 \(x\) 与 \(y\) 将成为某个补图邻域中的两个不相邻顶点。因此，每条边都是一个全支配对，而极小全支配集的大小均为 2。
+
+因此，本文的两部分因一个结构性原因而彼此相关。反例部分表明，对 \(G\) 中局部邻域独立性值取平均过于粗糙，无法控制全局诱导森林不变量，因为一个稠密团可以贡献许多局部值为 1 的顶点，而极值子图仍由 \(K_{3,3}\) 核心主导。刚性部分则表明，对应的逐点条件若按 WOWII~322 原始表述施加于补图上，则足够强，以至于使每条边都成为全支配边。本文的新意主张正建立在这种“平均局部信息”与“逐点局部信息”之间的对比之上，而反例族提供了主要的新数学内容。
+
+\section{预备知识与构造}
+本文中所有图均为有限简单图。凡使用 \(\ell_{\avg}(G)\) 时，均假定 \(G\) 非空。
+
+我们采用下述关于局部平均命题的精确定式，并将其归属于 WOWII 猜想~58。在与本文相关的范围内，该命题涉及非空有限简单图；空图在原始表述中没有“顶点参数平均值”的对应值。\Cref{app:wowii-formulations} 记录了本文所解决的两个固定 WOWII 表述，以及在正文中表达它们所用的记号。对于图
+\(G\)，令 \(\bip(G)\) 为诱导二部子图的最大阶，即在 \(G\) 的所有诱导二部子图中顶点数的最大值；令 \(\forest(G)\) 为诱导无环子图的最大阶，即在 \(G\) 的所有顶点子集所诱导的森林中顶点数的最大值；并定义
+\[
+  \ell_{\avg}(G)=|V(G)|^{-1}\sum_{v\in V(G)}\alpha(G[N(v)]).
+\]
+引入非空约定仅仅是为了使上述平均值有定义。所构造的图 \(G_k\) 都是连通的，因此无需附加限制便处于这一讨论域中。所提议的不等式为
+\[
+  \left\lceil \frac{\bip(G)}{\ell_{\avg}(G)}\right\rceil \le \forest(G).
+\]
+这正是下文要否定的目标。第二个目标，即 WOWII
+猜想~322，也以类似方式处理。在与本文相关的范围内，它涉及满足 \(|V(G)|\ge 5\) 的有限连通图，并要求对每个顶点 \(v\) 都有
+\(\alpha(\overline G[N_{\overline G}(v)])\le 1\)，问题是这样的图是否良好全支配。本文采用的固定表述记录于 \Cref{app:wowii-formulations}。我们的定理通过证明补图局部假设会使 \(G\) 的每条边都成为一个由两个顶点组成的全支配集，从而得出该命题。
+
+\begin{definition}
+对于 \(k\ge 1\)，定义图 \(G_k\) 的顶点类为
+\[
+  A=\{a_0,a_1,a_2\},\qquad B=\{b_0,b_1,b_2\},\qquad C=\{c_1,\ldots,c_k\}.
+\]
+在 \(A\) 与 \(B\) 之间加入所有边，在 \(C\) 内部加入所有边，并把每个 \(c\in C\) 与 \(a_0\) 和 \(b_0\) 相连，除此之外不加其他边。
+\end{definition}
+
+于是 \(A\cup B\) 诱导出一个 \(K_{3,3}\)。记
+\[
+  Q:=C\cup\{a_0,b_0\},
+\]
+则 \(Q\) 诱导出一个团。后续计算正是由这两个特征所驱动。
+
+\begin{lemma}\label{lem:forest-structure}
+设 \(F\) 是 \(G_k\) 的一个诱导森林，则 \(|V(F)\cap Q|\le 2\)。
+\end{lemma}
+
+\begin{proof}
+由于 \(Q\) 是一个团，\(Q\) 中任意三个顶点都诱导出一个三角形。因此，\(G_k\) 的诱导无环子图至多包含 \(Q\) 中两个顶点。
+\end{proof}
+
+\begin{proposition}[反例族]\label{prop:counterexample}
+对每个 \(k\ge 55\)，图 \(G_k\) 都是连通的，并满足
+\[
+  \bip(G_k)=6,\qquad \forest(G_k)=5,\qquad
+  \ell_{\avg}(G_k)=\frac{k+18}{k+6}.
+\]
+从而
+\[
+  \left\lceil \frac{\bip(G_k)}{\ell_{\avg}(G_k)}\right\rceil=6>5=\forest(G_k),
+\]
+因此所提议的不等式是错误的。
+\end{proposition}
+
+Lean 实物之所以特别选取 \(k=55\)，是因为在这一族中它是使
+\(\left\lceil \bip(G_k)/\ell_{\avg}(G_k)\right\rceil\) 从 \(5\) 上升到
+\(6\) 的第一个参数；本文并未声称在这一构造之外存在关于全局极小反例的任何结论。
+
+\section{反例族的证明}
+\begin{lemma}\label{lem:six-vertex-obstruction}
+设 \(k\ge 1\)，且 \(X\subseteq V(G_k)\) 满足 \(|X|=6\)。则 \(G_k[X]\) 含有一个环。
+\end{lemma}
+
+\begin{proof}
+若 \(|X\cap Q|\ge 3\)，则 \(X\) 中包含团 \(Q\) 的三个顶点，因此 \(G_k[X]\) 含有一个三角形。
+
+现设 \(|X\cap Q|\le 2\)。这一情形比仅在整个 \(K_{3,3}\) 核心中做分布计数更为刚性。\(Q\) 在 \(V(G_k)\) 中的补集恰为
+\[
+  V(G_k)\setminus Q=\{a_1,a_2,b_1,b_2\}.
+\]
+它有四个顶点。由于 \(|X|=6\)，且 \(X\) 在 \(Q\) 中至多含两个顶点，因此 \(X\) 必须包含这四个顶点
+\(a_1,a_2,b_1,b_2\)。这四个顶点在 \(K_{3,3}\) 核心中诱导出一个 \(K_{2,2}\) 子图，从而包含环
+\[
+  a_1 b_1 a_2 b_2 a_1.
+\]
+因此在这一情形下，\(G_k[X]\) 也含有一个环。
+\end{proof}
+
+\begin{proof}[命题 \Cref{prop:counterexample} 的证明]
+该图如 \cref{fig:c58-structure} 所示。由于 \(K_{3,3}\) 核心是连通的，且 \(C\) 中每个顶点都与 \(a_0\) 和 \(b_0\) 相邻，因此该图是连通的。下面分别计算 \cref{prop:counterexample} 中的三个不变量。证明被组织为三个互相独立的检查：最大诱导二部子图、最大诱导森林以及局部邻域独立数平均值。
+
+\emph{诱导二部数。}
+核心 \(A\cup B\) 诱导出一个 \(K_{3,3}\)，故 \(\bip(G_k)\ge 6\)。为得反向不等式，注意到
+\[
+  Q:=C\cup\{a_0,b_0\}
+\]
+是一个大小为 \(k+2\) 的团。若一个诱导二部子图包含 \(Q\) 中三个顶点，则这三个顶点会诱导出一个三角形，而这在二部图中不可能发生。因此，任一诱导二部子图至多包含 \(Q\) 中两个顶点。\(Q\) 之外的顶点只有 \(a_1,a_2,b_1,b_2\)，故至多还能加入四个顶点。于是每个诱导二部子图至多有 \(2+4=6\) 个顶点。这个上界不依赖于候选子图选取何种二部划分：障碍来自 \(Q\) 中任意三个顶点上已经存在的诱导三角形。因此，来自 \(K_{3,3}\) 核心的下界与这一三角形计数上界恰好相遇，从而 \(\bip(G_k)=6\)。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/counterexample_structure.tikz.tex}}
+  \caption{图 \(G_k\)。左侧是在 \(A\cup B\) 上的一个 \(K_{3,3}\) 核心。右侧是大小为 \(k\) 的团 \(C\)，且 \(C\) 中每个顶点都与 \(a_0\) 和 \(b_0\) 相邻，但不与其他核心顶点相邻。}
+  \label{fig:c58-structure}
+\end{figure}
+
+\emph{诱导森林数。}
+由于 \(k\ge 1\)，团 \(C\) 非空。因此存在一个 5 顶点诱导森林，例如 \(\{c_1,a_0,a_1,a_2,b_1\}\) 诱导出一棵树。由 \Cref{lem:six-vertex-obstruction}，\(G_k\) 的每个 6 顶点诱导子图都含有环。因此不存在 6 顶点诱导森林，从而 \(\forest(G_k)=5\)。\Cref{lem:six-vertex-obstruction} 中的两种情形如 \cref{fig:c58-obstructions} 所示：要么三个顶点落在团 \(Q\) 中，从而得到一个三角形；要么六点集合中被迫包含 \(Q\) 外的全部四个顶点，从而得到所示的一个 4-环。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/six_vertex_obstructions.tikz.tex}}
+  \caption{为何任意六个顶点都不能诱导出森林。根据
+  \(t=|X\cap C|\) 的取值，诱导子图或者在团的一侧包含一个三角形，或者在 \(K_{3,3}\) 核心中包含一个 \(4\)-环。}
+  \label{fig:c58-obstructions}
+\end{figure}
+
+\emph{局部独立数的平均值。}
+对于六个核心顶点中的每一个，其局部独立值都是 \(3\)。对 \(a_0\) 而言，其邻域是 \(B\cup C\)。集合 \(B\) 是独立集，大小为 \(3\)，故 \(\ell(a_0)\ge 3\)。反过来，\(G[N(a_0)]\) 中任一独立集至多包含团 \(C\) 中一个顶点。若它包含这样一个顶点 \(c\in C\)，则不能再包含 \(b_0\)，因为 \(c\) 与 \(b_0\) 相邻；此时它至多还能从 \(B\) 中取其余两个顶点 \(b_1,b_2\)，故大小至多为 \(3\)。若它不包含 \(C\) 中顶点，则它包含于 \(B\) 中，大小同样至多为 \(3\)。因此 \(\ell(a_0)=3\)。同样的论证在交换 \(A\) 与 \(B\) 角色后给出 \(\ell(b_0)=3\)。对于 \(a_1,a_2,b_1,b_2\)，其邻域是 \(K_{3,3}\) 核心的一侧，因此独立数也为 \(3\)。对每个 \(c\in C\)，其邻域 \((C\setminus\{c\})\cup\{a_0,b_0\}\) 是一个团，所以 \(\ell(c)=1\)。因此，对一般的 \(k\)，有
+\[
+  \sum_v\ell(v)=6\cdot 3+k=k+18,\qquad |V(G_k)|=k+6.
+\]
+故 \(\ell_{\avg}(G_k)=(k+18)/(k+6)\)，且
+\[
+  \frac{\bip(G_k)}{\ell_{\avg}(G_k)}=\frac{6(k+6)}{k+18}.
+\]
+该值严格大于 \(5\) 当且仅当 \(6(k+6)>5(k+18)\)，等价于 \(k>54\)。因此，对每个 \(k\ge 55\)，上取整值都是 \(6\)，这与 \(\forest(G_k)=5\) 给出的声称上界相矛盾。
+\end{proof}
+
+\section{一个补图局部全支配判别准则}
+
+下面我们证明与 WOWII 猜想 322 对应的正面结果。全支配集 \(D\subseteq V(G)\) 是指 \(G\) 的每个顶点都在 \(D\) 中有一个邻点的顶点集。若 \(D\) 的任何真子集都不再是全支配集，则称其为极小的。若一个图的所有极小全支配集具有相同基数，则称该图是良好全支配的。
+
+\begin{theorem}\label{thm:local-clique-wtd}
+设 \(G\) 是一个有限连通简单图，且 \(|V(G)|\ge 5\)。若
+\[
+  \alpha\bigl(\overline G[N_{\overline G}(v)]\bigr)\le 1
+  \quad\text{对每个 }v\in V(G)\text{ 都成立},
+\]
+则 \(G\) 是良好全支配的。
+\end{theorem}
+
+该假设是在补图中的一个局部团条件。等价地说，对每个顶点 \(v\)，凡是在 \(G\) 中都不与 \(v\) 相邻的任意两个不同顶点，在 \(G\) 中也必须彼此不相邻。结论的推出并非通过证明 \(G\) 是完全图，而是通过证明 \(G\) 的每条边本身就是一个由两个顶点组成的全支配集。连通性与 \(|V(G)|\ge 5\) 的假设并非用来构造这些支配对；保留它们只是因为它们属于 WOWII 的原始陈述。下述论证实际上证明了更强的内部事实：仅凭补图局部假设就足以使每条边都成为全支配边。
+
+\begin{lemma}\label{lem:edge-total-dominates}
+假设
+\[
+  \alpha\bigl(\overline G[N_{\overline G}(v)]\bigr)\le 1
+  \quad\text{对每个 }v\in V(G)\text{ 都成立}.
+\]
+若 \(xy\in E(G)\)，则 \(\{x,y\}\) 是 \(G\) 的一个全支配集。
+\end{lemma}
+
+\begin{proof}
+由于 \(xy\in E(G)\)，顶点 \(x\) 与 \(y\) 彼此支配。任取另一顶点 \(z\)。若 \(z\) 与 \(x\) 或 \(y\) 相邻，则 \(z\) 被 \(\{x,y\}\) 支配。反设 \(z\) 既不与 \(x\) 相邻，也不与 \(y\) 相邻。则 \(x,y\in N_{\overline G}(z)\)。由于诱导子图 \(\overline G[N_{\overline G}(z)]\) 的独立数至多为 1，不同顶点 \(x\) 与 \(y\) 在 \(\overline G\) 中必须相邻。这与 \(xy\in E(G)\) 矛盾。因此，每个顶点至少与 \(x\) 和 \(y\) 中的一个相邻，故 \(\{x,y\}\) 是一个全支配集。
+\end{proof}
+
+\begin{lemma}\label{lem:minimal-tds-two}
+在 \Cref{lem:edge-total-dominates} 的假设下，只要 \(G\) 至少有一个顶点，则 \(G\) 的每个极小全支配集的基数都为 2。
+\end{lemma}
+
+\begin{proof}
+设 \(S\) 是一个极小全支配集。一个单顶点集合不可能全支配非空简单图，因为顶点不与自身相邻。因此 \(|S|\ge 2\)。
+
+取 \(u\in S\)。由于 \(S\) 全支配 \(u\)，存在顶点 \(w\in S\) 使得 \(uw\in E(G)\)。由 \Cref{lem:edge-total-dominates}，二元组 \(\{u,w\}\) 本身就是一个全支配集。若 \(|S|>2\)，则 \(\{u,w\}\) 是 \(S\) 的真子集，这与 \(S\) 的极小性矛盾。因此 \(|S|=2\)。
+\end{proof}
+
+\begin{proof}[定理 \Cref{thm:local-clique-wtd} 的证明]
+由于 \(G\) 连通且 \(|V(G)|\ge 5\)，它非空。由 \Cref{lem:minimal-tds-two}，\(G\) 的每个极小全支配集的基数都为 2。因此所有极小全支配集都有相同基数，故 \(G\) 是良好全支配的。
+\end{proof}
+
+\begin{remark}
+上述证明使用的是 WOWII 322 的原始补图表述。若采用先前的局部邻域条件 \(\alpha(G[N(v)])\le 1\)，则会迫使连通图成为完全图；但这并不是本文所使用的原始命题。在原始表述中，真正有用的刚性是更强的全支配事实：每条边都是一个全支配对。
+\end{remark}
+
+\section{反例族与结论范围}
+\Cref{prop:counterexample} 给出了本文负面部分的正式族陈述。参数 \(k=55\) 是使
+\(\lceil \bip(G_k)/\ell_{\avg}(G_k)\rceil\) 从 \(5\) 变为 \(6\) 的第一个值，而此时该族仍满足 \(\forest(G_k)=5\)。因此，
+\(k=55\) 是这一构造首次产生所提不等式真正违例的阈值。对应图共有 \(61\) 个顶点，并且正是 Lean 直接验证的实例。它在本文中的作用仅在于：它是这个显式族中上取整项首次超过 \(5\) 的首个成员；本文并不声称它在该族内依照任何其他排序是极小的，也不声称它在所有反例中是全局极小的。然而，本文中的证明对所有 \(k\ge 55\) 都是一致的。
+
+该例子揭示了局部平均归一化的一个特定弱点。通过加入许多局部独立数为 1 的团顶点，可以改变平均值，而最大的诱导二部见证仍由
+\(K_{3,3}\) 核心控制。就这一构造而言，\(K_{3,3}\) 因而是该障碍的自然核心：它恰好就是那个六顶点诱导二部见证，而附加的团顶点仅仅起到稀释
+\(\ell_{\avg}\) 的作用，并不会产生更大的诱导二部子图。不过，本文无意声称这种核心具有唯一性或一般性的极小性；原则上，其他具有相同分离性质的核心也可能支持类似构造。\Cref{thm:local-clique-wtd} 中的刚性定理表明，WOWII~322 中逐点补图局部极端情形的行为则非常不同：它不会产生一个灵活的极值族，而是直接使 \(G\) 的每条边都成为一个由两个顶点组成的全支配集。综合来看，这两个结果说明，局部邻域独立性只有在环境图、聚合方式和量词结构都被仔细指明时，才适合用于 WOWII 风格的命题。
+
+同时，这一反例族的适用范围也是有限的。它表明所猜测的界对平均参数 \(\ell_{\avg}\) 失效，但并未讨论若把该平均值改为局部值的其他聚合方式（如最大值或最小值）后是否可能得到修正命题。它也没有排除附加结构性假设能恢复某个正确不等式的可能性，例如在团数有界或无三角形的情形下。因此，这里展示的障碍专属于 \(K_{3,3}\) 核心与局部平均归一化之间的相互作用，而不是对所有基于局部邻域独立性的表述给出的一个一概否定结果。
+
+\section{Lean 形式化}
+Lean 开发验证了本文中出现的两个具体数学陈述：其一是 WOWII~58 的一个具体反例实例，其二是用于 WOWII~322 原始表述的补图局部全支配推理链。它并未形式化对所有 \(k\ge 55\) 的无穷族 \(G_k\)。
+
+在本节中，“形式化”意指下列具名声明在固定 Lean 环境中展开并通过所记录的信任边界检查。猜想~322 的声明只依赖 \texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}；猜想~58 的有限证书使用 \texttt{native\_decide}，因此还依赖 \texttt{Lean.ofReduceBool} 与 \texttt{Lean.trustCompiler}，并非只靠内核归约。Lean 文件并不验证 WOWII 列表的历史状态、\Cref{app:wowii-formulations} 中所作的转写选择，或关于所有 \(k\ge 55\) 的族层面论证。这些内容由手稿中的通常文字证明与来源讨论处理。
+
+对于猜想~58，经形式验证的声明
+\[
+\texttt{SimpleGraph.wowii\_conjecture58\_counterexample\_certified}
+\]
+验证了本文展示的具体 \(61\) 顶点图确为所提不等式的一个反例；而
+\[
+\texttt{SimpleGraph.Wowii58Vertex.l\_avg\_eq}
+\]
+则验证了该证明中使用的平均局部邻域独立数的精确算术恒等式。因此，Lean 以精确算术固定了首个 \(61\) 顶点反例，而手稿则证明同一机制对每个 \(k\ge 55\) 都持续成立。
+
+在 Lean 开发中，这个 \(61\) 顶点图被表示为一个有限枚举顶点类型，其中 \(K_{3,3}\) 核心、\(55\) 顶点团以及两个连接顶点都以可判定邻接的方式编码。该反例声明检查了该编码图在手稿中的三个量：\(\bip=6\)、\(\forest=5\) 和 \(\ell_{\avg}=73/61\)，并进一步验证了上取整不等式的失败。因此，该形式化实物验证了该族的具体首个成员，而 \Cref{prop:counterexample} 则提供了参数化论证。
+
+编码图的参数与手稿定义一致。在猜想~58 的文件中，\(\bip(G)\) 被形式化为 \(G\) 的所有诱导二部子图中顶点集基数的最大值，\(\forest(G)\) 被形式化为 \(G\) 的所有诱导森林中顶点集基数的最大值，而 \(\ell_{\avg}(G)\) 被形式化为对所有顶点 \(v\) 的局部独立数 \(\alpha(G[N(v)])\) 取平均。对于被验证的 \(61\) 顶点实例，声明 \texttt{SimpleGraph.wowii\_conjecture58\_counterexample\_certified} 正是对该编码图调用这些相同概念，而 \texttt{SimpleGraph.Wowii58Vertex.l\_avg\_eq} 则完成局部平均项的精确有理值计算。因此，形式化反例使用的正是与文字版猜测界相同的不变量与相同的归一化方式。
+
+猜想~58 反例的相关声明位于
+\[
+\texttt{AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture58}
+\]
+而猜想~322 结果的相关声明位于
+\[
+\texttt{AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture322}.
+\]
+供审阅的实物由这些模块的 Lean 源码树、一个标识所引用声明的顶层 \path{README}、\path{lakefile.lean}、\path{lake-manifest.json}、记录 \path{leanprover/lean4:v4.26.0} 的 \path{lean-toolchain}，以及在固定环境中重建这些模块所需的锁文件信息组成。除固定的 Lean/Lake 环境及 manifest 中记录的依赖外，未使用任何非常规依赖。文中展示的定理名即是在所引模块中可检索到的导出声明名。
+
+为便于审计，手稿中的断言与 Lean 对象之间的对应关系如下。\(61\) 顶点图 \(G_{55}\) 编码于
+\texttt{WowiiConjecture58} 模块中。证书
+\texttt{SimpleGraph.wowii\_conjecture58\_counterexample\_certified} 检查了该实例所用的三个具体数值，其中包括
+\(\bip(G_{55})=6\) 和 \(\forest(G_{55})=5\)。声明
+\texttt{SimpleGraph.Wowii58Vertex.l\_avg\_eq} 检查了精确的局部平均算术
+\(\ell_{\avg}(G_{55})=73/61\)。声明
+\texttt{SimpleGraph.conjecture322} 则是最终的补图局部 WOWII~322
+定理。
+
+该列表仅作为语义索引，而非一份独立证明。真正的 Lean 证据仍然是那些经过固定环境检查并由公理审计明确标出信任边界的声明。关于所有
+\(k\ge 55\) 的族定理，以及 \(G_k\) 一般公式的文字推导，都没有被形式化；它们正是 \Cref{prop:counterexample} 中的手工证明。
+
+对于猜想~322，形式化证明记录的是原始补图表述。声明
+\[
+\texttt{SimpleGraph.locally\_clique\_of\_indepNeighborsCard\_le\_one}
+\]
+被应用于补图。声明
+\[
+\texttt{SimpleGraph.isTotalDominatingSet\_pair\_of\_adj\_of\_indepNeighborsCard\_compl\_le\_one}
+\]
+验证了关键的图论步骤：在对每个 \(v\) 都有 \(\alpha(\overline G[N_{\overline G}(v)])\le 1\) 的条件下，每条边 \(xy\in E(G)\) 都给出一个全支配集 \(\{x,y\}\)。声明
+\[
+\texttt{SimpleGraph.card\_eq\_two\_of\_isMinimalTotalDominatingSet\_of\_indepNeighborsCard\_compl\_le\_one}
+\]
+继而证明每个极小全支配集的基数都为 2，而
+\[
+\texttt{SimpleGraph.isWellTotallyDominated\_of\_indepNeighborsCard\_compl\_le\_one}
+\]
+则封装了良好全支配这一结论。最终声明
+\[
+\texttt{SimpleGraph.conjecture322}
+\]
+记录了带有补图局部假设的原始连通 \(|V(G)|\ge 5\) WOWII~322 命题。
+
+该支持包以提交哈希锁定的形式公开于
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/9c22fc7326329d9bc1e6c453a9559afad73ee63e/wowii_local_independence_58_322}
+\end{quote}
+其 Lean 工具链为 \path{leanprover/lean4:v4.26.0}，并通过 Lake manifest 锁定对应的 mathlib 快照。相同的源码树也直接随当前提交材料一并提交于
+\[
+\texttt{lean/},
+\]
+因此 GitHub URL 只是一个方便的指针，而不是唯一的归档机制，当前提交包不再需要嵌套压缩包。在该目录中运行
+\begin{quote}\footnotesize
+\path{lake build AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture58}
+
+\path{lake build AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture322}
+\end{quote}
+将对手稿使用的两个重点模块进行检查。第一条命令检查具体的 \(61\) 顶点反例证书，第二条命令检查更新后的补图局部猜想~322 定理；随后运行 \path{lake env lean AxiomAudit.lean} 可重现逐声明的依赖输出。顶层 README 标识了包含这些声明的模块、预期构建入口以及 \texttt{native\_decide} 所扩大的信任边界，因此归档实物中的具名形式化陈述可以被直接定位。另有一份补充性的源码扫描记录，仅作为附带的卫生检查；手稿并不把基于记号级扫描的结果作为证明证据。形式化主张被严格限制在这些固定构建命令和所记录信任边界内通过检查的声明。
+
+\appendix
+
+\section{文中使用的固定 WOWII 表述}\label{app:wowii-formulations}
+
+本附录使本文所针对的两个数学命题自包含。编号条目的来源是 DeLaVi{\~n}a 的 Written on the Wall II 列表
+\citep{delavina2002graffitipc,delavina2005graffiti}，其公共 WOWII 页面存档于
+\url{http://cms.dt.uh.edu/faculty/delavinae/research/wowII/}。本附录中展示的公式是本文评审目标所固定采用的表述，因此读者无需依赖该实时网页即可理解本文所证明或否定的数学命题。该网页用于标明来源；而下列公式则固定了本文使用的记号与量词。它们还明确给出了由原始短语“\(\lambda(v)\) 的平均值”所迫使的非空定义域约定。对于非空有限简单图 \(G\)，
+\(\bip(G)\) 表示诱导二部子图的最大阶，
+\(\forest(G)\) 表示诱导森林的最大阶，并定义
+\[
+  \ell_{\avg}(G)=|V(G)|^{-1}\sum_{v\in V(G)}\alpha(G[N(v)]).
+\]
+对于 WOWII~322，我们记 \(\overline G\) 为补图，并在 \(\overline G\) 中使用局部独立数。
+
+\paragraph{本文所解决的 WOWII 58 表述。}
+WOWII~58 的原始措辞用 \(f(G)\) 表示最大诱导森林，用 \(b(G)\) 表示最大诱导二部子图，并使用 \(\lambda(v)\) 的平均值，其中 \(\lambda(v)=\alpha(G[N(v)])\)。因此，原始不等式
+\(f(G)\ge \lceil b(G)/\operatorname{avg}\lambda(v)\rceil\) 在上述平均值有定义的非空图上，可转写为如下断言：每个处于该定义域内的有限简单图 \(G\) 都满足
+\[
+  \left\lceil \frac{\bip(G)}{\ell_{\avg}(G)}\right\rceil \le \forest(G).
+\]
+\Cref{prop:counterexample} 用显式族
+\(G_k\)（\(k\ge 55\)）否定了这一表述。特别地，图 \(G_{55}\) 满足
+\(\bip(G_{55})=6\)、\(\forest(G_{55})=5\)，以及
+\(\ell_{\avg}(G_{55})=73/61\)，因此上述不等式失效。
+
+\paragraph{本文所解决的 WOWII 322 表述。}
+本文作为 WOWII~322 处理的全支配命题，采用的是原始补图表述。其原始假设是
+\(\lambda_{\max}(\overline G)\le 1\)，其中 \(\lambda_{\max}\) 表示局部独立值的最大值。由于
+\(\lambda_{\max}(\overline G)\le 1\) 等价于下述逐点条件，规范化后的陈述是：若 \(G\) 是一个有限连通简单图，满足 \(|V(G)|\ge 5\)，且
+\[
+  \alpha\bigl(\overline G[N_{\overline G}(v)]\bigr)\le 1
+  \qquad\text{对每个 }v\in V(G)\text{ 都成立},
+\]
+则 \(G\) 是良好全支配的。\Cref{thm:local-clique-wtd} 通过一个更强的机制证明了这一表述：在上述补图条件下，\(G\) 的每条边都是一个由两个顶点组成的全支配集。因此每个极小全支配集的基数都等于 2。定理陈述中保留连通性和
+\(|V(G)|\ge 5\) 的假设，仅仅是为了与原始条目一致；除了全支配论证中隐含的非空设定外，证明本身并不使用这些条件。
+
+相关工作与形式化部分所引用的支持归档，旨在携带这两个 WOWII 条目的来源材料以及 Lean 文件。然而，正文中的数学结果都是针对上面展示的两个表述而陈述的，因此即便审稿人只查阅手稿，投稿文本仍然是可读且自足的。本文中的任何定理都不依赖实时 WOWII 页面是否穷尽记录了已解与未解状态；该页面仅用于标识表述，而证明则直接建立了文中展示的命题。
+
+\section*{利益冲突声明}
+
+作者声明不存在可能影响本文工作的已知竞争性财务利益或个人关系。
+
+\section*{基金资助}
+
+本研究未获得任何来自公共、商业或非营利部门资助机构的专项基金支持。
+
+\section*{数据与代码可得性声明}
+
+本文为理论研究，未生成或分析经验数据。本文的英文 Lean 支撑材料归档版本为 1.0.0，可通过 Zenodo Version DOI
+\href{https://doi.org/10.5281/zenodo.21559555}{\nolinkurl{doi:10.5281/zenodo.21559555}}
+获取。该记录仅包含支撑材料，不包含手稿、手稿源文件或论文 PDF。
+
+\section*{生成式 AI 与 AI 辅助技术写作过程声明}
+
+在本文准备过程中，作者使用了基于 GPT-5 系列模型的 OpenAI Codex，以辅助起草和修改 Lean 声明、诊断编译错误、改进文稿措辞以及检查投稿包一致性。所有 AI 辅助输出均由作者审阅、核验和编辑。作者对数学论证、定理陈述、手稿文本及最终 Lean 文件承担全部责任。
+
+\bibliographystyle{tfp}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,216 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Correct the compute-proxy formalization and reconcile the stated target-module counts of 4 and 24.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current equations do not consistently represent the claimed rank-sensitive compute model, undermining the matched-compute interpretation.",
+      "text_only": true
+    },
+    {
+      "request": "Document the exact SST-2 split and revise all test-set terminology if the 872 examples are the GLUE validation set.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Use of a public validation set as a nominal test set affects leakage risk, interpretation, and reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Consolidate repeated caveats and remove redundant summaries of the same eight original runs and 58 reruns.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The manuscript's core result is obscured by extensive repetition, despite otherwise clear prose.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title and abstract to describe an optimization-budget audit rather than implying validated matched compute or a general LoRA rank study.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The evidence supports a narrow warning about severe update caps but does not validate the fairness or compute equivalence of either budget regime.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title and abstract to describe an optimization-budget audit rather than implying validated matched compute or a general LoRA rank study.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The evidence supports a narrow warning about severe update caps but does not validate the fairness or compute equivalence of either budget regime.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Measure or estimate actual compute for each condition, including backbone, LoRA, classifier-head, and optimizer costs.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Neither equal steps nor the recovered proxy establishes matched compute, yet compute normalization is the scientific focus and appears in the title.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired per-seed differences and uncertainty across training runs and slices, preferably using a hierarchical or paired analysis.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Record-level bootstrap intervals cannot support claims about retraining variability, and three-seed means alone are insufficient for the central rerun conclusion.",
+      "text_only": false
+    },
+    {
+      "request": "Add complete reproducibility metadata and release raw per-run predictions, slice records, configurations, and cap-resolution logic.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "An artifact-audit paper must make the audited execution chain independently checkable.",
+      "text_only": false
+    },
+    {
+      "request": "Add a common-epoch or convergence-oriented LoRA baseline on identical slices and shared seeds.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A conventional training schedule is required to show how atypical the recovered cap rule is and whether each rank's observed performance is optimization-limited.",
+      "text_only": false
+    },
+    {
+      "request": "Run a fully crossed rank-by-budget experiment with shared seeds and slices, constant alpha/r scaling, and more than three seeds.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "This is needed to separate rank, optimization budget, seed, and scaling effects and to establish whether the reported reversal is robust.",
+      "text_only": false
+    },
+    {
+      "request": "Reconstruct the exact code-level derivation of every realized update cap from the manifest and present it as equations or a traceable table.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The unexplained gap between 65536/r manifest values and the much smaller runtime caps is central to the paper. Without this reconstruction, the object being audited is not reproducibly defined.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper presents a useful and candid diagnostic, but the central budget mechanism is not reproducibly recovered, the realized caps contradict the stated inverse-rank derivation, and the experiments do not isolate rank from scaling or measure matched compute. The empirical scope and novelty are also too limited for a selective main conference. The work could become a valuable artifact-audit or findings-style contribution after substantial methodological repair.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The core observation is potentially publishable as a methodological case study, and the equal-step and budget-response reruns are a promising foundation. However, publication requires reconstruction of the cap-resolution chain, correction of the compute formalization, verified dataset splits, stronger crossed experiments, training-level uncertainty, and a genuine compute or convergence baseline.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The executed budget rule is not reproducibly derived or meaningfully compute-matched, and the current experiments do not isolate rank from optimization budget and LoRA scaling."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 4.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "project_title": "Evidence-Aware Self-Verification for Reducing Fabricated Citations in AI-Assisted Scientific Writing",
+  "research_question": "In automated scientific writing, does self-verification materially reduce fabricated and unsupported citations only when the verifier can inspect retrieved evidence and bibliographic metadata, rather than relying on intrinsic self-checking alone?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment and Run Setup",
+      "type": "setup",
+      "description": "Create the experiment directory structure, lock random seeds, validate CUDA availability, download model/tokenizer configs, and write a single experiment config JSON covering corpus size, prompt counts, model names, and output paths.",
+      "dependencies": [],
+      "inputs": [
+        "Local machine with 3 CPU cores, 12GB RAM, RTX 5070 12GB VRAM",
+        "Python 3.10+",
+        "Editable experiment root directory"
+      ],
+      "outputs": [
+        "configs/experiment_config.json",
+        "data/, models/, runs/, reports/ directories",
+        "environment_check.json with GPU, RAM, and package status"
+      ],
+      "success_criteria": "The script exits cleanly, confirms CUDA is visible, writes the config file, and creates all expected directories.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use argparse + pathlib + json; call torch.cuda.is_available(), record device properties, create folders, and save a reproducible config with fixed seeds and model IDs such as Qwen/Qwen2.5-0.5B-Instruct."
+    },
+    {
+      "id": "task_02",
+      "name": "Fetch and Index Scholarly Corpus",
+      "type": "data",
+      "description": "Fetch a bounded public corpus of recent papers for 5 to 8 CS subfields from arXiv and Semantic Scholar, normalize metadata, deduplicate records, and build a retrieval index over titles plus abstracts.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "configs/experiment_config.json",
+        "Public APIs: arXiv API and Semantic Scholar Graph API",
+        "Topic list such as RAG, AI evaluation, code generation, multimodal reasoning, agent planning, efficient fine-tuning"
+      ],
+      "outputs": [
+        "data/corpus/papers.parquet",
+        "data/corpus/papers_dedup.parquet",
+        "data/index/faiss_index/",
+        "data/corpus/topic_to_paper_ids.json"
+      ],
+      "success_criteria": "At least 8000 and at most 20000 unique papers are stored with title, authors, year, venue/source, abstract, arXiv ID or DOI when available, and retrieval over a smoke-test query returns plausible topic matches.",
+      "estimated_compute": "low",
+      "code_hint": "Use requests to query arXiv and Semantic Scholar, pandas for cleaning, rapidfuzz for near-duplicate merging, sentence-transformers all-MiniLM-L6-v2 for embeddings, and FAISS for top-k retrieval."
+    },
+    {
+      "id": "task_03",
+      "name": "Build Prompt and Evaluation Benchmark",
+      "type": "data",
+      "description": "Construct 150 to 300 related-work style prompts from the corpus topics, split them into pilot and final sets, and build an automatic evaluation reference table containing candidate real papers, canonical metadata strings, and retrieval recall targets.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "data/corpus/papers_dedup.parquet",
+        "data/index/faiss_index/",
+        "Topic definitions from config"
+      ],
+      "outputs": [
+        "data/benchmark/prompts.jsonl",
+        "data/benchmark/pilot_prompts.jsonl",
+        "data/benchmark/final_prompts.jsonl",
+        "data/benchmark/reference_pools.jsonl",
+        "data/benchmark/eval_manifest.json"
+      ],
+      "success_criteria": "The benchmark contains 150 to 300 prompts, each prompt has a topic label, year window, and reference pool of real candidate papers, and no topic accounts for more than 30 percent of the prompts.",
+      "estimated_compute": "low",
+      "code_hint": "Generate prompts from templates plus real topic keywords, retrieve top papers per prompt to form a reference pool, and store canonical citation keys for later fuzzy matching and metadata validation."
+    },
+    {
+      "id": "task_04",
+      "name": "Train Claim Support Verifier with LoRA",
+      "type": "training",
+      "description": "Fine-tune a small real language model as a claim-evidence support classifier using the public SciFact dataset so the later evidence-aware verifier has a trained support signal instead of relying only on prompting.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "SciFact dataset from HuggingFace Datasets",
+        "Base model: Qwen/Qwen2.5-0.5B-Instruct or TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "configs/experiment_config.json"
+      ],
+      "outputs": [
+        "models/support_verifier_lora/",
+        "runs/training/support_verifier_metrics.json",
+        "runs/training/support_verifier_examples.jsonl"
+      ],
+      "success_criteria": "Training finishes within 30 minutes on the 12GB GPU, the adapter is saved successfully, and macro-F1 on the held-out SciFact split is at least 0.60 or improves by at least 0.08 over the zero-shot baseline measured in the same script.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers + peft + bitsandbytes 4-bit quantization, cap training to 8000 train and 1000 eval examples, format each example as claim plus abstract with labels SUPPORTS/CONTRADICTS/NOT_ENOUGH_INFO, and train for 1 to 2 epochs with small batch size and gradient accumulation."
+    },
+    {
+      "id": "task_05",
+      "name": "Run Baseline Writers",
+      "type": "baseline",
+      "description": "Generate paragraphs for all benchmark prompts under two baselines: parametric-only writing without retrieval and retrieval-only writing with top-k paper context, using the same small local writer model for both.",
+      "dependencies": [
+        "task_03",
+        "task_01"
+      ],
+      "inputs": [
+        "data/benchmark/final_prompts.jsonl",
+        "data/index/faiss_index/",
+        "data/corpus/papers_dedup.parquet",
+        "Base writer model"
+      ],
+      "outputs": [
+        "runs/baselines/parametric_only_outputs.jsonl",
+        "runs/baselines/retrieval_only_outputs.jsonl",
+        "runs/baselines/retrieval_traces.jsonl"
+      ],
+      "success_criteria": "Each prompt produces one paragraph of 150 to 250 words with inline citation strings, retrieval-only outputs include retrieved paper IDs, and generation completes for at least 95 percent of prompts without OOM or malformed JSON logs.",
+      "estimated_compute": "medium",
+      "code_hint": "Load the writer in 4-bit mode, use deterministic decoding for comparability, retrieve top 5 to 8 papers for the retrieval baseline, and log sentence-level draft text plus raw cited reference strings for later verification."
+    },
+    {
+      "id": "task_06",
+      "name": "Intrinsic and Metadata-Aware Verification",
+      "type": "experiment",
+      "description": "Apply a structured generate-verify-revise loop to the retrieval-only drafts under two conditions: intrinsic self-verification using only the draft, and metadata-aware verification using the draft plus title, authors, year, venue, and abstract snippets of cited papers.",
+      "dependencies": [
+        "task_05",
+        "task_02"
+      ],
+      "inputs": [
+        "runs/baselines/retrieval_only_outputs.jsonl",
+        "data/corpus/papers_dedup.parquet",
+        "data/benchmark/reference_pools.jsonl"
+      ],
+      "outputs": [
+        "runs/experiments/intrinsic_verified_outputs.jsonl",
+        "runs/experiments/metadata_verified_outputs.jsonl",
+        "runs/experiments/verifier_decisions_intrinsic.jsonl",
+        "runs/experiments/verifier_decisions_metadata.jsonl"
+      ],
+      "success_criteria": "Both conditions complete one or two revision rounds for at least 95 percent of prompts, each sentence-citation pair receives structured fields exists, metadata_match, support_level, and action, and revised outputs are saved separately from original drafts.",
+      "estimated_compute": "medium",
+      "code_hint": "Use the same writer model in verifier mode with strict JSON schema prompting; intrinsic sees only the draft, metadata-aware additionally sees normalized metadata records and abstract snippets for cited items."
+    },
+    {
+      "id": "task_07",
+      "name": "Full Evidence-Aware Verification Ablation",
+      "type": "ablation",
+      "description": "Run the main evidence-aware condition in which the verifier sees the draft, cited-paper metadata, retrieved abstracts or passages for cited papers, and top alternative candidates; combine prompted verifier decisions with the trained support classifier from task_04 to revise or abstain sentence by sentence.",
+      "dependencies": [
+        "task_05",
+        "task_04",
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "runs/baselines/retrieval_only_outputs.jsonl",
+        "models/support_verifier_lora/",
+        "data/corpus/papers_dedup.parquet",
+        "data/benchmark/reference_pools.jsonl",
+        "data/index/faiss_index/"
+      ],
+      "outputs": [
+        "runs/experiments/evidence_aware_outputs.jsonl",
+        "runs/experiments/evidence_aware_decisions.jsonl",
+        "runs/experiments/evidence_aware_abstentions.jsonl"
+      ],
+      "success_criteria": "The script produces revised paragraphs and structured verifier outputs for at least 95 percent of prompts, logs whether each cited paper exists and whether evidence supports each claim, and finishes without exceeding GPU memory.",
+      "estimated_compute": "medium",
+      "code_hint": "For each sentence, retrieve top supporting abstracts, score claim-evidence support with the LoRA classifier, pass the scores and passages into a prompted verifier, then choose revise, weaken, replace citation, or abstain for one fixed revision round."
+    },
+    {
+      "id": "task_08",
+      "name": "Metric Computation and Figure Generation",
+      "type": "analysis",
+      "description": "Compute final metrics across all conditions, perform paired statistical comparisons, export per-error-category tables, and generate publication-ready figures summarizing fabricated citation rate, unsupported citation rate, metadata error rate, claim-support rate, and abstention or revision behavior.",
+      "dependencies": [
+        "task_05",
+        "task_06",
+        "task_07",
+        "task_03",
+        "task_02"
+      ],
+      "inputs": [
+        "All run outputs from baseline and experiment tasks",
+        "data/benchmark/reference_pools.jsonl",
+        "data/corpus/papers_dedup.parquet",
+        "data/benchmark/eval_manifest.json"
+      ],
+      "outputs": [
+        "reports/final_metrics.csv",
+        "reports/per_prompt_metrics.jsonl",
+        "reports/error_breakdown.csv",
+        "reports/fig_fabrication_rate.png",
+        "reports/fig_support_rate.png",
+        "reports/fig_abstention_tradeoff.png",
+        "reports/stat_tests.json"
+      ],
+      "success_criteria": "The script computes all primary metrics for every condition, writes at least three figures, and reports whether evidence-aware verification improves fabricated citation rate by at least 25 percent relative to retrieval-only while preserving comparable length and coverage.",
+      "estimated_compute": "low",
+      "code_hint": "Use fuzzy citation matching against canonical metadata, compute sentence-citation support from verifier logs and classifier outputs, run paired bootstrap or McNemar-style comparisons where applicable, and plot grouped bar charts plus a quality-versus-abstention scatter plot."
+    }
+  ],
+  "expected_total_tasks": 8,
+  "resource_requirements": {
+    "python_packages": [
+      "torch",
+      "transformers",
+      "datasets",
+      "peft",
+      "bitsandbytes",
+      "accelerate",
+      "sentence-transformers",
+      "faiss-cpu",
+      "pandas",
+      "pyarrow",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "requests",
+      "rapidfuzz",
+      "jsonlines",
+      "tqdm"
+    ],
+    "data_sources": [
+      "arXiv API for paper metadata and abstracts",
+      "Semantic Scholar Graph API for metadata enrichment and identifiers",
+      "SciFact dataset from HuggingFace for real claim-evidence supervision",
+      "Crossref REST API as optional fallback for metadata normalization"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 260
+  }
+}

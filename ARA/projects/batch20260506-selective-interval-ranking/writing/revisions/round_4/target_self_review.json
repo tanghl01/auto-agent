@@ -1,0 +1,183 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its evidential limitations and generally avoids interpreting higher accepted coverage as evidence of safety.",
+    "It clearly separates fixed-threshold binomial inference from adaptive threshold selection and correctly identifies tail allocation as a major confound in the reported method comparison.",
+    "The distinction among deployment, unconditional accepted coverage, selected-threshold failure, and family-wide noncoverage is useful and clearly formalized.",
+    "The analysis of ordinary bootstrap degeneracy at a 0/n boundary is correct: percentile, basic, and normal bootstrap bounds collapse to zero, causing noncoverage whenever the true risk is positive and K=0 occurs.",
+    "The completeness table and proposed benchmark requirements provide a practical reporting checklist for future selective-prediction studies."
+  ],
+  "weaknesses": [
+    "The submission does not deliver a top-tier scientific contribution in its current form: it presents neither a new procedure or theorem nor a complete, reproducible empirical audit. Most substantive conclusions are established classical facts or statements that the underlying evidence is unavailable.",
+    "The supplied evidence packet appears to contradict the manuscript's central provenance claims. Successful run manifests name table_fixed_validity.csv, table_adaptive_control.csv, adaptive_cell_results.csv, adaptive_paired_trials.npz, and paired_utility_effects.csv, and report fixed-risk, split-sample, and paired-utility findings that the paper calls unavailable. The paper provides no artifact-freeze rule or explanation for excluding these records.",
+    "The repeated claim about maxima of cellwise Monte Carlo upper limits is mathematically incorrect or, at best, seriously misleading. If U_c is a marginal 1−γ upper confidence bound for fixed parameter θ_c, then max_c U_c is a 1−γ upper confidence bound for max_c θ_c. Bonferroni is needed for simultaneous validity of the original cell-specific intervals, not for a single common upper bound on the maximum. The unknown γ and repetition counts still prevent interpreting 0.009648, but the stated multiplicity argument is not valid.",
+    "The fixed-or-independent threshold condition is a sufficient condition for the displayed binomial/Bonferroni proof, not a necessary condition for every valid adaptive procedure. Special score-loss structures, uniform bounds, selective arguments, and confidence-sequence constructions can also justify data-dependent thresholds. The abstract and discussion overstate necessity.",
+    "The claimed failure of the binomial model for score-derived thresholds is plausible and important, but it is not presented as a theorem or demonstrated with a concrete counterexample. The conditioning, randomness of the candidate family, model-training dependence, random family size, and target risk for a random threshold require a more precise formulation.",
+    "The boundary audit is incomplete. For example, the stated Jeffreys upper quantile satisfies U_J(n,n;δ)<1, so its frequentist coverage at p=1 is zero under the paper's inclusive convention. This material boundary behavior is not discussed, while arbitrary fallbacks for undefined studentized and BCa procedures are introduced without evidence that they match the evaluated implementations.",
+    "The quantitative comparison is not scientifically interpretable: nine methods have no outcomes, basic bootstrap has no safety outcome, alpha and M are unknown, pooled weights are unknown, repetitions are unknown, and the sole contrast has no paired uncertainty.",
+    "Several figures are explicitly described as schematics or as unsuitable for extracting numerical results. They occupy empirical-result space without supplying evidence, provenance, uncertainty, or reproducible data."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, and the distinction between interval validity and adaptive selection is valuable. However, the contribution is too limited for the stated venue: the paper promises an audit but does not identify the audited artifact, its version, evidence-freeze date, acquisition process, or inclusion criteria. Replace the claim that a guarantee is available only for fixed or independently generated thresholds with the narrower statement that these conditions suffice for the displayed pointwise-binomial/Bonferroni argument. The introduction should also state whether the intended contribution is a formal invalidity result, a forensic empirical audit, or a reporting framework.",
+    "related_work": "The classical interval and selective-prediction coverage is competent but largely descriptive. The section needs direct engagement with inference for data-dependent thresholds, selective inference, uniform risk bounds, confidence sequences, order-statistic selection, and multiple Monte Carlo comparisons. It should distinguish methods that use a fixed candidate grid from methods proving validity uniformly over a data-dependent index. The paper should also identify precisely what is new relative to existing warnings about bootstrap boundary degeneracy and pointwise-versus-simultaneous calibration.",
+    "method": "The definitions of D, Y, F, and S are useful, and the fixed-threshold Clopper–Pearson derivation is mostly sound. The validity result should be stated as a theorem with explicit conditioning on training data and any independent proposal sample, treatment of random M, handling of n=0, and a deterministic selection rule. A concrete counterexample should show how a same-score order-statistic threshold breaks the claimed binomial law and invalidates the bound. The Monte Carlo section must correct the distinction between simultaneous cell-specific intervals and a scalar upper confidence bound for the maximum. Finally, provide a complete endpoint table for all 11 definitions and distinguish audit-defined fallbacks from the implementations actually run.",
+    "experiments": "This is the principal blocker. A count of 396 aggregate rows is not an experiment, and the reported numbers cannot be reproduced or compared with targets. More seriously, the supplied manifests point to fixed-validity tables, adaptive controls, paired trials, and paired utility analyses that the manuscript says are absent. Recover and report those artifacts, or document with hashes, paths, run identifiers, and exclusion reasons why they are not admissible. A publishable evaluation needs the full 36-by-11 cell table, configuration definitions, L_c, weights, alpha, M, bootstrap settings, common random seeds, true-risk evaluation procedure, paired uncertainty, and multiplicity policy.",
+    "discussion": "The discussion is appropriately cautious about interpreting coverage without safety, but it repeats the incorrect assertion that a maximum of marginal upper limits necessarily requires an across-cell Bonferroni adjustment. It should instead distinguish a common confidence bound for the worst cell from simultaneous preservation of all cell-specific intervals. The discussion must also confront the artifact-manifest discrepancy and explain whether the apparent subgroup reversals and split-sample results are valid evidence, superseded runs, or inaccessible metadata. The current repetition of missingness does not substitute for scientific analysis.",
+    "conclusion": "The conclusion accurately acknowledges that no eleven-method ranking has been validated, but this also leaves the paper without a sufficiently substantial positive contribution. Qualify the fixed-or-independent condition as sufficient for the presented proof rather than universally necessary, and correct the Monte Carlo multiplicity claim. The paper should conclude with either a completed, traceable benchmark or a formal theorem and counterexample; a checklist of future work alone is not enough for a top-tier full paper."
+  },
+  "required_changes": [
+    "Reconcile the manuscript with the supplied run manifests and establish a traceable evidence inventory, including artifact paths, hashes or version identifiers, inclusion criteria, and reasons for excluding any apparently successful results.",
+    "Correct the statistical treatment of max_c U_c: distinguish a scalar upper confidence bound for max_c θ_c from simultaneous validity of every cell-specific interval, and revise all affected claims.",
+    "State and prove a precise validity theorem for the fixed-or-independent protocol, and either prove or concretely demonstrate failure for a same-score data-dependent threshold construction.",
+    "Replace necessity language about threshold independence with claims matching the actual scope of the theorem, including in the title/abstract-level framing and conclusion.",
+    "Provide a complete fixed-risk and adaptive evaluation for all methods, including cell definitions, target levels, family sizes, repetition counts, pooling weights, implementation conventions, and uncertainty.",
+    "Add a properly specified independent proposal/certification split baseline and compare methods under matched error allocations; clarify that matching alpha/M alone cannot repair a pointwise bound that already undercovers.",
+    "Report paired cell-level effects and appropriate confidence procedures for deployment, coverage, and safety, rather than relying on pooled point estimates.",
+    "Complete the endpoint analysis for every method, particularly Jeffreys at p=1 and the undefined studentized/BCa cases."
+  ],
+  "change_requests": [
+    {
+      "request": "Recover and reconcile the artifacts named by the supplied run manifests, then publish a provenance table connecting every numerical claim to a run identifier, source file, cell identifier, and inclusion decision.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paper's assertion that fixed-risk, paired, and split-sample evidence is unavailable conflicts with the submitted metadata. Until this is resolved, neither the reported values nor the claimed evidential gaps are auditable.",
+      "text_only": false
+    },
+    {
+      "request": "Re-derive the Monte Carlo statement for the worst-cell failure probability and explicitly separate confidence for max_c θ_c from simultaneous coverage by the individual intervals U_c.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current claim that max_c U_c requires Bonferroni to upper-bound max_c θ_c is false. This error is repeated throughout the manuscript and affects the interpretation of 0.009648.",
+      "text_only": false
+    },
+    {
+      "request": "Add a formal theorem for the fixed-or-independent candidate-family guarantee and a minimal counterexample showing failure of the binomial model for a threshold selected from the certification scores.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "This is the manuscript's most potentially novel point, but it is currently asserted informally. Precise conditioning and a counterexample are needed to establish its scope and correctness.",
+      "text_only": false
+    },
+    {
+      "request": "Replace statements that exact binomial/Bonferroni validity is available only for fixed or independently generated thresholds with the narrower claim that those conditions justify the displayed argument absent another uniform or selective-validity result.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Independence is sufficient but not universally necessary. The current language overstates the theoretical conclusion.",
+      "text_only": true
+    },
+    {
+      "request": "Report or rerun the complete 36-configuration by 11-method benchmark using common repetitions, disclosed configurations, matched familywise allocations, population-risk evaluation independent of certification, and paired uncertainty.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present aggregates cannot support a safety–coverage comparison, validate the audit framework, or establish empirical significance.",
+      "text_only": false
+    },
+    {
+      "request": "Add an independently proposed and independently certified split-sample baseline, with the sample allocation and certification level specified, and include a valid uniform-risk method if the paper intends to compare adaptive designs broadly.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A split-sample control directly tests the manuscript's central independence issue and separates adaptive nomination from final certification.",
+      "text_only": false
+    },
+    {
+      "request": "Produce a complete endpoint and near-boundary validity analysis for every stated implementation, including Jeffreys at p=1 and sensitivity to studentized/BCa fallback and bootstrap quantile conventions.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper is explicitly about boundary behavior, yet its endpoint audit is selective and some conventions may not correspond to the evaluated code.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the related work on data-dependent candidate families, uniform confidence bands, selective inference, confidence sequences, and inference for maxima, and state how the proposed audit differs from these established frameworks.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current literature review supports the classical boundary observations but does not adequately position the main adaptive-validity or Monte Carlo claims.",
+      "text_only": true
+    },
+    {
+      "request": "Replace non-evidentiary result figures with plots generated from released cell-level tables, including uncertainty and accessible labels, or remove the figures if the underlying values cannot be recovered.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Schematics and images from which the paper refuses to read values do not substantiate empirical claims and obscure the absence of reproducible results.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The topic is important and the paper is clearly written, but the submission lacks a novel validated result, contains a substantive error about confidence bounds for a maximum, and provides no reproducible experimental record. The supplied artifact manifests also conflict with the paper's account of unavailable evidence. These issues require new analysis and experiments rather than a conference-cycle clarification.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable paper could emerge from a fully reconstructed forensic benchmark combined with a precise validity theorem and counterexample. However, reconciling the evidence, correcting the Monte Carlo argument, completing the endpoint audit, adding baselines, and rerunning or recovering the full experiment constitute a fundamentally new review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The empirical record is unauditable and conflicts with the supplied manifests, while a repeated Monte Carlo confidence claim is mathematically incorrect."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "project_title": "Targeted Revision Remediation for Calibration-Skip Decisions on OpenML Tabular Tasks",
+  "research_question": "Using existing experiment artifacts, can a leakage-safe and statistically grounded recalibration audit show when calibration should be skipped, and do simple held-out selection baselines or the logistic meta-policy improve the NLL-AURC trade-off over always-calibrate and always-raw policies?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit and Robustness Manifest",
+      "type": "data",
+      "description": "Scan the existing ARA outputs to build a canonical manifest of available datasets, models, calibration fractions, seeds/splits, calibrators, raw predictions, calibrated predictions, and test metrics. Verify which reviewer-critical comparisons can be answered from stored artifacts alone and identify only the small set of missing score files that require lightweight recomputation from saved predictions rather than retraining.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local ARA experiment directories",
+        "Stored prediction files, metrics CSV/JSON/parquet files, manifests, logs, and paper tables",
+        "Any saved per-example test confidences/probabilities for raw and calibrated outputs"
+      ],
+      "outputs": [
+        "artifact_manifest.csv with one row per dataset-model-calibration_fraction-calibrator-seed combination",
+        "coverage_report.json summarizing available vs missing comparisons for NLL, AURC, risk-at-fixed-coverage, and meta-policy features",
+        "recompute_queue.json listing only missing metric derivations that can be produced from stored predictions"
+      ],
+      "success_criteria": "A single manifest enumerates the usable inferential unit for the paper, flags leakage risks and missing comparisons explicitly, and limits any follow-up computation to metric recomputation from existing predictions with no base-model retraining.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pathlib plus pandas to crawl result folders, normalize file naming conventions, extract metadata from filenames/configs, validate presence of raw/calibrated test predictions and calibration-set summaries, and emit a compact audit table plus a queue of missing metric calculations."
+    },
+    {
+      "id": "task_02",
+      "name": "Leakage-Safe Baseline and Robustness Re-evaluation",
+      "type": "baseline",
+      "description": "Using the audited artifacts, run the minimal high-leverage repair: compute paired uncertainty summaries across available seeds/splits or repeated resamples, evaluate stronger selection baselines, and re-evaluate the logistic meta-policy under strict task-level holdout. Baselines should include choosing among raw, temperature scaling, and Dirichlet calibration using calibration-set NLL, calibration-set AURC when available, and a bootstrap-estimated harm criterion from the calibration split. The logistic gate should be fit only on task-external data using precomputed meta-features and evaluated with leave-one-dataset-out or the strictest artifact-supported equivalent.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "artifact_manifest.csv",
+        "Stored calibration-set and test-set predictions/probabilities",
+        "Existing meta-features such as calibration size, class count, samples per class, imbalance, margin/confidence dispersion",
+        "recompute_queue.json for any missing metric derivations from saved predictions"
+      ],
+      "outputs": [
+        "robustness_results.csv with per-dataset paired deltas, confidence intervals, and win/loss counts for NLL and AURC",
+        "baseline_selection_results.csv comparing always-raw, always-temperature, always-Dirichlet, calibration-NLL selector, calibration-AURC selector, bootstrap-harm selector, oracle, and logistic meta-policy",
+        "meta_policy_lodo_results.csv with leave-one-dataset-out performance and regret relative to oracle",
+        "mechanism_diagnostics.csv relating rank distortion/confidence shift metrics to downstream AURC change and harm rates vs calibration size/class count/samples-per-class"
+      ],
+      "success_criteria": "The script produces leakage-safe policy results, at least one stronger practitioner baseline that can falsify the paper's claim, and uncertainty-aware paired comparisons that directly answer the soundness blockers without retraining base models.",
+      "estimated_compute": "medium",
+      "code_hint": "Load saved predictions, recompute NLL/AURC/risk-at-coverage where needed, bootstrap calibration-set selectors with a small fixed number of resamples, run per-dataset paired summaries and confidence intervals, fit a simple sklearn logistic regression gate in leave-one-dataset-out fashion on artifact-level features, and export tidy result tables."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Aggregation and Claim-Tightening Figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into the minimal figure/table set needed for the revision. Report baseline AURC levels, relative percentage changes, risk-at-fixed-coverage summaries, policy regret versus oracle, and mechanism plots linking calibration-induced rank distortion or confidence shifts to AURC harm. Produce a compact claim-status table that distinguishes confirmatory findings from descriptive ones and states the benchmark-conditional scope explicitly.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "robustness_results.csv",
+        "baseline_selection_results.csv",
+        "meta_policy_lodo_results.csv",
+        "mechanism_diagnostics.csv",
+        "Original paper summary tables if available for cross-checking"
+      ],
+      "outputs": [
+        "final_revision_tables.csv",
+        "figure_aurc_context.png",
+        "figure_policy_regret.png",
+        "figure_mechanism_vs_harm.png",
+        "claim_audit.json summarizing which claims are supported, descriptive, or should be narrowed"
+      ],
+      "success_criteria": "The outputs give directly insertable tables and figures for the revision, contextualize small absolute AURC deltas, and make the revised headline claim auditable and narrower if the new evidence remains mixed.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas/seaborn/matplotlib to summarize absolute and relative metric changes, compute risk at fixed coverage points, plot per-dataset paired effects and regret distributions, and emit a JSON claim audit that maps each review blocker to the repaired evidence."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pathlib"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, prediction dumps, metrics tables, manifests, and logs from the current paper",
+      "No new dataset collection; only reuse of already downloaded OpenML task outputs if present locally"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 80
+  }
+}

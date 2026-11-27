@@ -1,0 +1,251 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper asks a narrow, practically relevant question and generally keeps its claims aligned with the fixed-model, binary-tabular setting.",
+    "Freezing model fitting, calibration, and the test set while resampling only the threshold-selection subset is a useful design for isolating threshold-selection variability.",
+    "The distinction between the idealized i.i.d. continuous-score Beta law and the actual without-replacement, fixed-test protocol is stated unusually clearly.",
+    "The score-equivalence audit correctly emphasizes that binary entropy, margin, and maximum probability are monotone functions of the same underlying confidence, so matched-rank thresholding should retain the same observations apart from ties.",
+    "The operating-point sweep covers multiple target coverages, confidence levels, sample sizes, models, and repeated resamples, rather than reporting only a favorable operating point.",
+    "The prevalence analysis appropriately revises the interpretation of low-prevalence failures by separating threshold noise from label-mixture mismatch.",
+    "The manuscript is candid about its limitations and does not present Wilson, Exact/Beta, or DKW as formal guarantees for the finite-pool protocol."
+  ],
+  "weaknesses": [
+    "The contribution is primarily an empirical illustration of classical order-statistic behavior. The paper does not establish a new theoretical result, a finite-population guarantee, or a clearly novel threshold-selection method, making the novelty and significance limited for a top-tier general ML venue.",
+    "The central comparison is not decision-theoretically well specified. Conservative rules necessarily increase coverage, and therefore usually increase selective risk by retaining more difficult examples. Declaring naive quantiles best on risk and conservative rules best on undercoverage does not identify a preferred method without a prespecified utility, shortfall loss, or constrained optimization criterion.",
+    "The manuscript introduces interval-score or shortfall-weighted evaluation as a natural scalar criterion but does not actually define and evaluate one. Consequently, its practical recommendation for Wilson or Exact/Beta is qualitative and partly subjective.",
+    "The term severe-undercoverage is used inconsistently. In the clean-audit description, the reported quantity is written as P(|C_hat-0.90| > 0.05), which includes both undercoverage and overcoverage. Elsewhere, severe-undercoverage appears to mean a one-sided event. This ambiguity can materially affect the reported ordering.",
+    "The Monte Carlo intervals and aggregated rates are insufficiently specified. It is unclear whether intervals treat every resample as independent despite clustering by dataset, model, target, confidence level, and fixed test set. Averaging thousands of correlated selections can produce misleadingly narrow uncertainty intervals.",
+    "The empirical evidence covers only two primary datasets and five dataset-model settings, with Breast Cancer merely auxiliary. These are not independent dataset replications, so the evidence is too narrow to support a strong methodological recommendation.",
+    "The comparison omits directly relevant interval rules acknowledged in related work, including Jeffreys, Agresti-Coull, and mid-p. The supplied evidence packet even indicates a possible Jeffreys-versus-Wilson reversal, making this omission consequential rather than cosmetic.",
+    "The finite-population aspect is diagnosed but not resolved. The paper invokes a hypergeometric variance correction and Serfling bounds without reporting the selection-pool sizes, sampling fractions, or a finite-population-adjusted baseline across the experimental grid.",
+    "The Exact/Beta terminology risks confusion: the Beta order-statistic construction and a Clopper-Pearson lower bound coincide in the idealized rank formulation, but neither is exact for the actual without-replacement, tied-score evaluation protocol.",
+    "The DKW rule is clipped at m, but the paper does not explain what guarantee or interpretation remains when kappa plus the DKW radius exceeds one. Selecting the maximum observed score is not equivalent to satisfying the nominal lower-bound condition.",
+    "Reproducibility information is incomplete. The evidence packet flags missing or non-co-located seeds and split manifests, while the paper does not provide sufficient preprocessing, hyperparameter, partition-size, pool-size, calibrator-fitting, tie-handling, and software details for exact regeneration.",
+    "Selective-risk uncertainty is underdeveloped. Risk is a ratio with a random accepted-set size, yet the manuscript mainly reports point comparisons and does not provide uncertainty or paired analysis for the risk differences.",
+    "The manuscript is repetitive: the abstract, introduction, discussion, and conclusion restate nearly the same scope qualifications and method ordering, while several protocol details needed for verification remain absent."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction defines the narrow scope well, but the novelty claim should be sharpened. Explicitly distinguish what is new from the classical Beta law for order statistics and standard confidence-bound constructions. The fourth contribution, an evidence audit, is useful research hygiene but is not itself a strong scientific contribution. The introduction should also state the operational loss being optimized, or explain that the paper estimates a Pareto frontier rather than recommending a universally superior rule. The claim that calibration-induced perturbations can break score equivalence should be qualified: any shared monotone binary calibration preserves the ordering, whereas model- or score-specific non-monotone transformations may not.",
+    "related_work": "The coverage-control discussion is relevant but too high-level. The manuscript should precisely contrast its marginal coverage objective with tolerance intervals, split conformal quantile selection, and finite-sample quantile confidence bounds. RCPS and Learn-Then-Test are mentioned without corresponding bibliography entries in the supplied references. The related-work section also names Jeffreys, Agresti-Coull, and mid-p rules but does not explain their relevance or why they are excluded, despite evidence that an alternative rule may alter the Wilson comparison.",
+    "preliminaries": "The setup should define the probability spaces more carefully. Population coverage C(tau), fixed-test empirical coverage, and coverage across random threshold-selection subsets are currently blended. Define the one-sided undercoverage event, overcoverage event, absolute deviation event, shortfall magnitude, and the estimand for every table. State the quantile convention and tie policy for both selection and test samples. Clarify whether the confidence percentage means 1-delta and whether naive rows are duplicated across confidence-level cells when aggregates are formed.",
+    "proof": "There is no main proof, which is acceptable for an empirical case study, but several theoretical statements require short propositions or precise qualifications. A proposition should establish binary score-order equivalence and state the exact conditions under which retained sets coincide. A second result should derive the Beta law and explain the rank-indexed confidence-bound interpretation. Most importantly, the paper should analyze the no-feasible-rank and DKW-clipping cases. If no finite-population theorem is intended, all language suggestive of guaranteed target attainment under the actual protocol should be removed.",
+    "formalization": "The formalization is incomplete at the boundary cases. For Wilson and Exact/Beta, min over an empty set is undefined; the manuscript must specify the fallback when no rank satisfies the lower-bound constraint. For DKW, clipping the requested rank to m does not preserve the nominal condition, so the resulting method should be labeled saturated or infeasible in those cells. The finite-pool experiment also calls for conditioning notation that distinguishes randomness over subset draws from randomness over future test observations. A finite-population-adjusted construction or a formal statement that the reported rules are unguaranteed heuristics is needed at every point where confidence language is used.",
+    "sharpness": "The paper's scope limitations are commendably explicit, but the practical recommendation is sharper than the evidence permits. The data establish a familiar conservatism ordering, not that Wilson or Exact/Beta is optimal. The recommendation should be reframed as a benchmark-specific Pareto trade-off unless supported by a prespecified asymmetric loss. The paper should also avoid treating five model settings on two datasets as five independent benchmark replications. The title is appropriately scoped, although the abstract should state the number of primary datasets and disclose that the reported uncertainty is conditional on one trained model, one calibration fit, and one fixed test set per setting.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "rev01_multidataset_table": "",
+    "rev02_extension_table": "",
+    "rev02_fixed_model_table": "",
+    "rev03_prevalence_audit_table": "",
+    "rev03_quantile_baseline_table": "",
+    "rev03_sensitivity_table": "",
+    "rev04_matched_prevalence_table": "",
+    "rev04_method_comparison_table": "",
+    "rev04_noise_decomposition_table": "",
+    "rev04_score_equivalence_table": "",
+    "rev05_dataset_audit_table": "",
+    "rev05_operating_sweep_table": "",
+    "rev05_primary_setting_table": "",
+    "rev06_operating_sweep_table": ""
+  },
+  "required_changes": [
+    "Correct and standardize the definition of severe undercoverage throughout the text, equations, tables, and figure captions; separately report one-sided undercoverage, overcoverage, and absolute deviation.",
+    "Specify the complete statistical hierarchy and recompute uncertainty using dataset/setting-aware paired or hierarchical procedures rather than treating all repeated selections as independent replications.",
+    "Define a prespecified operating loss or constrained criterion that jointly evaluates target shortfall, excess coverage, and selective risk, then use it to support or soften the practical method recommendation.",
+    "Add directly relevant small-sample baselines, especially Jeffreys and at least one finite-population-aware rule or bound; explain any reversal relative to Wilson.",
+    "Handle infeasible Wilson, Exact/Beta, and DKW ranks explicitly, report how often saturation occurs, and avoid assigning nominal confidence interpretations to clipped rules.",
+    "Report dataset preprocessing, exact partition and selection-pool sizes, sampling fractions, model and calibration hyperparameters, random seeds, split manifests, software versions, and artifact-generation commands.",
+    "Provide per-dataset and per-model results with uncertainty, not only pooled averages, and distinguish repeated Monte Carlo draws from independent benchmark evidence.",
+    "Quantify uncertainty in selective risk and shortfall magnitudes using paired resample-level comparisons.",
+    "Add a concise theoretical statement proving binary score-ranking equivalence and clearly delineating the i.i.d. Beta reference from the actual finite-pool protocol.",
+    "Reduce repetitive scope disclaimers and use the recovered space for definitions, boundary conditions, and reproducibility details."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace every ambiguous severe-undercoverage definition with a consistent one-sided event, such as C_hat < kappa - 0.05, and separately name the two-sided absolute-deviation event.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "abstract"
+      ],
+      "rationale": "The current absolute-value formula includes overcoverage and therefore does not support claims specifically about undercoverage.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute Monte Carlo uncertainty and method comparisons with the experimental hierarchy respected, using paired resample-level differences and dataset/setting-level aggregation or a hierarchical bootstrap.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Selections sharing a fixed model, test set, dataset, and operating condition are correlated; treating all realized selections as independent can substantially understate uncertainty.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate a prespecified asymmetric coverage loss or utility that penalizes shortfall, excess coverage, and selective error, and provide sensitivity analysis over substantively meaningful cost ratios.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without an operational loss, the observed risk-versus-coverage trade-off cannot justify a preferred threshold rule.",
+      "text_only": false
+    },
+    {
+      "request": "Add Jeffreys and Agresti-Coull or mid-p baselines, with paired comparisons against Wilson and Exact/Beta.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "These are directly relevant small-sample interval rules, and the supplied evidence indicates that Jeffreys may change the empirical frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Add a finite-population-aware comparator, such as a hypergeometric inversion or an appropriate Serfling-based rule, and report results as a function of the sampling fraction m/N.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Sampling without replacement is a defining feature of the protocol, but all proposed confidence rules are inherited from idealized i.i.d. sampling.",
+      "text_only": false
+    },
+    {
+      "request": "Define behavior when no rank satisfies a Wilson or Exact/Beta lower-bound constraint and when the DKW requested rank exceeds m; report the frequency of these events for every operating point.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current methods are undefined or lose their nominal interpretation at boundary operating points, particularly for small m and high target coverage.",
+      "text_only": false
+    },
+    {
+      "request": "Provide per-setting estimates and confidence intervals for coverage shortfall, excess, and selective risk, along with paired effect sizes between threshold rules.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Pooled averages obscure heterogeneity and do not establish that the reported ordering is reliable across independent settings.",
+      "text_only": false
+    },
+    {
+      "request": "Add a reproducibility subsection containing exact split sizes, pool sizes, preprocessing, model hyperparameters, calibrator fitting, seeds, manifests, software versions, and commands linking each table to its source artifact.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The evidence packet explicitly flags incomplete provenance, preventing confident exact regeneration of the repeated-resampling study.",
+      "text_only": true
+    },
+    {
+      "request": "State and prove a short proposition that entropy, uncertainty margin, and one-minus-maximum-probability induce the same weak ordering in binary classification, including the implications of ties.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "This is a central conceptual simplification and can be established exactly rather than only audited empirically.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the abstract and conclusion to describe Wilson, Exact/Beta, and DKW as points on a benchmark-specific conservatism frontier rather than defaults supported independently of a utility function.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "abstract",
+        "conclusion",
+        "discussion"
+      ],
+      "rationale": "The current recommendation is stronger than the empirical comparison, which does not define optimality under application-specific costs.",
+      "text_only": true
+    },
+    {
+      "request": "Add complete citations and precise comparisons for RCPS, Learn-Then-Test, betting-based confidence sequences, and finite-sample quantile or tolerance-interval methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "references"
+      ],
+      "rationale": "Several neighboring frameworks are named but not cited or differentiated precisely enough to establish the manuscript's novelty.",
+      "text_only": true
+    },
+    {
+      "request": "Report sensitivity to multiple fixed train/calibration/test splits or model seeds, while continuing to resample the threshold-selection subset within each outer replicate.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present results are conditional on a single frozen pipeline per setting; outer replicates are needed to assess whether the conclusions survive ordinary split and fitting variation.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper is clear, careful about scope, and studies a real operational issue, but the present contribution is largely a narrow empirical demonstration of classical order-statistic behavior. More importantly, ambiguous undercoverage definitions, insufficiently specified hierarchical uncertainty, missing relevant interval and finite-population baselines, boundary-case problems, and incomplete reproducibility weaken the central comparison. The work could become a useful focused empirical paper, but it does not yet meet the novelty and evidential standards of a top-tier general ML conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The core case study is viable, and the authors have already adopted an appropriately cautious scope. Substantial revision is nevertheless required: the metric definitions and boundary cases must be corrected, uncertainty must respect the experimental hierarchy, missing interval and finite-population comparators should be evaluated, a decision criterion should support the recommendation, and the experiment provenance must be made reproducible. These repairs can remain within the paper's existing scientific direction.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main empirical ordering is not yet supported by consistently defined metrics, hierarchy-aware uncertainty, relevant alternative baselines, explicit boundary handling, and reproducible experimental provenance."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The theorem is stated concisely and concerns a natural relationship between independence, pendant vertices, and minimal total dominating sets.",
+    "The underlying support-core strategy appears promising: outside the two-vertex graph, the pendant set is independent, and the equality hypothesis forces every non-pendant vertex to have a pendant neighbor.",
+    "The manuscript appropriately distinguishes deterministic formal verification from empirical experimentation and does not introduce irrelevant statistical evidence.",
+    "The authors disclose important artifact limitations, including the absence of stable repository metadata and exact provenance."
+  ],
+  "weaknesses": [
+    "The central natural-language proof is only a sketch and omits several logically necessary arguments, while presenting them as immediate consequences.",
+    "The assertion that the pendant set is a maximum independent set fails for the connected two-vertex graph, where the two pendant vertices are adjacent; this exception is mentioned informally but not integrated rigorously into the proof.",
+    "The claim that a non-pendant vertex without a pendant neighbor yields a larger independent set is described vaguely as a 'usual exchange,' although the precise argument and its hypotheses are not supplied.",
+    "The claim that the forced support core dominates itself is not justified. One must prove that when the non-pendant core has at least two vertices, every core vertex has a core neighbor, using connectedness and the fact that pendant vertices cannot be internal vertices of a connecting path.",
+    "The small-core case is asserted rather than classified. The proof should separately identify the zero-core case as the two-vertex graph and the one-core case as a star, then characterize their minimal total dominating sets.",
+    "The Lean artifact is not publicly available, has no commit identifier or public URL, and the provided bundle contains only reports and metadata rather than auditable source code and dependency versions.",
+    "The displayed Lean declaration does not make the finiteness assumptions or the precise meanings of `indepNum`, `pendantVertices`, and `IsWellTotallyDominated` transparent, so correspondence with the prose theorem cannot be independently checked.",
+    "Novelty is not established. The related-work section cites broad textbooks but does not identify the original WOWII problem, search for prior proofs, or compare the criterion with known results on well-total-dominated graphs."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation and basic definitions are readable, but the statement that pendant vertices form an independent obstruction needs an explicit exception for the graph K2. The introduction should state whether the theorem is new as ordinary mathematics, a formalization of a known result or conjecture, or primarily a verification contribution. The provenance and meaning of 'WOWII Conjecture 315' must be introduced and cited.",
+    "method": "",
+    "proof": "The proof is not yet journal-complete. A rigorous proof can likely be obtained by separating K2 first. For a connected graph other than K2, prove that P is independent. For each v outside P, if v has no neighbor in P, then P union {v} is independent, contradicting alpha(G)=|P|; hence every core vertex supports a leaf. Show every total dominating set contains the entire core S. If |S| is at least two, prove every s in S has a neighbor in S: otherwise all neighbors of s are pendant, which disconnects s and its leaves from the remaining core. It follows that S is a total dominating set and, because every total dominating set contains S, it is the unique minimal one. Finally, prove that |S|=1 makes the graph a star and describe its minimal total dominating sets as the center together with exactly one leaf; handle |S|=0 as K2. These are short arguments, but they are essential proof steps rather than optional exposition.",
+    "related_work": "The discussion is too generic for evaluating novelty. It should engage specifically with known characterizations and sufficient conditions for well-total-dominated graphs, results involving leaves and support vertices, and the source and status of WOWII Conjecture 315. The manuscript must explain whether this theorem was previously proved informally. Formalization citations alone do not establish mathematical novelty."
+  },
+  "required_changes": [
+    "Replace the proof sketch with a complete proof that explicitly handles K2, proves independence of the pendant set in the remaining cases, proves every non-pendant vertex supports a leaf, proves self-domination of the non-pendant core, and classifies the zero- and one-core cases.",
+    "Provide precise definitions and conventions, especially for finite graphs, total domination in very small graphs, and the relation between support vertices and the non-pendant core.",
+    "Make the formalization publicly auditable and reproducible by supplying source code, dependency metadata, an immutable commit, exact definitions, and the trusted-axiom report.",
+    "Substantially expand the related-work discussion to establish the theorem's prior status and novelty, including a proper citation and provenance for WOWII Conjecture 315.",
+    "Add examples and counterexamples that explain the scope and sharpness of the sufficient condition.",
+    "Revise the abstract and conclusion so that the strength of the Lean-verification claim matches the artifact actually supplied; until the source is available, describe it as verification reported by the support manifest rather than independently reproducible verification."
+  ],
+  "change_requests": [
+    {
+      "request": "Give a complete case-by-case proof of the theorem, including all connectivity and minimality arguments.",
+      "category": "proof_gap",
+      "priority": "high",
+      "targets": [
+        "proof"
+      ],
+      "rationale": "The current sketch omits indispensable implications concerning independence of the pendant set, internal adjacency of the core, and classification of the small-core cases.",
+      "text_only": false
+    },
+    {
+      "request": "State all graph-theoretic definitions and small-graph conventions precisely, and align them with the Lean definitions.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "proof"
+      ],
+      "rationale": "The theorem's meaning and its correspondence with the formal declaration cannot be assessed without precise definitions and explicit finiteness conventions.",
+      "text_only": true
+    },
+    {
+      "request": "Release an auditable Lean project with the target source, dependency lockfile, version information, immutable commit hash, and axiom report.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A local-path manifest and build summary do not permit independent verification of the code, definitions, dependencies, or trusted assumptions.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify the exact contribution and moderate the verification language until a public artifact supports independent reproduction.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The manuscript currently presents the result as Lean verified while supplying only a secondary verification report and no inspectable source.",
+      "text_only": true
+    },
+    {
+      "request": "Add focused prior-art analysis on well total domination, pendant/support-vertex criteria, and the original source and status of WOWII Conjecture 315.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current textbook citations do not establish novelty or distinguish the mathematical theorem from its formalization.",
+      "text_only": true
+    },
+    {
+      "request": "Add examples covering K2, stars, the multi-vertex core case, and well-total-dominated graphs outside the theorem's hypothesis.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "Examples are needed to demonstrate scope, exceptional cases, and whether the criterion captures a meaningful class.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The theorem is plausible and likely has a short correct proof, but the submitted proof is incomplete, the claimed formal certificate is not auditable, and novelty is not established. These are central scientific issues at a selective fixed-decision venue.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The mathematical gaps appear repairable within the same project, and a complete proof may be concise. Publication would nevertheless require a full proof, precise definition alignment, a public reproducible Lean artifact, and a substantially stronger account of provenance, novelty, and sharpness.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central proof is incomplete, novelty is unsubstantiated, and the reported Lean verification cannot be independently audited from the supplied artifact."
+  },
+  "review_metadata": {
+    "reviewer_role": "math",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 5,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The theorem is plausible and likely has a short correct proof, but the submitted proof is incomplete, the claimed formal certificate is not auditable, and novelty is not established. These are central scientific issues at a selective fixed-decision venue.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "medium",
+        "rationale": "The mathematical gaps appear repairable within the same project, and a complete proof may be concise. Publication would nevertheless require a full proof, precise definition alignment, a public reproducible Lean artifact, and a substantially stronger account of provenance, novelty, and sharpness.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

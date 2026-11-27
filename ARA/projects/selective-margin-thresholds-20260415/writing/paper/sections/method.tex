@@ -1,0 +1,107 @@
+\section{Method}
+
+Selective classification augments an ordinary predictor with a reject option so that the model may abstain on cases for which its confidence is insufficiently reliable, thereby trading coverage against conditional error in a controlled manner \citep{chow1970optimum, herbei2006classification, elyaniv2010foundations}. In the tabular setting considered here, the objective is a lightweight baseline that can be implemented with minimal computational overhead and audited with standard validation machinery. Rather than attaching a heavyweight uncertainty estimator such as Monte Carlo dropout \citep{gal2016dropout} or deep ensembles \citep{lakshminarayanan2017simple} to every base learner, we construct a selective classifier from three modular components: a predictive model, a post-hoc probability calibration map, and a scalar threshold applied to a calibrated confidence score. The resulting method preserves the original classifier architecture, requires only a held-out calibration split, and exposes a single interpretable operating parameter that can be tuned for target risk or target coverage. Figure~\ref{fig:method-pipeline} summarizes this pipeline and separates predictive fitting, calibration, and abstention threshold selection.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overview of the selective-classification pipeline used in this study. A lightweight tabular predictor is first fit on the training split, its predictive probabilities are calibrated on a held-out calibration split, and a threshold on the calibrated selection score is then chosen to satisfy a desired operating point in terms of coverage or selective risk. The same calibrated thresholding rule is then fixed for test-time evaluation, yielding risk--coverage curves and target-conditioned performance summaries.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Problem Formulation and Margin-Based Selection}
+
+Let $(x,y) \sim \mathcal{D}$ denote an input-label pair with $x \in \mathcal{X}$ and $y \in \{1,\dots,K\}$. A base classifier $f$ outputs a probability vector $p(x) = (p_1(x),\dots,p_K(x))$ over the $K$ classes, where $p_k(x)$ estimates $\mathbb{P}(Y=k \mid X=x)$. The corresponding point prediction is $\hat{y}(x) = \arg\max_k p_k(x)$, but selective classification introduces an auxiliary selection function $g_\tau(x)$ that decides whether this prediction should be accepted or rejected \citep{bartlett2008classification, geifman2017selective}. We compute selection scores from calibrated probabilities, denoted $\tilde{p}(x)$, and use the calibrated class margin as the rejection statistic. If $\tilde{p}_{(1)}(x)$ and $\tilde{p}_{(2)}(x)$ denote the largest and second-largest entries of $\tilde{p}(x)$, then
+\begin{equation}
+\label{eq:margin}
+m(x) = \tilde{p}_{(1)}(x) - \tilde{p}_{(2)}(x).
+\end{equation}
+This statistic is easy to compute and often discriminative in multiclass problems because it reflects not only how confident the model is in its top class, but also how decisively that class separates from the nearest alternative. At the same time, margin is a heuristic rejection statistic rather than the Bayes-optimal choice in the standard symmetric reject-option setting: under $0$--$1$ loss with fixed reject cost, thresholding a monotone transform of $p_{\max}(x)=\max_k p_k(x)$ is the optimal statistic \citep{chow1970optimum}. In binary classification, the top-two margin is a monotone transform of $p_{\max}$, so the two rules are effectively equivalent; in multiclass settings, by contrast, the margin can differ because it depends on the gap between the top two classes rather than only the largest class probability. We therefore use margin as a practical ranking score for abstention, not as a claim of theoretical optimality.
+
+Given a threshold $\tau \in [0,1]$, the selection rule is defined as
+\begin{equation}
+\label{eq:selection-rule}
+g_\tau(x) = \mathbb{I}\!\left[m(x) \ge \tau\right],
+\end{equation}
+where $g_\tau(x)=1$ indicates prediction and $g_\tau(x)=0$ indicates abstention. The induced coverage is the fraction of examples on which the model elects to predict,
+\begin{equation}
+\label{eq:coverage}
+\phi(\tau) = \mathbb{E}\left[g_\tau(X)\right],
+\end{equation}
+and the selective risk is the conditional loss among the accepted examples,
+\begin{equation}
+\label{eq:selective-risk}
+R(\tau) = \frac{\mathbb{E}\left[\ell\!\left(\hat{Y}(X),Y\right) g_\tau(X)\right]}{\mathbb{E}\left[g_\tau(X)\right]},
+\end{equation}
+where $\ell$ is the $0$--$1$ classification loss \citep{elyaniv2010foundations, geifman2017selective}. This decomposition makes the operational tradeoff explicit: increasing $\tau$ decreases coverage but typically lowers conditional error, while decreasing $\tau$ expands coverage at the cost of admitting harder cases. In contrast to architectures that internalize abstention through dedicated loss terms \citep{geifman2019selectivenet}, the present approach leaves the predictive model unchanged and places abstention behavior entirely in a post-hoc selection layer. That modularity is central to the experimental goal, because it allows the same decision rule to be paired with any lightweight tabular backbone without retraining specialized reject-option networks.
+
+\subsection{Probability Calibration and Threshold Estimation}
+
+The validity of any threshold on a confidence statistic depends critically on the quality of the underlying probability estimates. Raw neural and boosted-tree probabilities are often miscalibrated, with overconfidence especially pronounced in modern discriminative models \citep{guo2017calibration, naeini2015obtaining}. To address this issue, we insert an explicit calibration step between predictive fitting and selective thresholding. Let $z(x)$ denote the uncalibrated score vector produced by the base model. A fixed calibration map $C$ transforms these scores into calibrated probabilities,
+\begin{equation}
+\label{eq:calibration}
+\tilde{p}(x) = C\!\left(z(x)\right).
+\end{equation}
+In the current project record, $C$ is fit once per dataset on a calibration split disjoint from model-training data. This separation avoids leakage in both calibration and threshold selection. The current comparisons keep $C$ fixed as a single post-hoc specification; alternative calibrators, including multiclass-specific mappings, are not included in this benchmark slice and are therefore not interpreted as equivalent baselines.
+
+Threshold selection uses only the calibrated validation data and the finite grid $\{\tau_j\}_{j=1}^{J}$ of unique selection scores (sorted in decreasing order).
+
+For a user-specified target risk level $\alpha$, empirical risk is not guaranteed monotone in finite samples. We therefore maximize coverage among feasible thresholds:
+\begin{equation}
+\label{eq:tau-risk}
+\mathcal{T}_{\alpha}=\left\{\tau_j: \widehat{R}_{\mathrm{val}}(\tau_j)\le\alpha,\ \widehat{\phi}_{\mathrm{val}}(\tau_j)>0\right\},
+\tau_{\alpha} \in \arg\max_{\tau\in\mathcal{T}_{\alpha}} \widehat{\phi}_{\mathrm{val}}(\tau).
+\end{equation}
+If $\mathcal{T}_{\alpha}$ is empty, we report $\tau_{\alpha}=+\infty$ (empty-acceptance set), which corresponds to coverage zero and selective risk undefined by convention. If multiple thresholds attain the same maximal coverage, we choose the largest threshold.
+
+For a target coverage level $\kappa$, we select the least permissive threshold that still satisfies the service constraint,
+\begin{equation}
+\label{eq:tau-cov}
+\mathcal{T}_{\kappa}=\left\{\tau_j: \widehat{\phi}_{\mathrm{val}}(\tau_j)\ge\kappa\right\},
+\tau_{\kappa}=\arg\max_{\tau\in\mathcal{T}_{\kappa}}\tau.
+\end{equation}
+If $\mathcal{T}_{\kappa}$ is empty, we take the smallest grid threshold (maximum empirical coverage) and report this feasibility miss explicitly.
+
+The selected threshold is fixed before test-time scoring, and all target-risk and target-coverage summaries are reported only through that fixed validation-selected rule.
+
+\paragraph{Scope of statistical claims.}
+We treat these thresholds as empirical targeting rules on the validation split; this protocol does not provide finite-sample test-time risk guarantees. In particular, satisfying a target-risk constraint on validation data is a feasibility-based operating-point objective and is not a guarantee that the exact same constraint will hold on an independent test split.
+
+\subsection{Benchmark Metrics}
+
+The empirical protocol follows a train--calibrate--evaluate decomposition for each tabular dataset. A base learner is trained on a training split, calibration parameters are estimated on a calibration split, and all reported selective metrics are computed on an untouched test split using the fixed calibrated threshold rule. This design mirrors a deployment-oriented workflow and avoids re-optimizing thresholds on evaluation data. The protocol reports coverage and selective-risk behavior for:
+\begin{itemize}
+\item target-risk points in $[0.01,0.15]$;
+\item target-coverage points in $[0.60,0.95]$;
+\item aggregate risk--coverage summaries including AURC.
+\end{itemize}
+For a discrete set of thresholds $\{\tau_j\}_{j=1}^{J}$, empirical AURC is
+\begin{equation}
+\widehat{\mathrm{AURC}} = \sum_{j=1}^{J-1} \frac{\widehat{R}(\tau_j)+\widehat{R}(\tau_{j+1})}{2}\left(\widehat{\phi}(\tau_j)-\widehat{\phi}(\tau_{j+1})\right),
+\end{equation}
+so lower values indicate a better tradeoff between abstention and conditional accuracy across the full operating range. This scalar summary is interpreted alongside threshold-local quantities used at deployment settings.
+
+Expected calibration error is defined in terms of calibrated maximum class confidence:
+\begin{equation}
+\mathrm{ECE}=\sum_{m=1}^{M}\frac{|B_m|}{n}\left|\overline{p}_{m}^{\max}-\overline{\ell}_{m}\right|,
+\end{equation}
+where bins $B_m$ partition the prediction-confidence axis, $\overline{p}_{m}^{\max}$ is mean predicted confidence in bin $m$, and $\overline{\ell}_{m}$ is mean correctness. ECE therefore measures calibration quality of the predictive distribution and does not separately control ordering induced by a selection score.
+
+To keep the comparison grounded in lightweight selective classification, heavy uncertainty baselines are presented as additional reference points rather than defaults. In the exposed four-dataset slice, deep ensembles attain mean accuracy $0.8991$ with mean AURC $0.0508$, Monte Carlo dropout attains mean accuracy $0.8897$ with mean AURC $0.0563$, and a tabular MLP attains mean accuracy $0.8921$ with mean AURC $0.0597$. These numbers are descriptive of that small slice only and do not support broad superiority claims across the full benchmark.
+
+\begin{table}[t]
+    \centering
+    \caption{Summary of the core methodological components used across datasets. The table emphasizes the fixed structure of the protocol rather than dataset-specific hyperparameter minutiae.}
+    \label{tab:method-summary}
+    \begin{tabular}{p{0.28\linewidth}p{0.64\linewidth}}
+        \hline
+        Component & Description \\
+        \hline
+        Base predictor & A lightweight tabular classifier producing class-score or class-probability outputs on training data, with hyperparameters fixed through the project protocol. \\
+        Calibration stage & Fixed post-hoc calibration map $C$ fit on a held-out validation split to transform raw outputs into calibrated probabilities (single specification used across lightweight comparisons). \\
+        Selection score & Calibrated class margin $m(x)=\tilde{p}_{(1)}(x)-\tilde{p}_{(2)}(x)$, the separation between the top two calibrated class probabilities. \\
+        Operating rule & Predict when $m(x)\ge \tau_{\alpha}$ or $m(x)\ge \tau_{\kappa}$ as defined in Eqs.~\eqref{eq:tau-risk} and \eqref{eq:tau-cov}, with explicit feasibility fallbacks. \\
+        Evaluation outputs & Accuracy on accepted predictions, selective risk, coverage, achieved coverage at target risks $0.01$--$0.15$, achieved risk at target coverages $0.60$--$0.95$, AURC, and ECE. \\
+        \hline
+    \end{tabular}
+\end{table}

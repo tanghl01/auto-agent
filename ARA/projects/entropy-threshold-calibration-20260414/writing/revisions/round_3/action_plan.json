@@ -1,0 +1,209 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Replace claims that Wilson or Exact/Beta dominate with statements restricted to their estimated lower-tail behavior under the specified conditional protocol.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Lower undercoverage obtained through greater overcoverage is a trade-off, not dominance.",
+      "text_only": true
+    },
+    {
+      "request": "Add precise citations and comparisons for RCPS, Learn-Then-Test, betting-based confidence sequences, nonparametric tolerance bounds, and finite-population quantile inference.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "Several neighboring frameworks are named without adequate citation or explanation of how their guarantees and objectives differ.",
+      "text_only": true
+    },
+    {
+      "request": "Correct every instance where the two-sided event P(|C-hat-kappa| > 0.05) is called undercoverage, and consistently distinguish lower-tail, upper-tail, and two-sided failure.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current terminology can reverse the interpretation of the reported metric.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Replace claims that Wilson or Exact/Beta dominate with statements restricted to their estimated lower-tail behavior under the specified conditional protocol.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Lower undercoverage obtained through greater overcoverage is a trade-off, not dominance.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Evaluate all threshold rules under a prespecified scalar loss that jointly penalizes undercoverage, overcoverage, and prediction error, and additionally compare selective risk at matched realized coverage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current risk comparison rewards naive quantiles for retaining fewer, easier examples and therefore cannot support conclusions about superior risk or overall rule quality.",
+      "text_only": false
+    },
+    {
+      "request": "Specify exactly how Monte Carlo confidence intervals are computed and replace pooled binomial intervals with intervals respecting clustering by setting, target, split, and shared test set.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Pooling thousands of conditionally dependent selections can produce overly narrow intervals and obscure benchmark heterogeneity.",
+      "text_only": false
+    },
+    {
+      "request": "Report sensitivity to several absolute and relative coverage tolerances and show results separately for each target coverage.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A fixed 0.05 threshold is arbitrary and changes meaning across operating targets.",
+      "text_only": false
+    },
+    {
+      "request": "Add Jeffreys and at least one finite-population-aware quantile or confidence-bound baseline, with the same operating-point sweep and paired comparisons.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The compared baseline set is incomplete, and available artifact evidence suggests an omitted interval rule may alter the empirical frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the clean audit across multiple independent train/calibration/pool/test splits and report a hierarchical variance decomposition separating split, model/calibrator, threshold-subset, and fixed-test components.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Current intervals quantify conditional resampling behavior around a single frozen pipeline and do not support generalization across splits or deployments.",
+      "text_only": false
+    },
+    {
+      "request": "Add a complete reproducibility table containing partition sizes, preprocessing, model and calibration hyperparameters, pool sampling rules, seed lists, software versions, and artifact identifiers.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Approximate reconstruction and references to unspecified manifests are inadequate for exact verification of the reported results.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper is clear, careful, and studies a useful operational issue, but the current contribution is modest and the central empirical comparison is not yet decision-valid because selective risk is compared at unequal realized coverage. Dependence in the resampling-based uncertainty, limited independent benchmark evidence, missing competitive baselines, and incomplete reproducibility further prevent acceptance at a selective conference. These issues appear repairable, but several require substantive new analysis and experiments.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The narrow case-study framing is potentially publishable, and the fixed-model isolation protocol provides a coherent empirical foundation. A substantial revision is needed to introduce a valid joint comparison criterion, account for hierarchical uncertainty, add missing interval and finite-population baselines, strengthen reproducibility, and calibrate the conclusions to the limited number of independent settings.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The principal method comparison conflates selective risk with unequal realized coverage, while uncertainty is conditional on one frozen pipeline and key baselines and reproducibility details are missing."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 5.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

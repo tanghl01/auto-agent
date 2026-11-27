@@ -1,0 +1,182 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually careful about scope in many places and explicitly frames itself as a small benchmark-specific ablation rather than a definitive evaluation.",
+    "The core question is well motivated and practically relevant: whether passage-level evidence access improves citation self-verification beyond draft-only or metadata-only checks.",
+    "The intervention axis is conceptually clean, with a shared retrieval-and-revision pipeline intended to isolate verifier evidence access.",
+    "The manuscript is clearly written and easy to follow, and the intended distinction between citation existence, metadata plausibility, and claim-level support is useful.",
+    "The reported trend is intuitively plausible and potentially valuable for building citation-aware writing systems."
+  ],
+  "weaknesses": [
+    "The paper is not scientifically ready because essential methodological details are missing: model identities, prompts, verifier implementation, retrieval procedure, passage selection, annotation protocol, and decision criteria are not specified sufficiently to support evaluation claims.",
+    "There is a major inconsistency between the abstract and main text tables/discussion versus the provided artifact summary JSON: the abstract reports support/fabrication values of 0.502/0.346, 0.640/0.178, and 0.715/0.093, while the experiments section reports 0.330/0.307, 0.413/0.280, and 0.693/0.080 for seemingly the same conditions.",
+    "The experimental evidence is too limited for strong conclusions: only 60 prompts, an author-constructed benchmark, no variance estimates, no confidence intervals, no significance testing, no seed sensitivity, and no robustness analysis.",
+    "The evaluation definitions remain underspecified and potentially problematic. Support and fabrication appear non-exclusive in the prose, and the averaging formula may overweight prompts with few claims without justification; coverage is described but not actually reported in the main table.",
+    "The paper claims mechanism-level interpretation without sufficient evidence. Statements about intrinsic verification only pruning superficial inconsistencies are plausible but not established by the reported experiments.",
+    "The baseline set is incomplete for a top-tier venue: there is no comparison to stronger retrieval-grounded generation or citation verification baselines beyond the paper's own four internal conditions.",
+    "Figures and mechanism diagnostics are referenced as if they substantiate detailed claims, but the text does not provide enough quantitative detail to validate those interpretations.",
+    "The paper cites several prior works in ways that feel broad or generic, but does not sharply position what is methodologically novel relative to existing evidence-based factuality and citation-integrity evaluations."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately motivates citation fabrication as a distinct failure mode from generic hallucination. The scoped framing is a strength. However, the contribution statement is still somewhat unstable because the paper simultaneously claims a benchmark artifact, a methodological comparison, and an implementation-backed ablation without fully specifying the implementation. The introduction should also preview the major evidence limitations more concretely, especially the lack of annotation reliability and the mismatch between artifact-reported numbers and the manuscript's main result table.",
+    "related_work": "The related work is readable and covers retrieval grounding, self-critique, and citation integrity, but the synthesis remains somewhat high-level. It needs a sharper comparison to the most directly relevant citation-faithfulness and evidence-verification benchmarks, including what those papers evaluate that this paper does not, and vice versa. As written, the novelty claim risks being interpreted as incremental because the paper does not precisely articulate whether its contribution is a new benchmark, a new task formulation, or only a small ablation within an existing conceptual space.",
+    "method": "This is the most problematic section. It admits that the system is not fully specified, which is commendably honest, but that also means the scientific contribution is not adequately documented. The paper should specify the generator and verifier models, prompts or templates, retrieval backend, corpus definition, passage extraction scheme, revision policy, citation matching rules, annotation guidelines, adjudication procedure, and whether support/fabrication labels are mutually exclusive. The metric formulas also need justification: averaging per-output claim means rather than over all claims can change conclusions, and the treatment of abstentions/coverage is not fully formalized.",
+    "experiments": "The experimental section presents the intended comparison clearly, but the evidence is currently not reliable enough. The largest issue is the discrepancy between the manuscript's reported numbers and the provided JSON artifact summary; this must be reconciled. In addition, the section lacks uncertainty estimates, prompt-level dispersion, seed variation, significance tests, and enough detail on task-wise breakdowns to support the domain-level claims. Coverage is mentioned but omitted from the main results table despite being part of the central argument. The mechanism analysis overinterprets the available data; if retained, it needs stronger supporting analyses or a more cautious framing.",
+    "discussion": "The discussion does a good job of explaining why claim-to-source support matters, but it still overreaches in places relative to the strength of the evidence. Practical implications for deployment-oriented systems are plausible, yet the current benchmark is too small and controlled to support strong operational recommendations. The mechanism and broader-connections paragraphs should more clearly separate direct findings from conjecture. The limitations paragraph is directionally good, but it should explicitly mention result inconsistencies, missing reproducibility details, lack of inter-annotator agreement, and absence of statistical uncertainty as central limitations rather than secondary caveats.",
+    "conclusion": "The conclusion is appropriately conservative in tone and is one of the stronger parts of the paper. It correctly narrows the claim to a benchmark-specific comparative finding. Still, it should explicitly acknowledge that the current version is not yet experimentally complete enough for a top-tier conference standard because of unresolved reporting inconsistencies and missing methodological disclosure. That would better align the conclusion with the actual state of the evidence."
+  },
+  "required_changes": [
+    "Reconcile all reported metrics across the abstract, experiments, discussion, tables, figures, and artifact files so that one consistent set of numbers is used throughout the paper.",
+    "Provide a complete and reproducible methodological description of the pipeline, including models, prompts, retrieval source, passage extraction, verification procedure, citation matching, and labeling protocol.",
+    "Add rigorous uncertainty reporting and robustness analysis, including variance across seeds or runs, confidence intervals or hypothesis tests, and prompt-level dispersion.",
+    "Document the annotation process in detail, including annotator expertise, guidelines, adjudication, and inter-annotator agreement or another reliability measure.",
+    "Clarify the formal definitions of support, fabrication, and coverage, including whether support and fabrication are mutually exclusive and how abstentions are handled.",
+    "Strengthen the empirical comparison with external baselines or clearly justify why only internal ablations are sufficient for the claimed contribution.",
+    "Reduce or remove mechanism-level claims that are not directly established by the presented evidence."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the inconsistent result values between the abstract, main results table, discussion, and provided artifact summary, and explain precisely which metric definitions and files each reported number comes from.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paper currently reports incompatible headline numbers, which undermines trust in the entire empirical claim.",
+      "text_only": false
+    },
+    {
+      "request": "Add a full implementation description covering generator/verifier model(s), prompt templates, retrieval corpus and retriever, passage selection, verification input format, and revision policy.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without these details, the work cannot be properly evaluated or reproduced, and the claimed controlled ablation is not verifiable.",
+      "text_only": false
+    },
+    {
+      "request": "Provide detailed annotation guidelines and label semantics for support and fabrication, including examples, edge cases, adjudication rules, and whether the labels are mutually exclusive.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The validity of the evaluation depends on how these labels are defined and applied; the current description is too vague.",
+      "text_only": false
+    },
+    {
+      "request": "Report annotation reliability, such as inter-annotator agreement or adjudicated consistency measures, and describe annotator qualifications.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Claim-level support judgments are subjective enough that reliability evidence is necessary for sound evaluation.",
+      "text_only": false
+    },
+    {
+      "request": "Add uncertainty estimates and robustness analysis, including confidence intervals, statistical testing, and variance across multiple random seeds or repeated runs.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "With only 60 prompts, point estimates alone are insufficient to support the comparative claims.",
+      "text_only": false
+    },
+    {
+      "request": "Include coverage explicitly in the main results table and define how it relates to abstention rate and citation-bearing outputs.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Coverage is central to the paper's interpretation, but it is currently discussed in prose without being consistently presented in the core quantitative table.",
+      "text_only": true
+    },
+    {
+      "request": "Justify the metric aggregation formula and additionally report micro-averaged claim-level results alongside the current macro-style averaging over outputs.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current averaging choice may materially affect conclusions, especially when prompts vary in number of claims.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger baselines from prior work or otherwise narrow the claim so the paper is explicitly framed as an internal ablation rather than evidence of broader methodological superiority.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Internal condition comparisons are useful, but top-tier evaluation normally requires comparison to competitive external baselines if broader claims are made.",
+      "text_only": false
+    },
+    {
+      "request": "Tone down mechanism-language that attributes specific error patterns to intrinsic verification unless those claims are supported by direct quantitative breakdowns or qualitative examples.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current mechanism discussion reads as stronger causal interpretation than the presented evidence warrants.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify in the title and abstract that the paper is a small author-constructed benchmark ablation with partial methodological disclosure, unless the missing scientific evidence is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing is mostly careful, but the headline presentation still risks overstating evidential maturity.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related work discussion to more directly compare against prior citation-integrity and evidence-grounded factuality benchmarks, emphasizing the exact incremental contribution of this study.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "A clearer novelty positioning is needed to justify why this paper adds enough beyond existing verification and citation-evaluation work.",
+      "text_only": true
+    },
+    {
+      "request": "Provide prompt-level or domain-level quantitative breakdowns in the figures/tables, not just directional descriptions, and ensure the figure captions do not claim more than the underlying data shows.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Several claims about task-wise behavior and mechanism diagnostics currently rely on figures without sufficient textual or numerical support.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main blocker is scientific incompleteness: unresolved metric inconsistencies, missing methodological and annotation details, and lack of uncertainty/reliability analysis make the central empirical claim insufficiently trustworthy."
+  }
+}

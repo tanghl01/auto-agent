@@ -1,0 +1,63 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments ask a narrow question: whether early failure signals extracted from project traces can improve project-level routing relative to simple continuation heuristics on a small, heterogeneous case-study corpus. The benchmark is intentionally limited in scale, with 10 projects and 50 row-level observations, so the goal is not to demonstrate broad deployment-grade performance but to test whether a small set of process signals carries usable triage information under a realistic amount of label and process noise. This framing is consistent with the selective prediction and deferral literature, although the present setting is much smaller and more heterogeneous than the standard instance-level benchmarks in that literature \citep{elyaniv2010selective, geifman2017selective, geifman2019selectivenet, madras2018defer, mozannar2020defer}.
+
+Each project contributes an early trace of review scores, revision behavior, and experiment logs from the first substantial review cycle. These traces are mapped to a three-way routing decision, \emph{continue}, \emph{minimally repair}, or \emph{stop}. The repaired corpus differs from the original score-derived labels in that the routing targets were adjudicated to better separate irrecoverable failures from cases that could plausibly benefit from limited repair; the nearby label variants used in the sensitivity analysis correspond to alternative repair choices on this same underlying trace set. The resulting label family is therefore best interpreted as a benchmark construction rather than as a single ground-truth annotation scheme, and disagreement across variants is treated as part of the evidence about benchmark instability rather than as noise to be ignored.
+
+Evaluation uses leave-one-project-out cross-validation with one held-out project per fold. The reported aggregates summarize the fold-level outcomes across the full 10-fold evaluation. Because the dataset is small, fold-to-fold variability is material and the central results should be read as descriptive evidence on this benchmark rather than as a stable estimate of general out-of-sample performance. Figure~\ref{fig:experiment-setup} summarizes the pipeline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for failure-aware triage. Early review scores, revision traces, and experiment logs are aggregated into project-level representations, passed to competing triage policies, and evaluated against annotated routing outcomes using macro-F1 and utility-based criteria.}
+\label{fig:experiment-setup}
+\end{figure}
+
+The main comparison uses a failure-aware boosted-stumps policy and four baselines: failure-aware logistic regression, a sequential heuristic, a score-threshold rule, and a majority-train baseline. The sequential heuristic and score-threshold rule are fixed routing policies defined on the same trace features used by the learned methods; their exact decision rules and tuning choices are reported with the benchmark materials. To reduce leakage risk, the main text emphasizes the safe-feature regime, while leaky or post hoc variants are treated as sensitivity checks rather than as primary evidence. This distinction is important because the leakage ablation materially changes the apparent strength of some feature sets.
+
+Performance is reported at both the project level and the row level. Project-level macro-F1 is computed from the pooled 10 out-of-fold project predictions, while row-level macro-F1 measures consistency over the trace rows. Because the operational objective is not only balanced classification but also cost-sensitive triage, the analysis also reports utilities under three miss-versus-save specifications. The utility family is parameterized by the relative penalty for a missed continuation versus a unit saving, with \texttt{utility\_miss1\_save1}, \texttt{utility\_miss2\_save1}, and \texttt{utility\_miss3\_save1} corresponding to increasing miss penalties under the same action space. The full payoff structure, fold-level out-of-fold predictions, and fold assignment metadata are included with the benchmark artifacts so the utility totals can be independently reproduced.
+
+\subsection{Main Results}
+
+Under leave-one-project-out evaluation, the boosted-stumps policy obtained the strongest overall performance among the reported safe-feature methods. It achieved a project-level macro-F1 of 0.233 and a row-level macro-F1 of 0.346. Under the primary utility \texttt{utility\_miss2\_save1}, it achieved 134.0; the corresponding values under \texttt{utility\_miss1\_save1} and \texttt{utility\_miss3\_save1} were 154.0 and 114.0, respectively. These numbers indicate descriptive utility gain under this benchmark calibration, but the absolute project-level macro-F1 is modest and the paired comparison is not statistically decisive.
+
+\begin{table}[t]
+\centering
+\caption{Main quantitative outcomes for the strongest failure-aware triage policy under the safe-feature regime. Macro-F1 is reported at both the project and row levels, and utility is reported under three miss-versus-save trade-off specifications.}
+\label{tab:main-results}
+\begin{tabular}{l c}
+\hline
+Metric & Value \\
+\hline
+Project-average macro-F1 & 0.233 \\
+Row-level macro-F1 & 0.346 \\
+Utility (\texttt{utility\_miss1\_save1}) & 154.0 \\
+Utility (\texttt{utility\_miss2\_save1}) & 134.0 \\
+Utility (\texttt{utility\_miss3\_save1}) & 114.0 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main-results} summarizes the main outcomes for the reported top policy. The gap between project-level and row-level macro-F1 suggests that the policy is more effective at detecting repeated local failure signatures than at resolving the final aggregated routing label. That asymmetry is unsurprising in a corpus with only 10 projects and 50 row annotations, where each project can compress several distinct failure modes into a single final decision. It also limits how far the results can be generalized. The absolute project-level macro-F1 is low, so the main contribution is not high stand-alone accuracy but evidence that structured trace features can be benchmark-comparable to simpler routing rules on this case study. The task-level variation in Figure~\ref{fig:quality-by-task} suggests that gains are concentrated in cases where the early trace contains a strong and internally consistent failure signature. Overall, the results support a benchmark-conditional comparison, but definitive ranking claims would require a complete fold- and baseline-level uncertainty table not included in the present text.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Task-level variation in triage quality. The distribution shows that performance gains are concentrated in task families whose early traces expose stronger and more internally consistent failure signals.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis examines whether the observed pattern is stable under nearby label formulations and whether it aligns with interpretable trace signatures. The label-sensitivity study shows that the main policy matches 4 of the 5 evaluated label variants, which indicates limited stability rather than full invariance. This is relevant because the routing labels compress nuanced editorial judgments into a small action set, and disagreement across repair choices remains a material source of uncertainty. The result is therefore interpreted as a benchmark-level stress test, not as invariance to annotation ambiguity \citep{madras2018defer, mozannar2020defer, geifman2019selectivenet}.
+
+Figure~\ref{fig:mechanism-diagnostics} illustrates the main pattern. The strongest gains appear when low review quality, limited revision traction, and unproductive experiment logs appear together. This multi-signal structure is where the boosted-stumps policy appears to outperform the sequential heuristic, which is more susceptible to reacting to a single weak indicator. The interpretation remains limited by sample size and by the absence of full baseline- and fold-level uncertainty intervals in the manuscript text: the results are best read as a benchmark-specific demonstration that a simple learned policy can extract useful routing signal from early traces, not as evidence of broad superiority across repositories or annotation schemes. The leakage ablation reinforces this caution by showing that conclusions are sensitive to whether only safe features are used.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for failure-aware triage. The strongest gains arise when early review scores, revision traces, and experiment logs jointly indicate stalled corrective progress, revealing a multi-signal failure pattern that simpler heuristics capture less effectively.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

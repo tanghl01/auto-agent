@@ -1,0 +1,217 @@
+\section{Reproducibility and evidence scope}
+\label{sec:reproducibility}
+
+This section separates three kinds of support used in the paper:
+human-readable proof, bounded theorem regression, and exhaustive
+catalogue computation.  The proofs of
+\Cref{thm:criterion,thm:structural-position,thm:finite-seeds,thm:bent-square}
+are mathematical arguments independent of the scans.  The bounded
+regressions are falsification checks for those arguments.  By contrast,
+\Cref{thm:minimum-computational,thm:common-quotient,thm:lift-classification}
+are explicitly computer-assisted classification theorems.
+
+\subsection{Two predicate implementations for the minimum theorem}
+
+The first route begins with complete multiplication tables exported from
+GAP.  The exporter is deliberately predicate-free: it records only
+software versions, catalogue coordinates, tables, and table hashes.
+A Python/NumPy verifier then independently performs the following tasks.
+\begin{enumerate}
+\item It requires the exact catalogue counts and every expected
+      \((|G|,i)\) coordinate exactly once.  Duplicate envelope records,
+      duplicate coordinates, and out-of-range identifiers are rejected.
+\item It checks that every row and column is a permutation, finds the
+      unique two-sided identity and inverses, and checks all
+      \(|G|^3\) associativity triples for every group.
+\item It computes every element order and the exponent.
+\item It computes the raw square-value set, tests inverse and product
+      closure, and tests whether that set contains a noncommuting pair.
+\item For target hits only, it additionally constructs the derived
+      subgroup from commutators and the Frattini subgroup as \(G^2G'\);
+      these hit-level invariants are not part of the all-\(2669\)-group
+      predicate loop.
+\end{enumerate}
+Vectorization changes the running time but not the set of triples or
+entries tested.
+
+The second route uses GAP group objects and native predicates.  It
+separately records all per-order counts and the final hit IDs.  For every
+hit it also computes the square, derived, Frattini, and centre subgroups,
+nilpotency class, generator rank, automorphism-group order, element-order
+distribution, and central-series data.  The final certificate is written
+only if the two routes agree exactly.
+
+The implementations are independent at the predicate level: one receives
+only tables and reconstructs the operations, whereas the other asks GAP
+for group-theoretic invariants.  They nevertheless share the GAP
+SmallGroups catalogue and the initial export environment.  Agreement can
+therefore expose parser, transport, and predicate-code errors, but not a
+catalogue error common to both routes.  The complete submitted supplement
+contains the deterministic exporter and its \(15{,}789{,}051\)-byte
+compressed table stream, so a reviewer can rerun the table route without
+trusting the prose summary.
+
+The trusted computing base is the completeness and coordinate semantics of
+SmallGrp \(1.5.3\) at the declared orders; GAP \(4.12.1\) group operations,
+quotients, identification, and fp-to-pc conversion; and Python/NumPy table
+transport and arithmetic.  The two routes do not independently certify
+these shared components.
+
+\subsection{Algorithms for the structural classification}
+
+The common-quotient theorem uses a second complete order-\(128\) traversal,
+not a filter applied only to the ten target hits.  The verifier constructs
+\(\mathcal Q\) from its free-group presentation and checks its invariants
+before identifying it as \(\SG{64}{138}\).  For every catalogue group
+\(G\), it separately evaluates the square-value predicate and the
+condition
+\[
+ |Z(G)|=2,\qquad \texttt{IdGroup}(G/Z(G))=[64,138].
+\]
+It stores both complete ID lists and requires each to equal
+\([928,\ldots,937]\).  The centre-in-derived condition, the common
+class-two quotient, and the series data are then tested group by group.
+
+The same structural verifier exhausts every SmallGroups entry of
+\(2\)-power order below \(128\) before reporting the boundary statement.
+It explicitly requires the exponent-eight groups with nonabelian Frattini
+subgroup to be exactly
+\[
+ [64,32],\ [64,33],\ [64,36],\ [64,37],
+\]
+then checks for each entry that there are \(12\) square values, that they
+generate the Frattini subgroup of order \(16\), and that they are not
+closed.  Thus the near-miss paragraph is an output of the named exhaustive
+verifier, not an uncited catalogue observation.
+
+For the lift theorem, each displayed relation set is first treated as an
+ordinary finite presentation.  The exact conversion call is
+\texttt{IsomorphismPcGroup}; by GAP's interface it returns an isomorphism
+from the supplied group onto an isomorphic pc group.  The script additionally
+asserts \texttt{Source(map)=fp\_group} and
+\texttt{IsBijective(map)} before taking \texttt{Image(map)}.  Consequently,
+the order-\(128\) check is an order check on the full presented group, not
+only on a finite quotient.  The verifier then checks the central quotient
+and target predicate and identifies all sixteen presentations.  The companion orbit program enumerates all
+normalized basis changes, outside-involution lifts, and derived-subgroup
+corrections; it accepts a transformed generating tuple only after checking
+generation, all power relations, and all commutator relations.  Such a
+tuple gives an explicit isomorphism within a parameter orbit.  Distinct
+SmallGroups identifiers for the orbit representatives provide the
+separate proof that no further abstract isomorphisms merge those orbits.
+The full algorithms and their terminal outputs are included in the
+supplement, so neither theorem relies on an unnamed black-box predicate.
+
+\subsection{Integrity records}
+
+The computation used GAP \(4.12.1\), SmallGrp \(1.5.3\), and NumPy
+\(2.3.5\).  The principal SHA-256 records are
+\begin{description}
+\item[classification certificate]\mbox{}\\[-2pt]
+{\small\texttt{dde78d035b2ba833538a6dfb743a685c}}\\[-2pt]
+{\small\texttt{8b1a1b4b16a69084afd11043da45805f}}
+\item[native GAP transcript]\mbox{}\\[-2pt]
+{\small\texttt{2d6c709df7b94d3160a9ccefeddfd93}}\\[-2pt]
+{\small\texttt{bce1ffd1738ac5f6adedba61f9c63636e}}
+\item[compressed Cayley-table stream]\mbox{}\\[-2pt]
+{\small\texttt{c740fdcc2899e076798d8540a690503d}}\\[-2pt]
+{\small\texttt{d3464e5b20fbf6c4ab3be0ef283a624f}}
+\end{description}
+The submitted supplement includes that \(15{,}789{,}051\)-byte stream,
+the \(946{,}412\)-byte classification certificate, the native GAP
+transcript, the deterministic exporter, and the verification scripts.
+A duplicate is retained in the AMRA research archive.
+
+\paragraph{Data and code availability.}
+The complete computational supporting materials are publicly archived as
+version \(1.0.0\) on Zenodo \citep{chenEtAl2026KouSupport}.  The cited
+Version DOI,
+\href{https://doi.org/10.5281/zenodo.21700749}{10.5281/zenodo.21700749},
+identifies the immutable release used by this manuscript.  The
+archive is distributed under CC BY \(4.0\), has SHA-256
+\texttt{26c2225a296d4b6dfdbcb6b05478795c8b7c7d3030711e025f52c02953800974},
+and includes
+\path{verify_smallgroups_classification.py},
+\path{gap_predicate_crosscheck.g},
+\path{validate_order128_structure.g},
+\path{validate_order128_parameter_orbits.g},
+\path{validate_general_prime_wreath_criterion.g},
+\path{validate_general_prime_finite_seeds.g}, and
+\path{validate_semiextraspecial_square_surjectivity.g}.
+The complete table stream, certificate, native transcript, rights statement,
+machine-readable manifest, per-file checksums, and exact replay commands are
+included beside these programs.  A paper-local mirror is retained under
+\path{supplement/}, with its inventory in \path{supplement_manifest.md}.
+Complete terminal transcripts for the common-quotient and parameter-orbit
+verifiers are included as \path{order128_structure.txt} and
+\path{order128_parameter_orbits.txt}.
+
+The ARA-generated file
+\path{formal_proof_support_manifest.json} is labelled and used here as a
+\emph{computational evidence index}.  The schema filename is retained only
+for pipeline compatibility: its empty \texttt{target\_theorems} field and
+\texttt{not\_formally\_verified} status record explicitly that no
+proof-assistant verification is claimed.
+
+\subsection{Regression summary}
+
+The unrestricted criterion was tested by enumerating actual wreath
+products with the named script in the supplement:
+\[
+\begin{array}{c|c|c|c}
+p&\text{seed orders}&\text{groups}&\text{criterion hits}\\
+\hline
+3&1\text{--}16&42&34\\
+5&1\text{--}10&18&16.
+\end{array}
+\]
+An independent finite-seed recognizer checked the five branches across
+all \(3596\) SmallGroups catalogue groups of orders at most \(128\):
+\[
+\begin{array}{c|r|ccccc}
+p&\text{criterion hits}&1&2&3&4&5\\
+\hline
+2&164 &107&7&11&38&1\\
+3&2990&2975&4&1&10&0\\
+5&3401&3395&3&1&2&0.
+\end{array}
+\]
+The entries in the last five columns are the branch counts from
+\Cref{thm:finite-seeds}.  The semi-extraspecial regression separately
+scanned the \(2665\) \(2\)-groups of orders \(8\) through \(128\), found
+\(11\) semi-extraspecial types, and confirmed square surjectivity for all
+of them.
+
+The order-\(128\) structure script produced
+\begin{quote}\small
+\texttt{PASS|Q\_presentation\_order=64|Q\_id=[64,138]|}\\
+\texttt{target\_iff\_central\_cover=10|D\_types=6|Q\_types=4|}\\
+\texttt{Camina\_bases=5|near\_misses=4|}\\
+\texttt{ordinary\_wreath\_endpoints=[928,937]}
+\end{quote}
+and the independent parameter script produced
+\begin{quote}\small
+\texttt{PASS|D\_action=S2\_on\_(a,b)\_with\_c\_fixed|D\_orbits=6|}\\
+\texttt{Q\_action=GL(2,2)\_on\_(a+c,b+c)\_with\_c\_fixed|Q\_orbits=4}.
+\end{quote}
+
+\subsection{Literature and verification boundaries}
+
+The literature search cutoff is 30 July 2026.  The official problem
+statement \citep{kourovka21}, the prior Lean example \citep{judin2026},
+and accessible full texts on wreath powers, power closure, Camina groups,
+and perfect nonlinear maps were checked.  Mann's 2005 paper was inspected
+in full at its definition of power closure, Corollary~6, and Theorem~16
+\citep[pp.~319, 327 and 333]{mann2005}.  It treats the stronger
+section-wise property and does not contain the arbitrary-seed wreath
+criterion or the minimum classification proved here.  Only abstract and
+metadata records were available for Bennett's 2012 thesis
+\citep{bennett2012}, so its exact theorem-level overlap remains a priority
+question.  The supplemental literature record gives the detailed search
+and access record.  The computations have not been externally replicated;
+this does not change the stated hypotheses or the internal proofs.
+For the class-three Camina exponent step, the operative inspected
+statement is Lewis's explicit restatement
+\citep[Section~5, final paragraph]{lewis2018} of Mann's Theorem~1(b);
+the argument does not
+claim a separate line-by-line audit of the original 1990 article.

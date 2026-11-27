@@ -1,0 +1,213 @@
+\section{Experiments}
+
+\subsection{Evidence repair and validation}
+
+The first experiment was an implementation audit rather than another
+comparison run.  The canonical equations in Section~2 were checked against
+60 source artifacts spanning the manuscript implementation, a paired
+simulation executable, a legacy interval implementation, and prior endpoint
+lookups.  The audit contained 51,478 conformance rows and found discrepancies
+in ordinary percentile and basic endpoints, Jeffreys endpoint handling,
+seeded BCa, and smoothed percentile.  Forty-nine downstream artifacts were
+invalidated.  The repaired pipeline rebuilt a single endpoint specification,
+verified risk--accuracy complementation to maximum absolute error
+\(5.6\times10^{-17}\), and refused to consume invalidated output.  The
+evidence package links the implementation reconciliation, accepted-count
+coverage audit, per-cell adaptive outcomes, exact controls, scope audit, and
+finite-sample proofs to machine-readable artifacts.
+
+\subsection{Fixed-threshold coverage}
+
+Table~\ref{tab:dense-fixed-risk} gives the accepted-count audit.  Across all
+250 values of \(n\), Clopper--Pearson's largest signed excess is
+\(6.7\times10^{-13}\), numerical inversion error consistent with its exact
+guarantee.  Every approximate endpoint fails somewhere in the declared risk
+interval.  Wilson is close at \(\alpha=.01\), with maximum excess
+\(9.3\times10^{-5}\), but reaches \(0.0390\) at \(\alpha=.05\) and \(n=11\).
+The maxima for Jeffreys and smoothed percentile are \(0.1045\) and \(0.1242\).
+Exact-law BCa reaches \(0.2207\).  Ordinary percentile and basic bootstrap
+fail for every accepted count and approach complete noncoverage near the
+rare-error boundary, with maximum excess \(0.9899\) at \(n=1\),
+\(p=10^{-4}\), and \(\alpha=.01\).
+
+\input{tables/dense_fixed_risk}
+
+Appendix Table~\ref{tab:worst-case-witnesses} exposes the corresponding
+14 global method--level witnesses. For each it records the exact \(n\),
+risk point or endpoint right limit, uncovered count event, and noncoverage.
+Reconstructing all endpoint vectors and finite candidate sets reproduces the
+archived suprema to maximum absolute error \(8.7\times10^{-17}\).
+
+The original manifest illustrates the same ordinary-bootstrap mechanism at a
+less extreme point. At \(n=50\), \(p=0.01\), and \(\alpha=0.01\),
+\[
+\Pr(K=0)=0.99^{50}=0.605006\ldots.
+\]
+Conditional on \(K=0\), both ordinary empirical-bootstrap endpoints equal
+zero, so the noncoverage probability is \(0.605006\) and the excess above the
+allowed \(0.01\) is \(0.595006\). Exact enumeration reproduces rather than
+repairs the missing event.  The BCa fallback returns one at a degenerate
+empirical law and avoids this collapse, but its interior correction remains
+anti-conservative.  Enumerating the conditional bootstrap law places its
+worst \(\alpha=.05\) excess at \(n=250,p=0.008\).
+
+Finite-\(B\) sensitivity confirms that this is not an artifact of one adverse
+seed.  Averaging exact conditional coverage over 20 seeds gives maximum
+excess \(0.0597\) at \(\alpha=.01\) and \(0.2199\) at \(\alpha=.05\) on the
+ten prespecified accepted counts.  Endpoint values exactly match the
+enumerated-law version in 86.85\% of 31,920 comparisons; the 95th percentile
+absolute difference is \(0.005\) and the maximum is \(0.10\).  Six
+seed--count--level cases have a downward endpoint step as \(k\) increases,
+including five at \(n=250,\alpha=.01\).  Thus a one-seed exact summation over
+\(K\) is reproducible but is neither unconditional coverage of the
+randomized BCa algorithm nor evidence that its endpoint ordering is stable.
+Figure~\ref{fig:fixed-risk-coverage} retains representative curves from the
+lineage grid for visual comparison.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fixed_risk_coverage.pdf}
+\caption{Representative fixed-risk curves from the original lineage grid.
+Dashed reference levels mark nominal coverage.  The dense accepted-count
+audit in Table~\ref{tab:dense-fixed-risk}, rather than this sparse display,
+supports the comparative worst-case statements.}
+\label{fig:fixed-risk-coverage}
+\end{figure}
+
+\subsection{Selection-induced failure with exact pointwise tests}
+
+Table~\ref{tab:selection-counterexample} isolates the effect that the
+three original mechanisms did not: repeated search among pointwise-valid
+Clopper--Pearson tests. Every threshold in this experiment is unsafe, with
+risk \(0.1005\) against target \(0.10\). Nevertheless, a fixed threshold
+rejects with probability at most \(0.03775\), and the largest simultaneous
+upper limit over all 21 fixed checks is \(0.03817<.05\). Uncorrected search
+fails with probability \(0.13342\), giving an inflation of \(0.09566\) over
+the largest fixed-threshold probability. Its simultaneous 95\% interval
+\([0.13267,0.13416]\) is wholly above \(\alpha=.05\).
+
+\input{tables/selection_counterexample}
+
+Bonferroni and Holm have the same familywise failure event when all nulls are
+true---at least one rejection occurs exactly when the smallest \(p\)-value
+passes the first \(\alpha/21\) threshold---and both fail with probability
+\(0.00744\). The narrow-to-broad fixed sequence rejects its first, extremely
+sparse gate once in two million trials. The independently pilot-ordered
+sequence fails with probability \(0.02166\), with simultaneous interval
+\([0.02134,0.02198]\), while remaining below \(.05\). Its order uses only the
+pilot half and its tests use only the validation half; the contrast therefore
+reflects valid data-guided ordering with a sample-splitting cost.
+Together, the fixed-test and search rows establish selection-induced
+inflation without relying on an approximate endpoint.
+
+The effect persists throughout the one-factor grid in
+Table~\ref{tab:strict-null-sensitivity}. Across 12 configurations and six
+million new trials, uncorrected failure ranges from \(0.0890\) at \(M=5\)
+to \(0.1559\) at \(m=500\). It remains \(0.1017\) even when every true risk
+is \(0.005\) above target. All 12 simultaneous lower limits exceed
+\(\alpha=.05\); every fixed-threshold and Bonferroni, Holm, or
+fixed-sequence simultaneous upper limit remains below \(.05\). The
+500,000-trial primary replication is \(0.13360\), within
+\(1.8\times10^{-4}\) of the two-million-trial estimate.
+
+\input{tables/strict_null_sensitivity}
+
+\subsection{Adaptive risk control}
+
+Adaptive selection magnifies the practical distinction between a pointwise endpoint and a procedure with a post-selection guarantee. Table~\ref{tab:adaptive-controls-complete} reports all eleven repaired original methods over the 36 reporting cells. Ordinary percentile and basic bootstrap each reach maximum target-risk failure \(0.80628\); finite-\(B\) BCa reaches \(0.25278\); Jeffreys and smoothed percentile reach \(0.08822\) and \(0.08808\). These are unconditional probabilities: abstention is counted as safe but receives zero utility.
+
+We also recompute every adaptive BCa endpoint by enumerating the conditional
+bootstrap law. Exact-law BCa has the same maximum failure \(0.25278\), mean
+utility \(0.27168\), and deployment probability \(0.31464\).
+The exact-law and canonical one-seed \(B=10{,}000\) algorithms disagree on
+15,786 of 1.8 million paired actions (0.877\%). Thus the adaptive conclusion
+does not depend on the single finite-\(B\) cache, while the nonzero action
+difference confirms that the two BCa objects must not be conflated.
+
+The four asserted-valid exact comparators behave consistently with their propositions. Maximum observed target-risk failure is \(0.00074\) for Bonferroni Clopper--Pearson, \(0.00040\) for the split double-certificate rule, \(0\) for the predeclared fixed-threshold reference, and \(0.00710\) for the split single-certificate rule. Their 36-cell simultaneous upper limits are at or below \(\alpha\) in every cell. Wilson and uncorrected Clopper--Pearson also have no supported violation on this finite grid, with maxima \(0.03332\) and \(0.02392\), but this empirical observation is deliberately not promoted to a guarantee: both protocols reuse the labels that selected the threshold.
+
+\input{tables/adaptive_controls}
+
+Validity and utility are not interchangeable. Pooled unconditional accepted coverage is \(0.1777\) for Bonferroni, \(0.1324\) for the split double-certificate rule, \(0.2321\) for the oracle fixed reference, and \(0.1320\) for the split single-certificate rule. Paired simultaneous intervals change sign across operating cells for three control comparisons, so no universal utility ordering among splitting, simultaneous correction, and the oracle reference is supported. The reversals are interpretable: using all observations with a stringent family correction can outperform splitting when \(m\) is small, while independent validation can avoid paying for all 21 candidates when the search half nominates a stable threshold.
+
+Figure~\ref{fig:adaptive-risk-utility} reports failure, deployment, abstention, conditional accepted coverage, and unconditional utility on common scales. The wide gap between the high apparent utility of ordinary bootstrap and its failure probability illustrates why accepted coverage cannot be interpreted without the risk-control outcome.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{adaptive_risk_utility.pdf}
+\caption{Adaptive risk and utility over the repaired 36-cell family. Failure intervals are simultaneous across cells within method. Utility is population accepted coverage with abstention scored as zero; high utility from an invalid certificate is not evidence of successful risk control.}
+\label{fig:adaptive-risk-utility}
+\end{figure}
+
+\subsection{Holm step-down improvement}
+
+The Holm experiment reuses exactly the same 300,000 base calibration draws. As a lineage check, reconstructing Bonferroni actions from the saved accepted and error counts produced zero discrepancies across all \(36\times50{,}000\) paired outcomes. Holm also had zero paired utility-dominance violations, confirming the theoretical rejection-set inclusion in every simulated realization.
+
+Table~\ref{tab:holm-stepdown} shows the resulting improvement. Holm raises
+equal-cell mean utility from \(0.17771\) to \(0.18008\), a gain of
+\(0.00238\).  The paired, base-draw-stratified 95\% interval for this pooled
+gain is reported in the table.  Ten of 36 cells improve strictly in mean and
+26 are unchanged; simultaneous paired intervals for all cells are archived.
+The largest mean gain is \(0.03765\) for the heavily tied mechanism with
+\(m=250\), \(r=0.10\), and \(\alpha=0.05\), where 23.98\% of paired trials
+obtain strictly greater accepted coverage. No paired trial loses coverage.
+Maximum observed target-risk failure is \(0.00106\), and the largest 36-cell
+simultaneous failure upper limit remains \(0.00953\) below its cell's
+\(\alpha\).
+
+\input{tables/holm_comparison}
+
+The numerical gain is modest when averaged over cells because many stringent \(m=50\) configurations cause both exact familywise methods to abstain. Its scientific value is structural rather than merely average-case: Holm is uniformly no worse than Bonferroni for the fixed nested family and can be materially less conservative in favorable cells, while retaining arbitrary-dependence familywise control. This supplies a valid utility improvement without introducing another data split or an unproved approximate endpoint.
+
+The ordered comparison qualifies that conclusion. Narrow-to-broad
+fixed-sequence testing has mean utility \(0.0053\), because it must certify
+the sparsest accepted set before reaching lower thresholds; its maximum
+observed failure is zero at displayed precision. The independently
+pilot-ordered sequence reaches mean utility \(0.1535\) and deployment
+\(0.1661\), with maximum observed failure \(0.0012\) and maximum simultaneous
+upper limit \(0.00184\). Conditional on the pilot ordering, validation-half
+fixed-sequence testing is valid under arbitrary dependence. It is
+substantially more useful than the sparse-first order but below Holm's
+\(0.1801\) mean utility here, consistent with the cost of reserving half the
+sample for order selection. This is a valid data-guided baseline, not a
+dominance result.
+
+\input{tables/ordered_comparators}
+
+Finally, Table~\ref{tab:tied-deduplication} checks whether Holm's largest
+gain was merely a duplicate-threshold artifact. Collapsing the heavily tied
+mechanism from 21 grid columns to five population-distinct accepted sets
+raises mean utility from \(0.1015\) to \(0.1435\) for Bonferroni and from
+\(0.1063\) to \(0.1479\) for Holm. The Holm advantage changes from
+\(0.00487\) to \(0.00438\) but remains positive. The full-grid comparison is
+therefore conservative for both methods; duplication does not explain away
+the step-down gain.
+
+\input{tables/tied_deduplication}
+
+\subsection{Scope of the SST-2 illustration}
+
+The archived SST-2 analysis was audited against a prespecified breadth rule. It contains one dataset/model cluster, and maximum class probability, absolute logit margin, and negative entropy induce only one empirical rank family for the binary model. Repeated thresholds on that cluster therefore measure within-cluster behavior, not independent model or dataset variation. We retain SST-2 only as an illustration of how score ranking affects the accepted-set geometry and remove every claim that it establishes general comparative deployment evidence. The confirmatory results in this paper are the exact fixed-risk calculations, the paired known-risk simulations, and the finite-sample propositions.
+
+\subsection{Reproducibility checks}
+
+All adaptive methods use the same calibration realization within a trial and
+the same population truth table outside calibration. Accepted counts are
+monotone over the inclusive threshold grid, errors never exceed accepted
+counts, no method deploys with an empty certificate subset, and every one of
+the 1,788,772 candidates nominated by the split single-certificate procedure
+receives exactly one validation certificate. The fixed oracle threshold
+never reads calibration labels. Per-cell paired arrays reproduce all reported
+failure counts and utilities; the Holm extension archives its full action
+tensor and verifies the original Bonferroni tensor exactly.
+The strict-null audit uses multinomial category counts rather than storing
+two million individual calibration matrices, and its procedure counts
+reconcile to the 21 fixed-threshold event counts. The ordered-comparator
+audit stores every procedure--cell summary, hashes the upstream paired
+archive, and records the 15,786 exact-law versus finite-\(B\) BCa action
+differences.
+Appendix~\ref{app:reproducibility-specification} supplies the exact mechanism
+formulas, seed allocation, audit range, regeneration commands, and artifact
+policy. These checks distinguish a mathematical guarantee from an
+implementation assertion and make the main tables regenerable from the
+released evidence.

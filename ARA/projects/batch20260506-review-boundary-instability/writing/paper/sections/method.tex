@@ -1,0 +1,102 @@
+\section{Method}
+
+\subsection{Problem Formulation and Perturbation-Level Dataset Construction}
+
+The method is designed to estimate local decision-boundary instability rather than global review quality. The unit of prediction is a perturbation instance, not an entire manuscript trace. Let $g$ index an original manuscript, with scalar decision score $s_g$, thresholded decision $d_g \in \{0,1\}$, fixed accept/reject threshold $\tau$, and admissible score range $R$. In the reported experiments, all canonical and perturbed scores are first normalized onto the common interval $[0,1]$ and the same normalized scale is used throughout replay and evaluation. Consequently, $R=1$ in practice, so the normalization in the margin definition below is a bookkeeping device that makes the boundary distance comparable across venues and scoring schemes rather than an additional free parameter. With this normalization, alternative choices that differ only by a fixed linear rescaling would change the numerical unit of the margin but not the ordering of papers by boundary proximity. As in prior robustness and metamorphic-testing work, the perturbations considered here preserve the intended evaluation rubric while altering surface realization in controlled ways \citep{szegedy2014intriguing, galhotra2017fairness, udeshi2018automated, segura2020metamorphic, ribeiro2020checklist}. The boundary quantity attached to manuscript $g$ is therefore its pre-perturbation normalized margin,
+\begin{equation}
+m_g = \frac{|s_g - \tau|}{R},
+\end{equation}
+which measures how close the original decision lies to reversal. Small values of $m_g$ indicate threshold-adjacent decisions that are plausibly vulnerable to modest rubric-preserving changes, whereas large values indicate decisions that are structurally buffered against local variation.
+
+The threshold itself is fixed before the instability analysis begins. First, a source-data threshold is obtained on the training split by scanning all midpoints between consecutive observed normalized scores and selecting the midpoint that maximizes training accuracy against the historical binary decision label. In the present corpus this yields a source threshold of $0.58854$. Because the self-reviewer emits scores on its own calibrated scale, that source threshold is then recalibrated once on a separate validation split by applying the same accuracy-maximizing-midpoint rule to the model's canonical validation predictions. This produces the deployed threshold $\tau=0.57917$, which is used unchanged for all held-out canonical decisions, all perturbation replays, and all downstream margin calculations. No test paper is used in this threshold selection step, and no threshold is re-fit within the perturbation-level evaluation.
+
+Each replayed perturbation instance $i$ inherits the original manuscript identity $g(i)$ and carries its own perturbation template $t_i$ and perturbation family $f_i$. If the perturbation applied in instance $i$ yields thresholded decision $d_i^{\mathrm{pert}} \in \{0,1\}$, the binary response is defined at the perturbation level as
+\begin{equation}
+y_i = \mathbb{I}\!\left[d_i^{\mathrm{pert}} \neq d_{g(i)}\right].
+\end{equation}
+This definition matches the experimental target: the model estimates the probability that a specific admissible perturbation flips the original decision for a threshold-adjacent paper. The manuscript-level margin $m_{g(i)}$ is shared across all perturbations derived from the same paper, while $f_i$ and $t_i$ vary by perturbation instance. The main evaluation subset is defined ex ante by the rule $m_g \leq 0.05$, that is, by retaining held-out papers whose canonical scores lie within five hundredths of the fixed threshold on the normalized $[0,1]$ scale. This subset construction identifies borderline cases for replay, but it is distinct from the narrower \emph{critical band} reported later in the experiments. That critical band is not an additional training filter. Instead, after replay has been run on the selected papers, all perturbation instances are sorted by absolute canonical margin and the cumulative flip-capture curve is traced from the threshold outward. The reported width $0.00417$ is the smallest observed absolute-margin cutoff at which the cumulative band captures at least 80\% of all observed flips; equivalently, it is the first point on the empirical curve whose captured-flip fraction is at least $0.80$. This separation is important because prior work on checklist-style and metamorphic testing shows that different perturbation families can expose different local failure modes even when they are all semantics-preserving in a narrow sense \citep{segura2020metamorphic, ribeiro2020checklist}. Figure~\ref{fig:method-pipeline} summarizes the pipeline from archived review traces to perturbation-level instability estimation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overview of the instability modeling pipeline. Archived review traces are aligned with rubric-preserving perturbations, reduced to perturbation-level examples that combine a shared pre-perturbation boundary margin with perturbation-specific descriptors, scored by compact flip-risk models, and post-processed by leakage-free cross-fold calibration before uncertainty is reported for held-out papers.}
+\label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Compact Flip-Risk Models}
+
+The primary comparative model in the paper is the logistic specification recorded in the experimental artifacts as \texttt{original\_boundary\_logistic}. Throughout the manuscript, this is the model referred to as the main boundary model. For perturbation instance $i$, let $q_i$ denote the perturbation-magnitude statistic recorded in the perturbation manifest and copied into the replay log before any outcomes are observed. This variable is therefore a fixed design attribute of the perturbation template rather than a post hoc function of the realized score change. In the present library, $q_i=0$ for the canonical replay, $q_i \in \{0.18,0.20\}$ for wording paraphrases, $q_i=0.33$ for criterion reorderings, and $q_i \in \{0.05,0.06,0.08\}$ for the weight-adjustment templates, where larger values encode larger intended deviations from the canonical rubric specification. Let $\mathbf{a}_{g(i)}$ denote the vector of summary statistics computed from the original paper's available aspect scores, namely the mean, standard deviation, minimum, maximum, range, and non-null count. These aspect summaries are inherited from the archived canonical trace and are available before any perturbation replay is considered, so the model remains deployable in the limited audit setting studied here: it requires only the original score record and the identity of the candidate perturbation being evaluated, not the perturbed output itself. The fitted flip probability is
+\begin{equation}
+\Pr(y_i = 1 \mid m_{g(i)}, q_i, \mathbf{a}_{g(i)}) =
+\sigma\!\left(\beta_0 + \beta_m m_{g(i)} + \beta_q q_i + \boldsymbol{\beta}_a^\top \mathbf{a}_{g(i)}\right),
+\end{equation}
+where $\sigma(\cdot)$ is the logistic link. This model is deliberately compact: all predictors are either properties of the original paper before perturbation or simple perturbation descriptors, and no perturbed score, perturbed decision, or score delta is used as an input feature. The linear log-odds form should therefore be read as a parsimonious first-order approximation to local instability, not as a claim that the underlying mechanism is globally linear in distance from the boundary. That choice is intentional for two reasons. First, the main comparative question is whether a small boundary-centered representation yields useful probabilities without relying on richer post-perturbation information. Second, the dataset is modest and heavily concentrated in a narrow near-threshold regime, so a compact monotone trend is easier to interpret and less prone to fitting idiosyncratic curvature. Possible sharper local shape changes are examined separately through the auxiliary \texttt{boundary\_piecewise\_logistic} diagnostic rather than folded into the confirmatory comparative model. The training procedure standardizes numeric predictors and selects the $\ell_2$ penalty from $\{0, 0.001, 0.01, 0.1, 0.5\}$ by validation-set AUPRC within each outer fold.
+
+Three lightweight baselines are used to test which components of that representation matter. The first, \texttt{margin\_only\_logistic}, uses only the shared pre-perturbation margin,
+\begin{equation}
+\Pr(y_i = 1 \mid m_{g(i)}) = \sigma(\alpha_0 + \alpha_1 m_{g(i)}).
+\end{equation}
+The second, \texttt{family\_plus\_margin\_logistic}, augments this linear margin term with perturbation-family indicators,
+\begin{equation}
+\Pr(y_i = 1 \mid m_{g(i)}, f_i) = \sigma(\eta_0 + \eta_1 m_{g(i)} + \delta_{f_i}),
+\end{equation}
+thereby testing whether family heterogeneity alone captures most of the local instability signal. The third, \texttt{family\_template\_rate}, is a smoothed empirical-rate baseline that assigns instance $i$ the family-template flip rate estimated on the training split,
+\begin{equation}
+\hat{p}_i =
+\frac{n^{+}_{f_i,t_i} + \lambda \bar{y}}{n_{f_i,t_i} + \lambda},
+\end{equation}
+where $n^{+}_{f_i,t_i}$ and $n_{f_i,t_i}$ are the training-split flip count and total count for the corresponding family-template cell, $\bar{y}$ is the global training flip rate, and $\lambda=5$ is the fixed smoothing strength. These baselines are intentionally small because the methodological question is not whether instability can be fit by a large model, but whether a compact boundary-centered representation yields a more useful probabilistic signal than simpler alternatives. A repair audit adds feature-matched variants to separate boundary distance from perturbation metadata: margin plus family, margin plus exact template, margin plus perturbation magnitude \(q_i\), margin plus aspect summaries, and margin plus both \(q_i\) and aspect summaries. Those ablations use the same paper-grouped five-fold split and are used to interpret mechanism, not to replace the original calibrated comparison.
+
+Two additional labels appear in auxiliary experiment artifacts: \texttt{boundary\_logistic} and \texttt{boundary\_piecewise\_logistic}. These denote separate exploratory margin-shape diagnostics from a different analysis sweep and are not the calibrated comparative model used in the main tables, abstract-level comparisons, or paired bootstrap claims. To avoid ambiguity, the rest of the paper reserves the term \emph{boundary model} for \texttt{original\_boundary\_logistic} unless an exploratory diagnostic artifact is named explicitly. Table~\ref{tab:method-notation} summarizes the notation used in the main instability-estimation procedure.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Summary of the principal symbols and model components used in the instability estimation procedure.}
+\label{tab:method-notation}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ll}
+\hline
+Symbol or term & Interpretation \\
+\hline
+$g$ & Original manuscript (paper-level) index \\
+$i$ & Perturbation-instance index \\
+$s_g$ & Original scalar decision score for manuscript $g$ \\
+$\tau$ & Fixed accept/reject threshold \\
+$R$ & Score-range normalization constant; $R=1$ in the normalized $[0,1]$ score scale used here \\
+$m_g$ & Normalized absolute distance from the threshold \\
+$f_i$ & Perturbation-family indicator for instance $i$ \\
+$t_i$ & Perturbation-template identifier for instance $i$ \\
+$y_i$ & Binary indicator that perturbation instance $i$ flips the decision \\
+$q_i$ & Ex ante perturbation-magnitude statistic inherited from the perturbation manifest \\
+$\mathbf{a}_{g(i)}$ & Aspect-score summary vector inherited from the original paper \\
+\texttt{original\_boundary\_logistic} & Main compact logistic model used in the comparative analysis \\
+\texttt{margin\_only\_logistic} & Linear-margin logistic baseline \\
+\texttt{family\_plus\_margin\_logistic} & Linear-margin logistic model with family effects \\
+\texttt{family\_template\_rate} & Smoothed empirical family-template flip-rate baseline \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Calibration, Scoring, and Uncertainty Estimation}
+
+Because the intended use of the model is audit and intervention targeting, numerical calibration is more important than raw discrimination alone. A probability of instability should mean approximately what it says: among perturbation instances assigned risk near $0.10$, the observed flip frequency should be near $10\%$, and among those assigned risk near $0.50$, the observed frequency should be near one half. This requirement follows a large calibration literature showing that classifiers with similar ranking performance can differ substantially in decision usefulness once their probabilities are interpreted directly \citep{brier1950verification, platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}. For that reason, the evaluation uses leakage-free cross-fold post hoc calibration rather than fitting and calibrating on the same held-out rows.
+
+The base prediction pipeline uses five deterministic outer folds grouped by paper identifier, so all perturbations derived from a given manuscript remain in the same fold throughout training, calibration, and evaluation. Within each outer fold, papers assigned to the test partition are never reused for model fitting. The remaining papers are split deterministically into training and validation subsets by a second grouped hash rule, with approximately one fifth of the non-test papers used for validation and the remainder used for fitting the base model. This grouped design prevents leakage that would otherwise arise if different perturbations from the same paper appeared in both fitting and evaluation partitions. Calibration is then applied only after out-of-fold test predictions have been collected for every paper. For a given model and evaluation condition, fold $k$ is calibrated by fitting an isotonic map on the raw predictions from the other four test folds and their observed labels, and then applying that map to the held-out predictions in fold $k$:
+\begin{equation}
+\tilde{p}_i = g_{-k}(\hat{p}_i), \qquad i \in \mathcal{D}_k,
+\end{equation}
+where $\hat{p}_i$ is the uncalibrated out-of-fold score, $\mathcal{D}_k$ is the set of perturbation instances in test fold $k$, and $g_{-k}(\cdot)$ is the isotonic regression fit on $\cup_{\ell \neq k} \mathcal{D}_{\ell}$. Because folds are grouped by paper, no perturbation from a manuscript used to fit $g_{-k}$ appears in the fold to which that calibrator is applied.
+
+The paper's primary calibration results are reported on the threshold-adjacent, non-canonical condition used for the main comparative analysis. That condition contains 291 held-out papers and 2{,}037 perturbation instances after excluding canonical replays. Under the five grouped folds, each calibration fit pools 1{,}596--1{,}673 out-of-fold perturbation instances from 228--239 papers and is then applied to a held-out fold of 364--441 perturbation instances from 52--63 papers. Calibration is therefore performed within the same near-threshold evaluation regime as the reported instability results; no additional far-from-threshold rows are introduced at the calibration stage. For completeness, the same cross-fold procedure can also be summarized on the overall perturbation set, but the non-canonical condition is the primary one because it isolates substantive perturbations rather than the degenerate canonical replay case.
+
+Model quality is summarized with proper scoring and calibration diagnostics rather than with accuracy alone. The primary probabilistic loss is the Brier score,
+\begin{equation}
+\mathrm{BS} = \frac{1}{N}\sum_{i=1}^{N}(\tilde{p}_i - y_i)^2,
+\end{equation}
+which jointly penalizes miscalibration and lack of sharpness and is therefore appropriate when the substantive goal is risk estimation rather than forced classification \citep{brier1950verification}. Expected calibration error is computed on the calibrated probabilities using ten equal-width bins over $[0,1]$,
+\begin{equation}
+\mathrm{ECE} = \sum_{b=1}^{10}\frac{|B_b|}{N}\left|\frac{1}{|B_b|}\sum_{i \in B_b}\tilde{p}_i - \frac{1}{|B_b|}\sum_{i \in B_b} y_i\right|,
+\end{equation}
+where $B_b$ denotes the set of instances whose calibrated probabilities fall in bin $b$. To quantify sampling variability, all comparative statistics are accompanied by bootstrap uncertainty estimated from 300 nonparametric resamples drawn at the paper level, following the standard resampling logic of \citet{efron1979bootstrap}. Resampling entire papers, rather than individual perturbation rows, preserves the within-paper dependence induced by sharing the same original margin across multiple perturbations. The final reported outputs are therefore out-of-fold calibrated flip probabilities, proper scoring summaries, reliability diagnostics, and paper-grouped bootstrap confidence intervals that collectively characterize how reliably the method identifies perturbations most likely to reverse a threshold-adjacent decision.

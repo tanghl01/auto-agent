@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation: Calibration-Aware Entropy Abstention",
+  "research_question": "In multiclass tabular classification on public OpenML benchmarks, are entropy-based abstention gains explained primarily by better calibration rather than better uncertainty ranking, and are those gains robust across splits, datasets, and models?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Robustness rerun with repeated splits and seeds — main control benchmark",
+      "type": "baseline",
+      "description": "Recompute the main selective-classification metrics on existing model predictions using multiple random seeds or repeated train/calibration/test splits. Compare raw entropy against calibrated entropy and at least one non-entropy control score under the same protocol, then summarize mean, standard deviation, and confidence intervals across repetitions.",
+      "dependencies": [],
+      "inputs": [
+        "Existing trained model outputs or cached prediction probabilities from the current benchmark",
+        "OpenML dataset split definitions or cached split indices",
+        "Existing evaluation metric code"
+      ],
+      "outputs": [
+        "Per-run metrics for selective risk, AURC, coverage, ECE/NLL where available",
+        "Aggregate table with mean ± std and/or 95% CI across repeated splits",
+        "A minimal control comparison showing whether calibration improves entropy more than an uncalibrated alternative score"
+      ],
+      "success_criteria": "The rerun completes on the existing artifacts, produces repeated-split statistics for each model/dataset condition, and shows whether the main entropy-vs-calibration effect is stable rather than split-specific.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single Python script that loads cached probabilities, regenerates repeated splits from fixed seeds, evaluates raw entropy and calibrated entropy under identical thresholds, and exports a compact CSV/JSON summary plus a table-ready TSV."
+    },
+    {
+      "id": "task_02",
+      "name": "Calibration-mechanism ablation — fixed-ranking sensitivity study",
+      "type": "ablation",
+      "description": "Test the mechanistic claim directly by holding the ranking of examples fixed while changing calibration, and by varying the Spearman threshold used to classify an effect as 'calibration-only'. Compute how selective metrics change when only probability mapping changes, then report sensitivity curves or threshold-sweep results.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Cached prediction scores/probabilities from the benchmark",
+        "Calibration transforms or temperature scaling outputs",
+        "Ranking-preserving variants or monotonic score transforms",
+        "Metric implementation from task_01"
+      ],
+      "outputs": [
+        "Ablation results for fixed-ranking calibration changes",
+        "Sensitivity sweep over the Spearman threshold or a comparable monotonicity criterion",
+        "A figure or table showing whether selective improvements persist when ranking is held constant"
+      ],
+      "success_criteria": "The script produces a direct ablation that isolates calibration from ranking and a threshold-sensitivity analysis that either supports or weakens the original 'calibration-only' interpretation.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that applies monotonic probability transforms or temperature scaling to preserve ranking, recomputes abstention metrics, sweeps the calibration-only threshold, and saves plots and summary tables."
+    },
+    {
+      "id": "task_03",
+      "name": "Final aggregation — per-dataset, per-model tables and corrected tests",
+      "type": "analysis",
+      "description": "Aggregate all rerun and ablation outputs into the final revision-ready tables and figures. Report per-dataset and per-model breakdowns, compute corrected multiple-comparison statistics, and generate the paper-facing plots that reconcile the remediation results.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All per-run metric outputs from task_01",
+        "All ablation outputs from task_02",
+        "Dataset/model metadata"
+      ],
+      "outputs": [
+        "Per-dataset and per-model result tables",
+        "Multiple-comparison corrected p-values or confidence-interval-based significance summaries",
+        "Final figures for the paper, such as grouped bar plots, forest plots, or sensitivity curves",
+        "A short machine-readable summary of the revised conclusions"
+      ],
+      "success_criteria": "The final analysis produces publication-ready tables and figures that directly answer the three reviewer blockers: robustness, mechanism, and heterogeneity.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that merges all result files, computes corrected statistical tests across pairwise comparisons, generates compact figures with consistent formatting, and exports final CSV/LaTeX-ready tables."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing cached benchmark predictions and split artifacts from the current ARA experiment framework",
+      "Public OpenML multiclass tabular benchmark datasets already used in the project"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

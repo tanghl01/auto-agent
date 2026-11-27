@@ -1,0 +1,138 @@
+{
+  "project_title": "Targeted Revision Remediation for Replay-Readiness Metric",
+  "research_question": "Does a deterministic replay-readiness score, defined from locally available evidence and harness availability, remain informative for realized replay outcomes after repairing outcome-label ambiguity, adding task-aligned baselines, and quantifying uncertainty on the matched local incident set?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Matched Evaluation Set And Outcome Taxonomy Repair",
+      "type": "experiment",
+      "description": "Build the minimal credible evaluation dataset by linking replay-scored cases to the normalized incident corpus, reconciling identifiers across the replay results and blocker tables, and replacing the coarse outcome labels with a cleaner taxonomy that separates implemented-and-attempted failures from not-implemented engineering backlog. Produce a case-flow accounting table that connects the 2,036-row corpus, DeFi subset, matched replay cases, and blocker-group panel.",
+      "dependencies": [],
+      "inputs": [
+        "../blockchain-security/reports/17_phase1_data_quality.md",
+        "../blockchain-security/data/processed/incidents_normalized_latest.csv",
+        "../blockchain-security/data/processed/protocols_normalized_latest.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "matched_replay_cases.csv with one row per scored incident and normalized corpus linkage fields",
+        "outcome_taxonomy_repaired.csv with original and revised labels plus rationale columns",
+        "case_flow_summary.csv documenting corpus -> DeFi subset -> matched replay cases -> blocker groups",
+        "linkage_audit.json summarizing exact/heuristic matches, unmatched cases, and assumptions"
+      ],
+      "success_criteria": "At least all replay-scored cases are either matched to a corpus record or explicitly documented as unmatched; revised outcome labels cleanly separate verified, attempted_but_unreplayable, and not_implemented_backlog; a reproducible case-flow table is generated with no silent drops.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas to load all local CSV/Markdown artifacts, standardize incident/protocol names and IDs, perform exact then conservative fuzzy linkage, derive repaired outcome labels from replay status plus blocker/test fields, and emit an auditable manifest of row counts and matching decisions.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "matched_replay_cases.csv",
+          "outcome_taxonomy_repaired.csv",
+          "case_flow_summary.csv",
+          "linkage_audit.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline And Robustness Evaluation",
+      "type": "baseline",
+      "description": "Evaluate the replay-readiness metric against stronger task-aligned baselines on the repaired matched set, and quantify uncertainty and sensitivity. Baselines should include at minimum an artifact-completeness count, an anchors-only score, and a harness/scaffold-only score. The task should compute exact or bootstrap confidence intervals, exact permutation/Fisher-style tests where applicable, and sensitivity analyses over necessity weights and readiness thresholds.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "matched_replay_cases.csv",
+        "outcome_taxonomy_repaired.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "baseline_comparison.csv with per-case scores and baseline predictions",
+        "robustness_summary.csv with threshold/weight ablations and uncertainty intervals",
+        "inferential_tests.json with exact test outputs and effect-size summaries",
+        "metric_diagnostic_plots.csv capturing plot-ready coordinates for score distributions and operating thresholds"
+      ],
+      "success_criteria": "The script produces a complete comparison table for the repaired outcome taxonomy, reports uncertainty for the main performance contrasts, and shows whether the proposed metric outperforms or only descriptively differs from the stronger baselines under at least one predeclared thresholding rule and one sensitivity sweep.",
+      "estimated_compute": "medium",
+      "code_hint": "Using pandas/numpy/scipy/statsmodels, reconstruct the proposed readiness score from local blocker/evidence fields, implement simple baseline scores using the same matched records, evaluate separation for verified vs attempted/unimplemented variants, and run exact tests plus bootstrap or leave-one-out sensitivity over thresholds and necessity weights.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "baseline_comparison.csv",
+          "robustness_summary.csv",
+          "inferential_tests.json",
+          "metric_diagnostic_plots.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis Tables And Figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evaluation evidence into compact tables and figures for the paper. This task should generate a provenance figure/table, a main comparison table between the proposed metric and baselines under the revised taxonomy, and a robustness summary that explicitly distinguishes confirmatory findings from descriptive ones so claims can be narrowed if needed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "case_flow_summary.csv",
+        "linkage_audit.json",
+        "baseline_comparison.csv",
+        "robustness_summary.csv",
+        "inferential_tests.json",
+        "metric_diagnostic_plots.csv"
+      ],
+      "outputs": [
+        "table_main_results.csv",
+        "table_provenance_case_flow.csv",
+        "table_robustness_appendix.csv",
+        "figure_score_vs_outcome.png",
+        "figure_sensitivity_heatmap.png",
+        "claims_guidance.json with confirmatory_vs_descriptive claim labels"
+      ],
+      "success_criteria": "The task emits at least one main-results table, one provenance/accounting table, and one robustness figure usable in the manuscript, with an explicit machine-readable claim-discipline summary indicating which conclusions are confirmatory versus descriptive.",
+      "estimated_compute": "low",
+      "code_hint": "Read prior task outputs, assemble concise paper tables with stable column naming, generate figures via matplotlib/seaborn from plot-ready CSVs, and produce a small JSON narrative aid that maps each reviewer blocker to the new evidence and any remaining limitation.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "table_main_results.csv",
+          "table_provenance_case_flow.csv",
+          "table_robustness_appendix.csv",
+          "figure_score_vs_outcome.png",
+          "figure_sensitivity_heatmap.png",
+          "claims_guidance.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local incident corpus CSVs and normalization report",
+      "Existing local replay results, blocker matrix, and counterfactual blocker tables"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

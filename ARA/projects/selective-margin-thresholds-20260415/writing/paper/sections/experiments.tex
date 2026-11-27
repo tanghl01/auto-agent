@@ -1,0 +1,113 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{End-to-end experimental pipeline for the tabular selective-classification benchmark. Each dataset is split into training, calibration, and test partitions; a lightweight predictor is fit on the training split, calibration is estimated on held-out calibration data, and selective performance is summarized on the untouched test split through AURC, achieved risk at target coverages, and achieved coverage at target risks.}
+    \label{fig:experiment_setup}
+\end{figure}
+
+\paragraph{Benchmark scope.}
+The experiments are organized as a benchmark study of selective classification for lightweight tabular predictors rather than as a single-dataset case study. The project record exposes $27$ selected public tabular classification tasks, of which $15$ form the subset summarized as the main analysis. The selected tasks include, among others, \texttt{adult}, \texttt{bank-marketing}, \texttt{credit-g}, \texttt{spambase}, \texttt{phoneme}, \texttt{kr-vs-kp}, \texttt{car}, \texttt{segment}, \texttt{steel-plates-fault}, \texttt{mfeat-factors}, \texttt{wall-robot-navigation}, \texttt{MagicTelescope}, \texttt{eeg-eye-state}, \texttt{nomao}, \texttt{sylvine}, \texttt{jungle\_chess\_2pcs\_raw\_endgame\_complete}, \texttt{page-blocks}, \texttt{satimage}, \texttt{letter}, \texttt{pendigits}, \texttt{optdigits}, \texttt{mushroom}, \texttt{waveform-5000}, \texttt{sick}, and \texttt{texture}. Public tasks are processed into fixed train--calibration--test partitions. The benchmark is therefore designed to evaluate how a lightweight baseline behaves across heterogeneous tabular problems, not to claim task-family-wide optimality.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Dataset and evidence accounting for the recorded analyses. A ledger row corresponds to a completed single-run record in the project log; a run is one model configuration evaluated under one split setting in that record.}
+    \label{tab:accounting}
+    \begin{tabular}{lll}
+        \hline
+        Quantity & Value & Notes \\
+        \hline
+        Selected tasks in protocol & 27 & full pool used for selection and data curation \\
+        Main benchmark tasks & 15 & task-level subset reported in the manuscript body \\
+        Completed ledger rows & 38 & includes both score families and evaluation directions \\
+        Completed lightweight runs & 78 & pooled records used for calibrated/raw/max-probability summaries \\
+        Heavy baseline slice & 4 datasets & deep ensemble, MC dropout, tabular MLP summaries are all available only here \\
+        Calibration map & fixed post-hoc map & one specification documented in project evidence \\
+        Base learner model family & lightweight tabular & model-type-specific details are recorded per task in project artifacts \\
+        Repeat structure / seeds & not pooled as independent units & one-to-one relation to run-level records is task-local in the ledger \\
+        Known failures & 1 (MC-dropout on Adult) & shape-mismatch in forward pass \\
+        Observations used in inference tests & 15 datasets (where paired curves are available) & counts such as 1570 matched operating points are not treated as independent statistical samples \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Models, calibration, and metrics.}
+The design compares a calibrated margin threshold against lightweight confidence baselines and, where available, heavier uncertainty baselines. The single-model record includes raw margins, calibrated margins, and max-probability scores, with calibration applied through held-out post-hoc correction. The primary task-level metrics are AURC and ECE; the benchmark also reports achieved selective risk at fixed coverages and achieved coverage at fixed target risks to support deployment-oriented interpretation.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Benchmark scope and aggregate single-model summaries. Lower AURC and ECE are better. The single-model aggregate pools completed lightweight records, whereas the heavy-baseline comparison is restricted to the four-dataset slice for which complete summary statistics are explicitly available.}
+    \label{tab:experiment_setup_results}
+    \begin{tabular}{lcc}
+        \hline
+        Quantity or method & Value 1 & Value 2 \\
+        \hline
+        Selected public tasks & 27 datasets & benchmark subset of 15 tasks \\
+        Completed ledger rows & 38 rows & 78 completed lightweight runs \\
+        Target-risk operating points & 0.01--0.15 & target-coverage points 0.60--0.95 \\
+        Calibrated margin aggregate & AURC $= 0.05194$ & ECE $= 0.03057$ \\
+        Raw margin aggregate & AURC $= 0.05193$ & ECE $= 0.03243$ \\
+        Max-probability aggregate & AURC $\approx 0.05193$ & ECE $= 0.03238$ \\
+        Tabular MLP heavy-baseline slice & accuracy $= 0.8921$ & AURC $= 0.0597$ \\
+        MC dropout heavy-baseline slice & accuracy $= 0.8897$ & AURC $= 0.0563$ \\
+        Deep ensemble heavy-baseline slice & accuracy $= 0.8991$ & AURC $= 0.0508$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Main Results}
+
+\paragraph{Aggregate results across the available record.}
+Table~\ref{tab:experiment_setup_results} shows that calibrated margin is a competitive lightweight score in this benchmark. Across $78$ lightweight records, the mean AURC is 0.05194 with mean ECE 0.03057, while the corresponding raw-margin aggregate is 0.05193 AURC with 0.03243 ECE and the max-probability aggregate is approximately 0.05193 AURC with 0.03238 ECE. The small AURC differences are interpreted descriptively and do not support a strong global ordering; they are largely consistency effects around similar ranking quality and different calibration behavior. For binary tasks, top-2 margin is effectively a monotonic transform of max probability, while the multiclass case is where separation-based ranking can alter abstention behavior.
+
+\paragraph{Heavy baselines on the four-dataset slice.}
+The cross-baseline comparison that is fully exposed in the record is narrower and should be read accordingly. On the four datasets for which heavy uncertainty summaries are complete, the tabular MLP attains mean accuracy 0.8921 with mean AURC 0.0597, MC dropout attains mean accuracy 0.8897 with mean AURC 0.0563, and deep ensembles attain mean accuracy 0.8991 with mean AURC 0.0508. Relative to the tabular MLP, MC dropout improves mean AURC by 0.0034 while losing 0.0024 in full-coverage accuracy, whereas the deep ensemble improves mean AURC by 0.0089 and also improves mean accuracy by 0.0070. These results are local, dataset-slice specific, and should not be extrapolated as a global ranking.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Heavy-baseline comparison on the four-dataset slice with explicit aggregate reporting. The delta column reports the change in AURC relative to the tabular MLP; negative values indicate better selective-risk curves.}
+    \label{tab:heavy_baselines}
+    \begin{tabular}{lccc}
+        \hline
+        Method & Mean accuracy & Mean AURC & $\Delta$AURC vs.\ MLP \\
+        \hline
+        Tabular MLP & 0.8921 & 0.0597 & 0.0000 \\
+        MC dropout & 0.8897 & 0.0563 & -0.0034 \\
+        Deep ensemble & 0.8991 & 0.0508 & -0.0089 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Task-level heterogeneity and reproducibility.}
+Figure~\ref{fig:quality_by_task} visualizes per-task dispersion in selective quality, which is essential because tabular benchmarks can contain both nearly solved tasks and genuinely ambiguous ones, and average AURC can hide that mixture \citep{grinsztajn2022tree, gorishniy2021revisiting}. The record also suggests heterogeneity across task type: the direction of margin-vs-max-probability differences can vary by task, and this behavior is most interpretable in binary-versus-multiclass stratification. Per-dataset curves are therefore the right unit of interpretation for robust inference; this manuscript therefore reports only descriptive task-level behavior, avoids treating operating-point pairs as independent hypothesis-test samples, and states uncertainty limitations explicitly.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Per-task selective quality across the benchmark artifacts. The figure emphasizes that aggregate AURC differences arise from heterogeneous task-level behavior, which is why the study treats the benchmark as evidence about consistency and operating-point robustness rather than about a single pooled average alone.}
+    \label{fig:quality_by_task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+\paragraph{What calibration changes and what it does not.}
+The lightweight results suggest that calibration primarily improves reliability of the predictive probabilities used to compute the score, with less pronounced global reordering effects. Raw and calibrated margin have nearly identical mean AURC, 0.05193 versus 0.05194, while calibrated margin improves mean ECE from 0.03243 to 0.03057. In that sense, calibration changes the decision support signal at the probability level and can modestly improve conditional operating behavior when fixed target points are enforced.
+
+\paragraph{Matched-coverage behavior.}
+The available record includes paired operating-point comparisons against max-probability and raw-margin baselines; these are interpreted as within-artifact descriptive diagnostics, not as independent statistical tests. Counts such as 1,570 or 1,020 matched points should not be treated as independent observations for significance claims because multiple points can derive from the same task and threshold grid. Correspondingly, the manuscript reports the paired differences as operational effect summaries and does not interpret them as formal p-value evidence of universal superiority. Figure~\ref{fig:mechanism_diagnostics} summarizes the same mechanism via calibration quality, score separation, and residual-error concentration.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for calibrated-margin abstention. The panels relate top-two score separation, calibration quality, and the concentration of residual errors, illustrating how calibrated margins can serve as a practical abstention statistic.}
+    \label{fig:mechanism_diagnostics}
+\end{figure}
+
+\paragraph{When heavier uncertainty is worth the cost.}
+The slice indicates that deep ensembles can improve selective performance relative to the tabular MLP on these four tasks, showing that richer uncertainty estimators can be useful. At the same time, calibrated margin remains competitive among lightweight score functions, and calibration improves reliability at low incremental cost. The resulting benchmark standard is a conservative one: before adopting heavy uncertainty methods, one should first check whether calibrated selection on a strong lightweight predictor is insufficient for the target operating regime and whether gains are substantial after accounting for compute, stability, and reproducibility constraints. This study also does not include conformal-style selection or coverage-guarantee baselines in the main benchmark. Their absence is a deliberate scope boundary, not an implied dismissal of their usefulness.

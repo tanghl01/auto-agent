@@ -1,0 +1,98 @@
+{
+  "project_title": "Targeted Revision Remediation for Evidence-Aware Citation Verification",
+  "research_question": "Can the paper's main claim be credibly repaired by reconciling all reported metrics with existing artifacts, adding complete uncertainty-aware comparisons across all four methods, and showing that evidence-aware self-verification outperforms a simpler evidence-using control baseline on the same benchmark?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Metric Audit And Full Recompute",
+      "type": "experiment",
+      "description": "Recompute the paper's core metrics from the existing ARA outputs and retrieval artifacts for all four methods under one canonical evaluation script. This task should trace every reported number to concrete run IDs or result files, standardize metric definitions, and emit a reconciled results table including fabricated citation rate, support rate, coverage, abstention/revision rate, and paragraph usefulness where available.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA run directories, prediction files, and retrieval artifacts for retrieval-only, intrinsic self-verification, metadata-aware verification, and passage-aware verification",
+        "Prompt set, domain labels, and any human or automatic evaluation annotations already used in the paper",
+        "Manuscript headline numbers or summary tables to compare against recomputed values"
+      ],
+      "outputs": [
+        "Canonical per-example evaluation file with method, prompt ID, domain, citation outcome labels, and metric components",
+        "Reconciled per-method metrics table covering all four methods",
+        "Run-to-file provenance manifest mapping each reported metric to source artifacts",
+        "Discrepancy report listing mismatches between manuscript numbers and recomputed values"
+      ],
+      "success_criteria": "All headline metrics become reproducible from a single script, every reported value is traceable to specific artifacts, and complete support/coverage reporting is available for all four methods with no unresolved metric-definition ambiguity.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that loads all prior result files, normalizes schemas, recomputes metric numerators and denominators under fixed definitions, joins prompt/domain metadata, and writes both per-example JSONL/CSV and summary CSV tables plus a provenance/discrepancy report."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Evidence-Control Baseline And Robustness Sweep",
+      "type": "baseline",
+      "description": "Add one stronger non-self-verification evidence-using control and quantify uncertainty. A minimal choice is an evidence-based citation reranker or post-hoc citation checker that scores candidate citations against retrieved passages and bibliographic metadata, then keeps, replaces, or abstains without reflective critique prompts. Run this baseline on the same benchmark slice as the main methods, and compute bootstrap confidence intervals plus repeated prompt/seed variation for all methods.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Canonical evaluation inputs from task_01",
+        "Retrieved passages and bibliographic metadata already stored by ARA",
+        "Existing generated claims/citations for each example",
+        "Small local cross-encoder or embedding model from HuggingFace for evidence-claim scoring, or a deterministic lexical/embedding scorer if GPU-free execution is preferred"
+      ],
+      "outputs": [
+        "Predictions from the evidence-control baseline on the benchmark slice",
+        "Updated comparison table including all four original methods plus the new control baseline",
+        "Bootstrap confidence intervals and prompt/seed robustness summaries for key metrics",
+        "Per-domain and per-prompt variance tables"
+      ],
+      "success_criteria": "The new control baseline runs locally within the existing framework, produces directly comparable fabricated citation and support metrics, and the paper's central claim can be tested with uncertainty estimates rather than point estimates alone.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a single Python script that reads canonical examples, scores candidate citation support using retrieved passages plus metadata, applies a simple keep/replace/abstain policy, then bootstraps confidence intervals over prompts and repeats any prompt-based methods over a small fixed seed set to estimate stability."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Analysis",
+      "type": "analysis",
+      "description": "Aggregate the repaired results into publication-ready tables and figures. This task should generate the final comparison tables, uncertainty plots, per-domain/per-prompt breakdowns, and a small set of concrete qualitative examples showing successful corrections and remaining failures with claim, original citation, evidence snippet, and revised citation or abstention. The outputs should be directly usable to update the manuscript and rebuttal.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Reconciled metrics and provenance outputs from task_01",
+        "Baseline and robustness outputs from task_02",
+        "Existing example-level generations, retrieved evidence, and citation metadata"
+      ],
+      "outputs": [
+        "Final CSV/JSON summary tables for the paper",
+        "Figure files for overall comparison, confidence intervals, and per-domain/per-prompt variance",
+        "Qualitative examples file with 4 to 8 representative cases",
+        "Manuscript-facing results summary text artifact listing the exact numbers to report"
+      ],
+      "success_criteria": "The script produces the exact tables and figures needed to answer the blocking reviews: reconciled headline numbers, complete trade-off reporting, uncertainty estimates, stronger baseline comparison, quantitative domain/prompt analysis, and interpretable qualitative examples.",
+      "estimated_compute": "low",
+      "code_hint": "Write one analysis script that loads summary tables, formats paper-ready outputs, draws seaborn/matplotlib figures, selects representative examples by rule-based filtering on corrected and failed cases, and exports a compact results bundle for manuscript revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "jsonlines",
+      "pyyaml",
+      "transformers",
+      "torch",
+      "sentence-transformers"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment outputs and retrieval artifacts from the paper",
+      "Existing public benchmark prompts/domains already used by the paper",
+      "Public HuggingFace model weights for lightweight evidence scoring if needed"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 90
+  }
+}

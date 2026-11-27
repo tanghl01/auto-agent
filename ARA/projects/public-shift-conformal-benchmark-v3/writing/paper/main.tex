@@ -1,0 +1,120 @@
+\documentclass{article}
+\usepackage{analemma,times}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{placeins}
+\usepackage{dblfloatfix}
+\usepackage{longtable}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+\usepackage{multirow}
+\usepackage{color}
+\usepackage{colortbl}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{xspace}
+
+\graphicspath{{figures/}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{An Empirical Audit of Target-Domain Conformal Recalibration under Shift:
+Three Public Tabular Datasets}
+
+\author{Zhipeng Chen\\
+School of Electronic and Information Engineering, Shanghai Dianji University\\
+No. 300 Shuihua Road, Pudong New Area, Shanghai 201306, China\\
+\texttt{chenzhipeng@sdju.edu.cn}}
+
+\analemmafinalcopy
+
+\begin{document}
+
+\maketitle
+
+% Remove header logo
+\fancyhead{}
+\renewcommand{\headrulewidth}{0pt}
+\pagestyle{fancy}
+\thispagestyle{fancy}
+
+\begin{abstract}
+Conformal coverage need not transport across temporal, geographic,
+demographic, or care-setting shifts. We audit source calibration,
+target-domain recalibration, empirical source--target hybrids, and
+overlap-gated target-unlabeled weighting on 12 shifts in BRFSS, NHANES, and
+UCI diabetes readmission data. The benchmark has 528,458 underlying analytic
+records and 6,176,410 derived partition-role records over 60 shift--seed
+pairs. Six target-label budgets from 0.5\% to 20\% use 100 unstratified
+draws per pair and budget. Temporal target pool/test roles are random
+partitions of the target-period union, not a prospective chronological
+calibration-then-deployment design. With datasets weighted equally, source split
+conformal attains \(0.809\) coverage at a \(0.90\) target, mean set size
+\(1.426\), and mean within-draw absolute class gap \(0.234\). Because the
+lineage target roles were label-stratified, we repeat all 36,000 draws after
+assigning target pool and test roles by a label-independent SHA-256 rule. At
+10\%, target Mondrian recalibration attains \(0.901\) coverage, set size
+\(1.489\), class gap \(0.017\), minimum eligible-subgroup coverage \(0.819\),
+and full-set rate \(0.489\). Across ten independent outcome-blind role
+partitions, coverage ranges only from \(0.8999\) to \(0.9020\). Replacing the
+linear predictor with LightGBM changes source coverage to \(0.831\), but
+target Mondrian remains \(0.901\) with set size \(1.475\); dropping every
+shift-defining outcome-model feature likewise leaves 10\% target coverage
+near nominal on all 12 shifts. A second 60-pair refit assigns both source
+train/calibration and target pool/test roles without reading labels, scores,
+or features. Matched in-domain controls attain \(0.951/0.901/0.801\)
+coverage at \(0.95/0.90/0.80\) nominal levels. On shifted targets, Mondrian
+recalibration attains \(0.950/0.900/0.800\); a nested capped-source borrowing
+rule attains \(0.950/0.901/0.801\) with slightly smaller sets. In contrast,
+pooled and fixed-shrinkage Mondrian baselines reach only \(0.827\) and
+\(0.886\) coverage at the primary level. All 12 deterministic shifts have
+disjoint assignment support in the full defining-feature space. We therefore
+treat a three-fold logistic model that excludes those variables only as a
+coarsened-feature weighting comparator, not an identified full covariate
+ratio. Under outcome-blind roles, 24 of 60 pairs pass its gates; on those
+pairs it raises coverage by \(0.063\) relative to source split but increases
+set size by \(0.121\). After the fully blind refit, 24 pairs remain eligible
+and the corresponding changes are \(+0.056\) coverage and \(+0.110\) set
+size. The
+estimand is a capped, unweighted analytic benchmark, not a survey-population
+or clinical-performance claim. Hybrid and estimated-weight procedures carry
+no exact shift-robust guarantee. The contribution is therefore a
+specification-audited empirical benchmark, not a universal superiority
+result under arbitrary shift.
+\end{abstract}
+
+\input{sections/introduction}
+
+\input{sections/related_work}
+
+\input{sections/method}
+
+\input{sections/experiments}
+
+\input{sections/discussion}
+
+\input{sections/conclusion}
+
+\appendix
+\input{appendix/remediation_tables}
+\input{appendix/artifact_availability}
+
+\bibliography{references}
+\bibliographystyle{analemma}
+
+\end{document}

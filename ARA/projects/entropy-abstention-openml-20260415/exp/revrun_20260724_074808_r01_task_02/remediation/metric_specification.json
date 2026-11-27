@@ -1,0 +1,1192 @@
+{
+  "specification_version": "2.0",
+  "generated_at": "2026-07-24T08:34:58.064980+00:00",
+  "random_seed": 20260724,
+  "maximum_parallel_run_groups": 3,
+  "selective_metrics": {
+    "accepted_first_order": "descending acceptance score with numpy stable mergesort; entropy acceptance is negative entropy, maximum probability and margin are confidence scores",
+    "risk": "R_k = (sum_{j=1}^k e_(j)) / k for k=1,...,n",
+    "aurc": "AURC = (1/n) * sum_{k=1}^n R_k",
+    "oracle": "the exact discrete curve obtained by accepting all n-m correct examples before the m errors; oracle_AURC is the mean of that n-point curve",
+    "eaurc": "E-AURC = AURC - oracle_AURC; values in [-1e-12,0) caused only by floating roundoff are reported as zero and lower values are fatal",
+    "risk_curve_domain": "k/n for integer k=1,...,n; no coverage-zero point",
+    "fixed_coverage": "k = min(n,max(1,ceil(target_coverage*n))); risk is R_k from the same stable ordering used by AURC",
+    "coverage_grid": [
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9,
+      0.95
+    ]
+  },
+  "tie_handling": {
+    "headline_convention": "exact-score ties retain input order through stable mergesort",
+    "sensitivity_convention": "within a tie group of size g containing w errors after E prior errors, expected risk at within-group offset t is (E + t*w/g)/(k0+t); this is analytic, not Monte Carlo",
+    "tie_equality": "exact IEEE numeric equality of the computed acceptance score"
+  },
+  "prediction_and_ranking_decomposition": {
+    "ordinary_errors": "argmax of each method's test probabilities versus frozen labels",
+    "fixed_correctness_errors": "raw model argmax errors for every method and score, including when calibration switches the predicted class",
+    "switch_rate": "mean(calibrated_argmax != raw_argmax) on paired test examples",
+    "accuracy_delta": "calibrated test accuracy minus raw test accuracy"
+  },
+  "fixed_score_controls": {
+    "entropy": "-sum_c p_c log(p_c), lower accepted first",
+    "maximum_probability": "max_c p_c, higher accepted first",
+    "margin": "largest p_c minus second-largest p_c, higher accepted first"
+  },
+  "dirichlet_odir": {
+    "canonical_map": "softmax(W log(clip(p,1e-12)) + b)",
+    "objective": "mean multiclass NLL + lambda_off*mean_{i!=j}(W_ij^2) + lambda_intercept*mean_i(b_i^2) + 1e-10*mean((W-I)^2)",
+    "grid": [
+      {
+        "offdiag_lambda": 0.0001,
+        "intercept_lambda": 0.0001
+      },
+      {
+        "offdiag_lambda": 0.0001,
+        "intercept_lambda": 0.01
+      },
+      {
+        "offdiag_lambda": 0.01,
+        "intercept_lambda": 0.0001
+      },
+      {
+        "offdiag_lambda": 0.01,
+        "intercept_lambda": 0.01
+      }
+    ],
+    "selection": "minimum mean held-out NLL over deterministic calibration-only stratified folds; ties prefer the smaller total penalty",
+    "requested_inner_folds": 3,
+    "optimizer": "scipy L-BFGS-B with analytic gradient",
+    "cv_max_iterations": 75,
+    "final_max_iterations": 150,
+    "calibration_regimes": {
+      "full": 1.0,
+      "reduced_0.50": "deterministic within-class half sample using floor per class and retaining at least one example from every observed class"
+    },
+    "selected_hyperparameters": [
+      {
+        "run_id": "12_mfeat_factors|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.5571139612856244
+      },
+      {
+        "run_id": "12_mfeat_factors|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.31012349398999367
+      },
+      {
+        "run_id": "12_mfeat_factors|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.337823978209366
+      },
+      {
+        "run_id": "12_mfeat_factors|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3082814917304928
+      },
+      {
+        "run_id": "12_mfeat_factors|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.5967194286782567
+      },
+      {
+        "run_id": "12_mfeat_factors|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.41840448536989033
+      },
+      {
+        "run_id": "12_mfeat_factors|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.7930167095448003
+      },
+      {
+        "run_id": "12_mfeat_factors|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8698390194316632
+      },
+      {
+        "run_id": "14_mfeat_fourier|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.944039895969719
+      },
+      {
+        "run_id": "14_mfeat_fourier|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.7571311152918534
+      },
+      {
+        "run_id": "14_mfeat_fourier|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.9789684369076709
+      },
+      {
+        "run_id": "14_mfeat_fourier|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.7510158353164234
+      },
+      {
+        "run_id": "14_mfeat_fourier|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8953307257061075
+      },
+      {
+        "run_id": "14_mfeat_fourier|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.7867372210855856
+      },
+      {
+        "run_id": "14_mfeat_fourier|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.3139722415656394
+      },
+      {
+        "run_id": "14_mfeat_fourier|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.7220307133257067
+      },
+      {
+        "run_id": "16_mfeat_karhunen|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.5087707135011451
+      },
+      {
+        "run_id": "16_mfeat_karhunen|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.312521884030335
+      },
+      {
+        "run_id": "16_mfeat_karhunen|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8727610851326917
+      },
+      {
+        "run_id": "16_mfeat_karhunen|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8286202368772398
+      },
+      {
+        "run_id": "16_mfeat_karhunen|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8752068138409168
+      },
+      {
+        "run_id": "16_mfeat_karhunen|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8010190730645821
+      },
+      {
+        "run_id": "16_mfeat_karhunen|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 400,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.427951163750137
+      },
+      {
+        "run_id": "16_mfeat_karhunen|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 200,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.1287367203405676
+      },
+      {
+        "run_id": "181_yeast|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 297,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.5192859272951322
+      },
+      {
+        "run_id": "181_yeast|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 147,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.7097151139653188
+      },
+      {
+        "run_id": "181_yeast|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 297,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.5615600729761054
+      },
+      {
+        "run_id": "181_yeast|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 147,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.2507515983372683
+      },
+      {
+        "run_id": "181_yeast|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 297,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.4038990276565775
+      },
+      {
+        "run_id": "181_yeast|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 147,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.1300372764516498
+      },
+      {
+        "run_id": "181_yeast|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 297,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.6103780100987344
+      },
+      {
+        "run_id": "181_yeast|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 147,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.610137658723037
+      },
+      {
+        "run_id": "182_satimage|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1286,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2729010305357497
+      },
+      {
+        "run_id": "182_satimage|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 641,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.33632392409947304
+      },
+      {
+        "run_id": "182_satimage|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1286,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3718618195751402
+      },
+      {
+        "run_id": "182_satimage|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 641,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.4034915859839563
+      },
+      {
+        "run_id": "182_satimage|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1286,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3094810827625865
+      },
+      {
+        "run_id": "182_satimage|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 641,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3268689141000844
+      },
+      {
+        "run_id": "182_satimage|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1286,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.255548136307632
+      },
+      {
+        "run_id": "182_satimage|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 641,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.27867821271816356
+      },
+      {
+        "run_id": "28_optdigits|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1124,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.1721310868320481
+      },
+      {
+        "run_id": "28_optdigits|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 560,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.17340487685159348
+      },
+      {
+        "run_id": "28_optdigits|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1124,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.4497260919306633
+      },
+      {
+        "run_id": "28_optdigits|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 560,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.25613432883754816
+      },
+      {
+        "run_id": "28_optdigits|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1124,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.23007146040912618
+      },
+      {
+        "run_id": "28_optdigits|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 560,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.257163775466651
+      },
+      {
+        "run_id": "28_optdigits|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1124,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.21334850774293154
+      },
+      {
+        "run_id": "28_optdigits|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 560,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.32749783377386754
+      },
+      {
+        "run_id": "30_page_blocks|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.11241779676507176
+      },
+      {
+        "run_id": "30_page_blocks|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 546,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.11300086053896972
+      },
+      {
+        "run_id": "30_page_blocks|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.16066913111673034
+      },
+      {
+        "run_id": "30_page_blocks|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 546,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.19555403598157103
+      },
+      {
+        "run_id": "30_page_blocks|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.14036527624022035
+      },
+      {
+        "run_id": "30_page_blocks|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 546,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.1620152483400366
+      },
+      {
+        "run_id": "30_page_blocks|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.18883343882427606
+      },
+      {
+        "run_id": "30_page_blocks|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 546,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.32140397467593335
+      },
+      {
+        "run_id": "32_pendigits|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 2199,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.11073987928999236
+      },
+      {
+        "run_id": "32_pendigits|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.12156625135351383
+      },
+      {
+        "run_id": "32_pendigits|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 2199,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.20218357193945083
+      },
+      {
+        "run_id": "32_pendigits|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.31048760803143166
+      },
+      {
+        "run_id": "32_pendigits|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 2199,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.07500724031560156
+      },
+      {
+        "run_id": "32_pendigits|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.10781641748293341
+      },
+      {
+        "run_id": "32_pendigits|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 2199,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.09923674766856934
+      },
+      {
+        "run_id": "32_pendigits|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1095,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.16078007665699381
+      },
+      {
+        "run_id": "36_segment|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 462,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.05406790220705567
+      },
+      {
+        "run_id": "36_segment|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 231,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2508535785003304
+      },
+      {
+        "run_id": "36_segment|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 462,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2544952517494481
+      },
+      {
+        "run_id": "36_segment|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 231,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.39844848996818816
+      },
+      {
+        "run_id": "36_segment|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 462,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.19850574116640018
+      },
+      {
+        "run_id": "36_segment|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 231,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.22569304633900475
+      },
+      {
+        "run_id": "36_segment|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 462,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2288866649493714
+      },
+      {
+        "run_id": "36_segment|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 231,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.9890139886424691
+      },
+      {
+        "run_id": "40499_texture|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1100,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.03246496951777699
+      },
+      {
+        "run_id": "40499_texture|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 550,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.11625753067401812
+      },
+      {
+        "run_id": "40499_texture|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1100,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.03963811209870583
+      },
+      {
+        "run_id": "40499_texture|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 550,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.09228791701146592
+      },
+      {
+        "run_id": "40499_texture|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1100,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.03181848463348503
+      },
+      {
+        "run_id": "40499_texture|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 550,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.0034462504149577558
+      },
+      {
+        "run_id": "40499_texture|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1100,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.23197765545973092
+      },
+      {
+        "run_id": "40499_texture|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 550,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.7462624351316126
+      },
+      {
+        "run_id": "40670_dna|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 637,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.1287150983721311
+      },
+      {
+        "run_id": "40670_dna|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 317,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.12709381153922403
+      },
+      {
+        "run_id": "40670_dna|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 637,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2180452136471259
+      },
+      {
+        "run_id": "40670_dna|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 317,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2894643630914393
+      },
+      {
+        "run_id": "40670_dna|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 637,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.17846916510905086
+      },
+      {
+        "run_id": "40670_dna|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 317,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2304319981357199
+      },
+      {
+        "run_id": "40670_dna|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 637,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.1577483280459415
+      },
+      {
+        "run_id": "40670_dna|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 317,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.12398246311853967
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 8964,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2532573732650889
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 4481,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.25902213159577286
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 8964,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.7082182016399782
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 4481,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.7071247739244927
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 8964,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.2540533415272371
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 4481,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.24810764434988883
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 8964,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.37974485152388904
+      },
+      {
+        "run_id": "41027_jungle_chess_2pcs_raw_endgame_complete|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 4481,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3846701941233197
+      },
+      {
+        "run_id": "554_mnist_784|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 14000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.08123299067559277
+      },
+      {
+        "run_id": "554_mnist_784|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 6997,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.08498816018741878
+      },
+      {
+        "run_id": "554_mnist_784|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 14000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3405279953228273
+      },
+      {
+        "run_id": "554_mnist_784|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 6997,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.34564185064356273
+      },
+      {
+        "run_id": "554_mnist_784|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 14000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.10175299618258697
+      },
+      {
+        "run_id": "554_mnist_784|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 6997,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.1072973021000087
+      },
+      {
+        "run_id": "554_mnist_784|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 14000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.10879100222506664
+      },
+      {
+        "run_id": "554_mnist_784|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 6997,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.10853717371331963
+      },
+      {
+        "run_id": "60_waveform_5000|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.35111085889595467
+      },
+      {
+        "run_id": "60_waveform_5000|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 499,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.32368988694518525
+      },
+      {
+        "run_id": "60_waveform_5000|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.32718092046576636
+      },
+      {
+        "run_id": "60_waveform_5000|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 499,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.35086243156979574
+      },
+      {
+        "run_id": "60_waveform_5000|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.334984664464503
+      },
+      {
+        "run_id": "60_waveform_5000|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 499,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3543951508334758
+      },
+      {
+        "run_id": "60_waveform_5000|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 1000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.32432145480293634
+      },
+      {
+        "run_id": "60_waveform_5000|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 499,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3498933401034803
+      },
+      {
+        "run_id": "6_letter|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 4000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.36061494313951004
+      },
+      {
+        "run_id": "6_letter|hist_gradient_boosting|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1992,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.3918545407775011
+      },
+      {
+        "run_id": "6_letter|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 4000,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.8690613562925531
+      },
+      {
+        "run_id": "6_letter|logistic_regression|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1992,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.9421984199332697
+      },
+      {
+        "run_id": "6_letter|mlp|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 4000,
+        "selected_offdiag_lambda": 0.0001,
+        "selected_intercept_lambda": 0.0001,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.36458129711922566
+      },
+      {
+        "run_id": "6_letter|mlp|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1992,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 0.6895315814151672
+      },
+      {
+        "run_id": "6_letter|random_forest|seed=42|fold=none",
+        "calibration_regime": "full",
+        "calibration_size": 4000,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 1.0755929970627787
+      },
+      {
+        "run_id": "6_letter|random_forest|seed=42|fold=none",
+        "calibration_regime": "reduced_0.50",
+        "calibration_size": 1992,
+        "selected_offdiag_lambda": 0.01,
+        "selected_intercept_lambda": 0.01,
+        "cv_folds": 3,
+        "cv_mean_validation_nll": 2.750457277818366
+      }
+    ]
+  },
+  "learned_rejector": {
+    "features": "class probabilities sorted descending, entropy, maximum probability, and top-two margin",
+    "model": "balanced logistic regression after StandardScaler; constant if one target class",
+    "same_split": "features and error labels come from the final ODIR calibrator applied to the examples that fit that calibrator",
+    "out_of_fold": "features and error labels come only from the selected ODIR map fitted without each held-out calibration fold",
+    "test_time": "both rejectors score the identical paired test features from the final ODIR fit",
+    "ordinary_evaluation": "ODIR-calibrated test argmax errors",
+    "fixed_correctness_evaluation": "raw model test argmax errors"
+  },
+  "input_provenance": {
+    "input_mode": "deterministic_cached_artifact_fallback",
+    "project_root": "/home/biostar/work/projects/ara/projects/entropy-abstention-openml-20260415",
+    "frozen_manifest_path": null,
+    "frozen_index_path": null,
+    "manifest_schema": {
+      "available": false,
+      "type": null,
+      "top_level_keys": []
+    },
+    "prediction_record_count": 480,
+    "run_group_count": 60,
+    "network_access_performed": false,
+    "base_learners_retrained": false
+  },
+  "runtime": {
+    "python": "3.12.3",
+    "packages": {
+      "numpy": "2.3.4",
+      "pandas": "2.3.3",
+      "scipy": "1.16.3",
+      "scikit-learn": "1.8.0",
+      "pyarrow": "23.0.1"
+    },
+    "signatures": {
+      "scipy.optimize.minimize": "(fun, x0, args=(), method=None, jac=None, hess=None, hessp=None, bounds=None, constraints=(), tol=None, callback=None, options=None)",
+      "sklearn.model_selection.StratifiedKFold": "(n_splits=5, *, shuffle=False, random_state=None)",
+      "sklearn.linear_model.LogisticRegression": "(penalty='deprecated', *, C=1.0, l1_ratio=0.0, dual=False, tol=0.0001, fit_intercept=True, intercept_scaling=1, class_weight=None, random_state=None, solver='lbfgs', max_iter=100, verbose=0, warm_start=False, n_jobs=None)",
+      "pandas.DataFrame.to_parquet": "(self, path: 'FilePath | WriteBuffer[bytes] | None' = None, *, engine: \"Literal['auto', 'pyarrow', 'fastparquet']\" = 'auto', compression: 'str | None' = 'snappy', index: 'bool | None' = None, partition_cols: 'list[str] | None' = None, storage_options: 'StorageOptions | None' = None, **kwargs) -> 'bytes | None'"
+    }
+  }
+}

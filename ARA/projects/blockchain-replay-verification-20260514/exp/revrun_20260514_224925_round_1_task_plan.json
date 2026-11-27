@@ -1,0 +1,136 @@
+{
+  "project_title": "Targeted Revision Remediation for a Deterministic Failure Taxonomy of Local-Only DeFi Replay Verification",
+  "research_question": "Can the local replay-failure taxonomy be made scientifically auditable and shown to improve remediation-relevant diagnosis over a coarse verified/failed/no_test status using only existing artifacts from the blockchain-security repository?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Auditable Incident Manifest and Uncertainty Recompute",
+      "type": "experiment",
+      "description": "Build a single per-incident audit manifest that reconciles all 12 shortlisted incidents across replay_results.csv, replay_blocker_matrix.csv, replay logs, and report text; normalize the prior-report consistency metric under explicit strict and lenient coding rules; and recompute all small-sample rates with uncertainty intervals.",
+      "dependencies": [],
+      "inputs": [
+        "/home/biostar/work/projects/blockchain-security/data/processed/replay_results.csv",
+        "/home/biostar/work/projects/blockchain-security/data/processed/replay_blocker_matrix.csv",
+        "/home/biostar/work/projects/blockchain-security/reports/27_replay_verification_results.md",
+        "/home/biostar/work/projects/blockchain-security/reports/26_archive_rpc_validation_attempts.md",
+        "/home/biostar/work/projects/blockchain-security/reports/28_deeper_replay_experiment_plan.md",
+        "/home/biostar/work/projects/blockchain-security/reports/replay_runs/20260513_152704/*.replay.log",
+        "/home/biostar/work/projects/blockchain-security/revision/round_1/review.md",
+        "/home/biostar/work/projects/blockchain-security/revision/revision_plan.md"
+      ],
+      "outputs": [
+        "incident_audit_manifest.csv with one row per incident, final taxonomy label, coarse status, evidence source, and quoted log/report signature",
+        "consistency_metric_audit.csv with strict and lenient normalized coding results plus ambiguous-case flags",
+        "uncertainty_summary.csv with Wilson or exact 95% confidence intervals for all reported proportions",
+        "accounting_check.json summarizing count reconciliation and any unresolved discrepancies"
+      ],
+      "success_criteria": "All 12 incidents are uniquely accounted for; every final label has at least one explicit evidence source; the previously inconsistent archive_state_failure accounting is reconciled or flagged; and every reported proportion used in the paper has an attached uncertainty interval.",
+      "estimated_compute": "low",
+      "code_hint": "Write a pandas-based script that merges incident-level tables, parses replay logs for deterministic signatures, applies an explicit normalization dictionary for prior-report language, computes strict and lenient consistency variants, and adds Wilson or Clopper-Pearson intervals for N=12 and N=3 proportions.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/*.csv",
+          "outputs/task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline Utility Test for Remediation-Action Prediction",
+      "type": "baseline",
+      "description": "Evaluate whether the proposed taxonomy improves a measurable downstream task versus a coarse baseline by predicting the correct next research action for each incident. Compare taxonomy-derived action prediction against a verified/failed/no_test baseline using leave-one-out or direct rule-based evaluation on the 12-incident manifest.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "outputs/task_01/incident_audit_manifest.csv",
+        "/home/biostar/work/projects/blockchain-security/data/processed/replay_blocker_matrix.csv",
+        "/home/biostar/work/projects/blockchain-security/reports/28_deeper_replay_experiment_plan.md",
+        "/home/biostar/work/projects/blockchain-security/revision/round_1/review.md"
+      ],
+      "outputs": [
+        "baseline_comparison.csv with per-incident gold next action, taxonomy-predicted action, and coarse-baseline-predicted action",
+        "baseline_metrics.json with accuracy, macro-F1, balanced accuracy, and bootstrap confidence intervals",
+        "confusion_matrices.csv for taxonomy and coarse baseline",
+        "descriptive_significance_notes.json summarizing whether the utility gain is confirmatory or only descriptive under the small sample"
+      ],
+      "success_criteria": "A coarse baseline is implemented and directly compared to taxonomy-driven prediction; at least one quantitative metric is reported with uncertainty; and the result supports either a stronger claim of improved action selection or a narrower descriptive claim if the evidence is mixed.",
+      "estimated_compute": "low",
+      "code_hint": "Use the task_01 manifest to define a small gold action space such as archive_provider_acquisition, replay_harness_repair, exploit_anchor_recheck, or out_of_scope. Derive one prediction from coarse status rules and one from taxonomy rules, then compute paired performance metrics with bootstrap intervals and a permutation or exact small-sample comparison where feasible.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/*.csv",
+          "outputs/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into compact paper-ready outputs: a per-incident taxonomy evidence table, a count-and-uncertainty summary table, and one figure comparing taxonomy utility against the coarse baseline. Also emit a claim-discipline summary that marks findings as confirmatory versus descriptive.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "outputs/task_01/incident_audit_manifest.csv",
+        "outputs/task_01/consistency_metric_audit.csv",
+        "outputs/task_01/uncertainty_summary.csv",
+        "outputs/task_02/baseline_comparison.csv",
+        "outputs/task_02/baseline_metrics.json",
+        "/home/biostar/work/projects/blockchain-security/writing/paper/sections/related_work.tex",
+        "/home/biostar/work/projects/blockchain-security/writing/paper/sections/experiments.tex",
+        "/home/biostar/work/projects/blockchain-security/writing/paper/sections/discussion.tex"
+      ],
+      "outputs": [
+        "table_incident_taxonomy_evidence.csv",
+        "table_uncertainty_and_accounting.csv",
+        "figure_taxonomy_vs_baseline.png",
+        "results_summary.json with key numbers for manuscript insertion",
+        "claim_discipline_notes.md with suggested wording boundaries for soundness-safe claims"
+      ],
+      "success_criteria": "The task produces at least one figure and two tables directly reusable in the paper; confirmatory versus descriptive findings are clearly separated; and the outputs cover the reviewer blockers on accounting, uncertainty, and measurable taxonomy utility.",
+      "estimated_compute": "low",
+      "code_hint": "Read prior task outputs, format concise tables, generate a simple matplotlib/seaborn figure, and emit a machine-readable summary of manuscript-ready statistics along with a short text file that constrains overclaiming.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/*.csv",
+          "outputs/task_03/*.json",
+          "outputs/task_03/*.png",
+          "outputs/task_03/*.md"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local blockchain-security CSV artifacts",
+      "Existing local replay log files",
+      "Existing local markdown reports and revision notes",
+      "Existing local paper section sources"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 55
+  }
+}

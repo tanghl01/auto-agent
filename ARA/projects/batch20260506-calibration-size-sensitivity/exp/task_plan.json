@@ -1,0 +1,160 @@
+{
+  "project_title": "When Should We Skip Post-hoc Calibration? A Low-Compute Decision Rule for Selective Classification on OpenML Tabular Tasks",
+  "research_question": "Can a simple, data-dependent decision rule determine when post-hoc calibration should be skipped on OpenML tabular classification tasks, yielding a better NLL-AURC trade-off than always calibrating or never calibrating?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "OpenML Task Curation and Split Materialization",
+      "type": "setup",
+      "description": "Fetch 20-30 public OpenML tabular classification datasets, filter to a compact benchmark spanning binary and multiclass problems with varying sample sizes and imbalance, standardize preprocessing metadata, and materialize reproducible train/calibration/test splits for calibration fractions 1%, 2%, 5%, 10%, and 20% with 3 random resamples per task.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML task or dataset IDs from public OpenML benchmark collections",
+        "Selection rules for tabular classification tasks",
+        "Random seed list for repeated resampling"
+      ],
+      "outputs": [
+        "Benchmark manifest JSON/CSV with selected task IDs and meta-features",
+        "Serialized split indices for train/calibration/test partitions",
+        "Per-task preprocessing specs for numeric/categorical handling"
+      ],
+      "success_criteria": "At least 20 valid tasks are downloaded and split files are generated reproducibly for all target calibration fractions and resamples, with no task exceeding local memory limits during loading.",
+      "estimated_compute": "low",
+      "code_hint": "Use openml to query datasets, pandas/scikit-learn to inspect labels and features, stratified splitting for calibration fractions, and write a manifest plus split index files under a fixed directory structure."
+    },
+    {
+      "id": "task_02",
+      "name": "Raw Confidence Baselines for Base Tabular Models",
+      "type": "baseline",
+      "description": "Train compact base classifiers on each task and split using only the proper training subset, then evaluate raw predicted probabilities and confidence rankings on the held-out test set to establish uncalibrated baselines for NLL, AURC, ECE, and Brier score.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Benchmark manifest and split files from task_01",
+        "Base model definitions: logistic regression, random forest, LightGBM or XGBoost",
+        "Shared preprocessing rules"
+      ],
+      "outputs": [
+        "Per-case raw test metrics for each task-model-fraction-resample combination",
+        "Saved model prediction files for calibration and test sets",
+        "Run log with fit times and failure cases"
+      ],
+      "success_criteria": "Raw baseline metrics are produced for at least 95% of task-model-fraction-resample cases, and prediction files contain valid probability vectors summing to 1 for every test example.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a loop over tasks, fractions, resamples, and models; fit models with fixed lightweight hyperparameters; save calibration-set and test-set probabilities; compute NLL, AURC, ECE, Brier, and accuracy-based summaries."
+    },
+    {
+      "id": "task_03",
+      "name": "Post-hoc Calibration Sweep and Harm Mapping",
+      "type": "experiment",
+      "description": "Fit post-hoc calibrators on each calibration split, evaluate calibrated outputs on the test set, and measure when calibration helps or hurts relative to raw confidence. Include temperature scaling for all tasks, isotonic regression and Platt or beta scaling for binary tasks, and Dirichlet calibration for multiclass tasks if implementation is stable.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Calibration-set and test-set predictions from task_02",
+        "Calibration labels from split files",
+        "Calibrator implementations and hyperparameter defaults"
+      ],
+      "outputs": [
+        "Per-calibrator test metrics and delta metrics versus raw",
+        "Case table labeling each combination as helped or harmed on NLL and AURC",
+        "Serialized calibrated probability files"
+      ],
+      "success_criteria": "Each selected calibrator runs successfully on its supported task types for most cases, and the output table clearly reports delta-NLL, delta-AURC, probability of harm, and oracle-best choice per case.",
+      "estimated_compute": "medium",
+      "code_hint": "Load stored logits or probabilities, fit calibrators only on the calibration split, evaluate on the fixed test split, and write a long-format result table keyed by task, model, fraction, resample, and calibrator."
+    },
+    {
+      "id": "task_04",
+      "name": "Calibration Diagnostics and Rule-based Skip Policy",
+      "type": "experiment",
+      "description": "Compute calibration-set observables needed for skip decisions, including calibration size, samples per class, class count, imbalance ratio, bootstrap confidence intervals for estimated delta-NLL on the calibration set, and rank-distortion proxies between raw and calibrated confidence. Use these diagnostics to implement transparent threshold-based skip rules and compare them against always-raw and always-calibrate baselines.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "Calibration predictions and labels",
+        "Per-case calibration outcomes from task_03",
+        "Task meta-features from task_01"
+      ],
+      "outputs": [
+        "Diagnostic feature table per task-model-fraction-resample-calibrator case",
+        "Rule-based policy predictions and selected action per case",
+        "Policy evaluation table against unconditional baselines and oracle"
+      ],
+      "success_criteria": "At least one interpretable rule can be evaluated end-to-end and its regret to oracle, average delta-NLL, average delta-AURC, and harm-avoidance rate are computed on held-out tasks.",
+      "estimated_compute": "low",
+      "code_hint": "Bootstrap calibration-set losses, compute confidence-rank correlation or top-confidence order distortion before and after calibration, then encode simple rules such as minimum samples-per-class and uncertainty-threshold gates."
+    },
+    {
+      "id": "task_05",
+      "name": "Cross-task Meta-policy Training for Skip Decisions",
+      "type": "training",
+      "description": "Train a lightweight meta-policy that predicts whether calibration will beat raw confidence on the test set using only calibration-set observables and task metadata. Use leave-one-task-out evaluation to avoid leakage and compare separate policies for NLL-priority, AURC-priority, and a joint regret objective.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Diagnostic feature table from task_04",
+        "Outcome labels derived from test-set comparison of raw versus calibrated predictions",
+        "Task grouping keys for leave-one-task-out folds"
+      ],
+      "outputs": [
+        "Trained meta-policy models for each operating mode",
+        "Out-of-fold action predictions for all cases",
+        "Feature importance or coefficient summaries"
+      ],
+      "success_criteria": "The leave-one-task-out meta-policy runs for all tasks, produces out-of-fold decisions for every eligible case, and improves at least one primary metric or oracle regret relative to both always-raw and always-calibrate baselines.",
+      "estimated_compute": "low",
+      "code_hint": "Use scikit-learn logistic regression and a shallow decision tree as candidate meta-policies; train on case-level features from all but one task, predict the held-out task, and aggregate out-of-fold decisions for final scoring."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Analysis, Ablations, and Figure Generation",
+      "type": "analysis",
+      "description": "Reconcile results from raw baselines, calibrator sweeps, rule-based policies, and meta-policies into final tables and publication-ready figures. Run ablations by class count, calibration samples per class, calibrator family, and model family; quantify regret to oracle and identify practical decision frontiers for when to skip calibration.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "All metric tables and policy outputs from prior tasks",
+        "Benchmark metadata and diagnostics"
+      ],
+      "outputs": [
+        "Summary CSV/JSON tables for main paper numbers",
+        "Figures for delta-NLL versus delta-AURC, harm probability by samples per class, and oracle regret comparisons",
+        "A final recommendation table encoding actionable skip thresholds"
+      ],
+      "success_criteria": "The script produces one consolidated result table and all final figures without manual intervention, and clearly identifies whether the proposed skip policy outperforms unconditional baselines under the chosen operating modes.",
+      "estimated_compute": "low",
+      "code_hint": "Aggregate all long-format outputs with pandas, compute grouped means and confidence intervals, render seaborn or matplotlib figures, and export a concise artifact bundle for reporting."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "openml",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "lightgbm",
+      "xgboost",
+      "joblib",
+      "tqdm"
+    ],
+    "data_sources": [
+      "Public OpenML tabular classification datasets, preferably from OpenML benchmark collections such as CC18-style tasks",
+      "All train/calibration/test partitions generated locally from downloaded OpenML data"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 180
+  }
+}

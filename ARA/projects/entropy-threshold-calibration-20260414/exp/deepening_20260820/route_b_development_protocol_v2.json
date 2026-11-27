@@ -1,0 +1,73 @@
+{
+  "schema_version": "ara.finite-pool-development-protocol.v2",
+  "frozen_on": "2026-08-20",
+  "status": "frozen_before_development_outcomes",
+  "purpose": "Test whether exact finite-pool threshold certification provides a material coverage-regret advantage before any public-data or confirmatory benchmark is unlocked.",
+  "pool_sizes": [
+    500,
+    2000
+  ],
+  "audit_fractions": [
+    0.1,
+    0.25,
+    0.5,
+    0.8
+  ],
+  "risk_targets": [
+    0.05,
+    0.1
+  ],
+  "familywise_alpha": 0.05,
+  "threshold_coverage_grid": [
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    1.0
+  ],
+  "error_profiles": {
+    "smooth": "Independent fixed-pool errors with rank-dependent probability 0.01 + 0.18*x^2.",
+    "cliff": "Probability 0.015 through rank fraction 0.55 and 0.22 afterwards.",
+    "nonmonotone_pocket": "Probability 0.015 except 0.24 on rank fractions [0.35,0.50] and 0.05 after 0.80."
+  },
+  "pool_replicates": 6,
+  "audit_replicates_per_pool": 400,
+  "seed": 20260820,
+  "methods": [
+    "finite_holm",
+    "iid_binomial_holm",
+    "finite_bonferroni",
+    "finite_fixed_sequence"
+  ],
+  "primary_candidate": "finite_holm",
+  "primary_comparator": "iid_binomial_holm",
+  "primary_metric": "coverage_regret_to_largest_safe_grid_threshold",
+  "validity_metric": "unconditional_probability_of_selecting_an_unsafe_threshold",
+  "go_no_go": {
+    "minimum_macro_coverage_regret_reduction_at_audit_fraction_ge_0.25": 0.015,
+    "minimum_fraction_of_high_fraction_cells_with_lower_mean_regret": 0.75,
+    "maximum_pooled_unsafe_selection_probability": 0.07,
+    "minimum_pooled_selection_rate": 0.5,
+    "go_requires_all_conditions": true,
+    "no_go_consequence": "Retain the theorem as a correctness repair, stop the new finite-pool contribution, and do not run the public-data or confirmatory panels."
+  },
+  "interpretation_constraints": [
+    "This is a development simulation, not confirmatory evidence.",
+    "The i.i.d. binomial comparator is theory-aligned for with-replacement/i.i.d. calibration and is included to measure the finite-population effect; its validity for every finite-pool configuration is assessed empirically rather than assumed.",
+    "No profile, threshold grid, pool size, audit fraction, risk target, or gate may change after outcomes are opened."
+  ],
+  "confirmatory_unlocked": false,
+  "manuscript_update_allowed": false
+}

@@ -1,0 +1,125 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is clearly written, well structured, and unusually candid about its scope, limitations, and protocol weaknesses.",
+    "The core empirical question is practically relevant: many selective-prediction papers emphasize oracle risk-coverage curves while under-reporting the reliability of threshold selection under finite validation data.",
+    "The fixed-model nested Adult audit is a meaningful addition because it isolates threshold-selection noise from retraining noise and partially addresses the non-nested calibration concern in the main pipeline.",
+    "The paper makes a useful negative/clarifying point in the auxiliary benchmark: under matched-coverage quantile selection in binary classification, several common monotone confidence scores induce identical retained sets, so the main phenomenon is threshold-fitting variability rather than an entropy-specific pathology."
+  ],
+  "weaknesses": [
+    "Several headline quantitative results are not tied to a single clearly specified protocol. The manuscript says the main-text Adult tables are 'representative summaries' from a larger audit grid, but it does not consistently state which model family, calibration mode, and operating target each reported table or figure corresponds to.",
+    "The main factorial study still mixes threshold-selection variability with other sources of variation, including retraining noise, reuse of the validation set for both post-hoc calibration and threshold selection, and prevalence-conditioned test distributions created by subsampling before the split.",
+    "The empirical breadth remains limited for a top-tier conference submission: the main narrative is still dominated by one tabular dataset, the main factorial grid uses only three seeds, and the auxiliary multi-dataset benchmark fixes one simple model/calibration stack.",
+    "The baseline comparison in the auxiliary benchmark is largely uninformative because the compared binary scores are monotone transforms under a matched-coverage quantile protocol, so they are guaranteed to yield identical retained sets; this does not test meaningful alternative abstention strategies.",
+    "The paper stops short of either a theoretical account or a stronger empirical decomposition showing when the effect is merely expected finite-sample quantile noise versus when it is unusually harmful for selective prediction."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is strong stylistically and motivates the deployment relevance of threshold reliability well. It also does a good job of narrowing the claimed contribution to 'initial evidence.' The main issue is conceptual positioning: the reader should be told earlier that, under the target-coverage protocol studied here, threshold selection is essentially empirical quantile estimation on a finite sample. Framing the problem that way would sharpen the novelty claim, clarify why instability is expected, and better distinguish the paper's contribution from existing work on calibration and selective prediction.",
+    "related_work": "The related work covers classical reject-option and calibration papers competently, but it misses several directly relevant strands. In particular, the paper should engage more explicitly with conformal prediction / conformal risk control style work, selective classification with formal coverage guarantees, and statistical work on empirical quantiles / order statistics under finite samples. Those connections matter because the paper's main phenomenon is not only 'threshold instability' in an intuitive sense, but also finite-sample estimation error in a decision threshold chosen to satisfy a coverage or risk objective.",
+    "method": "The method section gives clear notation and is forthright about the artifact pipeline, which is a strength. However, it needs much tighter experimental specification. For each main result, the paper should explicitly state the exact base model, calibration mode, operating objective, target value, and aggregation rule. Right now the reader cannot tell whether Table 1 and Table 2 summarize one fixed protocol or cherry-picked slices from many protocols. The prevalence-conditioning procedure is also problematic because it changes not only the validation distribution but also the test distribution; that makes the main study less clean as evidence about threshold fitting alone. Finally, because the auxiliary benchmark later shows equivalence of monotone binary scores under the matched-coverage rule, the method section should note this formally up front so the entropy focus is not overstated.",
+    "experiments": "This is the paper's most important section, and it contains genuinely interesting evidence, especially the fixed-model nested audit. That said, the experimental story is not yet strong enough for a top-tier venue. The main Adult tables rely on only three seeds, and the paper does not provide a systematic aggregation over the larger audit grid despite repeatedly referencing one. The nested audit is cleaner, but it is only on Adult with logistic regression and temperature scaling at native prevalence. The auxiliary benchmark broadens datasets but uses only one model and compares baselines that are effectively equivalent by construction. The paper would be much stronger if it expanded the cleaner nested protocol to multiple datasets/models, added meaningful alternative baselines, and reported reliability statistics in a more systematic way rather than using 'representative' slices.",
+    "discussion": "The discussion is balanced and appropriately acknowledges many limitations. I particularly appreciate that the paper walks back any strong entropy-specific claim. The main issue is that some mechanistic language is stronger than the evidence supports. Terms like 'dominant source of variation' and the detailed explanation based on objective flatness and weak identification would be more convincing if paired with a more explicit quantitative decomposition or broader nested evidence. As written, those claims read as plausible interpretations rather than demonstrated mechanisms, and they should be labeled as such.",
+    "conclusion": "The conclusion is measured and appropriately modest. It accurately reflects that the paper offers initial evidence rather than a definitive benchmark. The main suggestion is to tighten the last paragraph so the takeaway is even narrower: the current evidence supports the operational importance of finite-sample threshold-selection variability in the studied binary tabular settings, but does not yet establish the generality of the phenomenon across tasks, models, or abstention mechanisms."
+  },
+  "required_changes": [
+    "Precisely specify the exact protocol behind every reported main-text table and figure, including model family, calibration method, operating objective, target value, and aggregation rule.",
+    "Replace 'representative slice' reporting with a systematic summary across the audited configurations, or clearly justify and predefine the slice selection.",
+    "Strengthen the empirical evidence using cleaner nested or fixed-test protocols on more than one dataset/model, with substantially more repeats than the three-seed main grid.",
+    "Compare against meaningful non-equivalent abstention baselines rather than only monotone binary score transforms under matched coverage.",
+    "Expand the related-work and framing discussion to connect the problem to conformal/selective-risk-control literature and finite-sample quantile estimation.",
+    "Further narrow any claims that could be read as broader than the presented evidence, especially around entropy-specific effects and general deployment conclusions."
+  ],
+  "change_requests": [
+    {
+      "request": "For every main table and figure, explicitly state the exact base learner, post-hoc calibrator, selection objective, target value, and whether the numbers are from one fixed protocol or aggregated across multiple protocols.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Several headline results are currently difficult to interpret or reproduce because the reporting does not identify the precise protocol that generated them.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the current 'representative summaries from a larger audit grid' presentation with a systematic quantitative summary over the full audited configurations, or at minimum provide a predefined aggregation scheme and an appendix table covering all model/calibration/target combinations referenced in the text.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without a systematic summary, the current presentation risks looking selective and does not let the reader judge how typical the highlighted Adult results actually are.",
+      "text_only": false
+    },
+    {
+      "request": "Extend the cleaner nested threshold-resampling protocol beyond a single Adult logistic-regression setting to at least one additional dataset and one additional model family, while keeping model, calibrator, and test set fixed within each setting.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The nested audit is the paper's strongest evidence, but as a single-dataset single-model result it is not yet enough to support broader claims about selective prediction practice.",
+      "text_only": false
+    },
+    {
+      "request": "Add meaningful abstention baselines that are not guaranteed to collapse to the same retained set under binary matched-coverage quantile selection, such as risk-targeted methods, class-conditional thresholds, learned rejection mechanisms, or formally coverage-controlling alternatives.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current baseline comparison is largely vacuous because monotone binary scores under the chosen protocol produce identical retained sets by construction.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the related-work section to cover conformal prediction / conformal risk control, selective classification with formal guarantees, and statistical work on finite-sample quantile estimation or order-statistic concentration.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "These literatures are directly relevant to the paper's central object, namely a threshold chosen from finite data to satisfy a coverage- or risk-related operating constraint.",
+      "text_only": true
+    },
+    {
+      "request": "Tighten the title/abstract/introduction framing so the primary claim is explicitly about finite-sample threshold fitting under the studied binary target-coverage protocols, not about entropy as a uniquely problematic score.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The paper itself later shows that entropy, margin, max-probability, and split-conformal max-probability are equivalent under the auxiliary benchmark protocol, so the framing should reflect that earlier and more explicitly.",
+      "text_only": true
+    },
+    {
+      "request": "Add a more explicit quantitative decomposition of variability, separating retraining noise, calibration noise, and threshold-selection noise where possible, and report uncertainty estimates for the key instability statistics.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current paper argues that threshold fitting is an important source of deployment variability, but a stronger variance decomposition would make that claim much more convincing.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The writing is mature, but the empirical evidence is still too narrow and partly underspecified/confounded to support the paper's broader evaluation claims at top-tier conference standard."
+  }
+}

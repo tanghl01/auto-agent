@@ -1,0 +1,236 @@
+{
+  "project_title": "Deterministic Evidence-Aware Grouping and False-Positive Boundaries for Local Smart-Contract Static-Analysis Alerts",
+  "research_question": "Can a deterministic, evidence-aware post-detection pipeline group duplicate smart-contract static-analysis alerts and apply explicit false-positive boundaries in a way that substantially reduces alert volume while preserving locally plausible findings better than structural-only baselines?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Setup and Provenance-Preserving Inventory Build",
+      "type": "setup",
+      "description": "Create a stable normalized inventory from local scanner summaries, audit reports, pilot benchmark files, and prior ARA outputs; validate required fields; fail fast on empty or provenance-broken inventories; reconstruct a fallback inventory from artifact-level outputs when primary normalized inputs are missing.",
+      "dependencies": [],
+      "inputs": [
+        "Local scanner and summary artifacts under /home/biostar/work/projects/blockchain-security",
+        "Local ARA outputs under /home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514",
+        "Pilot benchmark artifacts under /home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot"
+      ],
+      "outputs": [
+        "normalized_findings.jsonl with stable schema and artifact identifiers",
+        "inventory_diagnostics.json with counts, missing-field checks, provenance coverage, and fallback usage",
+        "anchor_candidates.jsonl with retained/plausible finding anchors extracted from local artifacts"
+      ],
+      "success_criteria": "The script emits a non-empty normalized inventory, records source provenance for each record, and writes diagnostics showing required fields present or explicitly marked missing; if the primary path is empty, fallback reconstruction succeeds and is flagged.",
+      "estimated_compute": "low",
+      "code_hint": "Implement schema normalization for JSON, CSV, and Markdown-derived findings; parse protocol, file, line/span, function, analyzer category, severity, title, evidence pointers, and source IDs; add assertions for non-zero inventory and provenance coverage; emit a deterministic sorted JSONL inventory.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/*.json",
+          "outputs/task_01/*.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Structural Grouping Baselines and Benchmark Reproduction",
+      "type": "baseline",
+      "description": "Implement the structural grouping baselines required for comparison and reproduce grouping benchmark metrics on the local pilot corpus.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "normalized_findings.jsonl from task_01",
+        "artifact_level_grouping_baselines.csv from the pilot benchmark",
+        "artifact_level_pair_metrics.csv from the pilot benchmark",
+        "anchor_candidates.jsonl from task_01"
+      ],
+      "outputs": [
+        "baseline_groups_file_line.json",
+        "baseline_groups_file_function.json",
+        "baseline_groups_detector_label.json",
+        "baseline_groups_scanner_native.json",
+        "baseline_metrics.json",
+        "baseline_reproduction_report.json"
+      ],
+      "success_criteria": "All four baseline grouping modes run deterministically and emit pairwise and cluster metrics; benchmark reproduction is close enough to the pilot artifact metrics to confirm implementation correctness or else discrepancies are explicitly reported.",
+      "estimated_compute": "low",
+      "code_hint": "Build grouping keys for file_line, file_function, detector_label, and scanner_native; compute pairwise precision/recall/F1, exact group recovery, split rate, and overmerge rate against the local benchmark labels; compare produced metrics to pilot CSV references.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Evidence-Aware Grouping Experiment",
+      "type": "experiment",
+      "description": "Implement the deterministic evidence-aware grouping hierarchy using report-backed IDs, protocol-file-line anchors, function anchors, normalized titles/categories, callback-collapse logic, and audit provenance signals.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "normalized_findings.jsonl from task_01",
+        "anchor_candidates.jsonl from task_01",
+        "baseline_metrics.json from task_02"
+      ],
+      "outputs": [
+        "evidence_grouped_findings.json",
+        "evidence_group_assignments.jsonl",
+        "evidence_grouping_metrics.json",
+        "grouping_decision_trace.jsonl"
+      ],
+      "success_criteria": "The grouping script produces deterministic group assignments, reduces alert count relative to raw input, and improves at least one primary grouping metric over the strongest structural baseline without causing uncontrolled provenance loss.",
+      "estimated_compute": "low",
+      "code_hint": "Create a priority-ordered grouping key cascade: report-backed IDs, protocol+file+line/span, function-level anchor, normalized detector/title match, callback-collapse for repeated reentrancy paths, and local report linkage; keep an audit trail of which rule assigned each alert to each group.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/*.json",
+          "outputs/task_03/*.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "False-Positive Boundary Rule Engine",
+      "type": "experiment",
+      "description": "Encode deterministic false-positive boundary predicates grounded in local audit rationales and apply them to the normalized or grouped alerts while preserving a machine-readable removal ledger.",
+      "dependencies": [
+        "task_01",
+        "task_03"
+      ],
+      "inputs": [
+        "normalized_findings.jsonl from task_01",
+        "evidence_group_assignments.jsonl from task_03",
+        "Local audit reports and summaries under /home/biostar/work/projects/blockchain-security"
+      ],
+      "outputs": [
+        "boundary_filtered_findings.json",
+        "false_positive_boundary_ledger.jsonl",
+        "rule_family_summary.json",
+        "anchor_retention_prelim.json"
+      ],
+      "success_criteria": "Each removed alert is linked to a named rule family and local evidence pointer; grouped-plus-filtered inventory remains non-empty; preliminary anchor retention stays high enough to support later analysis.",
+      "estimated_compute": "low",
+      "code_hint": "Implement deterministic predicates for public_erc20_entrypoint, onlyPool_or_role_gate, callback_duplicate, interface_or_declaration_only, pure_or_view_non_stateful, constant_denominator, explicit_zero_guard, and trusted_architecture_assumption; map predicates to metadata and simple parsed context from report text and finding fields.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_04/*.json",
+          "outputs/task_04/*.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Ablation and Control Runs",
+      "type": "ablation",
+      "description": "Run deterministic ablations to isolate the contribution of grouping evidence channels and false-positive boundary rules, including grouping-only, filtering-only, combined, leave-one-rule-out, and leave-one-evidence-channel-out controls.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "baseline_metrics.json from task_02",
+        "evidence_group_assignments.jsonl from task_03",
+        "false_positive_boundary_ledger.jsonl from task_04",
+        "anchor_candidates.jsonl from task_01"
+      ],
+      "outputs": [
+        "ablation_runs.json",
+        "ablation_metrics.json",
+        "rule_contribution_table.csv",
+        "evidence_channel_contribution_table.csv"
+      ],
+      "success_criteria": "The script completes all prespecified controls and ablations, producing comparable reduction, retention, and grouping metrics for each condition with explicit failure flags for any condition that loses provenance or anchors.",
+      "estimated_compute": "low",
+      "code_hint": "Parameterize the grouping and filtering engine so each rule family and evidence channel can be enabled or disabled; run fixed-condition sweeps; compute deltas versus raw, baselines, grouping-only, and filtering-only controls.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_05/*.json",
+          "outputs/task_05/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_06",
+      "name": "Final Metrics, Diagnostics, and Figure Generation",
+      "type": "analysis",
+      "description": "Reconcile all task outputs into final claim-bounded metrics, tables, and figures covering reduction, retention, grouping fidelity, rule impact, and provenance robustness.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "baseline_metrics.json from task_02",
+        "evidence_grouping_metrics.json from task_03",
+        "rule_family_summary.json from task_04",
+        "anchor_retention_prelim.json from task_04",
+        "ablation_metrics.json from task_05",
+        "inventory_diagnostics.json from task_01"
+      ],
+      "outputs": [
+        "final_metrics.json",
+        "final_tables.csv",
+        "figure_reduction_by_category.png",
+        "figure_retention_vs_reduction.png",
+        "figure_ablation_impact.png",
+        "provenance_diagnostics_report.json",
+        "claim_bounded_summary.json"
+      ],
+      "success_criteria": "The script produces a consistent final metric package with raw-to-grouped and grouped-plus-filtered reduction, anchor retention, grouping benchmark metrics, per-rule contributions, and provenance diagnostics, along with 2-3 deterministic figures suitable for paper drafting.",
+      "estimated_compute": "low",
+      "code_hint": "Aggregate outputs across tasks, compute primary and secondary metrics, render reproducible figures with fixed ordering and styles, and emit a compact JSON summary separating verified metrics from weaker or partially observed evidence.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_06/*.json",
+          "outputs/task_06/*.csv",
+          "outputs/task_06/*.png"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "scikit-learn",
+      "jsonschema",
+      "python-dateutil"
+    ],
+    "data_sources": [
+      "Local smart-contract scanner summaries and audit reports under /home/biostar/work/projects/blockchain-security",
+      "Local ARA run artifacts under /home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514",
+      "Local pilot benchmark artifacts under /home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

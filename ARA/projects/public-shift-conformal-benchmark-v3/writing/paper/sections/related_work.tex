@@ -1,0 +1,49 @@
+\section{Related Work}
+
+Conformal prediction is rooted in the exchangeability framework developed by \citet{vovk2005algorithmic} and later synthesized for broader statistical audiences by \citet{shafer2008tutorial}, who emphasized finite-sample, distribution-free marginal validity. Modern overviews have clarified how these guarantees translate into practical prediction sets and intervals for contemporary machine-learning pipelines, while also making explicit that validity is tied to the calibration and deployment data being exchangeable \citep{angelopoulos2021gentle, barber2023conformal}. Within this literature, split or inductive conformal prediction has become especially influential because it decouples model fitting from calibration and therefore scales well to large datasets \citep{papadopoulos2002inductive, lei2013efficient}. Subsequent refinements broadened the toolbox to include jackknife-style procedures, cross-conformal combinations, and other computational tradeoffs in how calibration data are used \citep{barber2021jackknife, toccaceli2019combination, lei2013efficient}. At the same time, recent treatments stress that the standard guarantee is fundamentally marginal and does not by itself protect subgroup performance or deployment robustness once the operational population diverges from the calibration sample \citep{barber2023conformal, angelopoulos2021gentle}. This limitation motivates work on conformal prediction beyond the simplest exchangeable setting.
+
+One branch of that literature addresses distribution shift directly.
+\citet{tibshirani2019conformal} study conformal prediction under covariate
+shift through calibration weights estimated using source and unlabeled target
+covariates. Related work has developed adaptive conformal procedures that
+update thresholds in changing environments and analyzes validity and
+efficiency under distribution shift \citep{gibbs2021adaptive,gibbs2023conformal,barber2023conformal}.
+These contributions distinguish covariate shift, label imbalance, temporal
+drift, and other departures from exchangeability because each can misalign
+the source-domain nonconformity quantile differently. What remains less well
+documented is the comparative empirical behavior of practical,
+already-available responses under heterogeneous public-data shifts across
+multiple tabular health settings.
+
+A second line of research has focused on making conformal predictors more informative for classification and risk-sensitive decision making, especially when the output is a set rather than a single label. Early and influential work on conformal classification formalized set-valued predictions for multiclass problems, and later studies improved prediction-set construction to control size, ambiguity, and class-conditional behavior \citep{romano2020classification, sesia2021classification, sadinle2019least}. These methods connect naturally to adaptive score design, including procedures that modulate set size according to model confidence or local uncertainty, thereby reducing inefficiency without abandoning finite-sample calibration logic \citep{gibbs2021adaptive, cauchois2020knowing}. Related developments in conformalized quantile regression and other task-specific nonconformity designs further illustrate that practical utility depends heavily on how the score is tailored to the prediction problem \citep{romano2019cqr, tibshirani2019conformal}. This literature is also the main point of contact for label-conditional or class-conditional guarantees: Mondrian-style and related class-aware constructions aim to reduce imbalance in coverage across labels, but they still rely on calibration data that are representative of the population on which those guarantees are assessed \citep{sadinle2019least, sesia2021classification, toccaceli2019combination}. Accordingly, improvements in efficiency or class balance do not by themselves resolve post-deployment mismatch.
+
+The present benchmark is an empirical comparison of calibration strategies,
+not a new conformal method. Its focused taxonomy contains unadapted source
+split and source Mondrian references, a target-unlabeled cross-fitted
+test-point-aware weighting comparator, target-labeled marginal and Mondrian
+recalibration, and pooled and fixed-shrinkage source--target baselines.
+Weighted results are admitted only under explicit effective-sample-size,
+maximum-weight, and support gates, and an outcome-blind target-role experiment
+separates the recalibration result from label-stratified evaluation roles.
+The benchmark does not evaluate online conformal procedures, learned
+nonconformity scores, an exhaustive family of density-ratio or shrinkage
+estimators, or full domain-adaptation pipelines; those methods use different
+information budgets and mechanisms \citep{tibshirani2019conformal,gibbs2021adaptive,gibbs2023conformal,barber2023conformal}.
+
+The deployment-shift problem is especially acute in health and public-health
+applications, where temporal drift, geographic heterogeneity, institutional
+differences, and demographic imbalance are common. BRFSS and NHANES were
+designed under complex sampling regimes, while their multiyear structure also
+makes them useful stress tests for deployment across periods and cohorts
+\citep{remington2020brfss,pierannunzi2013methodologic,johnson2014nhanes}.
+Administrative clinical data add shift in patient mix, coding, and outcome
+prevalence, as illustrated by the diabetes readmission data
+\citep{strack2014readmission}. Relative to prior conformal-shift research, the
+contribution here is benchmark-oriented and empirical. It does not claim a
+new theory or universal intervention. It provides a row-level,
+leakage-audited comparison on 12 deployment-style target boundaries, including
+outcome-blind role sensitivity, absolute label counts, class absence,
+finite-sample rank overflow, set-size utility, subgroup diagnostics, and
+dependence-aware aggregation \citep{vovk2005algorithmic,tibshirani2019conformal,gibbs2023conformal,barber2023conformal}.
+
+The study also relates to the biomedical prediction tradition of external validation, calibration assessment, and model updating. Reporting frameworks such as TRIPOD emphasize transparent cohort definition, outcome definition, validation setting, and model specification when prediction models are transported across populations \citep{collins2015tripod}. Calibration-focused clinical prediction work similarly distinguishes apparent performance from external validation and stresses that recalibration may be necessary when baseline risk, case mix, or measurement processes differ across settings \citep{van_calster2016calibration, van_calster2019calibration}. The present paper is not a clinical prediction-model validation study in that sense: it does not estimate survey-weighted population risks, does not update the underlying risk model, and does not validate a deployable clinical decision rule. Instead, it borrows the same concern with transportability and recalibration, but applies it to the conformal threshold layer that turns a fixed probabilistic predictor into a set-valued uncertainty report.

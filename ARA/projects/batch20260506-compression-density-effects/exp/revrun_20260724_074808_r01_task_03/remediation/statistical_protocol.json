@@ -1,0 +1,458 @@
+{
+  "generated_at": "2026-07-24T11:47:13.257029+00:00",
+  "analysis_population": {
+    "legacy": "all artifact-complete original-study conditions",
+    "control_panel": "unavailable"
+  },
+  "inferential_unit": "(dataset, example_id)",
+  "strict_join_key": [
+    "dataset",
+    "example_id",
+    "method",
+    "budget",
+    "cap",
+    "seed"
+  ],
+  "duplicate_policy": "reject before every strict-key join",
+  "split_rule": {
+    "hash": "SHA-256",
+    "material": "salt + NUL + dataset + NUL + example_id",
+    "uniform_value": "unsigned big-endian first 64 digest bits divided by 2^64",
+    "salt": "ara-exact-visibility-v1",
+    "train_fraction": 0.6,
+    "calibration_fraction": 0.2,
+    "test_fraction": 0.2,
+    "outcome_independent": true,
+    "grouping_unit": "(dataset, example_id)"
+  },
+  "materialized_assignment_count": 3,
+  "reconstructed_split_counts": [
+    {
+      "dataset": "hotpot_qa",
+      "split": "calibration",
+      "n_examples": 125
+    },
+    {
+      "dataset": "hotpot_qa",
+      "split": "test",
+      "n_examples": 151
+    },
+    {
+      "dataset": "hotpot_qa",
+      "split": "train",
+      "n_examples": 424
+    },
+    {
+      "dataset": "trivia_qa",
+      "split": "calibration",
+      "n_examples": 176
+    },
+    {
+      "dataset": "trivia_qa",
+      "split": "test",
+      "n_examples": 175
+    },
+    {
+      "dataset": "trivia_qa",
+      "split": "train",
+      "n_examples": 549
+    }
+  ],
+  "bootstrap": {
+    "replicates": 2000,
+    "confidence_level": 0.95,
+    "base_seed": 20260724,
+    "resampling": "example IDs independently within datasets; all condition and seed rows for a sampled ID receive the same multiplicity",
+    "pooled_estimates": "stratified descriptive estimates",
+    "paired_p_value": "two-sided percentile-bootstrap sign probability with +1 correction"
+  },
+  "risk_event": {
+    "primary": "cap-matched uncompressed token-F1 minus condition token-F1 > 0.05",
+    "thresholds": [
+      0.0,
+      0.05,
+      0.1
+    ],
+    "references": [
+      "cap_matched",
+      "original_512"
+    ],
+    "uncompressed_rows_excluded_from_risk_modeling": true
+  },
+  "risk_models": {
+    "estimator": "unweighted LogisticRegression",
+    "pipeline": "fold-local median imputation, standardization, and one-hot encoding",
+    "test_fold_preprocessing": "none; fitted training Pipeline transforms test rows",
+    "calibration": "Platt logistic fit only on calibration IDs",
+    "baselines": [
+      "training prevalence",
+      "smoothed condition frequency with prior strength 10"
+    ],
+    "predictors": [
+      {
+        "model": "nominal_ratio",
+        "numeric": [
+          "budget"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": null
+      },
+      {
+        "model": "exact_visible_tokens",
+        "numeric": [
+          "exact_visible_context_tokens"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "exact_retention",
+        "numeric": [
+          "exact_retention"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "context_length",
+        "numeric": [
+          "original_context_tokens"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "question_length",
+        "numeric": [
+          "question_length_tokens"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "visible_share",
+        "numeric": [
+          "visible_share"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "cap_saturation",
+        "numeric": [
+          "cap_saturated"
+        ],
+        "categorical": [],
+        "subset": "artifact_complete",
+        "comparator": "nominal_ratio"
+      },
+      {
+        "model": "condition_only",
+        "numeric": [
+          "budget",
+          "cap"
+        ],
+        "categorical": [
+          "method"
+        ],
+        "subset": "artifact_complete",
+        "comparator": null
+      },
+      {
+        "model": "condition_plus_exact_retention",
+        "numeric": [
+          "budget",
+          "cap",
+          "exact_retention"
+        ],
+        "categorical": [
+          "method"
+        ],
+        "subset": "artifact_complete",
+        "comparator": "condition_only"
+      }
+    ],
+    "native_saliency_columns": []
+  },
+  "multiplicity": {
+    "method": "Holm",
+    "compressor_family": "per-dataset BM25-minus-head and BM25-minus-random contrasts",
+    "predictor_family": "per-dataset primary-event paired log-loss contrasts for all predeclared nonbaseline models",
+    "pooled_rows_included": false
+  },
+  "sensitivity": {
+    "repeated_grouped_splits": 10,
+    "repeated_fractions": {
+      "train": 0.6,
+      "calibration": 0.2,
+      "test": 0.2
+    },
+    "leave_one_dataset_out": true
+  },
+  "missing_data": {
+    "final_visible_evidence_recall": "reported only where mapped annotations exist; never filled with zero",
+    "native_saliency": "analyzed only on the common nonmissing supported subset",
+    "task_02": {
+      "directory": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_02",
+      "score_artifact_available": false,
+      "results_schema": [
+        "status",
+        "success",
+        "generated_at",
+        "stage",
+        "error",
+        "traceback",
+        "offline_only",
+        "training_performed",
+        "notes",
+        "research_seeds"
+      ],
+      "reported_status": "failed",
+      "reported_success": false,
+      "reported_stage": "calibration_compression",
+      "reported_error": "FileNotFoundError: No vendored LLMLingua wrapper was found in the repository. Set LLMLINGUA_WRAPPER to the existing vendored file/directory; no substitute is permitted."
+    }
+  },
+  "runtime": {
+    "versions": {
+      "numpy": "2.3.4",
+      "pandas": "2.3.3",
+      "matplotlib": "3.10.7",
+      "scikit-learn": "1.8.0"
+    },
+    "inspected_api_parameters": {
+      "OneHotEncoder": [
+        "categories",
+        "drop",
+        "dtype",
+        "feature_name_combiner",
+        "handle_unknown",
+        "max_categories",
+        "min_frequency",
+        "sparse_output"
+      ],
+      "LogisticRegression": [
+        "C",
+        "class_weight",
+        "dual",
+        "fit_intercept",
+        "intercept_scaling",
+        "l1_ratio",
+        "max_iter",
+        "n_jobs",
+        "penalty",
+        "random_state",
+        "solver",
+        "tol",
+        "verbose",
+        "warm_start"
+      ],
+      "SimpleImputer": [
+        "add_indicator",
+        "copy",
+        "fill_value",
+        "keep_empty_features",
+        "missing_values",
+        "strategy"
+      ]
+    }
+  },
+  "input_schemas": {
+    "legacy": {
+      "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/exact_visibility.csv.gz",
+      "schema": [
+        "analysis_status",
+        "analysis_error",
+        "source_artifact",
+        "dataset",
+        "example_id",
+        "method",
+        "budget",
+        "requested_context_tokens",
+        "cap",
+        "tokenizer_name",
+        "tokenizer_revision_recorded",
+        "tokenizer_revision_resolved",
+        "exact_untruncated_input_tokens",
+        "exact_final_input_tokens",
+        "exact_visible_instruction_tokens",
+        "exact_visible_question_tokens",
+        "exact_visible_context_label_tokens",
+        "exact_visible_context_tokens",
+        "exact_visible_answer_cue_tokens",
+        "exact_special_tokens",
+        "exact_unattributed_tokens",
+        "was_truncated",
+        "cap_saturated",
+        "instruction_present",
+        "question_present",
+        "context_label_present",
+        "answer_cue_present",
+        "instruction_survives_complete",
+        "question_survives_complete",
+        "context_label_survives_complete",
+        "context_survives_complete",
+        "answer_cue_survives_complete",
+        "all_fixed_fields_survive",
+        "offset_attribution_ok",
+        "boundary_crossing_token_count",
+        "evidence_annotations",
+        "mapped_evidence_annotations",
+        "final_visible_evidence_recall",
+        "corrected_final_input_tokens",
+        "corrected_visible_context_tokens",
+        "corrected_all_fixed_fields_survive",
+        "corrected_prompt_sha256",
+        "existing_metrics_json"
+      ],
+      "metric_json_schema": [
+        "delta_em",
+        "delta_f1",
+        "em",
+        "f1",
+        "prediction",
+        "valid_output"
+      ],
+      "resolved_metric_columns": {
+        "f1": "f1",
+        "em": "em",
+        "valid": "valid_output"
+      },
+      "native_saliency_columns": [],
+      "rows": 17600,
+      "unique_examples": 1600,
+      "split_disagreements": [],
+      "discovered_metric_families": {
+        "risk_at_cov_": [],
+        "coverage_": [],
+        "threshold_": [],
+        "delta_": [
+          "delta_em",
+          "delta_f1"
+        ]
+      }
+    },
+    "task_01_supporting_artifacts": {
+      "accounting_discrepancies": {
+        "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/accounting_discrepancies.csv",
+        "available": true,
+        "size_bytes": 1614,
+        "schema": [
+          "dataset",
+          "method",
+          "budget",
+          "cap",
+          "estimate_source",
+          "n",
+          "nonzero_n",
+          "mean_error_tokens",
+          "median_error_tokens",
+          "p90_error_tokens",
+          "p95_error_tokens",
+          "p99_error_tokens",
+          "p90_absolute_error_tokens",
+          "p95_absolute_error_tokens",
+          "p99_absolute_error_tokens",
+          "minimum_error_tokens",
+          "maximum_error_tokens",
+          "maximum_absolute_error_tokens",
+          "affected_ids"
+        ],
+        "rows": 11
+      },
+      "context_reserved_prompts": {
+        "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/context_reserved_prompts.jsonl",
+        "available": true,
+        "size_bytes": 38640193,
+        "schema": [
+          "dataset",
+          "example_id",
+          "method",
+          "budget",
+          "cap",
+          "prompt"
+        ]
+      },
+      "template_survival_audit": {
+        "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/template_survival_audit.json",
+        "available": true,
+        "size_bytes": 16099,
+        "schema": [
+          "template",
+          "tokenizer_name",
+          "tokenizer_revision_recorded",
+          "tokenizer_revision_resolved",
+          "reader_caps",
+          "groups"
+        ],
+        "group_count": 22
+      },
+      "provenance": {
+        "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/provenance.json",
+        "available": true,
+        "size_bytes": 8501,
+        "schema": [
+          "generated_at",
+          "script",
+          "script_sha256",
+          "artifact_roots",
+          "artifact_root_configuration_source",
+          "config_path",
+          "config_sha256",
+          "source_artifacts",
+          "discovered_artifacts",
+          "normalized_metric_columns",
+          "metadata",
+          "metadata_sources",
+          "prompt_template",
+          "prompt_template_sha256",
+          "reader_caps",
+          "tokenizers",
+          "validation",
+          "duplicates",
+          "unreconstructable_records",
+          "warnings",
+          "software"
+        ],
+        "source_artifact_count": 3
+      },
+      "split_manifest": {
+        "path": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_01/remediation/split_manifest.json",
+        "available": true,
+        "size_bytes": 1045,
+        "schema": [
+          "generated_at",
+          "rule",
+          "counts",
+          "assignments"
+        ]
+      }
+    },
+    "task_02": {
+      "directory": "/home/biostar/work/projects/ara/projects/batch20260506-compression-density-effects/exp/revrun_20260724_074808_r01_task_02",
+      "score_artifact_available": false,
+      "results_schema": [
+        "status",
+        "success",
+        "generated_at",
+        "stage",
+        "error",
+        "traceback",
+        "offline_only",
+        "training_performed",
+        "notes",
+        "research_seeds"
+      ],
+      "reported_status": "failed",
+      "reported_success": false,
+      "reported_stage": "calibration_compression",
+      "reported_error": "FileNotFoundError: No vendored LLMLingua wrapper was found in the repository. Set LLMLINGUA_WRAPPER to the existing vendored file/directory; no substitute is permitted."
+    }
+  }
+}

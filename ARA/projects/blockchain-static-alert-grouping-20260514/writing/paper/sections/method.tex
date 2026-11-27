@@ -1,0 +1,156 @@
+\section{Method}
+
+This study treats alert consolidation as a local, deterministic partition-reconstruction problem over historical smart-contract findings rather than as a generally transportable clustering model. The design goal is to preserve audit-relevant provenance while collapsing only those alerts that can be justified as manifestations of the same underlying issue under an explicit and reproducible rule order. This framing is important in the DeFi setting because widely used analyzers report at different granularities and through different abstractions, ranging from source-pattern warnings to interprocedural control-flow symptoms, so duplicate inflation is methodological rather than merely cosmetic \citep{luu2016making, nikolic2018finding, tsankov2018securify, kalra2018zeus, torres2018osiris, feist2019slither, permenev2020verx, so2020verismart, tikhomirov2018smartcheck}. Our pipeline therefore operates on a local contract inventory, normalized scanner outputs, and, where available, report-backed audit rationales. Starting from 651 historical raw alerts, the procedure excludes malformed or non-reconcilable records, yielding 614 processable alerts across 18 protocols, and then applies ordered normalization, filtering, and grouping rules. The resulting partition is evaluated separately in two evidentiary settings: a report-backed reconstruction setting and a leakage-aware setting that withholds report-derived and label-adjacent channels.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall architecture of the deterministic evidence-aware grouping pipeline. Raw static-analysis findings are first normalized into provenance-preserving alert records, then passed through ordered removal rules, hard non-merge boundaries, and deterministic grouping predicates, yielding retained findings, report-backed groups, and auditable removal decisions.}
+\label{fig:method-architecture}
+\end{figure}
+
+\subsection{Evidence Layers and Alert Normalization}
+
+Each raw alert is first converted into a scanner-native core record and only then, when such information exists, augmented with report-backed identifiers. Let the raw alert set be denoted by $\mathcal{A}_{\mathrm{raw}}=\{a_1,\dots,a_n\}$ with $n=651$. For each alert $a_i$, we construct the core normalized record
+\begin{equation}
+S(a_i)=\bigl(p_i,\, f_i,\, r_i,\, \kappa_i,\, \sigma_i,\, \lambda_i,\, \eta_i\bigr),
+\end{equation}
+where $p_i$ is the protocol identifier, $f_i$ is the repository-resolved source file, $r_i=[\ell_i^{\min},\ell_i^{\max}]$ is the canonical source interval, $\kappa_i$ is the enclosing callable context, $\sigma_i$ is a structural sink or symptom descriptor, $\lambda_i$ is the raw analyzer title or detector label, and $\eta_i$ is the residual evidence payload, including message text or source snippet retained for audit traceability. The normalization procedure collapses presentation-level variation by resolving relative paths against the local repository root, compressing line spans, standardizing callable aliases, and extracting stable structural anchors from the raw finding representation. Records that cannot be reconciled to a valid protocol, file, or source location are excluded before grouping; this step accounts for the difference between the 651 raw alerts and the 614 processable alerts carried into the main pipeline.
+
+For benchmark-facing reconstruction, the core record is optionally augmented as
+\begin{equation}
+N(a_i)=\bigl(S(a_i),\, u_i,\, g_i,\, \omega_i\bigr),
+\end{equation}
+where $u_i$ is a \emph{normalized\_title\_family}, $g_i$ is a report-backed reference-group identifier when the alert can be aligned to a documented issue, and $\omega_i$ is a removal-status annotation taking values such as retained, false positive, out of scope, or shadowed. The distinction among these fields is central to the leakage analysis. The structural anchors in $S(a_i)$ are available before consulting audit rationales. By contrast, $g_i$ and $\omega_i$ are report-derived and exist only for the locally curated subset aligned to historical reports. The field $u_i$ occupies an intermediate position: it is produced by deterministic normalization of scanner titles and short warning text, but any alias table calibrated against report issue names or report wording is treated as label-adjacent rather than purely structural. Accordingly, $u_i$ is retained in the benchmark-facing reconstruction analysis but withheld in the leakage-aware evaluation described below.
+
+To make structural matching reproducible, we also define a scanner-native evidence signature
+\begin{equation}
+\phi_{\mathrm{str}}(x)=\mathrm{hash}\!\left(p_i \,\|\, f_i^\star \,\|\, \kappa_i^\star \,\|\, \sigma_i^\star \,\|\, r_i^\star\right),
+\end{equation}
+where $f_i^\star$, $\kappa_i^\star$, $\sigma_i^\star$, and $r_i^\star$ denote the canonicalized file, callable, sink, and line-range representations after alias resolution and span compression. The role of Eq.~(3) is not cryptographic security but reproducible identity: alerts that refer to the same protocol-local program point should receive the same structural signature even when their textual descriptions differ across scanners. This emphasis on program points and callable context reflects the fact that Ethereum analyzers vary substantially in soundness, precision, and reporting granularity \citep{nikolic2018finding, tsankov2018securify, kalra2018zeus, feist2019slither, so2020verismart}.
+
+\begin{table*}[t]
+\centering
+\caption{Canonical fields, provenance classes, and intended uses. The table separates scanner-native structural evidence from label-adjacent and report-derived fields so that the leakage boundary is explicit.}
+\label{tab:canonical-fields}
+\begin{tabular}{llll}
+\hline
+Field & Provenance class & Available before audit rationales & Primary use \\
+\hline
+$p$ & Structural & Yes & Protocol-level isolation boundary \\
+$f$ & Structural & Yes & Repository-resolved file anchor \\
+$r$ & Structural & Yes & Canonical source-location anchor \\
+$\kappa$ & Structural & Yes & Enclosing callable or modifier context \\
+$\sigma$ & Structural & Yes & Structural sink or symptom descriptor \\
+$\lambda$ & Scanner-native text & Yes & Raw analyzer title or detector label \\
+$u$ & Label-adjacent & Partly; withheld in leakage-aware evaluation & Canonicalized title family for benchmark-facing grouping \\
+$g$ & Report-derived & No & Reference-group key on the report-backed subset \\
+$\omega$ & Report-derived/manual & No & Auditable removal provenance \\
+$\eta$ & Scanner-native text & Yes & Residual evidence retained for traceability \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Deterministic Grouping and Boundary Rules}
+
+Grouping is performed over the 614 processable alerts by constructing an undirected evidence graph in which nodes are alerts and edges represent deterministic duplicate decisions. The implementation follows a fixed precedence order: normalization first, then single-alert removals, then pairwise boundary vetoes, then positive merge rules, and finally connected-component extraction. This order is necessary because most false merges in audit practice arise not from weak similarity thresholds, but from crossing semantic boundaries that should never be collapsed, such as different externally callable entry points reaching similar sinks, independent arithmetic sites within the same file, or repeated symptoms generated from distinct state variables.
+
+\begin{table*}[t]
+\centering
+\caption{Ordered pseudocode for normalization, filtering, and grouping. The procedure is deterministic because every decision is made by a fixed rule order with no learned parameters or probabilistic tie breaking.}
+\label{tab:grouping-pseudocode}
+\begin{tabular}{p{0.04\linewidth}p{0.9\linewidth}}
+\hline
+1 & \textbf{Input:} raw alert set $\mathcal{A}_{\mathrm{raw}}$; optional report-backed mapping $\mathcal{H}$ for the curated subset. \\
+2 & Initialize empty processed set $\mathcal{X}$ and empty removal log $\mathcal{L}$. \\
+3 & \textbf{for} each raw alert $a \in \mathcal{A}_{\mathrm{raw}}$ \textbf{do} normalize $(p,f,r,\kappa,\sigma,\lambda,\eta) \leftarrow S(a)$. \\
+4 & \hspace{1em}\textbf{if} any of $p,f,r$ is missing or irreconcilable \textbf{then} discard $a$; otherwise compute $\phi_{\mathrm{str}}(a)$ and optional $u(a)$. \\
+5 & \hspace{1em}\textbf{if} $a$ is aligned to a historical report in $\mathcal{H}$ \textbf{then} attach $(g(a),\omega(a))$; else set these fields to null. \\
+6 & \hspace{1em}Append the resulting record to $\mathcal{X}$. \\
+7 & \textbf{for} each alert $x \in \mathcal{X}$ \textbf{do if} any ordered removal rule fires \textbf{then} write its reason to $\mathcal{L}$ and mark $x$ as removed. \\
+8 & Create graph $G=(V,E)$ over all non-removed alerts in $\mathcal{X}$. \\
+9 & \textbf{for} each pair $(x_i,x_j)$ in the same protocol bucket \textbf{do} \\
+10 & \hspace{1em}\textbf{if} a hard boundary veto fires \textbf{then continue}. \\
+11 & \hspace{1em}\textbf{if} $g_i=g_j$ and both identifiers are present \textbf{then} add edge $(i,j)$ to $E$. \\
+12 & \hspace{1em}\textbf{else if} the structural merge predicate is satisfied \textbf{then} add edge $(i,j)$ to $E$. \\
+13 & \textbf{Output:} connected components $\mathcal{G}=\mathrm{CC}(G)$, together with the explicit removal log $\mathcal{L}$. \\
+\hline
+\end{tabular}
+\end{table*}
+
+The pairwise duplicate predicate can therefore be written as
+\begin{equation}
+D(x_i,x_j)=\mathbf{1}\!\left[p_i=p_j \wedge R(x_i)=0 \wedge R(x_j)=0 \wedge B(x_i,x_j)=1 \wedge \bigl(M_{\mathrm{rep}}(x_i,x_j) \vee M_{\mathrm{str}}(x_i,x_j)\bigr)=1\right],
+\end{equation}
+where $R(\cdot)$ is the single-alert removal predicate, $B(\cdot,\cdot)$ is the boundary admissibility function, $M_{\mathrm{rep}}(\cdot,\cdot)$ denotes report-backed agreement, and $M_{\mathrm{str}}(\cdot,\cdot)$ denotes structural agreement. In the report-backed reconstruction setting,
+\begin{equation}
+M_{\mathrm{rep}}(x_i,x_j)=\mathbf{1}[g_i=g_j \wedge g_i \neq \mathrm{null}],
+\end{equation}
+so alerts linked to the same documented issue are merged directly. The structural merge rule is more conservative:
+\begin{equation}
+M_{\mathrm{str}}(x_i,x_j)=\mathbf{1}\!\left[\kappa_i^\star=\kappa_j^\star \wedge \sigma_i^\star=\sigma_j^\star \wedge O(r_i^\star,r_j^\star)=1 \wedge T(x_i,x_j)=1\right],
+\end{equation}
+where $O(\cdot,\cdot)$ denotes compatible or overlapping canonical spans and $T(\cdot,\cdot)$ denotes title-family agreement when that channel is enabled. In the leakage-aware evaluation, $g_i$, $\omega_i$, and the label-adjacent component of $T$ are withheld, so the procedure is forced to rely on scanner-native structural anchors alone. The final groups are the connected components of the resulting graph,
+\begin{equation}
+\mathcal{G}=\mathrm{CC}(G),
+\end{equation}
+which guarantees determinism, transitivity, and complete auditability: every merge is justified by an explicit edge, and every group can be expanded back to the originating alerts and their preserved evidence.
+
+Table~\ref{tab:rule-catalog} summarizes the operational rule order. The removal stage uses six named exclusion templates, expanded into 16 concrete conditions in the implementation, to prevent obviously non-actionable findings from entering the grouping graph. These templates include \texttt{interface\_or\_declaration\_only}, \texttt{pure\_or\_view\_non\_stateful}, \texttt{constant\_denominator}, \texttt{explicit\_zero\_guard}, \texttt{onlyPool\_or\_role\_gate}, and \texttt{public\_erc20\_entrypoint}. The purpose of making these rules explicit is to ensure that removals are interpretable as security decisions rather than as silent preprocessing side effects.
+
+\begin{table*}[t]
+\centering
+\caption{Ordered rule catalog used by the grouping pipeline. Earlier rules take precedence over later ones.}
+\label{tab:rule-catalog}
+\begin{tabular}{llll}
+\hline
+Order & Rule family & Trigger & Effect \\
+\hline
+1 & Record validity & Missing or irreconcilable protocol, file, or source location & Exclude before grouping \\
+2 & Removal: \texttt{interface\_or\_declaration\_only} & Finding resolves only to interface or declaration context & Remove \\
+3 & Removal: \texttt{pure\_or\_view\_non\_stateful} & Finding is confined to non-state-changing code & Remove \\
+4 & Removal: \texttt{constant\_denominator} or \texttt{explicit\_zero\_guard} & Arithmetic warning is neutralized by an explicit code-level guard & Remove \\
+5 & Removal: \texttt{onlyPool\_or\_role\_gate} or \texttt{public\_erc20\_entrypoint} & Access pattern or entrypoint semantics make the finding out of scope for retained issue counting & Remove \\
+6 & Removal: report-backed false positive & Audit rationale or manual triage marks the alert as non-actionable & Remove \\
+7 & Removal: shadowed evidence & Alert is fully subsumed by a stronger record for the same issue & Remove \\
+8 & Hard boundary veto & Different externally callable context, distinct variable or sink target, independent arithmetic site, or separately exploitable code location & Do not merge \\
+9 & Positive merge: report-backed & Same non-null report-backed identifier $g$ & Merge \\
+10 & Positive merge: exact structural & Same protocol, compatible file/function/sink anchors, compatible spans, and enabled title-family agreement & Merge \\
+11 & Positive merge: fragmentation & Multiple line-level warnings in one callable resolve to one issue after span compression & Merge \\
+12 & Component extraction & Transitive closure over accepted pairwise merges & Final group assignment \\
+\hline
+\end{tabular}
+\end{table*}
+
+Concrete examples are useful because the difference between merge evidence and boundary evidence is not visible from aggregate scores alone. Table~\ref{tab:grouping-examples} illustrates one representative merge case, one representative non-merge case, and one representative removal case.
+
+\begin{table*}[t]
+\centering
+\caption{Representative grouping outcomes under the ordered rule set. These examples are schematic and are intended to show the operative semantics of the rules rather than to reproduce a single protocol verbatim.}
+\label{tab:grouping-examples}
+\begin{tabular}{lll}
+\hline
+Outcome & Operative conditions & Reasoning \\
+\hline
+Merge & Same protocol, same callable context, same sink descriptor, and overlapping compressed spans; either the same report-backed identifier or the same enabled title family & Multiple line-level warnings are treated as one issue manifestation rather than counted separately \\
+Do not merge & Same broad issue family but different externally callable entry points, different state variable targets, or independent arithmetic sites in the same file & Similar wording is insufficient when the alerts remain separately exploitable or semantically distinct \\
+Remove & Alert matches \texttt{interface\_or\_declaration\_only}, \texttt{pure\_or\_view\_non\_stateful}, \texttt{constant\_denominator}, \texttt{explicit\_zero\_guard}, or a report-backed false-positive rationale & The record is excluded explicitly and logged as a removal rather than collapsed into another group \\
+\hline
+\end{tabular}
+\end{table*}
+
+This distinction is central in the present corpus, where reentrancy and arithmetic categories alone contributed 366 and 237 raw alerts, yet their corresponding historical precisions were only about 33\% and 40\%, making naive aggregation particularly hazardous. After applying the ordered rules end to end, the pipeline reduces 614 normalized alerts to 285 evidence groups and 338 retained findings, with 276 removals attributable to explicit boundary or false-positive rules rather than to silent collapse. In this sense, the method is best understood as an auditable evidence-curation procedure for a fixed local corpus, not as a claim that structural grouping alone is sufficient to recover issue identity across protocols.
+
+\subsection{Benchmark Construction and Evaluation Protocol}
+
+Evaluation is performed against the report-backed subset because only that subset provides an explicit local reference notion of issue identity. The benchmark consists of 358 alert rows associated with 155 reference groups. Within this subset, the report-backed identifier $g_i$ defines the target partition, while $\omega_i$ records benchmark-side removal decisions. These fields are therefore part of the benchmark construction and should not be interpreted as deployable inputs at test time. The normalized title family $u_i$ is treated separately: it is available as a deterministic text abstraction in the benchmark-facing pipeline, but because its alias structure can become coupled to report wording during local curation, it is audited as label-adjacent rather than purely structural.
+
+Let $\mathcal{P}_{\mathrm{pred}}$ and $\mathcal{P}_{\mathrm{ref}}$ denote the sets of alert pairs that appear in the same predicted group and the same reference group, respectively. Pairwise precision, recall, and $F_1$ are computed as
+\begin{equation}
+\mathrm{Prec}=\frac{\lvert \mathcal{P}_{\mathrm{pred}} \cap \mathcal{P}_{\mathrm{ref}} \rvert}{\lvert \mathcal{P}_{\mathrm{pred}} \rvert}, \qquad
+\mathrm{Rec}=\frac{\lvert \mathcal{P}_{\mathrm{pred}} \cap \mathcal{P}_{\mathrm{ref}} \rvert}{\lvert \mathcal{P}_{\mathrm{ref}} \rvert}, \qquad
+F_1=\frac{2\,\mathrm{Prec}\,\mathrm{Rec}}{\mathrm{Prec}+\mathrm{Rec}}.
+\end{equation}
+We complement pairwise scoring with adjusted Rand index, exact group recovery, and split reference-group rate because pairwise agreement alone can conceal over-fragmentation or over-aggregation when group sizes are imbalanced. On the 358-row report-backed benchmark, the benchmark-facing procedure attains pair-$F_1=1.000$, adjusted Rand index $=1.000$, exact group recovery $=1.000$, and split reference-group rate $=0.000$, thereby reconstructing the local reference partition exactly.
+
+That exact benchmark recovery is intentionally reported separately from leakage-aware robustness because the two settings answer different questions. The benchmark-facing result measures how faithfully the deterministic rule set reproduces the locally curated report-backed partition once report-derived and label-adjacent channels are available. The leakage-aware analysis instead asks how much grouping fidelity survives after withholding those channels. Under that stricter protocol, pair-$F_1$ falls to $0.414$ for the main method, whereas a stronger deterministic structural baseline reaches $0.975$, and the leave-one-protocol-out mean pair-$F_1$ delta is $-0.115$. These diagnostics indicate that the method is effective as a local evidence-reconstruction procedure, but that its current rule set transfers weakly once benchmark-coupled information is removed. For this reason, the subsequent evaluation keeps three evidentiary strata separate: verified report-backed matches, deterministic structural grouping without report-derived or label-adjacent channels, and manually triaged removals. This separation aligns the empirical narrative with security-analysis practice, in which scanner findings, validated incidents, and unverified claims should not be conflated \citep{atzei2017survey, feist2019slither, permenev2020verx, so2020verismart}.

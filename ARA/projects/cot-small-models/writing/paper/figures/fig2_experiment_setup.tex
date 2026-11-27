@@ -1,0 +1,141 @@
+\documentclass[border=8pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc}
+\usepackage{xcolor}
+\usepackage{amssymb}
+
+% Colors
+\definecolor{stagefill}{HTML}{F8FAFC}
+\definecolor{stageborder}{HTML}{CBD5E1}
+\definecolor{modelfill}{HTML}{DBEAFE}
+\definecolor{modelborder}{HTML}{3B82F6}
+\definecolor{benchblue}{HTML}{BFDBFE}
+\definecolor{benchgreen}{HTML}{BBF7D0}
+\definecolor{benchorange}{HTML}{FED7AA}
+\definecolor{benchblueborder}{HTML}{2563EB}
+\definecolor{benchgreenborder}{HTML}{16A34A}
+\definecolor{benchorangeborder}{HTML}{EA580C}
+\definecolor{promptfill}{HTML}{E9D5FF}
+\definecolor{promptborder}{HTML}{8B5CF6}
+\definecolor{inffill}{HTML}{CCFBF1}
+\definecolor{infborder}{HTML}{14B8A6}
+\definecolor{evalfill}{HTML}{FCE7F3}
+\definecolor{evalborder}{HTML}{EC4899}
+\definecolor{stagelabel}{HTML}{475569}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.5mm]},
+    stageblock/.style={draw=stageborder, fill=stagefill, rounded corners=4pt, 
+        inner sep=8pt, minimum width=14cm},
+    stagename/.style={font=\footnotesize\bfseries\sffamily, text=stagelabel,
+        fill=white, inner sep=2pt},
+    modelnode/.style={draw=modelborder, fill=modelfill, rounded corners=3pt,
+        minimum height=0.8cm, text width=3cm, align=center, font=\footnotesize},
+    benchnode/.style={rounded corners=3pt, minimum height=1.2cm, text width=3.3cm, 
+        align=center, font=\footnotesize, inner sep=4pt},
+    arrow/.style={->, thick, gray!50},
+    bigarrow/.style={->, very thick, gray!40, line width=2pt},
+]
+
+% ============ STAGE 1: MODEL SELECTION ============
+\node[modelnode] (gpt2) {\textbf{GPT-2}\\{\scriptsize 124M params}};
+\node[modelnode, right=0.8cm of gpt2] (p160) {\textbf{Pythia-160M}\\{\scriptsize 160M params}};
+\node[modelnode, right=0.8cm of p160] (p410) {\textbf{Pythia-410M}\\{\scriptsize 410M params}};
+
+\node[stageblock, fit=(gpt2)(p160)(p410), inner sep=10pt] (s1box) {};
+\node[stagename] at (s1box.north west) [anchor=north west, xshift=5pt, yshift=-2pt] 
+    {\small Stage 1: Model Selection};
+\node[font=\scriptsize, text=gray] at (s1box.south) [anchor=south, yshift=2pt] 
+    {Pre-trained Sub-1B Language Models (no fine-tuning)};
+
+% ============ STAGE 2: BENCHMARK SUITE ============
+\node[benchnode, draw=benchblueborder, fill=benchblue, below=1.2cm of gpt2] (gsm) {
+    \textbf{GSM8K}\\{\scriptsize Arithmetic Reasoning}\\{\scriptsize 100 problems, $k$=3}
+};
+\node[benchnode, draw=benchgreenborder, fill=benchgreen, right=0.6cm of gsm] (syl) {
+    \textbf{Syllogisms}\\{\scriptsize Logical Reasoning}\\{\scriptsize 50 problems, $k$=3}
+};
+\node[benchnode, draw=benchorangeborder, fill=benchorange, right=0.6cm of syl] (sat) {
+    \textbf{Boolean SAT}\\{\scriptsize Constraint Satisfaction}\\{\scriptsize 30 problems, $k$=3}
+};
+
+\node[stageblock, fit=(gsm)(syl)(sat), inner sep=10pt] (s2box) {};
+\node[stagename] at (s2box.north west) [anchor=north west, xshift=5pt, yshift=-2pt] 
+    {\small Stage 2: Benchmark Suite};
+\node[font=\scriptsize, text=gray] at (s2box.south) [anchor=south, yshift=2pt] 
+    {3 reasoning domains $\times$ 180 total problems};
+
+% ============ STAGE 3: PROMPT ENGINEERING ============
+\node[draw=promptborder, fill=promptfill, rounded corners=3pt, 
+      minimum height=0.8cm, text width=12cm, align=center, font=\footnotesize,
+      below=1.2cm of syl] (prompts) {
+    \textbf{Direct} \quad$\vert$\quad 
+    \textbf{Verbose CoT} \quad$\vert$\quad 
+    \textbf{Standard CoT} \quad$\vert$\quad 
+    \textbf{Abbreviated CoT} \quad$\vert$\quad 
+    \textbf{Symbolic CoT} \quad$\vert$\quad 
+    \textbf{Ultra-Compressed}\\[2pt]
+    {\scriptsize $\longleftarrow$ verbose (150--300 tokens) \hfill compressed (15--30 tokens) $\longrightarrow$}
+};
+
+\node[stageblock, fit=(prompts), inner sep=10pt] (s3box) {};
+\node[stagename] at (s3box.north west) [anchor=north west, xshift=5pt, yshift=-2pt] 
+    {\small Stage 3: Prompt Engineering};
+\node[font=\scriptsize, text=gray] at (s3box.south) [anchor=south, yshift=2pt] 
+    {$\times$ 6 formats per problem $+$ zero-shot CoT baseline};
+
+% ============ STAGE 4: INFERENCE ============
+\node[draw=infborder, fill=inffill, rounded corners=3pt, 
+      minimum height=0.8cm, text width=12cm, align=center, font=\footnotesize,
+      below=1.2cm of prompts] (inference) {
+    \textbf{HuggingFace Transformers} \hfill 
+    {\scriptsize temperature=0.0 \quad$\vert$\quad top\_p=0.95 \quad$\vert$\quad max\_tokens=512}\\[2pt]
+    {\scriptsize Greedy decoding $\bullet$ 3 random seeds per configuration $\bullet$ No fine-tuning}
+};
+
+\node[stageblock, fit=(inference), inner sep=10pt] (s4box) {};
+\node[stagename] at (s4box.north west) [anchor=north west, xshift=5pt, yshift=-2pt] 
+    {\small Stage 4: Inference};
+
+% ============ STAGE 5: EVALUATION ============
+\node[draw=evalborder, fill=evalfill, rounded corners=3pt,
+      minimum height=0.7cm, text width=3.2cm, align=center, font=\footnotesize,
+      below=1.2cm of inference, xshift=-4cm] (acc) {
+    \textbf{Exact Match}\\{\scriptsize Accuracy}
+};
+\node[draw=evalborder, fill=evalfill, rounded corners=3pt,
+      minimum height=0.7cm, text width=3.2cm, align=center, font=\footnotesize,
+      right=0.5cm of acc] (eff) {
+    \textbf{Token}\\{\scriptsize Efficiency}
+};
+\node[draw=evalborder, fill=evalfill, rounded corners=3pt,
+      minimum height=0.7cm, text width=3.2cm, align=center, font=\footnotesize,
+      right=0.5cm of eff] (qual) {
+    \textbf{Reasoning Chain}\\{\scriptsize Quality}
+};
+
+\node[stageblock, fit=(acc)(eff)(qual), inner sep=10pt] (s5box) {};
+\node[stagename] at (s5box.north west) [anchor=north west, xshift=5pt, yshift=-2pt] 
+    {\small Stage 5: Evaluation \& Analysis};
+
+% Stats box
+\node[draw=stageborder, fill=white, rounded corners=2pt, font=\scriptsize, 
+      align=center, inner sep=4pt, below=0.15cm of eff] (stats) {
+    Paired $t$-tests ($p < 0.05$) $\bullet$ McNemar's test $\bullet$ 3-seed aggregation
+};
+
+% ============ ARROWS ============
+\draw[bigarrow] (s1box.south) -- (s2box.north);
+\draw[bigarrow] (s2box.south) -- (s3box.north);
+\draw[bigarrow] (s3box.south) -- (s4box.north);
+\draw[bigarrow] (s4box.south) -- (s5box.north);
+
+% ============ SIDE ANNOTATIONS ============
+\node[font=\scriptsize, text=stagelabel, rotate=90, anchor=south] 
+    at ($(s1box.west)!0.5!(s5box.west)+(-1.2,0)$) {
+    \textbf{3 models} $\times$ \textbf{3 tasks} $\times$ \textbf{6 formats} $\times$ \textbf{3 seeds} = \textbf{162 configurations}
+};
+
+\end{tikzpicture}
+\end{document}

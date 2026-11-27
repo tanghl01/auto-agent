@@ -1,0 +1,149 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 5,
+    "significance": 3,
+    "novelty": 2,
+    "overall": 3
+  },
+  "strengths": [
+    "The central theorem is stated concisely and concerns a natural relationship between independence, pendant vertices, and minimal total dominating sets.",
+    "The support-vertex mechanism is promising: leaf neighbors are forced into every total dominating set, and the one-support case reduces to a star.",
+    "The manuscript correctly treats formal verification, rather than statistical experimentation, as the relevant reproducibility issue.",
+    "The reported Lean declaration appears to match the advertised theorem at a high level, and the manifest reports a successful placeholder-free build."
+  ],
+  "weaknesses": [
+    "The natural-language proof omits essential arguments and uses unsupported phrases such as 'the usual exchange' and 'connectedness then restricts the graph' where precise lemmas are required.",
+    "The claim that a support core with at least two vertices has its members dominate one another is asserted without proving that the induced support subgraph has no isolated vertices.",
+    "The one-support case is not rigorously shown to imply that the graph is a star, nor is the classification of its minimal total dominating sets proved.",
+    "The formal artifact is not publicly auditable: no source repository, immutable commit, public URL, Lean version, mathlib revision, or complete source file is supplied.",
+    "The Lean signature shown in the paper suppresses finiteness-related context or typeclass assumptions needed to interpret cardinalities and the independence number.",
+    "Novelty is not established relative to the specialized literature on well total domination; citing only general books is insufficient for a selective venue.",
+    "The contribution is a very elementary sufficient condition, with no examples, converse analysis, comparison with known criteria, or meaningful structural consequences demonstrating significance."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is readable, but the sentence that pendant vertices form a canonical independent obstruction needs an explicit exception for the connected graph K2, whose two pendant vertices are adjacent. The equality hypothesis excludes K2, but that exclusion must be proved before treating P as independent. The introduction should also state whether the graph is assumed nonempty and identify the precise existing problem or conjecture source.",
+    "related_work": "The discussion is too generic to support a novelty claim. It does not cite research specifically on well totally dominated graphs, well-dominated variants relevant to total domination, or any previous formulation of WOWII Conjecture 315. A selective mathematics venue needs a comparison with known characterizations and sufficient conditions, together with exact provenance for the conjecture.",
+    "preliminaries": "The paper needs a proper setup section defining pendantVertices, support vertices, total dominating sets, inclusion-minimality, IsWellTotallyDominated, and the convention for the independence number. State all finiteness and decidability assumptions represented in Lean. Handle K2 explicitly, since P is not independent there. It would help to distinguish the set S=V(G)\\P of all non-pendant vertices from the set of support vertices; equality later proves these sets coincide, but they are not identical by definition.",
+    "proof": "The proof is presently a sketch rather than a journal proof. After excluding K2, one can directly prove that every non-pendant vertex v has a pendant neighbor: otherwise P union {v} is independent and has size |P|+1. Next prove that every vertex of S has a neighbor in S when |S|>=2. If s had no such neighbor, all of its neighbors would be pendant; connectedness would then force every vertex to be s or one of those leaves, contradicting |S|>=2. These lemmas show that S is a total dominating set. Every total dominating set contains S because each s in S supports a pendant vertex, so S is the unique inclusion-minimal total dominating set. If |S|=1, connectedness implies that G is a star; its minimal total dominating sets are exactly {s,p} for pendant vertices p, and hence all have size two. Each assertion, including nonemptiness and finite-cardinality comparisons, should be written out.",
+    "formalization": "A build-report JSON is not an independently checkable formalization artifact. The manuscript must provide the complete Lean source and dependency metadata at a stable public location and immutable revision. The displayed theorem signature should include or explain all ambient variables and instances, especially finiteness assumptions. The authors should document the definitions behind indepNum, pendantVertices, and IsWellTotallyDominated, and clarify whether the placeholder scan covers only the target file or the complete dependency closure. A successful build does not by itself establish that imported axioms or custom definitions faithfully encode the informal concepts.",
+    "sharpness": "The limitations section acknowledges that the result is only sufficient, but it does not analyze sharpness. Include representative graph families satisfying the hypothesis, examples of well totally dominated graphs failing it, and a discussion of whether the criterion is already an immediate corollary of known structural results. These can be mathematical examples rather than experiments. Without such context, the theorem and its formalization appear too slight for a selective journal.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Replace the proof sketch with a complete proof covering the K2 exception, the identification of non-pendant and support vertices, domination within the support core, uniqueness of the minimal total dominating set when the core has at least two vertices, and the star classification when it has one vertex.",
+    "Provide a complete, stable, publicly accessible Lean artifact with an immutable commit, dependency versions, exact build instructions, and the source of the target theorem.",
+    "State all mathematical and Lean-side assumptions explicitly, including finiteness, nonemptiness if required, decidability, and the definitions used by the formal theorem.",
+    "Establish novelty through specialized literature on well total domination and give exact provenance and status for WOWII Conjecture 315.",
+    "Add mathematical examples and sharpness discussion sufficient to place the criterion within known graph theory and to justify its significance."
+  ],
+  "change_requests": [
+    {
+      "request": "Write a complete proof of the support-core theorem, including explicit lemmas for the K2 exception, P union {v}, the absence of isolated vertices in the induced non-pendant core, and the star case.",
+      "category": "proof_gap",
+      "priority": "high",
+      "targets": [
+        "method",
+        "proof"
+      ],
+      "rationale": "The current prose skips the central inferences needed to establish the theorem independently of an unavailable formal artifact.",
+      "text_only": false
+    },
+    {
+      "request": "Release the theorem source and complete reproducibility metadata at a stable public URL and immutable revision.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The supplied manifest reports a build but does not permit reviewers or readers to inspect definitions, assumptions, dependencies, or proof terms.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the definitions and explain every ambient assumption omitted from the displayed Lean declaration.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The relationship between the informal finite-graph theorem and the displayed polymorphic Lean statement cannot currently be checked.",
+      "text_only": true
+    },
+    {
+      "request": "Conduct and report a specialized literature comparison for well total domination and document the original source of Conjecture 315.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "The manuscript does not establish that the theorem or criterion is new, and general textbooks do not resolve that question.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract and conclusion so that the formal-verification claim is explicitly conditional on the reported artifact until a publicly inspectable source and revision are supplied.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current wording presents independent verification as established even though only a generated report, not the formal source, is available.",
+      "text_only": true
+    },
+    {
+      "request": "Add examples satisfying the equality, well totally dominated examples that fail it, and a concise assessment of whether the hypothesis or conclusion can be strengthened.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "discussion"
+      ],
+      "rationale": "Examples and sharpness analysis are needed to demonstrate mathematical scope and significance; no empirical study is required.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The theorem may be correct and appears to admit a short rigorous proof, but the submitted proof has substantive omissions, the formal source cannot be audited, novelty is unsupported, and the contribution is too limited for a selective fixed-decision venue.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable new submission would require a complete mathematical proof, a genuinely reproducible formal artifact, specialized novelty analysis, and substantially stronger contextualization. These changes require a new review cycle rather than ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central proof is incomplete, the Lean artifact is not independently auditable, and novelty relative to specialized prior work has not been established."
+  },
+  "review_metadata": {
+    "reviewer_role": "math",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 6,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies a real and important gap in DeFi security research: incident catalogs often support narrative attribution but not executable replay, and making that distinction explicit is valuable.",
+    "The proposed replay-readiness score is interpretable and operationally meaningful for blockchain-security workflows; the feature set tracks concrete evidence types such as anchors, archive-state access, contract context, and harness fit.",
+    "The manuscript is generally well written and repeatedly tries to separate replay-readiness from exploit truth, which is the right evidentiary stance for incident forensics."
+  ],
+  "weaknesses": [
+    "The quantitative validation is far too thin for the strength of the reported metrics: the main binary evaluation uses only 12 cases and only 1 verified positive, so the AUC, accuracy, and AP numbers are extremely fragile and dominated by a single incident.",
+    "The binary label design conflates 'attempted but unreplayable' with 'no implemented replay test', so the score is partly predicting implementation status and curation completeness rather than replay reproducibility alone.",
+    "Several core modeling choices are insufficiently justified or stress-tested, including the fixed 1/2 weights, the 0.80 decision threshold, the selection of the 12 scored cases, and the use of a 20-group counterfactual benchmark that appears partly derived from the same assumptions encoded in the score.",
+    "The evidence packet raises a serious reproducibility concern: canonical replay-case identifiers appear to have been lost in the corpus artifact, and the 12 scored incidents were linked back heuristically rather than through preserved deterministic keys."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction motivates the problem well and the distinction between narrative incident reporting and executable replay is compelling. However, it currently presents the quantitative results too assertively given the evidence base; the emphasis on AUC/accuracy in the last paragraph reads stronger than the later caveats justify. It also contains a consistency issue: it suggests the comparison is against attack-family baselines, but the experiments section uses three artifact-based binary baselines and only uses attack family for the ordered partition analysis. The introduction should frame this as a pilot benchmark/protocol paper unless the empirical support is substantially strengthened.",
+    "related_work": "The related work section is broad and mostly relevant, especially on smart-contract analysis and DeFi attack taxonomies. What is missing is a sharper connection to reproducibility, dataset quality, artifact evaluation, and security benchmarking methodology; right now the narrative stays close to vulnerability-analysis papers and only indirectly motivates why replay-readiness is a distinct scientific object. The paper would benefit from more direct contrast with prior incident datasets, postmortem corpora, or replay/reconstruction workflows, and from explicitly stating what is new relative to taxonomy-based incident analysis rather than only listing adjacent tools.",
+    "method": "This section is the main place where more rigor is needed. The ten features are intuitive, but the paper does not specify annotation criteria precisely enough for an external reviewer to reproduce them: what exact evidence counts as a valid anchor, scaffold, archive-state availability, or harness fit, and how were ambiguous cases adjudicated? The fixed weights and the 0.80 threshold are described as deterministic but not adequately justified beyond intuition, and no sensitivity analysis is reported. More importantly, the three-state outcome structure is methodologically mismatched with the binary endpoint, because 'unimplemented' is not the same scientific condition as 'attempted and failed.' Finally, given the evidence packet's note that stable identifiers were lost and linkage was heuristic, the method section must document corpus provenance, linkage integrity, and any manual matching protocol explicitly.",
+    "experiments": "This is the weakest section scientifically. The main headline result is based on one verified positive, which makes AUC 0.955 versus 0.909, AP=1.000, and the one-false-positive improvement at threshold 0.80 too unstable to support strong conclusions. The paper needs uncertainty estimates and robustness analyses; the evidence packet already suggests that dropping Euler collapses confirmatory leverage, and that result should be front-and-center. The evaluation also mixes two different questions: readiness for attempting replay versus success of replay once attempted. The 20-group blocker benchmark is interesting for mechanism illustration, but if it is partially constructed from the same feature logic as the score, it should not be presented as independent confirmatory evidence. Finally, baseline reporting is inconsistent between abstract/introduction and the experiments table, and the current baselines are weak for supporting claims of superiority.",
+    "discussion": "The discussion is thoughtful and generally cautious, especially in distinguishing evidence sufficiency from exploit truth. Still, it does not fully absorb the implications of the fragility analysis and data-linkage issue. Statements such as 'artifact availability carries substantial signal' should be softened or paired immediately with the fact that the signal is effectively established by one verified case and a separation between executed and unimplemented cases. The discussion should also engage more directly with the possibility that the score is measuring workflow maturity or curation completeness rather than reproducibility in the narrower scientific sense.",
+    "conclusion": "The conclusion is well written, but it still overstates what has been shown. The strongest supported claim is that the proposed feature schema may be a useful benchmark-oriented metadata layer for triaging replay effort; the paper has not convincingly established reliable predictive performance for replay reproducibility. The conclusion should be tightened to emphasize protocol design, annotation schema, and pilot evidence, and should avoid summarizing the quantitative gains without simultaneously reminding the reader that they are based on one verified replay and a very small curated subset."
+  },
+  "required_changes": [
+    "Reframe the title, abstract, introduction, and conclusion to present the work as a pilot benchmark/measurement study rather than a validated predictive evaluation of replay reproducibility.",
+    "Document the corpus provenance and linkage pipeline in enough detail to make the 12-case subset reproducible, including how canonical identifiers were preserved or, if not preserved, how heuristic matching was performed and audited.",
+    "Separate 'attempted but unreplayable' from 'not yet implemented' in the main evaluation and add robustness/uncertainty analyses appropriate to the tiny sample, including leave-one-out and confidence intervals or permutation-based uncertainty.",
+    "Justify and stress-test the feature weights and the 0.80 threshold with explicit sensitivity analyses rather than relying only on intuition.",
+    "Clarify the role of the 20-group blocker benchmark and avoid using it as independent confirmatory evidence unless it is validated on additional real incidents.",
+    "Fix the inconsistency in baseline descriptions across the abstract, introduction, and experiments, and compare against stronger baselines if the paper retains performance claims."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the title, abstract, introduction, and conclusion so the paper is explicitly framed as a pilot replay-readiness benchmark and annotation protocol, not as a strongly validated predictive model of reproducibility.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion",
+        "experiments"
+      ],
+      "rationale": "The current presentation foregrounds quantitative gains that are not adequately supported by a 12-case sample with one verified positive.",
+      "text_only": true
+    },
+    {
+      "request": "Add a reproducibility/provenance subsection that explains exactly how the 12 replay-scored incidents were linked to the 2,036-row corpus, whether canonical IDs were missing in the release artifact, what heuristic matching steps were used, and how linkage errors were audited.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Deterministic replay-readiness claims are undermined if the core case linkage depends on undocumented heuristic recovery rather than preserved stable keys.",
+      "text_only": false
+    },
+    {
+      "request": "Redesign the main analysis so that 'verified', 'attempted but unreplayable', and 'not implemented' are treated as distinct outcomes, and report robustness analyses such as leave-one-out, bootstrap or permutation uncertainty, and sensitivity to dropping the lone verified case.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current binary endpoint collapses scientifically different states and yields unstable metrics that are dominated by a single positive case.",
+      "text_only": false
+    },
+    {
+      "request": "Provide an explicit sensitivity/ablation study for the ten feature weights and for the 0.80 threshold, including whether the main ordering and bucket separation survive alternative reasonable settings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without sensitivity analysis, it is unclear whether the reported gains reflect a robust measurement principle or a hand-tuned scoring rule.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify that the 20-group blocker benchmark is synthetic or counterfactual if that is the case, and either demote it to mechanism illustration or validate the same claims on additional real incidents with observed blockers.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Using a benchmark that is partly constructed from the paper's own feature assumptions risks circular validation and overstates empirical support.",
+      "text_only": false
+    },
+    {
+      "request": "Resolve the baseline inconsistency and add stronger comparators on the same task, clearly separating artifact-count baselines, attack-family baselines, and any ordinal or heuristic alternatives.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "experiments"
+      ],
+      "rationale": "The abstract/introduction and experiment table currently describe different baselines, which makes the main comparative claim hard to interpret.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the feature-definition table into case-level annotation rules with concrete examples of what counts as evidence for anchors, archive-state availability, replay logic, and harness fit.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current prose is intuitive but not specific enough for independent annotation or replication.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The empirical claims rest on 12 cases with only one verified positive, the main endpoint conflates unimplemented and unreplayable incidents, and the corpus linkage/provenance story is not yet reproducible enough for a top-tier conference paper."
+  }
+}

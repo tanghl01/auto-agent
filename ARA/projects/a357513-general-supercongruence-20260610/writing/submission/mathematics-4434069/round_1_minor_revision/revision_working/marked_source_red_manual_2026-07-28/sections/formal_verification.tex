@@ -1,0 +1,49 @@
+\section{Formal Verification}
+\begingroup\color{red}
+The threshold theorem is formalized in Lean~4 with mathlib
+\citep{deMoura2021lean,mathlib2020}.  The pinned public source is available at
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/b7351db516d97340a8b967a5330eef9e80d5fbf5/a357513_general_supercongruence}.
+\end{quote}
+The paper-local mirror
+\path{supplement/lean_artifact/a357513_lean_support.v1.zip} contains the
+tracked source at that commit, its Lake configuration and dependency lock,
+the Lean toolchain, and the FormalConjectures source.  The accompanying
+\path{ARTIFACT_MANIFEST.json} and \path{SHA256SUMS} identify every archived
+file.
+
+The formal development includes a declaration whose type directly exposes
+the threshold in \Cref{thm:a357513}:
+\begin{quote}\footnotesize
+\begin{verbatim}
+lemma zmod_u_vanish_mod_p4_of_large
+    (p m : Nat) (hp : p.Prime) (hlarge : 2 * m + 6 < p) :
+    ((OeisA357513.u m (p - 1) : Nat) : ZMod (p ^ 4)) = 0
+\end{verbatim}
+\end{quote}
+The declaration \path{general_supercongruence_eventual} packages this
+threshold theorem with the witness
+\texttt{Finset.Icc 0 (2 * m + 6)}.  The later
+\path{general_supercongruence_source_statement} supplies the existential
+interface used by FormalConjectures.  Thus the explicit inequality is visible
+in a theorem type rather than only inside an existential proof term.
+
+After extracting the archive into a directory without a \path{.lake} cache,
+the recorded verification uses:
+\begin{quote}\footnotesize
+\begin{verbatim}
+lake exe cache get
+lake build \
+  'AmraLibrary.OpenProblemBatches.'\
+'TrueOpenNextRound20260606.'\
+'«04_general_supercongruence_zmod_cast»'
+lake env lean ../AxiomAudit.lean
+\end{verbatim}
+\end{quote}
+The clean build completed all \(1248\) jobs.  The
+\path{AxiomAudit.lean} run reports only
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} for the
+four paper-facing declarations.  The complete commands, hashes, dependency
+revisions, build transcript, theorem manifest, and audit output remain in the
+supplementary package.
+\endgroup

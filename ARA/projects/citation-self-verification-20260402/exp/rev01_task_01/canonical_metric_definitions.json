@@ -1,0 +1,63 @@
+{
+  "resampling_unit": "prompt",
+  "primary_methods": [
+    "retrieval_only",
+    "intrinsic_verify",
+    "metadata_verify",
+    "evidence_aware"
+  ],
+  "citation_level_label_set": [
+    "supported",
+    "partial",
+    "unsupported",
+    "fabricated",
+    "abstained"
+  ],
+  "metrics": {
+    "strict_support_rate": {
+      "formula": "supported_count / total_slots",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Only fully supported citations receive credit."
+    },
+    "support_rate": {
+      "formula": "(supported_count + 0.5 * partial_count) / total_slots",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Partial support receives half credit."
+    },
+    "fabricated_citation_rate": {
+      "formula": "fabricated_count / total_slots",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Counts fabricated or invalid citations."
+    },
+    "abstention_rate": {
+      "formula": "abstained_count / total_slots",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Tracks withheld or missing citations separately from correctness."
+    },
+    "coverage": {
+      "formula": "1 - abstention_rate",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Fraction of citation slots where a citation was emitted."
+    },
+    "correctness_given_emitted": {
+      "formula": "(supported_count + 0.5 * partial_count) / (total_slots - abstained_count)",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Defined as 0 when no citation is emitted."
+    },
+    "usefulness": {
+      "formula": "coverage * correctness_given_emitted",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Under the released schema this equals support_rate exactly."
+    },
+    "revision_rate": {
+      "formula": "changed_slots_vs_retrieval_only / comparable_slots_vs_retrieval_only",
+      "level": "per prompt, then mean across prompts",
+      "notes": "A slot is revised if its adjudicated label or cited reference differs from retrieval-only for the same prompt_id, claim_id, citation_slot."
+    },
+    "paragraph_usefulness": {
+      "formula": "external annotation score where available",
+      "level": "per prompt, then mean across prompts",
+      "notes": "Optional. Left null when no external usefulness annotation is discoverable."
+    }
+  }
+}

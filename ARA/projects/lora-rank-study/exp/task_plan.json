@@ -1,0 +1,233 @@
+{
+  "project_title": "Rank as Regularization in Few-Shot Text Classification",
+  "research_question": "How does optimal LoRA rank vary with training set size in few-shot text classification, and can rank serve as an effective regularization mechanism?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment Setup and Data Preparation",
+      "type": "setup",
+      "description": "Install required packages, download 6 text classification datasets from HuggingFace (AG News, SST-2, TREC, Emotion, Banking77, Financial PhraseBank), and prepare few-shot splits with n=[10, 25, 50, 100] samples per class for 3 random seeds. Store processed datasets to disk.",
+      "dependencies": [],
+      "inputs": [
+        "None - fetches from HuggingFace datasets"
+      ],
+      "outputs": [
+        "datasets/ directory with processed few-shot splits",
+        "metadata.json with dataset statistics",
+        "requirements.txt with pinned versions"
+      ],
+      "success_criteria": "All 6 datasets downloaded, splits created for all n values and seeds, total storage <500MB",
+      "estimated_compute": "minimal",
+      "code_hint": "Use datasets library to load datasets, implement stratified sampling function for few-shot splits, save to disk as parquet files with naming convention {dataset}_{n}shot_seed{seed}.parquet"
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline Linear Probing",
+      "type": "baseline",
+      "description": "Freeze DistilBERT base model and train only classification head on all datasets with n=[10, 25, 50, 100] for 3 seeds. This establishes lower bound performance without adaptation.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed few-shot datasets from task_01"
+      ],
+      "outputs": [
+        "results/baseline_linear_probing.json with train/test accuracy per dataset/n/seed",
+        "Training logs and checkpoints"
+      ],
+      "success_criteria": "Completed training on all 24 configurations (6 datasets × 4 sample sizes) with 3 seeds each, results saved",
+      "estimated_compute": "low",
+      "code_hint": "Load distilbert-base-uncased, freeze all layers except classification head, use AdamW with lr=3e-4, batch_size=16, epochs=20 with early stopping, log metrics to JSON"
+    },
+    {
+      "id": "task_03",
+      "name": "LoRA Rank Sweep - Low Data Regime",
+      "type": "training",
+      "description": "Train DistilBERT with LoRA at ranks r=[1, 2, 4, 8, 16] on 3 datasets (SST-2, TREC, Emotion) with n=[10, 25, 50] samples per class for 3 seeds. Focus on few-shot regime where rank effects should be strongest.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed few-shot datasets for SST-2, TREC, Emotion with n=[10,25,50]"
+      ],
+      "outputs": [
+        "results/rank_sweep_low_data.json with train/test accuracy, generalization gap per config",
+        "Trained LoRA adapters (optional save)",
+        "Training curves"
+      ],
+      "success_criteria": "135 training runs completed (3 datasets × 3 n values × 5 ranks × 3 seeds), clear patterns in rank vs accuracy visible",
+      "estimated_compute": "high",
+      "code_hint": "Use PEFT library with LoraConfig targeting q_proj and v_proj, alpha=rank, train with same hyperparams as baseline, track train and test accuracy each epoch, save metrics to JSON, each run should take 3-5 minutes"
+    },
+    {
+      "id": "task_04",
+      "name": "LoRA Rank Sweep - Medium Data Regime",
+      "type": "training",
+      "description": "Train DistilBERT with LoRA at ranks r=[1, 2, 4, 8, 16, 32] on same 3 datasets with n=100 samples per class for 3 seeds. Test if rank matters less with more data.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed few-shot datasets for SST-2, TREC, Emotion with n=100"
+      ],
+      "outputs": [
+        "results/rank_sweep_medium_data.json with metrics",
+        "Comparison showing rank effects diminish with more data"
+      ],
+      "success_criteria": "54 training runs completed (3 datasets × 6 ranks × 3 seeds), results show different patterns than low-data regime",
+      "estimated_compute": "medium",
+      "code_hint": "Same setup as task_03 but with n=100 and include r=32, expect higher ranks to perform better than in low-data regime"
+    },
+    {
+      "id": "task_05",
+      "name": "Regularization Comparison Experiment",
+      "type": "experiment",
+      "description": "Compare low rank (r=2) vs standard rank (r=8) with traditional regularization (dropout=0.1, weight_decay=0.01) on 3 datasets with n=[25, 50] for 3 seeds. Test if rank is as effective as traditional regularization.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed datasets for SST-2, TREC, Emotion with n=[25,50]"
+      ],
+      "outputs": [
+        "results/regularization_comparison.json with metrics for 5 conditions: r=2, r=8, r=8+dropout, r=8+wd, r=8+both"
+      ],
+      "success_criteria": "90 runs completed (3 datasets × 2 n values × 5 conditions × 3 seeds), clear comparison of regularization methods",
+      "estimated_compute": "medium",
+      "code_hint": "Train 5 configurations per dataset/n/seed: (r=2, dropout=0, wd=0), (r=8, 0, 0), (r=8, 0.1, 0), (r=8, 0, 0.01), (r=8, 0.1, 0.01), compare generalization gaps"
+    },
+    {
+      "id": "task_06",
+      "name": "Extended Dataset Validation",
+      "type": "training",
+      "description": "Validate key findings on 3 additional datasets (AG News, Banking77, Financial PhraseBank) with optimal and suboptimal ranks identified from tasks 3-4. Use n=[10, 50, 100] to cover the range.",
+      "dependencies": [
+        "task_01",
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "Processed datasets for AG News, Banking77, Financial PhraseBank",
+        "Identified optimal ranks from previous experiments"
+      ],
+      "outputs": [
+        "results/validation_datasets.json with performance of r=[2, 8, 16] on new datasets"
+      ],
+      "success_criteria": "81 runs completed (3 datasets × 3 n values × 3 ranks × 3 seeds), patterns consistent with earlier findings",
+      "estimated_compute": "medium",
+      "code_hint": "Test r=[2, 8, 16] on the 3 validation datasets, confirm that r=2 works best at n=10, r=8 at n=50-100, save all metrics"
+    },
+    {
+      "id": "task_07",
+      "name": "Architecture Validation with GPT-2",
+      "type": "training",
+      "description": "Validate rank-sample size relationship on decoder architecture. Train GPT-2 (small, 117M params) with LoRA ranks r=[2, 8, 16] on 2 datasets (SST-2, TREC) with n=[25, 50] for 2 seeds to check generalization beyond encoder models.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed datasets for SST-2, TREC with n=[25,50]"
+      ],
+      "outputs": [
+        "results/gpt2_validation.json showing rank effects persist on decoder architecture"
+      ],
+      "success_criteria": "24 runs completed (2 datasets × 2 n values × 3 ranks × 2 seeds), similar rank-sample trends as DistilBERT",
+      "estimated_compute": "medium",
+      "code_hint": "Load gpt2 from HuggingFace, add LoRA to attention layers, add classification head, use causal LM tokenization with padding, train with same protocol"
+    },
+    {
+      "id": "task_08",
+      "name": "Overfitting Dynamics Analysis",
+      "type": "analysis",
+      "description": "Analyze training curves to characterize overfitting patterns. Compute epoch-by-epoch train-test gaps, identify overfitting onset, measure convergence speed for different ranks. Generate learning curve visualizations.",
+      "dependencies": [
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "All training logs from tasks 3-5 with per-epoch metrics"
+      ],
+      "outputs": [
+        "analysis/overfitting_analysis.json with gap metrics, onset epochs",
+        "figures/learning_curves_{dataset}_{n}.png showing train/test curves by rank"
+      ],
+      "success_criteria": "Clear visualization showing train-test divergence increases with rank in low-data regime, quantitative metrics computed",
+      "estimated_compute": "minimal",
+      "code_hint": "Load all training logs, compute generalization gap = train_acc - test_acc per epoch, identify when gap exceeds 10%, plot learning curves grouped by rank, compute statistics"
+    },
+    {
+      "id": "task_09",
+      "name": "Rank-Sample Size Relationship Fitting",
+      "type": "analysis",
+      "description": "Fit the hypothesized relationship r_opt = k/log(n+c) to empirical data. For each dataset, identify optimal rank at each sample size, perform regression to estimate k and c parameters, compute R² values.",
+      "dependencies": [
+        "task_03",
+        "task_04",
+        "task_06"
+      ],
+      "inputs": [
+        "Results from all rank sweep experiments"
+      ],
+      "outputs": [
+        "analysis/rank_sample_relationship.json with fitted parameters k, c, R² per dataset",
+        "figures/rank_vs_sample_size.png showing fitted curves"
+      ],
+      "success_criteria": "Regression models fitted for all datasets, mean R² > 0.6, clear inverse relationship visible",
+      "estimated_compute": "minimal",
+      "code_hint": "For each dataset, extract optimal rank (max test acc) at each n, use scipy.optimize.curve_fit to fit r = k/log(n+c), plot data points and fitted curves, compute goodness of fit"
+    },
+    {
+      "id": "task_10",
+      "name": "Final Results Synthesis and Visualization",
+      "type": "analysis",
+      "description": "Generate comprehensive result tables, statistical tests, and publication-ready figures. Compute effect sizes, perform paired t-tests, create heatmaps of accuracy by rank×n, synthesize practical guidelines.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04",
+        "task_05",
+        "task_06",
+        "task_07",
+        "task_08",
+        "task_09"
+      ],
+      "inputs": [
+        "All experimental results from tasks 2-7",
+        "Analysis outputs from tasks 8-9"
+      ],
+      "outputs": [
+        "results/final_summary.json with aggregated statistics",
+        "figures/ directory with 8-10 publication figures",
+        "guidelines.md with practical recommendations",
+        "statistical_tests.json with p-values and effect sizes"
+      ],
+      "success_criteria": "All hypotheses tested with statistical significance, clear guidelines produced (e.g., 'use r≤4 for n<50'), figures ready for publication",
+      "estimated_compute": "minimal",
+      "code_hint": "Aggregate all results, compute means and stds across seeds, run paired t-tests comparing ranks at fixed n, create heatmaps with seaborn, generate bar plots for regularization comparison, write markdown summary with actionable guidelines"
+    }
+  ],
+  "expected_total_tasks": 10,
+  "resource_requirements": {
+    "python_packages": [
+      "torch>=2.0.0",
+      "transformers>=4.35.0",
+      "peft>=0.7.0",
+      "datasets>=2.14.0",
+      "accelerate>=0.24.0",
+      "scipy>=1.11.0",
+      "scikit-learn>=1.3.0",
+      "matplotlib>=3.7.0",
+      "seaborn>=0.12.0",
+      "pandas>=2.0.0",
+      "numpy>=1.24.0",
+      "tqdm>=4.65.0"
+    ],
+    "data_sources": [
+      "HuggingFace datasets: ag_news, sst2, trec, emotion, banking77, financial_phrasebank",
+      "All datasets publicly available via datasets library"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 480
+  }
+}

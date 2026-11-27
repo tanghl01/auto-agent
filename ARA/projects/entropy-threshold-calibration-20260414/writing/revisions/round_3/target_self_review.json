@@ -1,0 +1,214 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper asks a narrow, practically relevant question and generally keeps its claims restricted to fixed-model binary tabular selective prediction.",
+    "Freezing model fitting, calibration, and the test set while resampling only the threshold-selection subset is a clean design for isolating one source of deployment variability.",
+    "The order-statistic/Beta reference is appropriate under the stated i.i.d. continuous-score idealization, and the manuscript appropriately acknowledges deviations caused by finite-pool sampling, fixed-test evaluation, and ties.",
+    "Separating undercoverage from overcoverage is substantially more informative than reporting only absolute coverage error.",
+    "The score-equivalence discussion correctly recognizes that binary entropy, margin, and maximum probability rank examples identically when they are derived from the same posterior and ties are handled consistently.",
+    "The prevalence-mismatch analysis is interpreted cautiously, with a useful distinction between threshold-estimation noise and mixture mismatch.",
+    "The paper is unusually transparent about its limited empirical scope and does not present the interval rules as formal guarantees under the actual without-replacement protocol."
+  ],
+  "weaknesses": [
+    "The central empirical comparison confounds threshold quality with realized coverage. Naive quantiles retain fewer, more confident examples when they under-cover, so their lower selective risk is largely mechanical. Selective risk values are not meaningfully comparable across methods unless coverage is matched or an explicit utility or risk-coverage criterion is used.",
+    "The statistical treatment of the operating-point sweep is insufficiently specified. Confidence intervals formed from thousands of repeated selections may quantify only conditional Monte Carlo error and can become pseudoreplicated because repetitions share the same fitted models, pools, and fixed test sets. They do not quantify uncertainty across datasets, splits, or model fits.",
+    "The evidence comprises only two primary datasets and five dataset-model settings. Repeated resampling does not create independent benchmark evidence, so claims about stable rule ordering remain weak even within tabular classification.",
+    "The paper compares only Wilson, Clopper-Pearson/Exact-Beta, and DKW despite acknowledging alternatives such as Jeffreys and mid-p. The supplied evidence packet indicates that an alternative small-sample interval may alter the Wilson-centered frontier, making this omission particularly important.",
+    "The actual finite-population design is not theoretically aligned with the interval constructions. The manuscript labels the methods heuristics, but it does not compare them to a finite-population-corrected rule or quantify when the i.i.d. approximations materially fail.",
+    "Reproducibility is not adequate for a top-tier empirical paper. Model configurations are deferred to external manifests, and the manuscript explicitly permits approximate reconstruction when seeds or manifests are missing. The evidence packet also identifies incomplete provenance.",
+    "Calibration is said to be held fixed, but the exact fitting partitions, calibrator objectives, hyperparameters, preprocessing, pool sizes, test sizes, and random-seed structure are not reported in the manuscript.",
+    "The term 'severe-undercoverage probability' is sometimes used for the two-sided event P(|C-hat-kappa| > 0.05), which includes overcoverage and is therefore mislabeled.",
+    "The fixed tolerance of 0.05 has very different operational meaning at target coverages 0.70 and 0.95, yet no justification or sensitivity analysis is provided.",
+    "The novelty is modest: the main mathematical mechanism is a standard order-statistic fact, binary score equivalence is elementary, and the conservative rules are classical interval or concentration constructions.",
+    "There is no direct assessment of unconditional variability from retraining, split selection, and calibration fitting. Factoring these out is valid for isolation, but the resulting practical recommendations may understate total deployment variability.",
+    "The claim that Wilson and Exact/Beta 'dominate' on undercoverage is too strong: they reduce one loss component by accepting overcoverage, and dominance has not been established under a joint criterion."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly identifies the inferential object and appropriately limits the scope. However, it should distinguish conditional threshold variability, given one fitted model and one fixed split, from full pipeline or deployment uncertainty. The contribution list should also avoid implying broad empirical support from five highly dependent dataset-model settings. State explicitly that repeated resamples improve estimation of conditional behavior but do not increase the number of independent benchmark units.",
+    "related_work": "The discussion covers classical reject-option classification and calibration but is too vague around RCPS, Learn-Then-Test, and betting-based methods: these methods are invoked repeatedly without corresponding identifiable citations in the provided bibliography. The paper should cite and compare against the closest work on tolerance intervals, nonparametric quantile confidence bounds, split-conformal quantiles, finite-population quantile inference, and validation-based operating-point selection. The omission of Jeffreys, mid-p, and other interval rules needs stronger justification or an empirical comparison.",
+    "preliminaries": "The definitions of population, finite-pool, and fixed-test coverage are useful, but the sampling distributions must be specified more precisely. Define the source and sizes of every partition, whether subsets are independently redrawn across repetitions, whether class-stratified sampling is used, and whether the selection pool overlaps the calibration or test data. Clarify that the probabilities U-minus and U-plus are conditional on the frozen model, pool, and test set. Correct the inconsistent use of 'undercoverage' for a two-sided deviation event and justify the absolute 0.05 tolerance.",
+    "proof": "There is no main proof, and the manuscript should not be evaluated as providing a new theoretical result. The Beta order-statistic statement is standard and correct under continuity and i.i.d. sampling, but its relationship to the actual without-replacement, fixed-test protocol is only heuristic. If a theoretical contribution is intended, the paper needs a formal finite-population result that propagates threshold-selection and test-set uncertainty. Otherwise, explicitly frame all theory as background used to organize the audit.",
+    "formalization": "The rank rules are mostly well specified, including fallback behavior, but several details require repair. Prove or cite the equivalence between the Beta quantile and the relevant one-sided Clopper-Pearson construction, state the confidence-level convention unambiguously, and explain endpoint behavior when no rank can certify the target. Tie handling should be incorporated into the estimand rather than treated only as an empirical correction. Most importantly, the paper needs a formal comparison criterion combining undercoverage, overcoverage, and selective risk; marginally minimizing undercoverage cannot establish overall dominance.",
+    "sharpness": "The manuscript is commendably cautious, but some remaining language exceeds the evidence. 'Dominate on undercoverage' should be replaced by 'has lower estimated undercoverage under this conditional protocol.' Recommendations of Wilson or Exact/Beta as defaults require either a prespecified asymmetric loss or evidence across more independent splits and datasets. The conclusions should emphasize that lower selective risk for the naive rule is expected when it realizes lower coverage, and that no rule is preferable without specifying the cost of undercoverage, overcoverage, and error.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "rev01_multidataset_table": "",
+    "rev02_extension_table": "",
+    "rev02_fixed_model_table": "",
+    "rev03_prevalence_audit_table": "",
+    "rev03_quantile_baseline_table": "",
+    "rev03_sensitivity_table": "",
+    "rev04_matched_prevalence_table": "",
+    "rev04_method_comparison_table": "",
+    "rev04_noise_decomposition_table": "",
+    "rev04_score_equivalence_table": "",
+    "rev05_dataset_audit_table": "",
+    "rev05_operating_sweep_table": "",
+    "rev05_primary_setting_table": "",
+    "rev06_operating_sweep_table": ""
+  },
+  "required_changes": [
+    "Reanalyze method comparisons using a prespecified joint criterion, such as an interval score, shortfall-weighted utility, or risk evaluated at matched realized coverage; do not interpret raw selective-risk differences across unequal coverages as method quality.",
+    "Provide statistically valid uncertainty summaries that distinguish conditional Monte Carlo error from variability across datasets, splits, model fitting, and calibration fitting. Avoid treating repeated resamples sharing a fixed pipeline as independent benchmark replications.",
+    "Add competitive small-sample quantile or interval baselines, at minimum Jeffreys and one finite-population-aware construction, or provide a compelling technical justification for their exclusion.",
+    "Fully document datasets, preprocessing, split sizes, selection-pool construction, model hyperparameters, calibration procedure, random seeds, and software versions, and release sufficient manifests to reproduce every reported table exactly.",
+    "Correct terminology and reporting inconsistencies, especially the use of 'severe undercoverage' for a two-sided deviation probability.",
+    "Temper claims of dominance and default-rule recommendations so that they reflect the conditional, two-dataset case-study evidence.",
+    "Add sensitivity analysis for the 0.05 tolerance and report results by target coverage and setting rather than relying primarily on averages.",
+    "Provide complete citations and a concrete comparison to RCPS, Learn-Then-Test, betting-based procedures, tolerance intervals, and finite-population quantile inference."
+  ],
+  "change_requests": [
+    {
+      "request": "Evaluate all threshold rules under a prespecified scalar loss that jointly penalizes undercoverage, overcoverage, and prediction error, and additionally compare selective risk at matched realized coverage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current risk comparison rewards naive quantiles for retaining fewer, easier examples and therefore cannot support conclusions about superior risk or overall rule quality.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the clean audit across multiple independent train/calibration/pool/test splits and report a hierarchical variance decomposition separating split, model/calibrator, threshold-subset, and fixed-test components.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Current intervals quantify conditional resampling behavior around a single frozen pipeline and do not support generalization across splits or deployments.",
+      "text_only": false
+    },
+    {
+      "request": "Add Jeffreys and at least one finite-population-aware quantile or confidence-bound baseline, with the same operating-point sweep and paired comparisons.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The compared baseline set is incomplete, and available artifact evidence suggests an omitted interval rule may alter the empirical frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Specify exactly how Monte Carlo confidence intervals are computed and replace pooled binomial intervals with intervals respecting clustering by setting, target, split, and shared test set.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Pooling thousands of conditionally dependent selections can produce overly narrow intervals and obscure benchmark heterogeneity.",
+      "text_only": false
+    },
+    {
+      "request": "Report sensitivity to several absolute and relative coverage tolerances and show results separately for each target coverage.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A fixed 0.05 threshold is arbitrary and changes meaning across operating targets.",
+      "text_only": false
+    },
+    {
+      "request": "Replace claims that Wilson or Exact/Beta dominate with statements restricted to their estimated lower-tail behavior under the specified conditional protocol.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Lower undercoverage obtained through greater overcoverage is a trade-off, not dominance.",
+      "text_only": true
+    },
+    {
+      "request": "Correct every instance where the two-sided event P(|C-hat-kappa| > 0.05) is called undercoverage, and consistently distinguish lower-tail, upper-tail, and two-sided failure.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current terminology can reverse the interpretation of the reported metric.",
+      "text_only": true
+    },
+    {
+      "request": "Add a complete reproducibility table containing partition sizes, preprocessing, model and calibration hyperparameters, pool sampling rules, seed lists, software versions, and artifact identifiers.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Approximate reconstruction and references to unspecified manifests are inadequate for exact verification of the reported results.",
+      "text_only": false
+    },
+    {
+      "request": "Add precise citations and comparisons for RCPS, Learn-Then-Test, betting-based confidence sequences, nonparametric tolerance bounds, and finite-population quantile inference.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "Several neighboring frameworks are named without adequate citation or explanation of how their guarantees and objectives differ.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper is clear, careful, and studies a useful operational issue, but the current contribution is modest and the central empirical comparison is not yet decision-valid because selective risk is compared at unequal realized coverage. Dependence in the resampling-based uncertainty, limited independent benchmark evidence, missing competitive baselines, and incomplete reproducibility further prevent acceptance at a selective conference. These issues appear repairable, but several require substantive new analysis and experiments.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The narrow case-study framing is potentially publishable, and the fixed-model isolation protocol provides a coherent empirical foundation. A substantial revision is needed to introduce a valid joint comparison criterion, account for hierarchical uncertainty, add missing interval and finite-population baselines, strengthen reproducibility, and calibrate the conclusions to the limited number of independent settings.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The principal method comparison conflates selective risk with unequal realized coverage, while uncertainty is conditional on one frozen pipeline and key baselines and reproducibility details are missing."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

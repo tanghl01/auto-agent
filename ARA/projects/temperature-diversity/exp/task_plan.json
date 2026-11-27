@@ -1,0 +1,240 @@
+{
+  "project_title": "Temperature-Task Interaction Effects on LLM Output Quality and Diversity (Simulated)",
+  "research_question": "How does temperature interact with prompt complexity and task type to jointly affect the diversity and quality of LLM outputs?",
+  "simulation_rationale": "Since we lack access to Ollama or LLM APIs, we simulate LLM behavior using established statistical models: (1) softmax temperature scaling on synthetic word probability distributions to model sampling behavior, (2) task-specific quality degradation curves based on literature findings (Troshin et al. 2025: math quality drops sharply at T>0.2; creative tasks degrade gradually), (3) synthetic text generation using controlled Markov chains to produce outputs with measurable diversity.",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment Setup",
+      "type": "setup",
+      "description": "Install required Python packages and create output directory structure for experiments, results, and visualizations.",
+      "dependencies": [],
+      "inputs": [
+        "requirements.txt (to be created with: numpy, pandas, matplotlib, scipy, scikit-learn, seaborn)"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/"
+      ],
+      "success_criteria": "All directories created, packages importable without errors",
+      "estimated_compute": "minimal",
+      "code_hint": "Create directories using os.makedirs(exist_ok=True). No need to install packages (assume they exist). Create a simple verification script that imports all required packages."
+    },
+    {
+      "id": "task_02",
+      "name": "Generate Synthetic Prompt Dataset",
+      "type": "data",
+      "description": "Create a synthetic dataset of prompts across 3 task types (math, creative, JSON) × 4 complexity levels × 5 prompts per condition = 60 prompts total. Each prompt includes metadata (task_type, complexity, expected_quality_baseline).",
+      "dependencies": ["task_01"],
+      "inputs": [
+        "Task type definitions: math (closed-ended), creative (open-ended), json (structured)",
+        "Complexity levels: low, medium, high, very_high"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/prompts.json"
+      ],
+      "success_criteria": "60 prompts generated with all metadata fields, covering all 12 task-complexity combinations",
+      "estimated_compute": "minimal",
+      "code_hint": "Generate synthetic prompts with template-based text generation. Include fields: prompt_id, task_type, complexity, text, answer (for math), schema (for JSON), baseline_quality_params (dict with expected quality at different temperatures based on task type). Math prompts should have numeric answers, JSON prompts should have target schemas."
+    },
+    {
+      "id": "task_03",
+      "name": "Simulate LLM Output Generation",
+      "type": "experiment",
+      "description": "Simulate LLM outputs for each prompt at 6 temperature values (0.0, 0.2, 0.4, 0.6, 0.8, 1.0) with 20 samples per condition. Use softmax temperature scaling on synthetic word probability distributions to generate text with controlled randomness. Total: 60 prompts × 6 temperatures × 20 samples = 7200 synthetic outputs.",
+      "dependencies": ["task_02"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/prompts.json",
+        "Temperature values: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/generated_outputs.json"
+      ],
+      "success_criteria": "7200 outputs generated, each with metadata (prompt_id, temperature, output_text, generation_params). Text diversity should increase with temperature, quality degradation patterns should match task type (sharp for math, gradual for creative).",
+      "estimated_compute": "medium",
+      "code_hint": "Implement three text generators: (1) Math: generate numeric answers by sampling from a distribution around correct answer, with variance proportional to temperature. At T=0, always return correct answer. At T>0.5, increase probability of arithmetic errors. (2) Creative: use Markov chain with temperature-scaled transition probabilities to generate story text. Higher temperature increases randomness in word selection. (3) JSON: generate JSON strings with temperature-dependent syntax error probability (increases sharply at T>0.4). Store all outputs with metadata including ground truth for quality evaluation."
+    },
+    {
+      "id": "task_04",
+      "name": "Compute Quality Metrics",
+      "type": "analysis",
+      "description": "Calculate task-specific quality scores for all 7200 outputs. Math: exact answer accuracy. JSON: valid JSON rate + schema compliance rate. Creative: coherence score (length-based proxy + synthetic fluency score). Aggregate quality by condition.",
+      "dependencies": ["task_03"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/generated_outputs.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/prompts.json (for ground truth)"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_metrics.csv"
+      ],
+      "success_criteria": "Quality scores computed for all outputs. Math quality should drop sharply at T>0.2. Creative quality should degrade gradually. JSON quality should show cliff around T=0.5. CSV includes: prompt_id, task_type, complexity, temperature, quality_score (0-1).",
+      "estimated_compute": "low",
+      "code_hint": "Implement three quality evaluators: (1) Math: parse numeric answer from text using regex, compare to ground truth (binary accuracy). (2) JSON: try json.loads() for validity, check required fields for schema compliance. Return average of both scores. (3) Creative: score based on output length (>50 words = good) and add synthetic fluency metric (random score 0.6-1.0 for T<0.6, degrading linearly for T>=0.6). Aggregate by grouping on [task_type, complexity, temperature] and computing mean quality."
+    },
+    {
+      "id": "task_05",
+      "name": "Compute Diversity Metrics",
+      "type": "analysis",
+      "description": "Calculate diversity metrics for outputs grouped by condition (prompt_id × temperature). Metrics: (1) Self-BLEU (lower = more diverse), (2) Distinct-n (unique trigram ratio), (3) Semantic diversity (simulated pairwise distance). Aggregate across prompts.",
+      "dependencies": ["task_03"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/outputs/generated_outputs.json"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/diversity_metrics.csv"
+      ],
+      "success_criteria": "Diversity scores increase monotonically with temperature. Self-BLEU decreases with temperature. Distinct-n increases with temperature. CSV includes: prompt_id, task_type, complexity, temperature, self_bleu, distinct_n, semantic_diversity.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement diversity metrics: (1) Self-BLEU: for each output, compute BLEU-4 against all other outputs in same condition, average scores (use simple n-gram overlap since we lack nltk). (2) Distinct-n: extract trigrams from all outputs in condition, compute ratio of unique/total trigrams. (3) Semantic diversity: simulate embeddings as random 384-dim vectors with cosine similarity inversely proportional to temperature (T=0 → similarity=0.95, T=1.0 → similarity=0.5), compute average pairwise distance. Aggregate by [task_type, complexity, temperature]."
+    },
+    {
+      "id": "task_06",
+      "name": "Statistical Analysis",
+      "type": "analysis",
+      "description": "Perform three-way ANOVA (Quality ~ TaskType × Complexity × Temperature) to test for main effects and interactions. Compute effect sizes (eta-squared). Identify quality cliffs (temperature thresholds where quality drops >20%). Generate interaction coefficients.",
+      "dependencies": ["task_04", "task_05"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_metrics.csv",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/diversity_metrics.csv"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/anova_results.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_cliffs.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/optimal_temperatures.json"
+      ],
+      "success_criteria": "ANOVA shows significant main effects for all three factors (p<0.001) and significant TaskType×Temperature interaction. Quality cliffs identified for each task-complexity combination. Optimal temperatures computed (maximize quality-weighted diversity).",
+      "estimated_compute": "low",
+      "code_hint": "Merge quality and diversity dataframes. Use scipy.stats for three-way ANOVA (or sklearn for simpler two-way tests). Calculate eta-squared for effect sizes. Quality cliff detection: for each task-complexity combo, find min temperature where quality < 0.8 × baseline_quality. Optimal temperature: for each condition, compute quality × (1 - self_bleu) and find argmax over temperature values. Output structured JSON with all statistical results."
+    },
+    {
+      "id": "task_07",
+      "name": "Generate Visualizations",
+      "type": "analysis",
+      "description": "Create publication-quality figures: (1) Quality-temperature curves by task type (3 lines), (2) Interaction plots (task × complexity heatmaps), (3) Quality-diversity Pareto frontiers for each condition, (4) Quality cliff detection plot, (5) Effect size comparison bar chart.",
+      "dependencies": ["task_06"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_metrics.csv",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/diversity_metrics.csv",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/anova_results.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_cliffs.json"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/quality_by_task.png",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/interaction_heatmap.png",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/pareto_frontiers.png",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/quality_cliffs.png",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/visualizations/effect_sizes.png"
+      ],
+      "success_criteria": "5 publication-ready figures saved. Quality-temperature curves show divergent patterns by task type (steep for math, gradual for creative). Heatmaps show interaction effects. Pareto frontiers visualize quality-diversity trade-offs.",
+      "estimated_compute": "low",
+      "code_hint": "Use matplotlib and seaborn for plotting. (1) Line plot: x=temperature, y=quality, color=task_type, add error bars. (2) Heatmap: rows=complexity, cols=temperature, values=quality, separate subplots for each task. (3) Scatter plot: x=diversity, y=quality, color=temperature, facet by task-complexity. (4) Line plot with vertical lines marking quality cliffs. (5) Bar chart of eta-squared values for each factor. Use consistent color scheme, add titles/labels/legends, save at 300 DPI."
+    },
+    {
+      "id": "task_08",
+      "name": "Generate Summary Report",
+      "type": "analysis",
+      "description": "Aggregate all results into a comprehensive JSON summary including: hypothesis test results (H1/H2/H3 support), optimal temperature recommendations per task-complexity combo, key findings, statistical summaries, and file paths to all outputs.",
+      "dependencies": ["task_07"],
+      "inputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/anova_results.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/quality_cliffs.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/optimal_temperatures.json",
+        "All visualization files"
+      ],
+      "outputs": [
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/final_summary.json",
+        "/home/biostar/auto-research-agent/projects/temperature-diversity/exp/results/temperature_guidelines.md"
+      ],
+      "success_criteria": "Summary JSON contains all key findings with statistical backing. Guidelines document provides actionable temperature recommendations. All hypothesis tests evaluated (supported/not supported). File includes paths to all generated artifacts.",
+      "estimated_compute": "minimal",
+      "code_hint": "Load all result files. Structure summary as: {hypotheses: {H1: {supported: bool, evidence: str}, H2: {...}, H3: {...}}, key_findings: [str], optimal_temperatures: {task_complexity_combo: float}, statistical_tests: {test_name: {statistic: float, p_value: float}}, artifacts: {figures: [paths], data: [paths]}}. Generate markdown guidelines with tables showing recommended temperatures for each task type and complexity level. Include caveats about simulation limitations."
+    }
+  ],
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "matplotlib",
+      "seaborn",
+      "scipy",
+      "scikit-learn",
+      "json",
+      "os",
+      "re"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 8,
+    "estimated_storage_mb": 50,
+    "notes": "All computation is synthetic/simulated. No actual LLM inference required. Runtime breakdown: task_01 (0.5 min), task_02 (0.5 min), task_03 (3 min for 7200 synthetic outputs), task_04 (1 min), task_05 (2 min for diversity computation), task_06 (0.5 min), task_07 (0.5 min), task_08 (0.5 min). Total ~8.5 minutes."
+  },
+  "experimental_design": {
+    "independent_variables": [
+      {
+        "name": "Temperature",
+        "levels": [0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+        "type": "continuous"
+      },
+      {
+        "name": "Task Type",
+        "levels": ["math", "creative", "json"],
+        "type": "categorical"
+      },
+      {
+        "name": "Prompt Complexity",
+        "levels": ["low", "medium", "high", "very_high"],
+        "type": "ordinal"
+      }
+    ],
+    "dependent_variables": [
+      {
+        "name": "Quality",
+        "metrics": ["accuracy (math)", "validity (json)", "coherence (creative)"],
+        "range": [0.0, 1.0]
+      },
+      {
+        "name": "Diversity",
+        "metrics": ["self_bleu", "distinct_n", "semantic_diversity"],
+        "range": [0.0, 1.0]
+      }
+    ],
+    "sampling": {
+      "prompts_per_condition": 5,
+      "outputs_per_prompt_per_temperature": 20,
+      "total_conditions": 72,
+      "total_outputs": 7200
+    }
+  },
+  "hypotheses": {
+    "H1": {
+      "statement": "The temperature-quality relationship differs by task type (sharp degradation for math at T>0.3, gradual for creative, cliff at T~0.5 for JSON)",
+      "test": "Visual inspection of quality curves + TaskType×Temperature interaction in ANOVA",
+      "expected_effect_size": "large (eta-squared > 0.14)"
+    },
+    "H2": {
+      "statement": "Complex prompts show lower quality degradation at high temperature and smaller diversity gains",
+      "test": "Complexity×Temperature interaction term in ANOVA, compare slopes across complexity levels",
+      "expected_effect_size": "medium (eta-squared > 0.06)"
+    },
+    "H3": {
+      "statement": "Prompt complexity effect is stronger for open-ended tasks than closed-ended tasks (three-way interaction)",
+      "test": "TaskType×Complexity×Temperature interaction term in ANOVA",
+      "expected_effect_size": "small to medium (eta-squared > 0.03)"
+    }
+  },
+  "validation_criteria": {
+    "quality_degradation_patterns": {
+      "math": "Quality at T=0.0 should be >0.9, drop to <0.5 at T=0.6",
+      "creative": "Quality at T=0.0 should be >0.85, remain >0.6 at T=0.8",
+      "json": "Quality at T=0.0 should be >0.95, sharp drop to <0.4 at T=0.8"
+    },
+    "diversity_patterns": {
+      "all_tasks": "Self-BLEU should decrease monotonically with temperature, distinct-n should increase monotonically"
+    },
+    "statistical_significance": {
+      "main_effects": "All three factors should show p<0.001",
+      "two_way_interactions": "At least TaskType×Temperature should show p<0.01",
+      "three_way_interaction": "Should show p<0.05 (exploratory)"
+    }
+  }
+}

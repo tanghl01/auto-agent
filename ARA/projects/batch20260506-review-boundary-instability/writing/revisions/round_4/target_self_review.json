@@ -1,0 +1,193 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper asks a clear and operationally meaningful question: whether nominally rubric-preserving changes can reverse thresholded self-review decisions for borderline manuscripts.",
+    "The manuscript is unusually careful about limiting its claims to a benchmark-conditional replay audit and explicitly acknowledges that margin-only triage is competitive at the paper level.",
+    "Grouping splits and bootstrap resampling by manuscript is appropriate because perturbation rows from the same paper are dependent.",
+    "The direct family shift-CDF baseline is interpretable and well matched to the threshold-crossing mechanism being studied.",
+    "The distinction among perturbation-level localization, paper-level any-flip triage, probability estimation, and ranking is valuable.",
+    "The near-threshold, threshold-sensitivity, family-asymmetry, and critical-band analyses provide several complementary views of the observed instability."
+  ],
+  "weaknesses": [
+    "The self-review system, replay mechanism, source of canonical and perturbed scores, model prompts or inputs, decoding configuration, and relationship between archived records and generated outputs are not described adequately. Consequently, the object whose robustness is being audited cannot be reconstructed or scientifically assessed.",
+    "The central assumption that the perturbations preserve the intended rubric is asserted rather than validated. Criterion reordering and especially weight adjustment may legitimately change the scoring functional, while the ex ante magnitude values appear hand assigned without a documented construction or reliability study.",
+    "The evaluation called held-out is actually a cross-fitted analysis in which labels from four outer test folds are used to calibrate predictions for the fifth. This may provide cross-validated performance estimates, but it is not evaluation of a finalized pipeline on a wholly untouched held-out test set and should not be presented as such.",
+    "The direct shift-CDF method similarly estimates family shift distributions using other folds of the nominal held-out corpus. Its reported performance is therefore transductive or cross-validated within the 291-paper audit sample, rather than evidence for a model trained before encountering the held-out benchmark.",
+    "The supplied evidence packet is materially inconsistent with the manuscript. It reports a confirmatory AUROC advantage of approximately 0.107 for the boundary model over Family+Margin, whereas the manuscript reports nearly equal AUROCs of 0.9176 and 0.9184. The corresponding task is marked as an error. This breaks traceability of the central quantitative results.",
+    "Uncertainty is stated to be computed for comparative statistics, but the main perturbation-level table gives no confidence intervals or paired differences. Claims that methods match or slightly exceed one another therefore lack visible statistical support.",
+    "There is no external replication across review systems, model seeds, prompts, perturbation generators, venues, years, or genuinely regenerated reviews. The analysis cannot distinguish a general threshold-instability phenomenon from idiosyncrasies of this archived artifact.",
+    "The critical-band width is selected and evaluated on the same data. The manuscript acknowledges this, but the resulting 80.3% capture is close to tautological because the width is explicitly chosen to reach 80% flip mass.",
+    "The constant-prevalence Brier comparison is weak in a rare-event setting and the absolute improvement is small. Calibration evidence based on 132 positives, ten fixed bins, and cross-fitted isotonic regression is insufficient to establish reliable probability estimation.",
+    "Important implementation details remain missing, including CDF smoothing, handling of ties and zero-count families, exact top-20% cutoff and tie policy, logistic solver behavior when the penalty is zero, normalization procedures, and fold/hash definitions.",
+    "The paper offers a problem formulation and audit case study rather than a substantial new method. Its novelty and significance for a top-tier venue depend heavily on empirical validation, which is currently too narrow."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and constrained contributions are clearly presented, but the introduction should identify the audited self-review system and explain what a replay changes in concrete terms. It currently moves from broad concerns about automated scholarly assessment to a highly specific archived artifact without establishing that the artifact represents a realistic automated-review pipeline. The phrase rubric-preserving should be qualified until preservation is independently evaluated. The contribution statement should also distinguish a new audit target from methodological novelty: the actual estimators are standard logistic, empirical-CDF, calibration, and bootstrap procedures.",
+    "related_work": "The review of peer-review prediction, calibration, and metamorphic testing is relevant but incomplete. The discussion of selective prediction and abstention lacks citations and does not compare against risk-coverage or selective-risk evaluation. Work on distribution-free risk control, clustered evaluation, sensitivity analysis around decision thresholds, and LLM evaluation instability would sharpen the positioning. Some cited peer-review papers concern prediction or argument extraction rather than automated self-review robustness, so their exact relevance should be stated more carefully.",
+    "preliminaries": "The definitions of margin and flip are understandable, but the setup omits the most important generative details: what produces s_g, what artifact is perturbed, whether a review is regenerated, and why each transformation should leave the proper verdict invariant. The use of an absolute margin also discards decision direction, even though upward and downward shift distributions may differ; the CDF baseline apparently recovers direction separately, but this is not formalized. Clarify the estimand: it is conditional risk within a selected near-threshold population and a finite perturbation library, not an unconditional manuscript-level probability.",
+    "proof": "There is no main proof, which is appropriate for an empirical paper. However, the empirical argument that instability is boundary-local is partly structural: for a thresholded scalar score, only sufficiently large shifts can flip a decision, and the critical band is selected to capture a fixed flip fraction. The paper should separate consequences that follow mechanically from threshold geometry from empirical findings about the magnitude and family distribution of score shifts.",
+    "formalization": "The mathematical notation is mostly clean but does not fully specify the family shift-CDF estimator, smoothing rule, signed crossing events, cross-fitting procedure, or target population. A formal algorithm would expose that predictions for each fold use labels and realized score shifts from other folds of the nominal held-out set. The distinction between model-development data, calibration data, replay-audit data, and a final untouched evaluation set must be explicit. The meaning and construction of q_i also require an operational definition rather than a list of hand-coded values.",
+    "sharpness": "The prose is commendably cautious, and the paper appropriately concedes that richer models do not improve paper-level triage. Nevertheless, the title and repeated references to automated paper self-review remain broader than the evidence because only one unspecified replay artifact is examined. The strongest defensible claim is that flip events within this finite near-threshold replay table can be cross-validated and ranked using margin plus family-specific empirical shifts. Claims about rubric invariance, practical human-oversight value, calibrated risk, or automated reviewing more generally require additional evidence.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve the discrepancy between the manuscript tables and the supplied evidence packet, rerun or repair the failed comparison task, and provide a single traceable set of results with configuration identifiers and reproducible artifacts.",
+    "Describe the audited self-review system and replay-generation process sufficiently to establish what was perturbed, what was recomputed, and how canonical and perturbed scores were obtained.",
+    "Validate the claim that the perturbations are rubric-preserving, preferably through blinded expert annotation with agreement statistics and separate analyses restricted to transformations judged invariant.",
+    "Replace the nominal held-out framing with accurate cross-validated or transductive terminology, or evaluate a finalized estimator and calibrator on an untouched set of papers whose labels and shifts are never used for fitting.",
+    "Report paper-clustered confidence intervals and paired bootstrap comparisons for all central perturbation-level models and metrics, including the shift-CDF baselines.",
+    "Fully specify the shift-CDF estimator, smoothing, signed-margin handling, fold construction, top-k tie handling, calibration procedure, and all hyperparameter-selection details.",
+    "Add robustness analyses across near-threshold window definitions and report how selection changes prevalence, discrimination, calibration, and capture.",
+    "Temper or remove probability-calibration claims unless they are supported by stronger diagnostics, uncertainty estimates, and an untouched calibration evaluation."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile and regenerate the central model-comparison results because the evidence packet and manuscript report incompatible AUROC relationships and the relevant task is marked as failed.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The inconsistency directly affects the central empirical comparison and prevents verification of the reported conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a complete description of the self-review scorer, replay inputs, perturbation application, score extraction, randomness controls, normalization, and software configuration.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without these details, neither the audited system nor the meaning of a replayed perturbation can be reproduced or evaluated.",
+      "text_only": true
+    },
+    {
+      "request": "Conduct an independent validity study of the purportedly rubric-preserving perturbations, reporting annotation protocol, agreement, family-specific preservation rates, and results restricted to validated perturbations.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Rubric preservation is the key causal and normative premise behind interpreting flips as undesirable instability.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate the complete fitted and calibrated procedure on a final untouched paper set, or explicitly recast all current results as grouped cross-validation within the 291-paper replay sample.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Using other nominal test folds to estimate shifts and calibrate probabilities does not support claims about performance on a wholly held-out benchmark.",
+      "text_only": false
+    },
+    {
+      "request": "Add clustered confidence intervals and paired model-difference intervals for AUROC, AUPRC, Brier score, and top-20 capture in the primary instance-level table.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Point estimates alone cannot establish whether small differences among closely performing methods are meaningful.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate sensitivity to multiple predeclared near-threshold windows and avoid selecting and evaluating the critical-band width on the same outcomes.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current estimand depends strongly on the 0.05 selection window, while the 80% critical-band result is in-sample by construction.",
+      "text_only": false
+    },
+    {
+      "request": "Add decision-direction-aware baselines using signed margin and separate upward and downward shift distributions, and compare these with the absolute-margin specifications.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Accept-to-reject and reject-to-accept transitions can have asymmetric shift distributions that absolute margin alone obscures.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title and abstract to state explicitly that this is a cross-validated audit of one archived near-threshold replay artifact unless broader replication is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing can be read as applying to automated paper self-review generally, while the evidence is restricted to one unspecified artifact and perturbation library.",
+      "text_only": true
+    },
+    {
+      "request": "Add citations and comparisons covering selective prediction, risk-coverage evaluation, and uncertainty-based human escalation.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "These are the closest operational literatures to the proposed scrutiny and abstention use cases.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is clearly written and identifies a useful audit target, but the central evidence is not currently reliable enough for a selective conference. The perturbation-invariance premise is unvalidated, the audited system and replay procedure are underspecified, the nominal held-out data are reused for shift estimation and calibration, and the supplied evidence artifacts contradict the manuscript's main comparisons. These are scientific and reproducibility problems rather than presentation issues.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The project could become a useful empirical audit after a new review cycle, but it needs substantial new evidence: validated perturbations, a reproducible system description, reconciled results, uncertainty-aware comparisons, and preferably an untouched evaluation set or external replication. Those repairs exceed a conventional major revision based primarily on textual clarification.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main findings are not presently verifiable because the evidence artifacts conflict with the manuscript, the perturbation-preservation premise is unvalidated, and the nominal held-out sample is reused for model calibration and shift estimation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

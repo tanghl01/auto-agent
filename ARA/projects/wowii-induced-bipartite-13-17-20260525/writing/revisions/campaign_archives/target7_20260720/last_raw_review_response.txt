@@ -1,0 +1,123 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 8,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 5
+  },
+  "strengths": [
+    "Both graph-theoretic arguments are elementary, self-contained, and generally well organized around the induced-geodesic principle.",
+    "The fixed-vertex construction for WOWII 13 carefully confines all interactions with the independent neighborhood to a distance-two window and supplies a valid bipartite coloring.",
+    "The proof of WOWII 17 is concise and correct: the adjacent-pair selection produces the required number of mutually nonadjacent vertices outside a fixed maximum independent set.",
+    "The manuscript is unusually candid about the inequalities being previously resolved and about the limited expository role of the fixed-vertex formulation.",
+    "The formalization section gives declaration-level correspondences, a pinned toolchain, a repository revision, and a concrete build command."
+  ],
+  "weaknesses": [
+    "The mathematical novelty is very limited for a selective mathematics journal: both inequalities are known, and the fixed-vertex numerical statement follows immediately from the known maximum-over-vertices inequality.",
+    "The paper does not compare its proofs with the original proofs attributed to DeLaVina and Waller, John, and Schindl, so it does not establish whether the witness construction or proof method is genuinely new.",
+    "The formal artifact was not independently established by the manuscript text alone; moreover, the supplied manifest omits the two auxiliary declarations prominently claimed in the paper: the WOWII 13 witness-existence lemma and the WOWII 17 path-pair selection lemma.",
+    "The path and star calibration examples overlook small cases: the assertion that a path has maximum local neighborhood independence number two fails for P_2, and the stated star diameter two fails for K_{1,1}.",
+    "The manuscript repeats its modest-novelty and scope disclaimers extensively, especially across the introduction, related-work section, and limitations section."
+  ],
+  "section_feedback": {
+    "introduction": "The positioning is admirably honest and the two bounds are stated clearly. However, the manuscript repeatedly calls the fixed-vertex formulation a constructive contribution without distinguishing theorem-level novelty from proof-level novelty. In a finite graph, the numerical inequality is itself equivalent to the existence of some induced bipartite witness of at least that order, so the potentially distinctive contribution is the particular explicit construction, not witness existence per se. The introduction should identify exactly which construction or lemma is absent from prior accounts and should avoid describing this as the main mathematical value until the comparison with earlier proofs is supplied.",
+    "related_work": "The section correctly states that the inequalities are resolved, but it relies largely on attribution lists and a historical account rather than examining the proofs being revisited. A novelty assessment requires locating the original or earliest available arguments, or explicitly documenting that no proof text could be found after a stated search. The authors should compare the distance-two window construction and spaced-pair argument with prior proofs. Generic graph-theory textbooks add little here, while the provenance of the two particular inequalities is central. The section can also be shortened substantially by removing repeated scope disclaimers.",
+    "preliminaries": "The definitions and hypotheses are precise. It would help to state explicitly that path length and diameter are measured in edges and that the ceiling expression is the ceiling of the real or rational quotient D/3. Since the theorem uses subtraction by one and the formal version uses natural-number arithmetic, the manuscript should mention that connected nontriviality implies ell(v) is at least one. This is not needed for the ordinary integer inequality but is relevant to exact manuscript-to-Lean correspondence.",
+    "proof": "The WOWII 13 proof appears correct. The equality dist(p_i,p_j)=|i-j| follows because every subpath of a geodesic is geodesic, and the resulting five-vertex window bound is valid. The choices of T in the four- and five-vertex cases, the cardinality estimate, and the coloring argument also check out. For readability, the disjointness argument should explicitly list all four constituent sets and note that if v lies on P then it lies in Q and is therefore not in V(P) minus Q. The proof of WOWII 17 is also correct: the indexed pairs exist in all residue classes of D modulo three, choices from different pairs have index gap at least two, and I union S is bipartite. The paper should state whether either proof is new relative to the attributed earlier proofs; correctness alone does not supply the claimed expository novelty.",
+    "formalization": "The formalization claims are specific enough to be reviewable, but publication should require an independently accessible archived package and a clean rebuild by the journal or reviewers. The artifact manifest lists the five final numerical declarations but omits SimpleGraph.exists_diam_add_indepNeighborsCard_sub_one_bipartite_witness and SimpleGraph.exists_diameter_pair_selection, even though these auxiliary declarations are central to the manuscript-to-Lean correspondence. The manifest should enumerate every claimed declaration and identify its source file. The authors should also document whether the project uses any additional axioms reported by Lean, since a token scan for strings such as axiom or opaque is not a substitute for checking the axiom dependencies of the named theorems. The wording that a successful build uses no axiomatic extensions should be supported by output such as #print axioms for each principal declaration.",
+    "sharpness": "The discussion is useful but contains small-case errors. For P_2, the maximum value of ell(v) is one, not two, so the displayed exactness argument applies only to P_n with n at least three. Likewise K_{1,1} has diameter one, not two, so the star calculation requires m at least two; its claimed bound is not exact for m=1. These qualifications should be inserted. The K_{m,m} comparison also requires m at least two for the stated diameter and local calculation. More broadly, this section provides calibration rather than a sharpness analysis, as its title now appropriately acknowledges."
+  },
+  "required_changes": [
+    "Correct the path, star, and complete-bipartite examples by stating the necessary small-order restrictions and separately handling excluded cases.",
+    "Substantiate the proof-level novelty through a direct comparison with the earlier proofs, or explicitly state that the earlier proof texts could not be located and weaken the novelty claim accordingly.",
+    "Revise the formal artifact manifest so that it lists every declaration claimed in the manuscript, including both auxiliary witness or selection lemmas.",
+    "Provide independently checkable axiom-dependency information for the principal Lean declarations and avoid treating a textual placeholder scan as evidence that no nonstandard axioms are used.",
+    "Reduce repetition of the resolved-status and limited-contribution disclaimers across the introduction, related-work section, and scope section.",
+    "Clarify that the distinctive claim is the particular fixed-root construction, not the logically implied existence of a witness of the stated cardinality."
+  ],
+  "change_requests": [
+    {
+      "request": "Compare the distance-two window construction and the spaced-pair proof with the earliest available proofs attributed to DeLaVina and Waller, John, and Schindl; if those proof texts are unavailable, document this and narrow the originality language.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work"
+      ],
+      "rationale": "Because both inequalities are known, the paper's publishable novelty rests almost entirely on whether its proof constructions add something not already present in the prior proofs.",
+      "text_only": true
+    },
+    {
+      "request": "Amend the artifact manifest to include the two claimed auxiliary declarations and give source-file locations for all manuscript-linked declarations.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "formalization"
+      ],
+      "rationale": "The current manifest does not fully cover the declaration-level formalization claims made in the paper.",
+      "text_only": false
+    },
+    {
+      "request": "Record the Lean axiom dependencies of each principal theorem, for example using #print axioms, and include the resulting check in the archived artifact.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "formalization"
+      ],
+      "rationale": "A source-token scan cannot establish that the compiled theorem declarations depend only on the intended logical foundations and recorded libraries.",
+      "text_only": false
+    },
+    {
+      "request": "Qualify the examples as P_n for n at least three, K_{1,m} for m at least two, and K_{m,m} for m at least two, or discuss the smaller cases separately.",
+      "category": "theorem_scope",
+      "priority": "medium",
+      "targets": [
+        "sharpness"
+      ],
+      "rationale": "The current parameter calculations are false for P_2 and K_{1,1}, although the main theorems remain unaffected.",
+      "text_only": true
+    },
+    {
+      "request": "Explicitly account for all overlaps in the cardinality calculation for S, including why v is not in V(P) minus Q even when v lies on the diameter path.",
+      "category": "proof_exposition",
+      "priority": "low",
+      "targets": [
+        "proof"
+      ],
+      "rationale": "The existing argument is correct, but the phrase 'in the only places that matter' makes a central counting step less transparent than necessary.",
+      "text_only": true
+    },
+    {
+      "request": "Condense the repeated statements that the inequalities are resolved and that the contribution is modest, retaining one precise positioning paragraph in the introduction and one detailed comparison in related work.",
+      "category": "title_abstract_scope",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "related_work",
+        "sharpness"
+      ],
+      "rationale": "The repetition obscures the concise mathematical contribution and makes the presentation feel defensive.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "confidence": "high",
+        "rationale": "The proofs appear sound and the presentation is careful, but a selective fixed-decision venue generally requires more mathematical novelty or significance. The paper revisits two known inequalities, and it does not yet establish that its proof constructions differ materially from the attributed earlier proofs."
+      }
+    },
+    "journal": {
+      "decision": "reject",
+      "confidence": "medium",
+      "rationale": "For a selective mathematics journal, the principal obstacle is contribution level rather than a repairable central proof defect. The formalization and explicit construction could make a useful expository or formal-methods note, but without demonstrated proof-level novelty or a substantially deeper mathematical consequence, the present scope is below the expected threshold."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main proofs appear correct, but the manuscript has not established novelty relative to the earlier proofs, and the formalization claims require a complete manifest and independently checkable axiom and build verification."
+  }
+}

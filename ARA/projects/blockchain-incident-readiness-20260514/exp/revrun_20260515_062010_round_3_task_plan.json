@@ -1,0 +1,126 @@
+{
+  "project_title": "Targeted Revision Remediation for Two-Axis Replay-Readiness",
+  "research_question": "Can the paper's replay-readiness claim be repaired into a credible, benchmark-conditional result by reconciling label provenance, adding one strong simple baseline comparison, and quantifying uncertainty using only existing local artifacts?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Provenance Reconciliation and Case-Level Audit Matrix",
+      "type": "data",
+      "description": "Build a single audited case table that reconciles the earlier pilot outcome regime with the repaired descriptive-only regime, traces how labels changed across joins/repairs, and exposes case-level missingness in evidence, provenance, and replay components. This directly addresses the provenance/interpretability blocker and produces the stable identifier table reviewers asked for.",
+      "dependencies": [],
+      "inputs": [
+        "Local artifact files: results_summary.json",
+        "replay_cases.csv",
+        "core_metrics.csv",
+        "27_replay_verification_results.md",
+        "28_deeper_replay_experiment_plan.md",
+        "final_case_evidence_table.csv",
+        "evidence_ladder_transition_table.csv",
+        "linkage_audit.json",
+        "final_comparison_table.csv",
+        "robustness_summary.csv",
+        "counterfactual_threshold_coverage_summary.csv"
+      ],
+      "outputs": [
+        "case_provenance_audit.csv with one row per audited case and stable identifiers",
+        "label_reconciliation_summary.json documenting original vs repaired labels and transformation reasons",
+        "case_missingness_matrix.csv for provenance/join/evidence-layer failures",
+        "provenance_join_failure_figure.png visualizing missingness and join failures"
+      ],
+      "success_criteria": "All 12 shortlisted cases are represented in one reconciled table with explicit original label, repaired label, join status, missing components, and transformation provenance; output includes at least one figure/table directly usable in the paper.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that loads CSV/JSON/markdown-derived structured data, normalizes case identifiers, reconstructs label provenance from the available summaries, emits an auditable case-level matrix, and generates a compact heatmap/bar figure of missingness and join failures.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline and Uncertainty Re-analysis",
+      "type": "baseline",
+      "description": "Quantitatively compare the proposed two-axis representation against one strong simple baseline family built from existing local fields: artifact completeness and provenance completeness. Compute compact uncertainty summaries and descriptive robustness metrics in both the historical and repaired settings where possible, while explicitly downgrading non-confirmatory results to descriptive claims if the corpus remains degenerate.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "case_provenance_audit.csv from task_01",
+        "final_comparison_table.csv",
+        "robustness_summary.csv",
+        "counterfactual_threshold_coverage_summary.csv",
+        "core_metrics.csv",
+        "results_summary.json",
+        "replay_cases.csv",
+        "any reconstructed scalar readiness values and two-axis fields available from local artifacts"
+      ],
+      "outputs": [
+        "baseline_comparison_results.csv with scalar readiness, two-axis, artifact completeness, and provenance completeness comparisons",
+        "uncertainty_summary.json with bootstrap or exact small-sample intervals where feasible",
+        "historical_vs_repaired_comparison.csv summarizing metric behavior across settings",
+        "baseline_effect_figure.png showing whether two-axis adds measurable value beyond simpler baselines"
+      ],
+      "success_criteria": "Produces at least one quantitative comparison tied to the review blockers, including a simple falsifiable baseline; reports uncertainty or instability explicitly; and states whether the two-axis formulation shows any measurable advantage or only descriptive structure.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python analysis script that derives compact baseline scores from existing fields, reuses existing outcome labels/settings, computes small-sample metrics such as AUC or rank separation only where defined, adds bootstrap or exact interval summaries, and emits a concise figure plus machine-readable comparison tables.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Synthesis Tables and Claim-Bounded Outputs",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final paper-ready tables/figures and a claim-bounded summary that separates confirmatory from descriptive findings. This task should consolidate provenance reconciliation, baseline results, and uncertainty into a minimal figure/table set that supports a narrower benchmark-conditional paper claim if broader empirical validation still fails.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "case_provenance_audit.csv",
+        "case_missingness_matrix.csv",
+        "label_reconciliation_summary.json",
+        "baseline_comparison_results.csv",
+        "uncertainty_summary.json",
+        "historical_vs_repaired_comparison.csv",
+        "baseline_effect_figure.png",
+        "provenance_join_failure_figure.png"
+      ],
+      "outputs": [
+        "paper_remediation_summary.csv combining key per-case and aggregate evidence",
+        "final_remediation_tables.json with manuscript-ready summary tables",
+        "final_figures_manifest.json listing paper-usable figures and captions",
+        "claim_boundary_summary.json stating supported confirmatory claims vs descriptive-only claims"
+      ],
+      "success_criteria": "Delivers a compact final artifact set that a paper revision can directly consume: at least one case-level audit table, one baseline/uncertainty summary table, one figure manifest, and a machine-readable claim-bounding summary aligned with reviewer concerns.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that reads task outputs, formats aggregate tables, produces short caption metadata, and generates a structured claim-boundary summary that explicitly narrows unsupported claims while preserving any defensible benchmark-conditional findings.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts listed in the proposal; no external downloads required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

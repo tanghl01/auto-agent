@@ -1,0 +1,77 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experimental study was designed as a local evidence-management evaluation over a DeFi audit corpus rather than as a general detector-comparison benchmark or a deployment-ready transfer study. The historical inventory contained 651 raw scanner alerts that had previously been compressed manually to roughly 65 summary findings and 87 distinct audit issues, with particularly heavy duplication in reentrancy and arithmetic, which contributed 366 and 237 raw alerts at approximately 33\% and 40\% precision, respectively. After provenance-preserving normalization, 614 records remained processable across 18 protocols, and 613 of them admitted stable anchor candidates. Within this normalized inventory, the main structural benchmark consisted of 358 report-backed findings organized into 155 reference groups under the definition \texttt{incident\_id + normalized\_category + normalized\_title\_family}; 54 of those groups were duplicated and the largest contained 23 rows. We explicitly distinguished these 358 sampled report-backed findings from the 285 deduplicated evidence groups produced over the full normalized corpus, from the 338 retained findings that survived boundary filtering, and from the smaller set of replay-derived incident records that were carried as separate evidence-bearing rows rather than merged into scanner-native duplicates. Because the reference groups were defined through locally curated incident and title normalization, this benchmark should be interpreted as a local reconstruction target rather than as an independent gold standard. That distinction is important in smart-contract analysis, where tools such as Oyente, Securify, ZEUS, Osiris, Slither, and VerX differ substantially in alert granularity, naming conventions, and warning semantics \citep{luu2016making, tsankov2018securify, kalra2018zeus, torres2018osiris, feist2019slither, permenev2020verx}; a fair evaluation must therefore keep separate the counts for raw alerts, deduplicated code locations, report-backed root-cause families, and stronger validation artifacts.
+
+The baseline set was chosen to test how much of this local partition could be recovered by simple structural heuristics versus the full evidence-aware cascade. On the 358-row benchmark, we evaluated \texttt{file\_line}, \texttt{file\_function}, \texttt{detector\_label}, and \texttt{scanner\_native} grouping against the evidence-aware pipeline, and we used pair-F1, adjusted Rand index, exact group recovery rate, split reference group rate, and predicted-group count as primary structural metrics. For end-to-end reduction, we additionally tracked raw-to-grouped compression, raw-to-retained compression, overall assignment retention, and report-backed findings retention. A stricter diagnostic then removed report-adjacent and label-adjacent fields, leaving only protocol, file, function, line-span, and normalized-category structure for the main method, and compared that leakage-free variant against a stronger deterministic baseline. We treat this leakage-free condition, together with leave-one-protocol-out evaluation, as the more informative test of transfer because it breaks the tightest coupling between the benchmark definition and the evidence channels. We also verified reproducibility on the stored 25-row pilot benchmark, where all deterministic baselines reproduced the reference metrics with zero numeric delta, indicating that subsequent differences arose from grouping logic rather than benchmark drift. Figure~\ref{fig:experiment-setup} summarizes the experimental flow from raw alerts through normalization, evidence-aware grouping, boundary filtering, and the stricter robustness diagnostics.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for local report-backed alert grouping evaluation. The workflow begins with the 651-alert historical inventory, normalizes 614 processable records with preserved provenance, evaluates reconstruction fidelity on the 358-row report-backed benchmark, applies explicit false-positive boundary rules to the full normalized corpus, and then re-evaluates robustness under leakage-free and leave-one-protocol-out conditions.}
+\label{fig:experiment-setup}
+\end{figure}
+
+\subsection{Main Results}
+
+On the report-backed benchmark, the evidence-aware grouping stage exactly recovered the local reference partition. As shown in Table~\ref{tab:grouping-results}, the method achieved pair-F1 \(=1.000\), adjusted Rand index \(=1.000\), exact group recovery \(=1.000\), and split reference group rate \(=0.000\) over 358 rows and 155 reference groups. Among the simpler local baselines, \texttt{file\_function} was strongest, reaching pair-F1 \(=0.7348\), adjusted Rand index \(=0.7305\), exact group recovery \(=0.4516\), and split rate \(=0.1097\); relative to that baseline, the evidence-aware method improved pair-F1 by \(0.2652\), adjusted Rand index by \(0.2695\), and exact group recovery by \(0.5484\), while eliminating all split groups. The weaker \texttt{file\_line} heuristic under-clustered nearby duplicates, producing pair-F1 \(=0.5998\) and adjusted Rand index \(=0.5947\), whereas \texttt{detector\_label} overmerged aggressively, reaching recall \(=1.000\) but only precision \(=0.1133\) with 8{,}051 pairwise false positives. At the opposite extreme, \texttt{scanner\_native} preserved every row as a singleton, yielding exact recovery for 101 trivial singleton groups but pair-F1 \(=0.000\) because it failed to reconstruct any duplicated family. This perfect score is therefore descriptive of local reconstruction fidelity: it shows that the deterministic cascade can reproduce the locally curated partition when report-backed identifiers and title-family information remain available, but it does not by itself establish broader transfer. Figure~\ref{fig:quality-by-task} should be read in that same narrow sense.
+
+\begin{table}[t]
+\centering
+\caption{Local reconstruction fidelity on the 358-row report-backed benchmark with 155 reference groups.}
+\label{tab:grouping-results}
+\begin{tabular}{lccccc}
+\hline
+Method & Pair-F1 & ARI & Exact Recovery & Split Rate & Pred. Groups \\
+\hline
+Evidence-aware & 1.0000 & 1.0000 & 1.0000 & 0.0000 & 155 \\
+File-function & 0.7348 & 0.7305 & 0.4516 & 0.1097 & 142 \\
+File-line & 0.5998 & 0.5947 & 0.4194 & 0.2258 & 204 \\
+Detector-label & 0.2036 & 0.1799 & 0.0774 & 0.0000 & 24 \\
+Scanner-native & 0.0000 & 0.0000 & 0.6516 & 0.3484 & 358 \\
+\hline
+\end{tabular}
+\end{table}
+
+The end-to-end contraction results were substantial, but they were also layered and should be read as distinct evidence transformations rather than as a single reduction headline. Starting from 614 normalized alerts, the grouping stage yielded 285 evidence groups, removing 329 alert-level duplicates for a raw-to-grouped reduction of \(53.58\%\). After explicit boundary filtering, 338 findings remained and 276 were removed, so raw-to-retained reduction was \(44.95\%\) and overall assignment retention was \(55.05\%\). The strongest evidence layer was much smaller still: the full corpus mapped to 155 report-backed groups, and on the 358-row benchmark subset, 208 findings survived filtering, corresponding to report-backed findings retention of \(58.10\%\). These distinctions matter empirically because raw scanner volume, deduplicated evidence groups, retained plausible findings, and report-backed root-cause families answer different questions about audit effort and claim strength. Figure~\ref{fig:quality-by-task} visualizes this progression from raw alerts to grouped evidence and finally to filtered, report-backed findings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quality_by_task.png}
+\caption{Quality profile across the experimental stages. The figure contrasts raw alert volume, grouped evidence volume, retained findings, and report-backed benchmark quality, showing that compression and reconstruction fidelity characterize different transformations in the pipeline.}
+\label{fig:quality-by-task}
+\end{figure}
+
+The stricter robustness diagnostics materially narrow the empirical claim. When report-adjacent fields were excluded, the main method fell to pair-F1 \(=0.4140\), adjusted Rand index \(=0.4002\), exact group recovery \(=0.2903\), and split rate \(=0.1097\), whereas the stronger deterministic baseline achieved pair-F1 \(=0.9748\), adjusted Rand index \(=0.9744\), exact group recovery \(=0.9032\), and split rate \(=0.0065\) on the same 358-row subset. The leakage-free main method reduced alerts more aggressively, at \(71.51\%\) versus \(58.66\%\), but that extra compression came with a loss of structural fidelity large enough to dominate the comparison. Leave-one-protocol-out results pointed in the same direction: the mean main-minus-baseline pair-F1 delta was \(-0.1147\) with bootstrap interval \([-0.2526, 0.0]\), and the mean exact-recovery delta was \(-0.1517\). The largest held-out slices were especially revealing, because Aave dropped from pair-F1 \(=0.9875\) to \(0.5746\) over 82 alerts, Compound dropped from \(0.9805\) to \(0.6185\) over 125 alerts, and Uniswap dropped from \(0.9634\) to \(0.2478\) over 141 alerts. Taken together, these robustness checks indicate that the exact in-sample result was benchmark-coupled: once report-adjacent channels were removed or protocols were held out, the proposed method no longer outperformed the stronger deterministic comparator. The experiments therefore support a local report-backed reconstruction result with weak out-of-sample transfer, not a general-purpose alert-grouping advance.
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis explains why benchmark-coupled exactness was attainable and why stricter robustness degraded so sharply. In the successful local configuration, 358 benchmark assignments were resolved by report-backed identifiers and a further 254 full-corpus assignments were stabilized by protocol-file-line anchors, whereas only one assignment each required the function-anchor and normalized-title-category fallbacks. Most of the exact reconstruction therefore came from high-specificity provenance channels that were close to the benchmark definition, rather than from a broadly transferable notion of semantic equivalence. The full-corpus filtering ledger showed that the 276 removals were also highly concentrated in a small number of recurring rationale families: \texttt{interface\_or\_declaration\_only} accounted for 130 removals, \texttt{constant\_denominator} for 97, \texttt{explicit\_zero\_guard} for 32, \texttt{pure\_or\_view\_non\_stateful} for 9, \texttt{public\_erc20\_entrypoint} for 6, and \texttt{onlyPool\_or\_role\_gate} for 2. The protocol distribution was similarly uneven, with interface-only and denominator-driven removals concentrated in Compound, Curve, Lido, and Uniswap, which is consistent with recurring detector failure modes documented across smart-contract analysis systems \citep{luu2016making, tsankov2018securify, feist2019slither, tikhomirov2018smartcheck}. Figure~\ref{fig:mechanism-diagnostics} illustrates both the concentration of removals in those boundary families and the corresponding reduction-retention tradeoff.
+
+\begin{table}[t]
+\centering
+\caption{Leave-one-rule-out diagnostics for the dominant false-positive boundary families. Reduction rates are measured relative to the 614 normalized alerts, and the combined configuration attains reduction \(=45.02\%\) with retention \(=54.98\%\).}
+\label{tab:rule-ablation}
+\begin{tabular}{lccc}
+\hline
+Rule Family & Removed Findings & Reduction if Disabled & Retention if Disabled \\
+\hline
+Interface/declaration only & 130 & 23.82\% & 76.18\% \\
+Constant denominator & 97 & 29.20\% & 70.80\% \\
+Explicit zero guard & 32 & 39.80\% & 60.20\% \\
+Pure/view non-stateful & 9 & 43.56\% & 56.44\% \\
+Public ERC-20 entrypoint & 6 & 44.05\% & 55.95\% \\
+OnlyPool/role gate & 2 & 44.70\% & 55.30\% \\
+\hline
+\end{tabular}
+\end{table}
+
+The leave-one-rule-out ablations show that not all boundary rules contributed equally to compression. Disabling \texttt{interface\_or\_declaration\_only} lowered reduction from \(45.02\%\) to \(23.82\%\), a decrease of 21.21 percentage points, and disabling \texttt{constant\_denominator} lowered it to \(29.20\%\), a decrease of 15.82 points; by contrast, disabling \texttt{explicit\_zero\_guard} lowered reduction only to \(39.80\%\), and the remaining rules changed reduction by less than 1.5 points each. These ablations imply that the observed contraction was driven primarily by two systematic scanner failure modes rather than by a diffuse accumulation of minor heuristics. At the same time, the provenance-channel diagnostics remained incomplete: leave-one-channel-out summaries for file name, function name, incident identifier, line span, and protocol all reported the same retention rate of \(0.5498\), but did not provide the corresponding pair-F1 or adjusted Rand values. That omission is consequential because structurally different partitions can share the same retention, so the available summaries cannot support a causal claim that provenance-channel redundancy alone explains local exactness. The mechanism evidence therefore supports a limited interpretation: the local partition was recoverable because strong report-backed anchors and two dominant false-positive families captured much of the corpus regularity, but the present diagnostics do not yet show that those same channels yield leakage-resistant grouping quality or independently validated false-positive removals outside this local setting.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for the grouping and filtering pipeline. The figure summarizes how dominant boundary families, especially interface-only and constant-denominator rules, drive most of the observed contraction, while the stronger robustness diagnostics remain materially weaker than the local report-backed reconstruction setting.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

@@ -1,0 +1,239 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually disciplined about scope: it distinguishes a local training-split audit from a held-out benchmark claim and repeatedly avoids presenting the work as a new compression algorithm.",
+    "Separating nominal budget, pre-wrap retained tokens, and post-template truncation-surviving context is a useful accounting distinction, especially because the 512-token cap explains the observed performance plateau.",
+    "The principal 0.25-versus-0.40 HotpotQA comparison is paired, and the paper reports bootstrap intervals for both EM and F1 rather than relying only on point estimates.",
+    "The full head/random budget sweep and the BM25 diagnostic appropriately demonstrate that retained length cannot substitute for content selection.",
+    "The paper reports all calibration bins and openly acknowledges severe probability miscalibration, low event prevalence, and the exploratory nature of the risk analysis."
+  ],
+  "weaknesses": [
+    "The central reader-visible quantity is only an estimate assembled from separately tokenized prompt components, not a demonstrated attribution of the actual truncated input IDs. SentencePiece boundary effects, special tokens, truncation direction, the variable-length question prefix, and survival of the trailing Answer field are not resolved. This is a central validity issue for a paper whose main contribution is measurement.",
+    "The leave-one-dataset-out risk result is not convincingly evaluated. With only two datasets, predictions come from two different train-one/test-one models, yet AUROC and AUPRC appear to be computed after pooling their scores. Cross-model score scales need not be comparable, and the pooled metric can exploit fold or dataset differences. Per-held-out-dataset metrics, coefficients, event counts, and a principled macro aggregation are required.",
+    "The claimed incremental value of reader-visible tokens is not statistically established. The condition-controlled improvement from 0.7941/0.2113 to 0.8028/0.2259 is small, but no grouped confidence interval or paired test is reported. Absolute visible tokens may also proxy source length, question length, prompt overhead, or dataset difficulty rather than retention itself.",
+    "The calibration analysis is methodologically weak. Class-weight-balanced logistic regression intentionally changes the effective class prior, so its raw probabilities should not be evaluated as population probabilities without prior correction or held-out recalibration. At prevalence 0.0136, a constant-prevalence predictor has Brier score about 0.0134, making the reported raw Brier score of 0.1746 extremely poor and the isotonic result of 0.0128 only marginally better than that trivial baseline. The data used to fit and evaluate isotonic calibration are not specified.",
+    "The event definition is under-justified and partly tautological: the 0.85 reference rows are guaranteed negatives, the same budget variable is then used to predict degradation relative to that reference, any EM flip counts regardless of F1 magnitude, and improvements are clipped away. The separate 16,000-row analysis changes the reference to the uncompressed condition without a parallel formal definition or sensitivity analysis.",
+    "The BM25 diagnostic does not report the central reader-visible accounting variable or evidence recall after final truncation. Its overlap proxy, query, IDF corpus, packing rule, sentence order, and use or non-use of gold information are undefined. Moreover, the evidence packet shows individual BM25 budget errors as large as 0.1362 despite close mean adherence, so the statement that budgets are matched is supported only in expectation, not per example.",
+    "The empirical scope is too narrow to support a top-tier methodological contribution: one small reader, one input cap, local training examples, simple length controls, and one BM25 slice. Head truncation makes nominal and pre-wrap ratios nearly identical by construction, so the paper does not demonstrate its nominal-versus-realized argument on a realistic compressor where these quantities materially diverge.",
+    "Reproducibility details are incomplete. The manuscript omits the exact sampling procedure and identifiers, random-retention seeds and number of draws, bootstrap configuration, hardware, software versions, warm-up and GPU synchronization for latency, and sufficient information to recreate the caches and post-template audit."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction is candid and readable, but it contains too many result values and repeats caveats later stated in the discussion and conclusion. It should formulate two explicit research questions: descriptive context accounting and exploratory regression prediction. It should also state whether the 0.25-versus-0.40 contrast was prespecified. Most importantly, the asserted reporting gap is not established systematically: the paper cites compressor work but does not document which prior methods report requested, realized, and final model-input budgets. The fourth contribution overstates the BM25 result as a general lesson about content selection without uncertainty or final-visible evidence measurements.",
+    "method": "",
+    "related_work": "This section is a broad catalog of RAG and compression papers rather than a precise positioning of the measurement contribution. A compact comparison of the closest papers' budget definitions, tokenizer choices, prompt-template accounting, and truncation procedures would make the novelty assessable. The reliability discussion should cover evaluation under repeated observations, rare-event AUPRC baselines, class-weight-induced prior shift, and cross-validated calibration. Claims that prior work generally omits instance-level risk or realized budgets should be supported more carefully."
+  },
+  "required_changes": [
+    "Compute and validate context visibility from the exact input IDs supplied to FLAN-T5, including an audit of whether every non-context prompt field survives truncation.",
+    "Redesign the regression evaluation to report each held-out dataset separately, avoid unjustified pooling across separately trained models, and provide grouped uncertainty for all model comparisons.",
+    "Redo probability evaluation with an unweighted or prior-corrected predictor and independently fitted calibration, including prevalence and constant-predictor baselines.",
+    "Fully specify and strengthen the BM25 diagnostic with per-example budget-error distributions, paired uncertainty, reader-visible token counts, and evidence recall measured after final truncation.",
+    "Report repeated random-retention runs and a reproducible statistical protocol, including sampling, seeds, bootstrap details, software, hardware, and timing methodology.",
+    "Evaluate at least one realistic compressor for which requested and realized budgets can diverge, and test whether the accounting result persists across held-out data and more than one cap or reader configuration.",
+    "Revise the title, abstract, and conclusions if exact final-input accounting or broader validation is not added, limiting claims to an estimated post-template audit of this single artifact."
+  ],
+  "change_requests": [
+    {
+      "request": "Define reader-visible context from the exact jointly tokenized and truncated model input, validate it against token offsets or explicit segment construction, and report discrepancies from the current component-wise estimate.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's central contribution depends on measuring what the reader actually receives, while separate tokenization of components is not guaranteed to reproduce the final input.",
+      "text_only": false
+    },
+    {
+      "request": "Audit survival of the instruction, question, context label, and trailing Answer cue at every budget; if right truncation removes required template fields, rerun inference with context-only truncation that reserves space for all fixed fields.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Otherwise budget conditions may change both visible evidence and prompt structure, confounding the QA comparison.",
+      "text_only": false
+    },
+    {
+      "request": "Reanalyze regression risk with per-dataset held-out metrics, grouped paired bootstrap intervals, fold-local preprocessing, sensitivity to event thresholds and references, and explicit comparisons against context length, question length, visible share, and saturation indicators.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current pooled leave-one-dataset-out score and small condition-controlled increment do not isolate reader-visible retention or establish that the improvement exceeds sampling variation.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the raw class-weighted probability audit with unweighted or prior-corrected probabilities, fit calibration only on separate training or calibration folds, and compare Brier and log loss with constant-prevalence and condition-frequency baselines.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Balanced class weights invalidate a direct population-probability interpretation, and the reported isotonic score is uninterpretable without a leakage-free fitting protocol and trivial baseline.",
+      "text_only": false
+    },
+    {
+      "request": "For BM25, report paired BM25-minus-head and BM25-minus-random effects with confidence intervals, per-example budget-error quantiles and maxima, exact visible tokens, and overlap recall restricted to evidence that survives final truncation.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Mean pre-wrap budget adherence masks documented tail errors and does not show that the evidence-recall statistic describes material the reader could access.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat random sentence retention across multiple independent seeds and either redo latency with warm-up, synchronization, repeated trials, dispersion, and hardware disclosure or remove latency comparisons from the substantive findings.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "A single random draw is an unstable baseline, and approximately 20 ms batch-normalized timings cannot support comparative interpretation without a controlled systems protocol.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one established learned or rewriting-based compressor and evaluate settings where requested, pre-wrap, and final-visible budgets genuinely diverge.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The main head-truncation control realizes its nominal budget by construction, leaving the proposed nominal-versus-realized distinction largely untested.",
+      "text_only": false
+    },
+    {
+      "request": "Validate the accounting conclusions on held-out benchmark examples and across additional context caps or reader-tokenizer configurations.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current result may be a specific consequence of FLAN-T5-base, a 512-token cap, benchmark paragraph ordering, and potentially contaminated training examples.",
+      "text_only": false
+    },
+    {
+      "request": "Add exact sample-selection rules or example identifiers, cache construction details, all seeds, bootstrap settings, package versions, hardware, and complete definitions for random retention, BM25, overlap recall, validity, and the high-budget reference.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details appear to exist in the artifact but are currently insufficiently specified for independent reproduction.",
+      "text_only": true
+    },
+    {
+      "request": "Add a precise comparison of budget-accounting definitions in the closest prompt-compression papers and remove or qualify unsupported statements about what the literature generally fails to report.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "related_work"
+      ],
+      "rationale": "The novelty claim rests on a reporting gap that is presently asserted rather than demonstrated.",
+      "text_only": true
+    },
+    {
+      "request": "If exact final-input attribution is not implemented, rename reader-visible tokens throughout as estimated truncation-surviving context tokens and narrow the abstract and conclusion accordingly.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current terminology implies direct observation of the model input, which the described component-wise accounting does not establish.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The manuscript is careful and well written, but the contribution is too limited for a selective NeurIPS, ICML, or ACL acceptance, and its most distinctive empirical claim relies on an estimated final-input measure and an inadequately validated regression protocol. The work could become a useful measurement or reproducibility note after exact token attribution, inferential repair, and broader validation.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A revision-capable venue could support this line of work, but the necessary changes involve rerunning or expanding experiments, redesigning the risk and calibration analyses, adding realistic compressors and held-out configurations, and validating the central measurement. These changes are substantial enough to warrant a new review cycle.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central final-input measurement is not yet exact, and the regression, calibration, and matched-budget evidence do not currently support the paper's main empirical inferences."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 4,
+      "significance": 3,
+      "novelty": 3,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The manuscript is careful and well written, but the contribution is too limited for a selective NeurIPS, ICML, or ACL acceptance, and its most distinctive empirical claim relies on an estimated final-input measure and an inadequately validated regression protocol. The work could become a useful measurement or reproducibility note after exact token attribution, inferential repair, and broader validation.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A revision-capable venue could support this line of work, but the necessary changes involve rerunning or expanding experiments, redesigning the risk and calibration analyses, adding realistic compressors and held-out configurations, and validating the central measurement. These changes are substantial enough to warrant a new review cycle.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

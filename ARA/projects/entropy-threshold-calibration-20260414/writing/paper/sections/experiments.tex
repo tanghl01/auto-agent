@@ -1,0 +1,52 @@
+\section{Experiments}
+
+\subsection{Evidence Scope and Audit}
+Table~\ref{tab:rev05_dataset_audit} summarizes the dataset families present in the project artifact and their role in the analysis. The empirical claims in this section are intentionally narrow: the primary evidence comes from the two public binary tabular case studies, Adult Income and Default Credit. Breast Cancer is retained as a smaller auxiliary tabular illustration, while the text and synthetic artifacts are included for transparency but are not used as primary evidence. The resulting conclusions should therefore be read as fixed-model, binary-tabular findings about selective threshold stability, not as a general claim about selective prediction or calibration across modalities, label spaces, or deployment regimes.
+
+\input{sections/rev05_dataset_audit_table}
+
+\subsection{Clean Fixed-Model Threshold Audit}
+The clean audit freezes model fitting, temperature scaling, and the test set, then repeatedly resamples only the threshold-selection subset. Tables~\ref{tab:rev02_fixed_model} and~\ref{tab:rev02_extension} each use 1{,}000 repeated threshold-selection resamples per condition. Table~\ref{tab:rev02_fixed_model} reports the core Adult Income logistic-regression setting at target coverage $0.90$. The threshold standard deviation drops from $0.022$ at $n=50$ to $0.004$ at $n=1000$, and the severe-undercoverage probability $P(|\hat{C}-0.90|>0.05)$ falls from $0.246$ to essentially zero. Table~\ref{tab:rev02_extension} shows that the same pattern persists across the remaining audited tabular settings.
+
+\input{sections/rev02_fixed_model_table}
+\input{sections/rev02_extension_table}
+
+The main theory-to-protocol question is how well the order-statistic/Beta reference remains useful once threshold selection is performed without replacement from a finite pool and evaluated on a fixed test set. Table~\ref{tab:rev04_noise_decomposition} shows that it remains a good descriptive approximation for the retained clean settings. At $n=50$, the Beta-predicted coverage standard deviation is approximately $0.045$ in each audited tabular setting, while the observed fixed-test standard deviation ranges from $0.042$ to $0.044$; the approximate test-noise terms are only $0.003$--$0.004$, and tie inflation is numerically negligible. This does not constitute a finite-population correction, and the Wilson, Exact/Beta, and DKW rules are therefore best interpreted here as conservative finite-sample heuristics under an idealized i.i.d., continuous-score reference. Within the fixed protocol used in this audit, however, the dominant source of variability is well explained by ordinary finite-sample rank uncertainty after the rest of the pipeline is frozen.
+
+\input{sections/rev04_noise_decomposition_table}
+
+\subsection{What Is and Is Not Entropy-Specific}
+In binary classification, entropy, max-probability, and margin are monotone transforms of the same posterior confidence. Table~\ref{tab:rev04_score_equivalence} confirms that, under matched target-coverage thresholding, they induce identical retained sets up to numerical precision across the audited clean settings. The practical implication is that the main object of study is not an entropy-specific ordering of examples, but the finite-sample rule used to choose the rank threshold.
+
+\input{sections/rev04_score_equivalence_table}
+
+\subsection{Finite-Sample Baselines at the Main Operating Point}
+Table~\ref{tab:rev04_method_comparison} compares naive quantiles with Wilson, Exact/Beta, and DKW lower-confidence-bound rules at target coverage $0.90$. The Exact/Beta row uses the direct lower $\mathrm{Beta}(k,m+1-k)$ quantile and is numerically identical to the exact Clopper--Pearson lower bound for the selected rank. The table averages 1{,}000 repeated threshold-selection resamples per setting. At subset size $n=50$, the naive rule has mean severe-undercoverage rate $0.204$ across the audited clean settings. Wilson-LCB 80\% reduces that to $0.037$, Exact/Beta-LCB 80\% reduces it further to $0.011$, and DKW-LCB 80\% reduces it to $0.001$, but with correspondingly higher overcoverage and more conservative selection. At $n=250$, the same ordering remains but the gap narrows: naive undercoverage falls to $0.007$, Wilson to $0.001$, Exact/Beta to essentially zero, and DKW remains the most conservative.
+
+\input{sections/rev04_method_comparison_table}
+
+\subsection{Operating-Point Sweep with Uncertainty and Heterogeneity}
+The main question beyond the single operating point $(\kappa=0.90,\ 80\%)$ is whether the baseline ordering survives across multiple targets once uncertainty is reported explicitly. Table~\ref{tab:rev06_operating_sweep} addresses that question on the audited fixed-model tabular settings. The sweep covers four target coverages ($0.70$, $0.80$, $0.90$, $0.95$), three one-sided confidence levels ($70\%$, $80\%$, $90\%$), and 400 repeated threshold-selection resamples per setting-target-confidence cell, so each row of the table aggregates 8{,}000 realized selections.
+
+Three patterns are stable. First, naive quantiles remain the least conservative rule, but they materially under-cover at small threshold-selection sizes: averaged over the four target coverages, the naive mean severe-undercoverage rate is $0.227$ with 95\% Monte Carlo interval $[0.218, 0.236]$ at $n=50$ and still $0.020$ with interval $[0.018, 0.024]$ at $n=250$. Second, Wilson and Exact/Beta reduce undercoverage sharply at every confidence level. At $n=50$, Wilson 70/80/90 lowers the mean undercoverage rate to $0.053/0.033/0.008$, while Exact/Beta 70/80/90 lowers it to $0.033/0.016/0.004$. Third, DKW remains the most conservative rule throughout the sweep: its mean undercoverage is near zero, but its mean overcoverage at $n=50$ remains between $0.669$ and $0.720$. Figure~\ref{fig:rev06_setting_heterogeneity} shows the same pattern at the per-setting level for the 80\% one-sided sweep. At $n=50$, every setting satisfies
+\[
+\text{DKW-LCB 80\%} < \text{Exact/Beta-LCB 80\%} < \text{Wilson-LCB 80\%} \ll \text{Naive}
+\]
+in mean severe-undercoverage rate, while naive remains the least conservative rule because it under-covers most aggressively.
+
+\input{sections/rev06_operating_sweep_table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{rev06_per_setting_heterogeneity.png}
+\caption{Per-setting heterogeneity in the 80\% one-sided operating-point sweep, averaged over the four target coverages. Each cell averages 1{,}600 repeated threshold-selection resamples. Undercoverage ordering is conservative-first in all audited settings at $n=50$; by $n=250$ the naive gap narrows, but the Wilson and Exact/Beta rules still dominate on undercoverage.}
+\label{fig:rev06_setting_heterogeneity}
+\end{figure*}
+
+\subsection{Prevalence-Mismatch Stress Tests}
+The prevalence-controlled experiments are informative, but only if they are interpreted correctly. Table~\ref{tab:rev03_prevalence_audit} shows dramatic low-prevalence failures under native-prevalence evaluation. For example, on Adult logistic regression at subset size $n=50$, the severe-undercoverage rate rises from $0.041$ at target prevalence $0.50$ to $0.489$ at target prevalence $0.05$. However, Table~\ref{tab:rev04_matched_prevalence_audit} shows that a substantial part of that effect disappears when evaluation is moved to a matched-prevalence fixed test pool: the corresponding Adult rate at prevalence $0.05$ drops from $0.489$ to $0.250$, and at $n=250$ it drops from $0.250$ to $0.015$.
+
+This comparison changes the interpretation of the low-prevalence audit. The results are not pure evidence about order-statistic threshold noise. They reflect both threshold-selection variability and label-mixture mismatch. The matched-prevalence table is therefore the cleaner isolation analysis, while the native-prevalence table is better read as a deployment stress test.
+
+\input{sections/rev03_prevalence_audit_table}
+\input{sections/rev04_matched_prevalence_table}

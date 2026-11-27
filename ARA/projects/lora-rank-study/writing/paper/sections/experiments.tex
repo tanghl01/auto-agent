@@ -1,0 +1,93 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experimental design treats LoRA rank as the main capacity-control variable in a low-resource text classification setting while holding the backbone and sampling protocol fixed. The audited core uses \texttt{distilbert-base-uncased} \citep{sanh2019distilbert} on three English benchmarks spanning topic classification, emotion recognition, and sentiment analysis: AG News \citep{zhang2015character}, Emotion \citep{saravia2018carer}, and SST-2 \citep{socher2013sst, wang2019glue}. Each dataset is sampled at 10, 25, 50, and 100 labeled examples per class and evaluated with seeds 42, 123, and 456, yielding 36 dataset--split configurations before expansion over LoRA ranks. The canonical rank sweep instantiates six ranks, \(r \in \{1,2,4,8,16,32\}\), for \(3 \times 4 \times 3 \times 6 = 216\) planned runs. This setup is sufficient to define the intended benchmark, but the recovered evidence base remains much narrower than the planned grid.
+
+\paragraph{Protocol scope and reproducibility.} The archive records 52 files totaling 3.49~MB and 36 audited splits, which is consistent with a constrained few-shot study rather than a completed benchmark. The primary backbone is fixed to DistilBERT so that rank effects are not conflated with model-family effects, a concern that is especially acute in low-data settings where backbone choice can dominate adaptation-method comparisons \citep{sanh2019distilbert, devlin2019bert}. The confirmatory benchmark core is therefore AG News, Emotion, and SST-2; auxiliary references to Banking77, Financial PhraseBank, and TREC appear in revision-stage materials but are not part of the audited core table \citep{casanueva2020banking77, malo2014financialphrasebank, li2002trec}. The archived materials do not yet provide a complete, single specification for all implementation details needed for full reproduction, including LoRA target modules, rank-scaling convention, optimizer, learning rate, batch size, number of epochs, early stopping criterion, maximum sequence length, and split-construction procedure. Accordingly, the section below restricts confirmatory claims to the audited three-dataset DistilBERT core and treats all other protocol details as unresolved documentation gaps.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experiment pipeline for the canonical few-shot rank study. Each benchmark is instantiated at 10, 25, 50, and 100 labeled examples per class with three seeds, adapted from a frozen \texttt{distilbert-base-uncased} encoder using LoRA rank variants and companion PEFT baselines, and then passed through metric collection and audit reconciliation. The figure summarizes the intended protocol structure rather than implying that every planned cell yielded a recoverable primary metric.}
+\label{fig:experiment_setup}
+\end{figure}
+
+\paragraph{Comparative design.} The original protocol was intended to compare LoRA rank selection against alternative parameter-efficient adaptation strategies, including full fine-tuning and multiple PEFT families such as adapters \citep{houlsby2019parameter}, prefix tuning \citep{li2021prefix}, BitFit-style sparse adaptation \citep{benzaken2022bitfit}, prompt-based few-shot transfer \citep{schick2021pet, schick2021small, lester2021prompt}, and SetFit \citep{tunstall2022setfit}. That broader framing remains methodologically relevant, but the validated evidence does not currently support broad claims across those families. The only recovered end-to-end comparison is a small AG News 10-shot slice with three methods (\texttt{lora\_r2}, \texttt{lora\_r8}, and full fine-tuning) under matched seeds. Accordingly, the analysis below separates intended protocol scope from validated empirical scope.
+
+\begin{table}[t]
+\centering
+\caption{Canonical benchmark specification and audited coverage for the DistilBERT LoRA rank sweep.}
+\label{tab:exp_setup}
+\begin{tabular}{lcc}
+\hline
+Item & Value & Evidence status \\
+\hline
+Confirmed core datasets & 3 & AG News, Emotion, SST-2 \\
+Per-class budgets & 4 & 10, 25, 50, 100 \\
+Canonical seeds & 3 & 42, 123, 456 \\
+LoRA ranks & 6 & 1, 2, 4, 8, 16, 32 \\
+Audited dataset--split configurations & 36 & confirmed \\
+Expected canonical LoRA runs & 216 & planned \\
+Workspace files & 52 & confirmed \\
+Workspace size & 3.49 MB & confirmed \\
+Revision-stage dataset count & 5 & extension evidence only \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}
+
+The main empirical result is primarily an accounting result. The reconciled canonical grid contains 216 planned runs, but the archive remains incomplete: the manifest-level audit reports 42 failed rows, 84 mismatched rows, and 90 missing rows. Earlier audit summaries used a different bookkeeping taxonomy, reporting 63 missing rows, 51 partial rows, and 102 mismatched rows, with no complete rows under that earlier pass. The two summaries are not directly interchangeable, so the present manuscript uses the reconciled failed/mismatched/missing taxonomy whenever it refers to the canonical grid. In either accounting, the evidence is too incomplete to support a defensible estimate of the rank that globally maximizes accuracy or macro-F1 across the intended three-dataset sweep. The validated contribution is therefore narrower: one AG News 10-shot control slice has been recovered with three seeds and three methods, providing a small but genuine comparison under matched provenance.
+
+\paragraph{Benchmark accounting.} Earlier audits already indicated that the study could not support final model-comparison claims. The expanded reconciliation confirms that the incompleteness is systematic rather than incidental. At dataset level, AG News, Emotion, and SST-2 each belong to the canonical \(3 \times 4 \times 3 \times 6\) design, but only the AG News 10-shot slice has been recovered with primary metrics. The appropriate interpretation is therefore asymmetric: the benchmark structure is broadly specified, the global metric layer remains incomplete, and only one narrow slice presently supports direct performance comparison.
+
+\paragraph{Validated AG News 10-shot slice.} The recovered control slice is scientifically useful because it restores an end-to-end comparison under documented provenance. Across the three canonical seeds, mean test accuracy is 0.8426 for \texttt{lora\_r2}, 0.8391 for \texttt{lora\_r8}, and 0.8322 for full fine-tuning; the corresponding macro-F1 means are 0.8428, 0.8394, and 0.8326. Within this slice, rank 2 is descriptively above rank 8 by 0.0035 in mean accuracy, and it is descriptively above full fine-tuning by 0.0104. The three-seed sample is too small for a robust general inference, and the recovered slice does not justify a claim about the optimal rank across datasets, shot levels, or PEFT families. The defensible conclusion is conditional: on one validated AG News 10-shot slice, lower rank is competitive with the higher fixed rank and with full fine-tuning.
+
+\begin{table}[t]
+\centering
+\caption{Audit results for the reconciled canonical benchmark together with the recovered AG News 10-shot validation slice.}
+\label{tab:main_results}
+\small
+\begin{tabular}{p{4.0cm}cc}
+\hline
+Quantity & Count & Interpretation \\
+\hline
+Canonical LoRA runs expected & 216 & full three-dataset rank grid \\
+Recovered canonical LoRA rows in validated slice & 6 & AG News 10-shot, ranks 2 and 8, three seeds \\
+Recovered full-FT control rows in validated slice & 3 & AG News 10-shot reference under same seeds \\
+Failed rows & 42 & execution failure under canonical specification \\
+Mismatched rows & 84 & provenance or seed inconsistency \\
+Missing rows & 90 & no matched artifact found \\
+Recoverable rows & 216 & audit-complete but not metric-complete \\
+Earlier mismatch rows & 9 & narrower pre-reconciliation audit \\
+Earlier missing rows & 27 & narrower pre-reconciliation audit \\
+Validated slice dataset/shot & 1 & AG News, 10-shot \\
+Validated slice protocol hash & 1 & schema-probed, environment-traced rerun \\
+\hline
+\end{tabular}
+\end{table}
+
+\paragraph{Task-stratified diagnostics.} Figure~\ref{fig:quality_by_task} is included as a diagnostic summary of benchmark heterogeneity rather than as a comparative results figure. Its role is to show how evidence density differs across AG News, Emotion, and SST-2 once the archive is stratified by task, and to explain why aggregate rankings would be misleading in the current record. This conservative use of visualization preserves the task structure that the benchmark was designed to test, and it also helps situate the revision-stage extensions, which appear in auxiliary summaries but not in the audited core table \citep{casanueva2020banking77, malo2014financialphrasebank, li2002trec}. The figure should therefore be read as evidence of uneven coverage, not as evidence of a settled rank preference.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Task-wise diagnostic view of the audited archive. The panel emphasizes heterogeneity in evidence coverage across AG News, Emotion, and SST-2 and is used to contextualize audit completeness rather than to claim a settled ranking among LoRA ranks or PEFT baselines.}
+\label{fig:quality_by_task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The intended mechanism analysis asks whether LoRA rank behaves like a regularizer whose useful value depends on supervision size. The hypothesis is well motivated: LoRA exposes rank as a direct control on the trainable update subspace \citep{hu2021lora}, and few-shot classification is known to be sensitive to how adaptation capacity is allocated \citep{schick2021pet, schick2021small, tunstall2022setfit, karimimahabadi2022promptfree}. What the archive does not yet provide is a metric-complete basis for estimating that relationship across tasks and shot budgets. Figure~\ref{fig:mechanism_diagnostics} is therefore a diagnostic instrument rather than evidence of a discovered bias--variance curve.
+
+\paragraph{Failure mechanisms.} The dominant error signature in the revision audit is trainer-API drift. The error-mode summary records many artifacts associated with \texttt{TrainingArguments.\_\_init\_\_()} receiving an unexpected \texttt{evaluation\_strategy} argument, along with legacy dataset-loader failures, seed mismatches, and missing artifacts. When these failures are projected onto the canonical 216-row benchmark, they produce the 42 failed rows, 84 mismatched rows, and 90 missing rows reported above. This pattern has a direct methodological implication: rank comparisons cannot be treated as stable if the training interface itself is unstable across a large fraction of runs. The problem is especially acute in the 10-shot and 25-shot settings, where a seed discrepancy changes the data distribution on which the regularization hypothesis is being tested.
+
+\paragraph{Implications for rank-as-regularization.} The mechanistic conclusion is deliberately limited. In a frozen encoder such as DistilBERT, increasing LoRA rank expands the accessible adaptation subspace and therefore changes the effective capacity of the classifier \citep{hu2021lora, sanh2019distilbert}. The recovered AG News slice shows that such rank-dependent differences can be measured once protocol drift is controlled, but the evidence base is too small to support a general rank-selection rule. Figure~\ref{fig:mechanism_diagnostics} should therefore be read as a map of the larger analysis the benchmark is designed to support once recovery is complete, not as a completed estimate of the underlying mechanism.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Mechanism-oriented diagnostics for the rank study. The figure summarizes the diagnostic views used to interrogate capacity, stability, and provenance consistency, but the present archive supports these plots only as descriptive audit evidence because no canonical primary-metric grid has yet been fully recovered.}
+\label{fig:mechanism_diagnostics}
+\end{figure}

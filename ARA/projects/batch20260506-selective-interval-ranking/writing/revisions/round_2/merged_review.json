@@ -1,0 +1,245 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper clearly separates fixed-threshold binomial coverage from validity after adaptive threshold selection, a distinction that is important and often overlooked.",
+    "Exact enumeration of binomial outcomes removes outer Monte Carlo error from most of the fixed-risk audit and makes the ordinary-bootstrap boundary failure transparent.",
+    "The synthetic mechanisms provide analytically or deterministically known population risks, allowing selected-rule failures to be evaluated directly rather than through a noisy test set.",
+    "The Bonferroni and split-sample safeguards are simple, interpretable, and supported by plausible finite-sample arguments under independent calibration data and a prespecified finite threshold family.",
+    "The discussion is unusually candid about finite-grid evidence, abstention costs, Monte Carlo resolution, and the inability of one SST-2 dataset/model cluster to support population-level conclusions."
+  ],
+  "weaknesses": [
+    "The central observations are largely classical: Clopper–Pearson has exact one-sided coverage, the empirical bootstrap degenerates when no errors are observed, and Bonferroni or independent validation protects post-selection claims. The manuscript does not establish enough methodological novelty for a top-tier conference.",
+    "Although the paper advertises a comparison of seven bounds, the main numerical presentation concentrates on Clopper–Pearson and the ordinary percentile/basic bootstrap. Wilson, Jeffreys, seeded BCa, and smoothed percentile results are not reported with comparable worst-case, regime-wise, or utility summaries.",
+    "The evidence packet exposes unresolved implementation provenance. In particular, artifacts labeled as smoothed bootstrap correspond to incompatible inferential objects, while an older BCa artifact returns zero at an all-zero sample despite the manuscript specifying a conservative endpoint of one. A version-locked mapping from definitions to reported results is missing.",
+    "Calling all 9,748,872 evaluations exact is potentially misleading for seeded BCa: coverage is exactly summed only after fixing endpoints estimated from 10,000 random resamples. The master seed, stream construction, continuity correction, acceleration formula, tie treatment, clipping rules, and seed sensitivity are insufficiently specified.",
+    "The simulation accounting is internally inconsistent. One passage reports 30,000 generated samples shared over targets and significance levels, whereas another reports 180,000 samples generated separately over 36 cells. Table and figure captions also alternate between repetitions per mechanism-size cell and per mechanism-size-target-level cell.",
+    "The adaptive study does not prominently report the crucial uncorrected Clopper–Pearson baseline. Without this comparison, the headline contrast between corrected Clopper–Pearson and uncorrected bootstrap conflates selection-induced failure with the bootstrap's fixed-threshold boundary failure.",
+    "The split-sample baseline is unnecessarily conservative because it requires a nominal Clopper–Pearson certificate on both the search and validation halves. Validity only requires independent final certification, so the chosen search rule may materially depress utility and makes the utility comparison dependent on an arbitrary design choice.",
+    "The SST-2 comparison is nearly vacuous as formulated. For a binary softmax classifier, maximum class probability, absolute logit margin, and negative predictive entropy are strictly monotone functions of the same absolute logit difference, apart from ties or separately calibrated probabilities. Quantile thresholding should therefore produce identical rankings and essentially identical accepted sets.",
+    "The SST-2 model checkpoint, dataset splits, partition sizes, calibration protocol, seeds, preprocessing, and base predictive performance are not specified sufficiently for reproduction.",
+    "Reporting only maxima over heterogeneous targets and significance levels hides the operating regimes, abstention rates, selected thresholds, and effect sizes. The statement that no utility interval excludes zero is not a substitute for reporting the intervals or conducting an equivalence analysis.",
+    "The manuscript supplies informal arguments rather than explicit propositions proving the guarantees and stating all assumptions. This leaves ambiguity about random accepted counts, random or score-derived threshold grids, model-training independence, empty sets, and whether control is unconditional or conditional on deployment."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation and separation of boundary failure from adaptive-selection failure are clear. However, the claimed breadth exceeds the demonstrated novelty: the principal facts follow from standard binomial inversion, empirical-bootstrap degeneracy, and elementary familywise control. The introduction should position the work explicitly as an implementation-verified empirical audit unless a new method or theorem is added. It should also avoid presenting the three SST-2 scores as substantively different confidence constructions without acknowledging their binary-classification rank equivalence.",
+    "method": "",
+    "related_work": "The coverage of classical intervals and selective prediction is competent but mostly descriptive. The paper needs a sharper comparison with existing selective-risk calibration, learn-then-test, fixed-sequence testing, conformal risk control, nested-family simultaneous inference, and sample-splitting or cross-fitting approaches. It should state precisely what is not already implied by these methods. Hall-style smoothing should not be used as generic support for the specific Jeffreys-regularized parametric-binomial resampling rule without explaining the correspondence."
+  },
+  "required_changes": [
+    "Resolve the implementation-provenance contradictions for BCa and smoothed bootstrap, regenerate affected results from one version-locked implementation, and make the exact artifact mapping reproducible.",
+    "Report all seven fixed-risk methods with comparable worst-case and regime-stratified coverage summaries, not only Clopper–Pearson and the two ordinary bootstrap procedures.",
+    "Add and prominently analyze uncorrected Clopper–Pearson in the adaptive experiment so that post-selection invalidity can be separated from bootstrap boundary invalidity.",
+    "Reconcile whether the synthetic study used 30,000 shared samples or 180,000 independently generated samples and correct all text, tables, captions, and uncertainty calculations accordingly.",
+    "Provide formal statements and proofs of the split-sample and Bonferroni guarantees, including assumptions, empty-set conventions, and the precise unconditional target-failure event.",
+    "Correct the SST-2 claim by proving and reporting the rank equivalence of the three binary-softmax scores; either substantially narrow the SST-2 scope or introduce genuinely distinct confidence signals and additional independent clusters.",
+    "Report per-cell failure intervals, deployment and abstention rates, mean acceptance with uncertainty, paired utility effect sizes, and the identities of worst-case cells.",
+    "Add complete reproducibility details for the synthetic study and SST-2 model, including checkpoint, splits, partition sizes, preprocessing, random seeds, numerical conventions, and code/version identifiers.",
+    "Include a less arbitrarily conservative split-sample baseline whose search half may nominate candidates without requiring a first nominal Clopper–Pearson certificate, while retaining independent final certification."
+  ],
+  "change_requests": [
+    {
+      "request": "Produce a complete fixed-risk results table for all seven methods, including maximum excess miscoverage, its attaining configuration, boundary/interior stratification, and representative coverage curves.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The advertised seven-method comparison is not supported by the current selective reporting of only three methods.",
+      "text_only": false
+    },
+    {
+      "request": "Audit the BCa and smoothed-bootstrap implementations against the equations, resolve the conflicting artifact definitions and boundary conventions, and rerun or regenerate every affected table and figure.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The supplied evidence indicates inferential-target and endpoint drift, so the corresponding numerical comparisons are not presently trustworthy.",
+      "text_only": false
+    },
+    {
+      "request": "State and prove finite-sample propositions for fixed-threshold, Bonferroni-selected, and independently certified thresholds, with all independence and fixed-family assumptions explicit.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "The central validity claims currently rely on informal arguments and do not delimit score-dependent or label-dependent threshold construction.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the 30,000-versus-180,000 simulation count and state exactly which repetitions were shared across targets, significance levels, and methods.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current contradiction prevents faithful reproduction and interpretation of dependence among reported estimates.",
+      "text_only": true
+    },
+    {
+      "request": "Add uncorrected Clopper–Pearson and a fixed-threshold or oracle-threshold reference to the adaptive results, with the same per-cell failure and utility summaries as the bootstrap methods.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These baselines are necessary to isolate multiplicity from pointwise interval failure and to quantify the cost of adaptive search.",
+      "text_only": false
+    },
+    {
+      "request": "Add a split-sample variant that uses the search half only to nominate a utility-maximizing candidate and reserves the sole nominal Clopper–Pearson certificate for the independent validation half.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current double-certificate design imposes avoidable conservatism and does not fairly characterize the utility of sample splitting.",
+      "text_only": false
+    },
+    {
+      "request": "If no new SST-2 experiment is added, explicitly derive the monotone equivalence of the three binary-softmax scores, present the analysis as a ranking-invariance sanity check, and remove SST-2 comparative calibration from the title and abstract.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Quantile thresholding monotone transformations of one logit margin does not constitute a comparison of three distinct confidence rankings.",
+      "text_only": true
+    },
+    {
+      "request": "If SST-2 is retained as an empirical contribution, evaluate genuinely non-rank-equivalent uncertainty scores and multiple independent checkpoints, training seeds, or task/model clusters.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Meaningful empirical conclusions require variation beyond monotone transformations within one fixed binary classifier.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-cell Monte Carlo intervals, worst-cell identities, abstention/deployment probabilities, accepted coverage, and paired utility effect-size intervals; use a simultaneous Monte Carlo assessment when making statements over all 36 cells.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Global maxima and non-rejection statements conceal practical behavior and do not establish utility equivalence.",
+      "text_only": false
+    },
+    {
+      "request": "Specify the SST-2 checkpoint, source revision, split sizes, calibration/evaluation partitioning, preprocessing, base accuracy, seeds, and treatment of score ties and duplicate quantiles.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current phrase 'one frozen dataset/model cluster' is insufficient for reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work comparison to explain the incremental contribution relative to learn-then-test, conformal or distribution-free risk control, nested-family testing, and cross-fitted certification.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction",
+        "discussion"
+      ],
+      "rationale": "The present manuscript does not establish why textbook Bonferroni and sample splitting constitute a sufficiently distinct contribution.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper communicates a useful caution and its core Clopper–Pearson and ordinary-bootstrap observations are credible, but the contribution is mostly an empirical illustration of classical facts. Incomplete seven-method reporting, missing adaptive baselines, implementation-provenance conflicts, inconsistent simulation accounting, and a mathematically redundant SST-2 score comparison prevent acceptance at a top-tier conference.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "A focused and fully reproducible audit could be publishable after substantial repair: the authors must lock the implementations to the reported artifacts, provide full method-wise results and formal guarantees, improve the adaptive baselines and statistical reporting, and either replace the SST-2 study with genuinely distinct replications or narrow its scope explicitly.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The advertised seven-method and SST-2 comparisons are incompletely or inconsistently evidenced, with unresolved implementation provenance and rank-equivalent empirical scores."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 5,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "weak_reject",
+          "label": "Weak Reject",
+          "confidence": "high",
+          "rationale": "The paper communicates a useful caution and its core Clopper–Pearson and ordinary-bootstrap observations are credible, but the contribution is mostly an empirical illustration of classical facts. Incomplete seven-method reporting, missing adaptive baselines, implementation-provenance conflicts, inconsistent simulation accounting, and a mathematically redundant SST-2 score comparison prevent acceptance at a top-tier conference.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "medium",
+        "rationale": "A focused and fully reproducible audit could be publishable after substantial repair: the authors must lock the implementations to the reported artifacts, provide full method-wise results and formal guarantees, improve the adaptive baselines and statistical reporting, and either replace the SST-2 study with genuinely distinct replications or narrow its scope explicitly.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

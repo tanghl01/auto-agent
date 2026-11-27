@@ -1,0 +1,170 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments are organized as a narrow case study of reporting realized retention under simple compression controls rather than as a broad benchmark of prompt-compression methods. The main answer-quality comparison uses 700 training-split examples drawn from the HotpotQA distractor setting, whose multi-hop structure makes it a useful stress test for evidence aggregation and reasoning under constrained context budgets \citep{yang2018hotpotqa}. Because these are local audit rows rather than held-out test submissions, the paper avoids leaderboard-style claims and uses the sample to study accounting behavior under fixed controls. A separate pooled analysis is used only for the exploratory regression-risk study discussed below. That auxiliary analysis combines the same 700 HotpotQA examples with 900 TriviaQA RC examples, yielding 1{,}600 source examples and 8{,}000 example-by-budget rows after evaluating five nominal budgets per example. The larger sample size in the mechanism subsection therefore comes from cross-dataset pooling and repeated budget conditions, not from an expansion of the 700-example HotpotQA answer-quality table.
+
+The retrieval side of the pipeline is fixed by the benchmark artifacts rather than by a learned retriever. During cache construction, the system uses the context fields supplied with each dataset: up to 10 title-prefixed paragraphs for HotpotQA and up to 8 paragraphs aggregated from the TriviaQA evidence fields. These paragraphs are sentence-split, and the compressed context is produced by control policies applied over the sentence sequence. The reader is \texttt{google/flan-t5-base}, with the corresponding fast tokenizer used both for budget accounting and for model input preparation. Prompts follow a fixed template that instructs the model to answer using only the provided context and to return a short answer, with explicit \texttt{Question}, \texttt{Context}, and \texttt{Answer} fields. Generation is greedy (\texttt{do\_sample=False}, \texttt{num\_beams=1}) with \texttt{max\_new\_tokens=24}. Exact match and token-level F1 are computed after lowercasing, article removal, punctuation stripping, and whitespace normalization, taking the best match against the available gold answers. Output validity is the share of examples for which decoding completes successfully; in the reported runs, no generation failures occur.
+
+The compression control used in the main case study is head truncation. For each example, the system tokenizes each sentence with the reader tokenizer, computes a target budget as the floor of the uncompressed context length times the nominal ratio, and then retains the leading sentences until the budget is exhausted, allowing the final retained sentence to be cut mid-sentence if necessary. Realized retention is recorded as the resulting compressed-context token count and its ratio to the original context length. This first measurement is taken after compression and tokenization but before prompt wrapping. Because \texttt{flan-t5-base} is run with a tokenizer maximum input length of 512 tokens, the final prompt presented to the model can still be truncated even when the retained context itself is longer than 512 tokens. We therefore add a second post-template audit: for each saved prediction row, the same tokenizer is applied to the fixed prompt prefix, compressed context, and answer suffix, and the analysis estimates how many compressed-context tokens can fit after the prefix inside the 512-token cap. This distinction matters directly for the focal HotpotQA comparison: at nominal ratio 0.40, the mean compressed-context length is 553.55 tokens before the prompt template is added, but the estimated reader-visible context count is 443.17 tokens after prompt wrapping and truncation. The realized-retention values reported in this section should therefore be read as standardized control-side accounting variables for preserved context length, and the reader-visible counts should be read as final-input accounting estimates. Latency is measured as wall-clock generation time per batch using \texttt{time.perf\_counter()}, then normalized to seconds per example; given the fixed 512-token input cap, these latency values should be interpreted within this implementation rather than as general scaling laws for longer effective inputs.
+
+The broader local sweep includes head truncation, random sentence retention, and an uncompressed condition at nominal ratios 0.25, 0.40, 0.55, 0.70, and 0.85, but the main text centers on the HotpotQA head-truncation comparison between 0.25 and 0.40 because that contrast is the clearest within-dataset illustration of the paper's accounting argument. It is also a deliberately limited illustration: under head truncation, nominal and realized ratios remain numerically very close by construction, so this case study is informative about measurement scope but not a strong test of settings in which nominal and realized retention diverge materially. To address that limitation, a separate repair diagnostic compares length-only controls with a BM25 extractive selector on a 400-example TriviaQA slice at matched achieved budgets. Figure~\ref{fig:experiment-setup} summarizes the pipeline from fixed benchmark context, to compression and realized-retention measurement, to reader inference, and finally to the separate pooled regression-risk analysis.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experimental pipeline. Benchmark-supplied context paragraphs are sentence-split, compressed under a nominal budget, re-tokenized with the reader tokenizer to measure realized retention on the compressed context before prompt wrapping, formatted into a fixed QA prompt for \texttt{flan-t5-base}, and then analyzed both for downstream answer quality in the 700-example HotpotQA case study and for pooled regression-risk prediction in the separate 8{,}000-row mechanism analysis.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+\subsection{Main Results}
+
+Table~\ref{tab:main-results} reports the paired HotpotQA comparison between the two focal head-truncation settings. Raising the nominal ratio from 0.25 to 0.40 increases the measured pre-wrap compressed-context length from 345.84 to 553.55 tokens and the pre-wrap ratio from 0.2497 to 0.3997, confirming that head truncation is a tight budget control at the compressed-context stage. The reader-visible audit is more conservative: the estimated final visible context increases from 338.30 to 443.17 tokens, and the share of compressed context visible after final truncation falls from 0.9867 to 0.8394. Over the same contrast, exact match rises from 0.3043 to 0.3357 and F1 rises from 0.3634 to 0.4003. A paired bootstrap over the 700 shared examples gives an exact-match difference of 0.0314 with 95\% CI [0.0086, 0.0543] and an F1 difference of 0.0369 with 95\% CI [0.0150, 0.0587]. Mean latency changes only from 0.02024 to 0.01986 seconds per example, but, because inference inputs are capped at 512 tokens and the prompt template itself consumes part of that budget, this near-flat latency profile should not be read as evidence that longer preserved contexts are cost-free.
+
+\begin{table}[t]
+    \centering
+    \caption{Main results on 700 paired HotpotQA examples under head-truncation control. Pre-wrap tokens are measured on the compressed context before prompt wrapping; visible tokens estimate how many context tokens survive after template insertion and 512-token truncation.}
+    \label{tab:main-results}
+    \begin{adjustbox}{width=\linewidth}
+    \begin{tabular}{lccccccc}
+        \hline
+        Nominal ratio & Pre-wrap tokens & Visible tokens & Visible share & EM & F1 & Valid rate & Latency (s) \\
+        \hline
+        0.25 & 345.84 & 338.30 & 0.9867 & 0.3043 & 0.3634 & 1.0000 & 0.02024 \\
+        0.40 & 553.55 & 443.17 & 0.8394 & 0.3357 & 0.4003 & 1.0000 & 0.01986 \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+The broader HotpotQA sweep provides useful scope for that paired contrast. Under the same head-truncation control, the averages at nominal ratios 0.55, 0.70, and 0.85 are 0.3429/0.4067, 0.3414/0.4070, and 0.3400/0.4065 for EM/F1, respectively, which are all close to the uncompressed condition at 0.3400/0.4065. The visible-context audit explains why this plateau is plausible under the local reader: as the nominal ratio grows past 0.40, pre-wrap context continues to grow, but the estimated visible context saturates near the 512-token input cap at roughly 459--462 context tokens. Within this capped pipeline, the move from 0.25 to 0.40 captures most of the observed quality recovery, while further increases in the compressed-context budget mostly add source text that is truncated before reaching the reader. The section therefore supports a narrow accounting claim for this artifact: reporting both pre-wrap retention and reader-visible context documents the operating point more faithfully than nominal ratios alone, but does not by itself validate a general evaluation rule for modern prompt-compression systems \citep{jiang2023llmlingua, li2023selective, xu2024recomp, jiang2024longllmlingua, yoon2024compact}. Figure~\ref{fig:quality-by-task} visualizes the same pattern.
+
+To reduce the risk that the focal contrast is a post hoc cherry-pick, Table~\ref{tab:all-budget-audit} reports the full HotpotQA budget sweep for both head truncation and random sentence retention. The non-head control shows the same measurement lesson but not the same exact quality profile: random retention at nominal ratio 0.70 reaches the highest F1 in the local sweep (0.4239) while exposing essentially the same reader-visible context count as the high head-truncation budgets. The table therefore shifts the main interpretation from ``0.40 is the best setting'' to a broader accounting result: once the reader-visible context saturates, quality differences depend on which source material survives, not only on how many pre-wrap tokens were retained.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Full HotpotQA budget audit for the two retained controls. Visible tokens estimate context surviving after prompt wrapping and 512-token truncation.}
+\label{tab:all-budget-audit}
+\begin{tabular}{llcccc}
+\hline
+Control & Ratio & Pre-wrap tokens & Visible tokens & EM & F1 \\
+\hline
+Head & 0.25 & 345.84 & 338.30 & 0.3043 & 0.3634 \\
+Head & 0.40 & 553.55 & 443.17 & 0.3357 & 0.4003 \\
+Head & 0.55 & 761.22 & 459.49 & 0.3429 & 0.4067 \\
+Head & 0.70 & 968.98 & 461.65 & 0.3414 & 0.4070 \\
+Head & 0.85 & 1176.70 & 462.41 & 0.3400 & 0.4065 \\
+Random & 0.25 & 343.05 & 335.85 & 0.2971 & 0.3523 \\
+Random & 0.40 & 550.06 & 442.04 & 0.3214 & 0.3938 \\
+Random & 0.55 & 757.52 & 459.19 & 0.3386 & 0.4039 \\
+Random & 0.70 & 964.40 & 461.56 & 0.3514 & 0.4239 \\
+Random & 0.85 & 1169.65 & 462.29 & 0.3471 & 0.4151 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:bm25-diagnostic} adds the repair diagnostic requested by the previous limitation. On 400 TriviaQA examples, the achieved budget ratios of all three controls are within 0.003 of the requested ratio, so the comparison holds retained length nearly fixed while changing which sentences survive. A simple BM25 extractive selector substantially outperforms both length-only controls: at the 0.25 budget it reaches F1 0.5487, compared with 0.4321 for head truncation and 0.3224 for random retention; at the 0.55 budget it reaches F1 0.5561, compared with 0.4346 and 0.3499. The BM25 rows also have much higher overlap recall against the source answer-evidence proxy, increasing from 0.3393 at 0.25 to 0.7446 at 0.55. This diagnostic strengthens the scope discipline of the paper: pre-wrap and reader-visible token counts are useful reporting variables, but content selection is the dominant performance mechanism once several methods operate at comparable achieved budgets.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Matched-budget TriviaQA diagnostic with a content-aware BM25 extractive selector. $\Delta$F1 is measured relative to the high-budget local reference used by the artifact.}
+\label{tab:bm25-diagnostic}
+\begin{tabular}{llcccc}
+\hline
+Control & Ratio & Achieved ratio & Overlap recall & F1 & $\Delta$F1 \\
+\hline
+BM25 extractive & 0.25 & 0.2499 & 0.3393 & 0.5487 & 0.1153 \\
+Head truncation & 0.25 & 0.2499 & -- & 0.4321 & -0.0013 \\
+Random retention & 0.25 & 0.2493 & -- & 0.3224 & -0.1110 \\
+BM25 extractive & 0.55 & 0.5489 & 0.7446 & 0.5561 & 0.1227 \\
+Head truncation & 0.55 & 0.5499 & -- & 0.4346 & 0.0013 \\
+Random retention & 0.55 & 0.5476 & -- & 0.3499 & -0.0835 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Descriptive task-level outcomes for the HotpotQA head-truncation sweep. The focal contrast from 0.25 to 0.40 corresponds to an increase from 345.84 to 553.55 compressed-context tokens before prompt wrapping, while higher nominal budgets yield little further change in average EM or F1 within this capped pipeline.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis addresses a different question from the 700-example HotpotQA case study: whether answer-quality regressions can be ranked from a simple retention-based signal. It is exploratory rather than deployment-oriented. Its sample is the pooled 8{,}000-row analysis table formed by evaluating five head-truncation budgets (0.25, 0.40, 0.55, 0.70, 0.85) on 1{,}600 source examples, comprising 700 HotpotQA examples and 900 TriviaQA examples. Each row records the nominal ratio, the pre-wrap realized retention ratio, the downstream score changes relative to the highest-budget labeled head-truncation condition for the same example, and a binary regression event defined as either an exact-match drop or an F1 drop of at least 0.2. The event prevalence in this pooled table is 0.0136, corresponding to 109 regression events out of 8{,}000 rows.
+
+To keep the protocol auditable, the first predictor comparison uses the same held-out evaluation setup: two-fold leave-one-dataset-out testing, in which each model is trained on one dataset and evaluated on the other, yielding out-of-dataset predictions for the pooled head-truncation budget rows. The revised comparison evaluates nominal ratio, pre-wrap retention ratio, reader-visible context count, and a two-feature pre-wrap-plus-visible model. All predictors use logistic regression with \texttt{class\_weight=balanced}, \texttt{max\_iter=1000}, and the default \texttt{lbfgs} solver. The reader-visible variable is the strongest single feature in that pooled comparison: AUROC is 0.9460 and AUPRC is 0.1703, compared with 0.7773/0.0460 for nominal ratio and 0.7921/0.0564 for pre-wrap ratio. This result is useful as an exploratory screen, but it is vulnerable to the concern that a visible-token count partly encodes dataset, control, and budget structure.
+
+Table~\ref{tab:conditioned-visible} therefore adds a stricter repair audit. It uses all 16{,}000 compressed rows from head truncation and random sentence retention, defines regression relative to the corresponding uncompressed prediction for the same source example, and evaluates grouped five-fold cross-validation by source example. The baseline feature set is a one-hot condition indicator for dataset, compression control, and nominal budget. Adding pre-wrap ratio to that condition-only model changes AUROC/AUPRC only from 0.7941/0.2113 to 0.7943/0.2120. Adding reader-visible context tokens gives a modest but clearer increment, reaching 0.8028/0.2259 and a lower Brier score. The strongest supported interpretation is therefore narrower than the pooled AUROC alone: reader-visible accounting adds some within-condition ranking information, but the effect is small after dataset-control-budget structure is already modeled and does not establish reliable absolute risk estimation.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Condition-controlled regression-event audit on 16{,}000 compressed rows. The condition feature is dataset $\times$ control $\times$ nominal budget; folds are grouped by source example.}
+\label{tab:conditioned-visible}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\hline
+Feature set & AUROC & AUPRC & Brier & Mean prob. \\
+\hline
+Condition only & 0.7941 & 0.2113 & 0.2011 & 0.3725 \\
+Condition + pre-wrap ratio & 0.7943 & 0.2120 & 0.2013 & 0.3724 \\
+Condition + reader-visible tokens & 0.8028 & 0.2259 & 0.1978 & 0.3635 \\
+Condition + pre-wrap + visible & 0.8027 & 0.2256 & 0.1978 & 0.3635 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The same pooled analysis also reports per-dataset uncertainty for regression-event prevalence and mean F1 loss relative to the 0.85 head-truncation reference. Table~\ref{tab:per-dataset-risk} shows the two lowest budgets, where most events occur. The contrast is dataset-dependent: HotpotQA at ratio 0.25 has mean F1 drop 0.083 with 95\% CI [0.064, 0.103] and event rate 0.107 with CI [0.086, 0.130], while TriviaQA at the same budget has mean F1 drop 0.010 with CI [0.004, 0.016] and event rate 0.011 with CI [0.004, 0.019]. Thus the regression-risk audit should not be summarized only by pooled averages. It shows that the same nominal or pre-wrap budget can have different downstream consequences by dataset, reference condition, and evidence distribution.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Per-dataset bootstrap uncertainty for the head-truncation regression-event audit. Mean F1 drop and event rate are relative to the local 0.85 reference condition.}
+\label{tab:per-dataset-risk}
+\begin{tabular}{llcc}
+\hline
+Dataset & Ratio & Mean F1 drop, 95\% CI & Event rate, 95\% CI \\
+\hline
+HotpotQA & 0.25 & 0.083 [0.064, 0.103] & 0.107 [0.086, 0.130] \\
+HotpotQA & 0.40 & 0.017 [0.009, 0.025] & 0.023 [0.013, 0.034] \\
+TriviaQA & 0.25 & 0.010 [0.004, 0.016] & 0.011 [0.004, 0.019] \\
+TriviaQA & 0.40 & 0.003 [0.000, 0.007] & 0.003 [0.000, 0.008] \\
+\hline
+\end{tabular}
+\end{table}
+
+The calibration results reinforce that caution. For the realized-retention event model, the held-out Brier score is 0.1746, expected calibration error is 0.2989, and maximum calibration error is 0.7910. The isotonic post hoc Brier score drops to 0.0128, which indicates that much of the error lies in probability calibration rather than in complete absence of rank signal, but this recalibration result is diagnostic rather than part of the reported predictor. Table~\ref{tab:calibration-results} reports all ten quantile bins rather than only the lowest-risk region. The first five bins, covering 4{,}000 of the 8{,}000 rows, have observed event rate 0 despite nonzero predicted probabilities; the upper bins remain miscalibrated as well, with predicted probabilities still far above realized event rates. The mechanism analysis therefore supports only a limited exploratory conclusion: realized retention contains useful held-out ranking information in this pooled head-truncation setting, but the raw probabilities from this simple predictor are not well calibrated and should not be interpreted as reliable absolute risk estimates without further calibration analysis \citep{guo2017calibration, nixon2019measuring}.
+
+\begin{table}[t]
+    \centering
+    \caption{Held-out calibration summary for the pooled regression-event predictor. The table covers all quantile bins from the 8{,}000-row, leave-one-dataset-out analysis.}
+    \label{tab:calibration-results}
+    \begin{tabular}{lccc}
+        \hline
+        Bin & Instances & Mean predicted probability & Observed event rate \\
+        \hline
+        (0.006117, 0.03063] & 800 & 0.0204 & 0.0000 \\
+        (0.03063, 0.03584] & 801 & 0.0318 & 0.0000 \\
+        (0.03584, 0.09473] & 829 & 0.0553 & 0.0000 \\
+        (0.09473, 0.1376] & 770 & 0.1004 & 0.0000 \\
+        (0.1376, 0.1381] & 800 & 0.1376 & 0.0000 \\
+        (0.1381, 0.4461] & 969 & 0.2816 & 0.0072 \\
+        (0.4461, 0.4464] & 631 & 0.4462 & 0.0000 \\
+        (0.4464, 0.6188] & 800 & 0.5087 & 0.0213 \\
+        (0.6188, 0.8027] & 925 & 0.7803 & 0.0832 \\
+        (0.8027, 0.8184] & 675 & 0.8029 & 0.0119 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for the exploratory pooled regression-event analysis. The figure summarizes paired nominal-versus-realized predictor comparisons and full-bin calibration behavior on held-out predictions, showing that realized retention improves risk ranking more than it improves absolute probability calibration.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}

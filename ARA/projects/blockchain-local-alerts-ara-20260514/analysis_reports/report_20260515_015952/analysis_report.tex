@@ -1,0 +1,373 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Deterministic False-Positive Boundaries for Static Smart-Contract Alerts in a Local DeFi Audit Corpus}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-15 02:02:33 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Deterministic False-Positive Boundaries for Static Smart-Contract Alerts in a Local DeFi Audit Corpus \\
+Execution project name & blockchain-local-alerts-ara-20260514 \\
+Research question & Can a compact, deterministic library of false-positive boundary rules derived from local DeFi audit rationales substantially reduce noisy static smart-contract alerts while preserving nearly all locally plausible or manually retained findings? \\
+Tasks planned & 6 \\
+Tasks completed & 6 \\
+Tasks failed & 0 \\
+Run start & 2026-05-15T00:59:32+00:00 \\
+Run end & 2026-05-15T01:59:52+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment evaluated whether a compact library of deterministic false-positive boundary rules can reduce static smart-contract scanner noise in a local DeFi audit corpus while preserving locally plausible findings. All six planned tasks completed successfully according to the execution record in \path{exp/results_summary.json} and \path{exp/task_06/results.json}.
+
+The main quantitative result is a reduction from 691 raw alerts to 215 retained alerts after deterministic boundary filtering, with 476 alerts removed (\(68.9\%\) reduction). The reduction is materially larger than scanner-native grouping (\(12.9\%\)) and smaller than category-only collapsing (\(96.2\%\)). It is also close to a simple file-function grouping baseline (\(70.3\%\)), which means the boundary system does not demonstrate a large count-compression advantage over that baseline on this corpus; its practical advantage is traceability, because every removed alert is recorded in \path{projects/blockchain-local-alerts-ara-20260514/exp/task_04/boundary_ledger.jsonl} with a matched rule and local evidence reference.
+
+Evidence confidence is mixed. Corpus normalization and alert reconciliation are strong: 691 non-null unique alert identifiers were produced with \(100\%\) alert-ID coverage and exact removed-plus-retained reconciliation. Retention evidence is much weaker. Claim-summary anchors yielded 2 confident matches out of 21 anchors, with 12 ambiguous matches and 0 confidently retained matches. Manual-report anchors yielded 6 confident matches out of 72 anchors, with 34 ambiguous matches and 3 confidently retained matches. The retained-plausible-finding story is therefore underdetermined by mapping ambiguity, not established by direct confirmation.
+
+\section{Experiment Set Covered}
+
+The covered experiment set is a deterministic, local, read-only evidence-gathering workflow over a static scanner corpus. It does not include fork replay, on-chain trace reconstruction, invariant execution, exploit validation, patch validation, or live RPC collection. The threat model is therefore narrow: the run measures how well local audit-rationale-derived predicates suppress scanner alerts in historical artifacts, not whether any individual retained or removed alert corresponds to an exploitably reachable bug.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.11\linewidth}p{0.24\linewidth}p{0.10\linewidth}p{0.43\linewidth}}
+\hline
+Task & Purpose & Status & Primary evidence artifact \\
+\hline
+\texttt{\detokenize{task_01}} & Corpus inventory and schema normalization & success & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_01/normalized_findings.json} \\
+\texttt{\detokenize{task_02}} & Audit rationale extraction and rule taxonomy build & ok & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_02/rule_taxonomy.json} \\
+\texttt{\detokenize{task_03}} & Raw baseline and grouping-control benchmark & success & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_03/control_reductions.json} \\
+\texttt{\detokenize{task_04}} & Executable boundary filtering and removal ledger & success & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_04/boundary_ledger.jsonl} \\
+\texttt{\detokenize{task_05}} & Rule ablation and retention evaluation & success & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_05/ablation_metrics.json} \\
+\texttt{\detokenize{task_06}} & Final metric synthesis and claim-bounded summary & success & \path{projects/blockchain-local-alerts-ara-20260514/exp/task_06/final_metrics.json} \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The corpus analyzed 691 normalized findings across 6 protocols, 4 analyzers, 5 categories, and 4 severity levels. The normalized finding schema exposed the canonical fields \texttt{\detokenize{alert_id}}, \texttt{\detokenize{protocol}}, \texttt{\detokenize{analyzer}}, \texttt{\detokenize{category}}, \texttt{\detokenize{title}}, \texttt{\detokenize{file}}, \texttt{\detokenize{function}}, \texttt{\detokenize{line_start}}, \texttt{\detokenize{line_end}}, and \texttt{\detokenize{severity}}.
+
+\section{Data and Artifact Inventory}
+
+Primary source provenance came from the local scanner export \path{/home/biostar/work/projects/blockchain-security/data/processed/scanner_findings_latest.json}, summary notes at \path{/home/biostar/work/projects/blockchain-security/findings/summary.md}, and local audit reports including at least \path{/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md} and \path{/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md}. Grouping-control references came from \path{/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv} and \path{/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_pair_metrics.csv}.
+
+The highest-value generated artifacts are as follows.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.33\linewidth}p{0.17\linewidth}p{0.40\linewidth}}
+\hline
+Artifact & Type & Use in this report \\
+\hline
+\path{.../task_01/normalized_findings.json} & normalized corpus & Canonical alert inventory used by all downstream joins \\
+\path{.../task_01/corpus_inventory.json} & provenance summary & Corpus size, protocol/analyzer coverage, and source accounting \\
+\path{.../task_02/rule_taxonomy.json} & rule library & Nine deterministic rule families with local evidence citations \\
+\path{.../task_04/boundary_ledger.jsonl} & removal ledger & One row per removed alert, including matched rule and evidence reference \\
+\path{.../task_04/rule_match_summary.json} & rule statistics & Per-rule matches, overlaps, and unmatched-candidate rates \\
+\path{.../task_05/anchor_mapping_review.csv} & retention audit trail & Anchor-to-alert mapping ambiguity and matching basis \\
+\path{.../task_06/final_metrics.json} & synthesized metrics & Final reduction, retention, coverage, and stability metrics \\
+\path{.../task_06/threats_to_validity.json} & caveat register & Explicit failed assumptions, mapping limits, and scope limits \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+One unresolved provenance issue appears immediately in task 01: the raw JSON contained 691 findings, while \path{/home/biostar/work/projects/blockchain-security/findings/summary.md} reported 651 scanner findings, a delta of 40. Because downstream tasks used the 691-row normalized corpus, all reported rates are conditioned on that larger inventory.
+
+\section{Task-by-Task Results}
+
+\textbf{Task 01.} Corpus normalization succeeded with 691 rows, 691 unique non-null alert IDs, \(100\%\) alert-ID coverage, 0 duplicate alert IDs, 6 protocols, and 4 analyzers. This is the strongest-evidence step in the pipeline. The main negative result is the unresolved 691-versus-651 corpus contradiction.
+
+\textbf{Task 02.} Rationale extraction produced 65 rationale spans and a 9-family rule taxonomy. Span counts were concentrated in \texttt{\detokenize{pure_or_view_reentrancy_non_stateful}} (13), \texttt{\detokenize{public_erc20_entrypoint}} (12), \texttt{\detokenize{implementation_has_onlyPool_or_equivalent}} (10), and \texttt{\detokenize{trusted_architecture_assumption}} (9). All 9 families had evidence citations, but only 8 had candidate examples. The surfaced task metrics reported 0 candidate matches for \texttt{\detokenize{R004_interface_or_declaration_only_source}}, which later became the dominant removal rule; this mismatch matters for interpretation.
+
+\textbf{Task 03.} Baseline benchmarking established 691 raw alerts and several control reductions. Category-only and detector-label grouping each reduced to 26 grouped alerts (\(96.2\%\) reduction), file-line grouping reduced to 339 (\(50.9\%\)), file-function grouping reduced to 205 (\(70.3\%\)), and scanner-native grouping reduced to 602 (\(12.9\%\)). These controls matter because the boundary system should be judged against simple collapse heuristics, not only against raw counts.
+
+\textbf{Task 04.} Deterministic filtering removed 476 alerts and retained 215, with exact reconciliation back to the 691-row input. The removal ledger contains 476 rows, 9 rules matched at least one alert, and 7 rules actually removed alerts. Multi-rule overlap was high at 409 alerts, indicating that many removals are not attributable to a single independent rule family.
+
+\textbf{Task 05.} Ablation confirmed that removals were highly concentrated. \texttt{\detokenize{R004_interface_or_declaration_only_source}} uniquely removed 245 alerts (\(51.5\%\) of all removed alerts), \texttt{\detokenize{R006_constant_denominator}} removed 117 (\(24.6\%\)), and \texttt{\detokenize{R003_duplicate_callback_cross_function_expansion}} removed 78 (\(16.4\%\)). The top three families therefore account for 440 of 476 removals (\(92.4\%\)). Retention evaluation was bottlenecked by alignment quality: across 93 anchors, mapping statuses were 2 exact, 6 plausible, 46 ambiguous, and 39 unmatched.
+
+\textbf{Task 06.} Final synthesis confirmed a \(68.9\%\) boundary reduction rate, a claim-bound interpretation for retention, a 476-row reconciled ledger, and monotonic cumulative behavior. The synthesis artifacts also make clear that the experimental value is strongest for deterministic accounting and weakest for claims about preserved true positives.
+
+\section{Task-by-Task Results}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.24\linewidth}p{0.12\linewidth}p{0.12\linewidth}p{0.12\linewidth}p{0.26\linewidth}}
+\hline
+Dimension & Before & Removed & Retained & Interpretation \\
+\hline
+All alerts & 691 & 476 & 215 & Primary boundary result \\
+Access control & 41 & 17 & 24 & Moderate suppression only \\
+Arithmetic & 256 & 136 & 120 & Roughly half retained \\
+Reentrancy & 381 & 323 & 58 & Most aggressive suppression class \\
+Oracle dependency & 13 & 0 & 13 & No suppression applied \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+At protocol level, removals were uneven but substantial across all covered projects: Aave 71 of 96, Compound 92 of 134, Curve 120 of 172, Lido 53 of 68, \texttt{\detokenize{morphooracleattack_t}} 30 of 40, and Uniswap 110 of 181. The absolute retained count was highest for Uniswap (71 retained), followed by Curve (52) and Compound (42). This suggests that the rule library did not collapse the corpus into a single protocol-specific effect; however, without per-rule-by-protocol confidence checks, this should be read as coverage breadth rather than proof of cross-protocol validity.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Corpus Inventory and Schema Normalization & completed &  \\
+task\_02 & Audit Rationale Extraction and Rule Taxonomy Build & completed &  \\
+task\_03 & Baseline Alert and Grouping Benchmark & completed &  \\
+task\_04 & Deterministic Boundary Filtering and Ledger Generation & completed &  \\
+task\_05 & Rule Ablation and Retention Evaluation & completed &  \\
+task\_06 & Final Metrics Synthesis and Figure Generation & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection*{Data Figures}
+
+\addcontentsline{toc}{subsection}{Data Figures}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_1_analyzer_reduction.png}}
+
+\caption{Figure 1 Analyzer Reduction}
+
+\label{fig:analysis-report-1}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_1_raw_vs_filtered.png}}
+
+\caption{Figure 1 Raw Vs Filtered}
+
+\label{fig:analysis-report-2}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_2_boundary_waterfall.png}}
+
+\caption{Figure 2 Boundary Waterfall}
+
+\label{fig:analysis-report-3}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_2_rule_ablation.png}}
+
+\caption{Figure 2 Rule Ablation}
+
+\label{fig:analysis-report-4}
+
+\end{figure}
+
+The core quantitative comparison is summarized in Table~\ref{tab:reduction}. The deterministic boundary system sits between trivial over-collapse and minimal native grouping. In count terms, it behaves much more like file-function consolidation than like a highly selective semantic filter.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Count reduction baselines and final boundary result.}
+\label{tab:reduction}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.34\linewidth}p{0.18\linewidth}p{0.18\linewidth}p{0.16\linewidth}}
+\hline
+Method & Grouped/retained count & Alerts removed & Reduction rate \\
+\hline
+Raw corpus & 691 & 0 & 0.0\% \\
+Scanner-native grouping & 602 & 89 & 12.9\% \\
+File-line grouping & 339 & 352 & 50.9\% \\
+File-function grouping & 205 & 486 & 70.3\% \\
+Category-only grouping & 26 & 665 & 96.2\% \\
+Deterministic boundary filtering & 215 & 476 & 68.9\% \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Two quantitative interpretations follow directly from these numbers. First, the boundary library clearly suppresses much more noise than scanner-native grouping. Second, the raw count advantage over file-function grouping is absent: 215 retained alerts versus 205 file-function groups. The evidence therefore supports a claim of auditable, rationale-linked suppression, but not a claim that the method is uniquely sharp by simple retained-count compression.
+
+Rule concentration was extreme. Table~\ref{tab:rules} shows that three rules dominated the result. This concentration is operationally useful because it identifies where future precision work should focus, but it also raises the risk that the overall gain is being carried by broad predicates rather than by many independently validated rule families.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Highest-impact deterministic rule families.}
+\label{tab:rules}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.36\linewidth}p{0.16\linewidth}p{0.16\linewidth}p{0.16\linewidth}}
+\hline
+Rule family & Unique removed & Share of all removed & Single-rule reduction rate \\
+\hline
+\texttt{\detokenize{R004_interface_or_declaration_only_source}} & 245 & 51.5\% & 35.5\% \\
+\texttt{\detokenize{R006_constant_denominator}} & 117 & 24.6\% & 16.9\% \\
+\texttt{\detokenize{R003_duplicate_callback_cross_function_expansion}} & 78 & 16.4\% & 11.3\% \\
+\texttt{\detokenize{R008_fee_basis_point_denominator_pattern}} & 19 & 4.0\% & 2.8\% \\
+\texttt{\detokenize{R001_public_erc20_entrypoint}} & 8 & 1.7\% & 1.2\% \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Retention evidence is much less definitive than reduction evidence. Across claim-summary anchors, confident coverage was only \(9.5\%\) (2 of 21), with 12 ambiguous matches and 0 confidently retained matches; the upper bound on possible retention under ambiguous assignment was \(50.0\%\). Across manual-report anchors, confident coverage was \(8.3\%\) (6 of 72), with 34 ambiguous matches; 3 confidently retained matches yielded a confident retention rate of \(50.0\%\), while the possible upper bound under ambiguity was \(47.5\%\). These values should not be read as precise retention estimates for true positives. They are bounded accounting outputs under weak localization.
+
+\section{Robustness, Failures, and Caveats}
+
+The strongest robustness property is arithmetic reconciliation. Task 04 reported \texttt{\detokenize{removed_plus_retained_equals_input}} and \texttt{\detokenize{rule_summary_reconciled}} as true, and the final ledger row count matched the removed-alert count exactly. This means the implementation is internally consistent as a deterministic transformation over the normalized corpus.
+
+The main failure mode is evidence alignment rather than execution failure. The experiment ran to completion, but several signals indicate that some predicates are broader than the rationale extraction stage suggested. The clearest example is \texttt{\detokenize{R004_interface_or_declaration_only_source}}: task 02 reported 0 candidate matches, but task 05 showed 245 unique removals under that rule. Conversely, task 02 reported candidate matches for \texttt{\detokenize{R005_pure_or_view_non_stateful}} and \texttt{\detokenize{R007_explicit_zero_guard_before_division}}, yet task 06 reported 0 removals for both. This divergence indicates that the natural-language rationale taxonomy and the executable predicates are not yet tightly calibrated.
+
+High overlap is a second caveat. With 409 alerts matching multiple rules, per-rule ablation results should be interpreted as order-dependent and not as cleanly separable causal contributions. The top-rule shares are still useful for triage, but not as proof that one rule family alone is the semantically correct explanation for each removal.
+
+Data provenance also remains imperfect. The task-01 contradiction between 691 normalized findings and 651 summary-reported findings was not resolved inside the run. In addition, the surfaced task outputs explicitly evidenced rationale extraction from \path{summary.md}, \path{01_lido_audit.md}, and \path{02_aave_audit.md}; the task plan listed additional audit reports, but their contribution is not separately evidenced in the available task logs. This is a documentation gap even if the files were in fact read.
+
+Finally, scope is deliberately limited. The caveat registry in \path{projects/blockchain-local-alerts-ara-20260514/exp/task_06/threats_to_validity.json} states that a suppressing boundary rule is not proof that every removed alert is a false positive, that audit anchors may describe grouped issues rather than individual alerts, that no external RPC or live-chain validation was included, and that line-level fields may be absent or unstable across local artifacts. Those statements are consistent with the observed ambiguity and should be treated as binding on interpretation.
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The immediate next experiment should be provenance repair. The 40-alert discrepancy between \path{scanner_findings_latest.json} and \path{summary.md} needs a deterministic diff, because every downstream rate depends on which inventory is canonical. That follow-up should emit a row-level join artifact listing the 40 discrepant alerts and whether the mismatch is due to stale summary totals, schema normalization drift, or undocumented deduplication.
+
+The second priority is predicate tightening for the dominant rules. \texttt{\detokenize{R004_interface_or_declaration_only_source}} and \texttt{\detokenize{R006_constant_denominator}} together explain 362 of 476 removals. These should be rerun with extra structural constraints such as protocol gates, basename constraints, implementation-versus-interface path tests, and line-range checks, with before/after deltas reported against the current \path{boundary_ledger.jsonl}. The goal is not lower removal count by itself; it is better agreement between rule-taxonomy candidate evidence and executable matches.
+
+The third priority is anchor localization. Retention claims are currently ambiguity-limited: 46 of 93 anchors were ambiguous and 39 were unmatched. A follow-up should build a richer contract/function ontology from \path{anchor_mapping_review.csv} and rerun retention with deterministic alias resolution. Until that is done, the most defensible retention statement is only that confident preserved-plausible-finding coverage is sparse, not that the rule library safely preserves nearly all plausible findings.
+
+A fourth experiment should compare the rule library against file-function grouping using a matched manual sample rather than count compression alone. The current numbers show near parity in retained-count compression (215 versus 205), so the next question is whether the ledger-backed boundary system removes better alerts than generic grouping. A stratified manual review over the disagreement set between \path{task_04/filtered_findings.json} and the file-function groups in \path{task_03/control_reductions.json} would directly test that claim.
+
+A final extension, if the goal is stronger blockchain-security evidence, is to add a replay-validation slice for a small number of historically disclosed incidents. That should remain separate from the current report because no replay, trace, or invariant evidence exists in this run. The present experiment supports conclusions about deterministic static-alert suppression under local audit rationales; it does not yet support exploit-grounded statements about vulnerability truth.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+final\_metrics.json & \path{exp/task_06/final_metrics.json} \\
+results.json & \path{exp/task_06/results.json} \\
+table\_1\_raw\_vs\_filtered.csv & \path{exp/task_06/table_1_raw_vs_filtered.csv} \\
+table\_2\_rule\_library.csv & \path{exp/task_06/table_2_rule_library.csv} \\
+table\_3\_retention.csv & \path{exp/task_06/table_3_retention.csv} \\
+threats\_to\_validity.json & \path{exp/task_06/threats_to_validity.json} \\
+.ara\_codex\_status.json & \path{exp/task_06/.ara_codex_status.json} \\
+research\_seeds.json & \path{exp/task_06/research_seeds.json} \\
+anchor\_mapping\_review.csv & \path{exp/task_05/anchor_mapping_review.csv} \\
+research\_seed.json & \path{exp/task_05/research_seed.json} \\
+results.json & \path{exp/task_05/results.json} \\
+ablation\_metrics.json & \path{exp/task_05/ablation_metrics.json} \\
+plausible\_retention.json & \path{exp/task_05/plausible_retention.json} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+boundary\_ledger.jsonl & \path{exp/task_04/boundary_ledger.jsonl} \\
+research\_seeds.json & \path{exp/task_04/research_seeds.json} \\
+results.json & \path{exp/task_04/results.json} \\
+rule\_match\_summary.json & \path{exp/task_04/rule_match_summary.json} \\
+filtered\_findings.json & \path{exp/task_04/filtered_findings.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+baseline\_metrics.json & \path{exp/task_03/baseline_metrics.json} \\
+baseline\_tables.csv & \path{exp/task_03/baseline_tables.csv} \\
+control\_reductions.json & \path{exp/task_03/control_reductions.json} \\
+results.json & \path{exp/task_03/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+research\_seed.json & \path{exp/task_03/research_seed.json} \\
+audit\_rationale\_spans.json & \path{exp/task_02/audit_rationale_spans.json} \\
+research\_seeds.json & \path{exp/task_02/research_seeds.json} \\
+results.json & \path{exp/task_02/results.json} \\
+rule\_candidate\_examples.json & \path{exp/task_02/rule_candidate_examples.json} \\
+rule\_taxonomy.json & \path{exp/task_02/rule_taxonomy.json} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+research\_seed.json & \path{exp/task_02/research_seed.json} \\
+research\_seed.json & \path{exp/task_01/research_seed.json} \\
+results.json & \path{exp/task_01/results.json} \\
+corpus\_inventory.json & \path{exp/task_01/corpus_inventory.json} \\
+normalization\_log.json & \path{exp/task_01/normalization_log.json} \\
+normalized\_findings.json & \path{exp/task_01/normalized_findings.json} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+figure\_1\_analyzer\_reduction.png & \path{exp/task_06/figure_1_analyzer_reduction.png} \\
+figure\_1\_raw\_vs\_filtered.png & \path{exp/task_06/figure_1_raw_vs_filtered.png} \\
+figure\_2\_boundary\_waterfall.png & \path{exp/task_06/figure_2_boundary_waterfall.png} \\
+figure\_2\_rule\_ablation.png & \path{exp/task_06/figure_2_rule_ablation.png} \\
+figure\_3\_protocol\_rule\_heatmap.png & \path{exp/task_06/figure_3_protocol_rule_heatmap.png} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

@@ -1,0 +1,53 @@
+{
+  "schema_version": "ara.deepening-protocol.v1",
+  "paper_id": "20260524severification0001",
+  "project_slug": "conformal-ttc-risk-control-20260521",
+  "protocol_date": "2026-08-20",
+  "status": "draft",
+  "research_question": "Can a domain-aware acceptance policy retain useful coverage on unseen open-model answer streams while controlling accepted-answer error with finite-sample uncertainty?",
+  "primary_hypotheses": [
+    {
+      "id": "H1",
+      "statement": "A calibration-only domain-aware policy attains positive prospective coverage while its predeclared upper confidence bound on accepted-answer error remains below the target risk.",
+      "falsifier": "No tested target permits both positive coverage and a valid risk upper bound on the locked prospective panel."
+    },
+    {
+      "id": "H2",
+      "statement": "Within each sufficiently represented domain, the proposed score ranks incorrect answers ahead of a domain-matched same-selector baseline.",
+      "falsifier": "The paired within-domain ranking gain is non-positive under the locked analysis."
+    }
+  ],
+  "primary_metrics": [
+    "accepted_answer_error_rate_with_predeclared_ucb",
+    "coverage_at_target_risk",
+    "within_domain_paired_ranking_delta"
+  ],
+  "data_plan": {
+    "status": "panel_not_frozen",
+    "minimum_model_families": 3,
+    "minimum_domains": 4,
+    "requires_open_reproducible_outputs": true,
+    "prohibits_confirmatory_use_of_existing_manuscript_examples": true
+  },
+  "split_plan": {
+    "status": "not_materialized",
+    "partitions": ["development", "calibration", "confirmatory", "prospective"],
+    "grouping_unit": "problem_or_source_cluster",
+    "prospective_unlocks": 1
+  },
+  "go_no_go": {
+    "go": "At least one locked risk target has positive coverage, a valid finite-sample UCB, and non-negative within-domain ranking gain on the prospective panel.",
+    "no_go": "All locked targets collapse to zero coverage or violate the risk UCB; stop expansion and report the negative result."
+  },
+  "stopping_rules": [
+    "Do not add model families after prospective outcomes are viewed.",
+    "Stop after the single prospective unlock; any later data form a new protocol version.",
+    "Do not pool domains to conceal a failing within-domain result."
+  ],
+  "evidence_boundary": {
+    "old_results_read_only": true,
+    "exploratory_outputs_separate": true,
+    "confirmatory_unlocked": false,
+    "manuscript_updates_allowed": false
+  }
+}

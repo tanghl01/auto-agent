@@ -1,0 +1,266 @@
+{
+  "project_title": "Compressed Chain-of-Thought Prompting for Sub-1B Parameter Language Models",
+  "research_question": "Does compressed chain-of-thought prompting (using symbolic notation, abbreviations, and structured templates) improve reasoning performance in sub-1B parameter language models compared to both direct prompting and standard verbose CoT?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment Setup and Model Download",
+      "type": "setup",
+      "description": "Install required packages, download pre-trained models (GPT-2 124M, Pythia-160M, Pythia-410M), verify GPU availability, and create directory structure for experiments",
+      "dependencies": [],
+      "inputs": [
+        "System requirements: Python 3.8+, CUDA-compatible GPU"
+      ],
+      "outputs": [
+        "Downloaded models in cache directory",
+        "Verified GPU accessibility",
+        "Created experiment directory structure (data/, outputs/, models/, results/)"
+      ],
+      "success_criteria": "All models load successfully, GPU is detected, all directories created",
+      "estimated_compute": "low",
+      "code_hint": "Use transformers AutoModelForCausalLM and AutoTokenizer to download models. Use torch.cuda.is_available() to verify GPU. Create os.makedirs for directory structure. Store model names in config file for reuse."
+    },
+    {
+      "id": "task_02",
+      "name": "Dataset Preparation and Format Generation",
+      "type": "data",
+      "description": "Download GSM8K subset (500 problems), generate synthetic simple syllogisms (300 problems), create boolean SAT problems (200 instances), and prepare StrategyQA subset (500 questions). Create few-shot examples for each CoT format variant.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "GSM8K from HuggingFace datasets",
+        "StrategyQA from HuggingFace",
+        "Programmatic generation templates for syllogisms and SAT"
+      ],
+      "outputs": [
+        "data/gsm8k_500.json",
+        "data/syllogisms_300.json",
+        "data/sat_200.json",
+        "data/strategyqa_500.json",
+        "data/fewshot_examples.json with all 6 format variants"
+      ],
+      "success_criteria": "All datasets saved as JSON, total ~1500 problems across 4 benchmarks, 3 few-shot examples created for each of 6 formats",
+      "estimated_compute": "minimal",
+      "code_hint": "Use datasets library to load GSM8K and StrategyQA, sample 500 each. Generate syllogisms with template patterns (All A are B, All B are C -> All A are C). Generate SAT problems with 3-5 boolean variables. Create structured few-shot examples for: Direct, Verbose CoT, Compressed CoT, Symbolic CoT, Hybrid CoT, Ultra-Compressed CoT. Save all as JSON with fields: question, answer, reasoning_chain, task_type."
+    },
+    {
+      "id": "task_03",
+      "name": "Baseline Direct Prompting Evaluation",
+      "type": "baseline",
+      "description": "Test all three models (GPT-2 124M, Pythia-160M, Pythia-410M) with direct prompting (no CoT) on all benchmarks. Use few-shot prompting with 3 examples. Measure accuracy and token usage.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Downloaded models",
+        "Prepared datasets",
+        "Few-shot examples for direct format"
+      ],
+      "outputs": [
+        "results/baseline_direct_gpt2_124m.json",
+        "results/baseline_direct_pythia_160m.json",
+        "results/baseline_direct_pythia_410m.json with accuracy, per-task breakdown, token counts"
+      ],
+      "success_criteria": "All models evaluated on all 4 benchmarks, results show accuracy per task type, average tokens per response recorded",
+      "estimated_compute": "medium",
+      "code_hint": "For each model and dataset: load model with torch.float16, use generate() with temperature=0, max_new_tokens=150. Extract final answer with regex. Calculate exact match accuracy. Track input/output tokens. Use batch_size=1 to fit in 12GB VRAM. Save results as JSON with per-problem predictions and aggregate metrics."
+    },
+    {
+      "id": "task_04",
+      "name": "Standard Verbose CoT Evaluation",
+      "type": "baseline",
+      "description": "Test all three models with standard verbose CoT prompting ('Let's think step by step' format) on all benchmarks. This establishes the traditional CoT baseline.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Downloaded models",
+        "Prepared datasets",
+        "Few-shot examples for verbose CoT format"
+      ],
+      "outputs": [
+        "results/baseline_verbose_cot_gpt2_124m.json",
+        "results/baseline_verbose_cot_pythia_160m.json",
+        "results/baseline_verbose_cot_pythia_410m.json"
+      ],
+      "success_criteria": "All models evaluated, accuracy compared to direct baseline, reasoning chain length recorded",
+      "estimated_compute": "medium",
+      "code_hint": "Similar to task_03 but use verbose CoT few-shot examples. Increase max_new_tokens=300 to allow full reasoning chains. Parse both reasoning chain and final answer. Calculate step count (lines in reasoning). Compare accuracy to direct baseline. Track token efficiency (correct answers / total tokens)."
+    },
+    {
+      "id": "task_05",
+      "name": "Compressed CoT Format Evaluation",
+      "type": "experiment",
+      "description": "Evaluate all models with 4 compressed CoT variants: Compressed CoT (C-CoT), Symbolic CoT (S-CoT), Hybrid CoT (H-CoT), and Ultra-Compressed (U-CoT) on all benchmarks.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_04"
+      ],
+      "inputs": [
+        "Downloaded models",
+        "Prepared datasets",
+        "Few-shot examples for all 4 compressed formats"
+      ],
+      "outputs": [
+        "results/compressed_cot_{format}_{model}.json for each combination (4 formats × 3 models = 12 files)",
+        "results/format_comparison_summary.json"
+      ],
+      "success_criteria": "All 12 model-format combinations evaluated, accuracy metrics computed, token efficiency calculated, results comparable across formats",
+      "estimated_compute": "high",
+      "code_hint": "Nested loop over models and compressed formats (C-CoT, S-CoT, H-CoT, U-CoT). For each combination, run inference on all benchmarks. Use format-specific max_new_tokens (C-CoT: 250, S-CoT: 200, H-CoT: 200, U-CoT: 150). Parse answers according to format structure. Compute accuracy, token efficiency, average response length. Save individual results and create summary comparison table."
+    },
+    {
+      "id": "task_06",
+      "name": "Fine-tuning Small Model on Compressed CoT",
+      "type": "training",
+      "description": "Fine-tune Pythia-160M on a small dataset of compressed CoT examples to test if adaptation improves performance. Use LoRA for parameter efficiency.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_05"
+      ],
+      "inputs": [
+        "Pythia-160M base model",
+        "Training set of 2000 GSM8K problems with Hybrid CoT format (best performing from task_05)",
+        "Validation set of 200 problems"
+      ],
+      "outputs": [
+        "models/pythia_160m_lora_hcot/",
+        "results/finetuned_pythia_160m_eval.json",
+        "training_curves.png"
+      ],
+      "success_criteria": "Model fine-tunes without OOM errors, training completes in <30 minutes, validation accuracy improves over base model by at least 5%",
+      "estimated_compute": "high",
+      "code_hint": "Use PEFT library with LoRA (r=8, lora_alpha=16, target_modules=['query_key_value']). Load Pythia-160M in 8-bit with bitsandbytes. Create training dataset with question+CoT as input, answer as target. Use Trainer with batch_size=4, gradient_accumulation_steps=4, fp16=True, max_steps=500. Evaluate on validation set every 100 steps. Save LoRA adapters and training plot. Test on held-out GSM8K problems and compare to base model."
+    },
+    {
+      "id": "task_07",
+      "name": "Compression Sensitivity Analysis",
+      "type": "experiment",
+      "description": "Create 10 intermediate compression levels between Verbose and Ultra-Compressed. Test on subset of 100 problems per benchmark to map compression ratio vs accuracy curve.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_05"
+      ],
+      "inputs": [
+        "Best performing model from task_05",
+        "Subset of 100 problems per benchmark (400 total)",
+        "Programmatically generated intermediate formats"
+      ],
+      "outputs": [
+        "results/compression_sensitivity.json",
+        "results/compression_curve_data.csv"
+      ],
+      "success_criteria": "10 compression levels tested, compression ratio calculated for each (tokens in reasoning / tokens in verbose), accuracy measured, inverted-U curve visible in data",
+      "estimated_compute": "medium",
+      "code_hint": "Define compression levels by progressively removing elements: L1=Verbose, L2=remove filler words, L3=abbreviate common terms, L4-L7=progressively symbolic, L8-L9=remove structural markers, L10=Ultra-Compressed. For each level, compute compression ratio (avg tokens vs verbose). Run inference on 400-problem subset with best model from task_05. Plot accuracy vs compression ratio. Identify optimal compression point. Save curve data for visualization."
+    },
+    {
+      "id": "task_08",
+      "name": "Task-Format Interaction Analysis",
+      "type": "ablation",
+      "description": "Analyze which CoT formats work best for which task types (arithmetic vs logic vs multi-step). Test task-specific format recommendations.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_05"
+      ],
+      "inputs": [
+        "Results from task_05 for all format-task combinations",
+        "Best performing model"
+      ],
+      "outputs": [
+        "results/task_format_interaction.json",
+        "results/format_recommendations.json"
+      ],
+      "success_criteria": "Clear identification of best format per task type, statistically significant differences detected, practical recommendations generated",
+      "estimated_compute": "low",
+      "code_hint": "Aggregate results from task_05 by task type (GSM8K/SVAMP=arithmetic, Syllogisms/SAT=logic, StrategyQA=multi-step). For each task type, rank formats by accuracy. Compute paired t-tests between format pairs within each task. Identify if S-CoT is best for arithmetic, C-CoT for logic, H-CoT for multi-step (as hypothesized). Generate recommendation table: {task_type: best_format, improvement_over_baseline}. Analyze error types per format-task combination."
+    },
+    {
+      "id": "task_09",
+      "name": "Ablation Study on Compression Components",
+      "type": "ablation",
+      "description": "Isolate individual compression techniques (symbolic notation only, structural templates only, abbreviations only) to identify which components contribute most to performance improvements.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_05"
+      ],
+      "inputs": [
+        "Best performing compressed format",
+        "Subset of 200 problems covering all task types",
+        "Component-isolated format variants"
+      ],
+      "outputs": [
+        "results/ablation_components.json",
+        "results/component_contributions.csv"
+      ],
+      "success_criteria": "5-6 ablation conditions tested (full format, -symbols, -structure, -abbreviations, symbols-only, structure-only), contribution of each component quantified",
+      "estimated_compute": "medium",
+      "code_hint": "Create format variants by removing components: Full H-CoT, H-CoT without symbols (→, =), H-CoT without structure (Steps:, Find:), H-CoT without abbreviations (expand all), symbols-only (no structure), structure-only (no symbols). Run best model (from task_05) on 200-problem subset with each variant. Measure accuracy delta when each component is removed. Rank components by contribution. Test if combinations are additive or synergistic."
+    },
+    {
+      "id": "task_10",
+      "name": "Final Analysis and Visualization",
+      "type": "analysis",
+      "description": "Aggregate all results, perform statistical tests, generate figures (accuracy comparison, compression curve, task-format heatmap, error analysis), and produce final summary report.",
+      "dependencies": [
+        "task_03",
+        "task_04",
+        "task_05",
+        "task_06",
+        "task_07",
+        "task_08",
+        "task_09"
+      ],
+      "inputs": [
+        "All result JSON files from previous tasks",
+        "Raw prediction data"
+      ],
+      "outputs": [
+        "results/final_report.json",
+        "figures/accuracy_comparison.png",
+        "figures/compression_curve.png",
+        "figures/task_format_heatmap.png",
+        "figures/model_scale_effect.png",
+        "results/statistical_tests.csv"
+      ],
+      "success_criteria": "All figures generated, statistical significance computed (paired t-tests with Bonferroni correction), effect sizes (Cohen's d) reported, hypothesis support/rejection determined, comprehensive summary produced",
+      "estimated_compute": "minimal",
+      "code_hint": "Load all result files. Create comparison table: models (rows) × formats (columns) with accuracy values. Generate bar plot comparing all formats across models. Plot compression sensitivity curve from task_07 with optimal point marked. Create heatmap of task types × formats. Analyze model scale effect (160M vs 410M improvement). Perform paired t-tests between format pairs, apply Bonferroni correction (α=0.05/n_comparisons). Calculate Cohen's d for effect sizes. Categorize errors from predictions (arithmetic errors, logical errors, parsing failures). Generate final summary: hypothesis supported/rejected, best format recommendations, token efficiency gains, practical insights for deployment."
+    }
+  ],
+  "expected_total_tasks": 10,
+  "resource_requirements": {
+    "python_packages": [
+      "torch>=2.0.0",
+      "transformers>=4.35.0",
+      "datasets>=2.14.0",
+      "peft>=0.6.0",
+      "bitsandbytes>=0.41.0",
+      "accelerate>=0.24.0",
+      "scipy>=1.10.0",
+      "numpy>=1.24.0",
+      "pandas>=2.0.0",
+      "matplotlib>=3.7.0",
+      "seaborn>=0.12.0",
+      "tqdm>=4.65.0",
+      "scikit-learn>=1.3.0"
+    ],
+    "data_sources": [
+      "GSM8K from HuggingFace datasets (gsm8k)",
+      "StrategyQA from HuggingFace datasets (wics/strategy-qa)",
+      "Synthetically generated syllogisms using logical templates",
+      "Synthetically generated boolean SAT problems (3-5 variables)"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 240
+  }
+}

@@ -1,0 +1,96 @@
+\documentclass[border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{xcolor}
+
+% Define colors
+\definecolor{ideation}{HTML}{5C6BC0}
+\definecolor{planning}{HTML}{26A69A}
+\definecolor{experiment}{HTML}{FFA726}
+\definecolor{writing}{HTML}{EF5350}
+\definecolor{bglight}{HTML}{F5F5F5}
+\definecolor{textdark}{HTML}{212121}
+\definecolor{arrowgray}{HTML}{757575}
+
+\begin{document}
+\begin{tikzpicture}[
+    node distance=2.8cm,
+    >=Stealth,
+    font=\sffamily,
+    stage/.style={
+        rectangle, rounded corners=8pt, minimum width=3.2cm, minimum height=2.4cm,
+        text width=2.8cm, align=center, draw=#1!80, line width=1.5pt,
+        fill=#1!12, text=textdark
+    },
+    stagetitle/.style={font=\sffamily\bfseries\large, text=textdark},
+    stagedetail/.style={font=\sffamily\small, text=textdark!80},
+    arrow/.style={->, line width=2pt, arrowgray, >={Stealth[length=8pt, width=6pt]}},
+    iolabel/.style={font=\sffamily\footnotesize, text=arrowgray, align=center},
+    toolbox/.style={rectangle, rounded corners=3pt, draw=#1!60, fill=#1!6,
+        font=\sffamily\scriptsize, text=textdark!70, inner sep=3pt}
+]
+
+% Stage nodes
+\node[stage=ideation] (ideation) {
+    \textbf{\large Ideation}\\[4pt]
+    {\small Literature Search}\\
+    {\small Hypothesis Gen.}\\
+    {\small Research Proposal}
+};
+
+\node[stage=planning, right=of ideation] (planning) {
+    \textbf{\large Planning}\\[4pt]
+    {\small Exp. Design}\\
+    {\small Variable Selection}\\
+    {\small Analysis Protocol}
+};
+
+\node[stage=experiment, right=of planning] (experiment) {
+    \textbf{\large Experiment}\\[4pt]
+    {\small Code Generation}\\
+    {\small Data Collection}\\
+    {\small Statistical Analysis}
+};
+
+\node[stage=writing, right=of experiment] (writing) {
+    \textbf{\large Writing}\\[4pt]
+    {\small Paper Blueprint}\\
+    {\small LaTeX Generation}\\
+    {\small PDF Compilation}
+};
+
+% Arrows between stages
+\draw[arrow] (ideation) -- node[above, iolabel] {Research\\Proposal} (planning);
+\draw[arrow] (planning) -- node[above, iolabel] {Experiment\\Plan} (experiment);
+\draw[arrow] (experiment) -- node[above, iolabel] {Results \&\\Figures} (writing);
+
+% Input arrow
+\node[left=1.5cm of ideation, iolabel, font=\sffamily\small] (input) {Research\\Topic};
+\draw[arrow] (input) -- (ideation);
+
+% Output arrow
+\node[right=1.5cm of writing, iolabel, font=\sffamily\small] (output) {Academic\\Paper (PDF)};
+\draw[arrow] (writing) -- (output);
+
+% Tool annotations below each stage
+\node[toolbox=ideation, below=0.6cm of ideation] (t1) {arXiv \& Semantic Scholar};
+\node[toolbox=planning, below=0.6cm of planning] (t2) {Factorial Design};
+\node[toolbox=experiment, below=0.6cm of experiment] (t3) {Python Sandbox};
+\node[toolbox=writing, below=0.6cm of writing] (t4) {LaTeX Compiler};
+
+% Dashed lines from tools to stages
+\draw[dashed, thin, arrowgray!50] (t1) -- (ideation);
+\draw[dashed, thin, arrowgray!50] (t2) -- (planning);
+\draw[dashed, thin, arrowgray!50] (t3) -- (experiment);
+\draw[dashed, thin, arrowgray!50] (t4) -- (writing);
+
+% Title
+\node[above=1.2cm of $(planning)!0.5!(experiment)$, font=\sffamily\bfseries\Large, text=textdark]
+    {ARA System: Four-Stage Automated Research Pipeline};
+
+% Feedback loop (subtle)
+\draw[arrow, dashed, arrowgray!40, line width=1pt, rounded corners=15pt]
+    (writing.south) -- ++(0,-1.5) -| node[below, pos=0.25, iolabel] {Iterative Refinement} (ideation.south);
+
+\end{tikzpicture}
+\end{document}

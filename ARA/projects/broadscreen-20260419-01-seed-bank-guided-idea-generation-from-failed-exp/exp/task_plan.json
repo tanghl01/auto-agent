@@ -1,0 +1,177 @@
+{
+  "project_title": "Mechanism-Filtered Failure Retrieval for Novel yet Feasible Idea Generation",
+  "research_question": "Does conditioning a small automated idea generator on mechanistically relevant archived failures improve the novelty-feasibility tradeoff of generated research ideas compared with literature-only and naive failure-retrieval baselines?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Pilot Corpus Builder",
+      "type": "data",
+      "description": "Build a compact benchmark of ML research problems with paired literature context and candidate failure cases by fetching public paper metadata and mining open-source experiment repositories, papers, and benchmark writeups for negative-result snippets.",
+      "dependencies": [],
+      "inputs": [
+        "Query list of 40-80 ML problem/topic seeds (e.g. robustness, retrieval, distillation, RLHF, multimodal grounding)",
+        "Public APIs: arXiv, Semantic Scholar or OpenAlex",
+        "Public GitHub repositories and README/issue/wiki text from selected ML projects"
+      ],
+      "outputs": [
+        "problems.jsonl with 200-500 problem records and matched literature abstracts",
+        "failures_raw.jsonl with mined failure snippets, source URLs, task/domain tags, and nearby success references",
+        "split_manifest.json defining train/dev/test problems"
+      ],
+      "success_criteria": "Produces at least 200 usable failure candidates linked to at least 100 distinct problem contexts, with all records carrying source URLs and enough text to support downstream labeling.",
+      "estimated_compute": "low",
+      "code_hint": "Use requests/httpx to call public metadata APIs, GitHub raw/content endpoints, and simple regex/keyword heuristics to extract negative-result passages containing cues like failed, unstable, did not improve, collapse, overfit, brittle; normalize all records into JSONL."
+    },
+    {
+      "id": "task_02",
+      "name": "Failure Schema And Weak Labeling",
+      "type": "data",
+      "description": "Convert raw failure snippets into structured failure objects and assign mechanism labels using a hybrid of rules, lightweight zero-shot labeling, and small manual seed annotations.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "failures_raw.jsonl",
+        "Manually labeled seed file with 50-100 examples across mechanism classes",
+        "Mechanism taxonomy: optimization instability, data mismatch, insufficient capacity, evaluation artifact, wrong causal assumption, other"
+      ],
+      "outputs": [
+        "failures_structured.jsonl with hypothesis_attempted, experimental_context, failure_outcome, inferred_mechanism, confidence, salvage_directions",
+        "mechanism_label_dataset.jsonl with train/dev/test labels for classifier training",
+        "retrieval_corpus.faiss or embedding index files"
+      ],
+      "success_criteria": "At least 150 structured failures receive non-other labels with confidence scores, and manual spot-check on 30 samples shows roughly 70% or better label precision.",
+      "estimated_compute": "low",
+      "code_hint": "Use sentence-transformers embeddings plus rule templates and optional zero-shot classification from transformers to assign mechanisms; derive salvage_directions with templated rewriting from mechanism-specific repair rules; write clean JSONL and an embedding index."
+    },
+    {
+      "id": "task_03",
+      "name": "Mechanism Classifier Fine-Tuning",
+      "type": "training",
+      "description": "Fine-tune a small real HuggingFace text classifier on the mechanism-labeled failure dataset so retrieval can use learned mechanism predictions instead of rules alone.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "mechanism_label_dataset.jsonl",
+        "Base model such as distilbert-base-uncased or google/bert_uncased_L-4_H-256_A-4",
+        "Optional 8-bit loading and PEFT/LoRA configuration"
+      ],
+      "outputs": [
+        "Fine-tuned classifier checkpoint",
+        "eval_metrics.json with macro F1, per-class precision/recall, confusion matrix",
+        "predicted_mechanisms.jsonl for all failures and held-out problems"
+      ],
+      "success_criteria": "Training completes within 30 minutes on the RTX 5070 and achieves macro F1 at or above 0.60 on the held-out set, outperforming a rule-only baseline by a meaningful margin.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers Trainer or accelerate with a small sequence-classification model; optionally apply LoRA via peft and 8-bit quantization via bitsandbytes; keep max sequence length short and training set under 10,000 examples."
+    },
+    {
+      "id": "task_04",
+      "name": "Baseline Idea Generation",
+      "type": "baseline",
+      "description": "Run control generation pipelines for each held-out problem using a fixed small instruct model under two conditions: literature-only and literature plus random failures from the same broad topic.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "problems.jsonl test split",
+        "Matched literature abstracts for each problem",
+        "failures_structured.jsonl",
+        "Generator model such as Qwen2.5-0.5B-Instruct or TinyLlama-1.1B-Chat"
+      ],
+      "outputs": [
+        "ideas_baseline_lit_only.jsonl",
+        "ideas_baseline_random_failures.jsonl",
+        "prompt_logs_baseline.jsonl"
+      ],
+      "success_criteria": "Generates a fixed number of valid candidate ideas per problem with no prompt failures, and at least 90% of outputs are parseable into title, rationale, experiment sketch, and expected failure-avoidance fields.",
+      "estimated_compute": "medium",
+      "code_hint": "Load one small local instruct model in 4-bit if needed, build deterministic prompts, retrieve top-k literature passages by embedding similarity, sample random same-topic failures for the control, and save all generations with seeds and prompt metadata."
+    },
+    {
+      "id": "task_05",
+      "name": "Mechanism-Filtered Generation And Ablations",
+      "type": "experiment",
+      "description": "Run the main experiment using mechanism-filtered failure retrieval, plus a focused ablation comparing learned classifier retrieval against rule-based mechanism retrieval and unstructured failure text retrieval.",
+      "dependencies": [
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "problems.jsonl test split",
+        "failures_structured.jsonl and retrieval index",
+        "Fine-tuned classifier checkpoint",
+        "Same generator model and generation settings used in task_04"
+      ],
+      "outputs": [
+        "ideas_mech_filtered.jsonl",
+        "ideas_ablation_rule_filtered.jsonl",
+        "ideas_ablation_unstructured_failures.jsonl",
+        "retrieval_traces.jsonl with retrieved failures, predicted mechanisms, and scores"
+      ],
+      "success_criteria": "Pipeline completes on the full held-out benchmark, retrieval traces show mechanism-consistent matches for most problems, and outputs are generated for at least 95% of test cases under all conditions.",
+      "estimated_compute": "medium",
+      "code_hint": "Predict problem-relevant mechanisms from problem plus literature context, retrieve matching failures by classifier label plus embedding score, construct structured prompts with salvage directions, and run matched-generation settings for all ablation conditions."
+    },
+    {
+      "id": "task_06",
+      "name": "Metric Scoring And Final Analysis",
+      "type": "analysis",
+      "description": "Score all generated ideas for novelty, feasibility, actionability, diversity, and failure-avoidance quality, then compute condition-wise comparisons, significance tests, and publication-ready figures.",
+      "dependencies": [
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "All generation outputs from baseline and experiment tasks",
+        "Source literature abstracts and failure records",
+        "RINoBench-style rubric prompts implemented with a local judge or API-free heuristic scorer",
+        "Optional small human-eval CSV template for 50-100 sampled ideas"
+      ],
+      "outputs": [
+        "results_table.csv",
+        "pairwise_stats.json",
+        "fig_novelty_feasibility.png",
+        "fig_failure_avoidance.png",
+        "fig_diversity_by_condition.png",
+        "human_eval_packet.csv",
+        "analysis_report.md"
+      ],
+      "success_criteria": "Produces one reconciled metrics table across all conditions, at least three figures, and statistical comparisons showing whether mechanism-filtered retrieval improves novelty without materially hurting feasibility.",
+      "estimated_compute": "low",
+      "code_hint": "Use sentence-transformers for semantic novelty/diversity, a rubric-based local judge prompt with the same small model for feasibility/actionability, explicit mechanism-overlap checks for failure avoidance, bootstrap confidence intervals, and matplotlib/seaborn for plots."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "datasets",
+      "peft",
+      "bitsandbytes",
+      "accelerate",
+      "sentence-transformers",
+      "faiss-cpu",
+      "scikit-learn",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "requests",
+      "httpx",
+      "orjson",
+      "tqdm"
+    ],
+    "data_sources": [
+      "arXiv API abstracts and metadata",
+      "Semantic Scholar or OpenAlex paper metadata APIs",
+      "Public GitHub ML repositories, README files, issues, and experiment logs",
+      "Public benchmark writeups and model cards from Hugging Face where available",
+      "Optional RINoBench public benchmark materials for adapting novelty rubrics"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 170
+  }
+}

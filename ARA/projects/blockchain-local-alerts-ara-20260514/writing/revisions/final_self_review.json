@@ -1,0 +1,209 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies an important methodological problem: raw scanner-alert counts are poor proxies for distinct vulnerabilities or analyst workload.",
+    "The proposed separation between raw alerts, deterministically filtered alerts, grouped findings, manually matched findings, and replay-verified incidents is conceptually useful.",
+    "The rule ledger, precedence discussion, overlap count, and per-rule ablation are valuable steps toward auditable post-processing.",
+    "The manuscript generally acknowledges that retained alerts are not confirmed vulnerabilities and that deterministic filtering cannot replace manual or replay-based validation.",
+    "The writing is organized and accessible, and the paper reports several useful diagnostic quantities rather than presenting only a single reduction percentage."
+  ],
+  "weaknesses": [
+    "The central empirical result measures how many alerts the rules remove, not whether those removals are correct. No representative ground-truth sample, inter-rater annotation protocol, false-negative estimate, precision after filtering, or confidence interval is provided.",
+    "Several rules are not defensible as false-positive predicates without substantially stronger semantic conditions. Access control and nonReentrant modifiers do not generally make reentrancy alerts benign; pure/view functions can participate in external calls and read-only reentrancy; constant denominators do not eliminate overflow, truncation, scaling, or numerator-related arithmetic defects; and library code can affect protocol state through internal calls.",
+    "The manuscript contains unresolved corpus contradictions. The method reports 366 reentrancy and 237 arithmetic alerts, totaling 603, whereas the experimental setup reports 381 reentrancy, 256 arithmetic, 41 access-control, and 13 oracle alerts, totaling 691. The evidence packet also reports that the raw JSON has 691 findings while a summary reports 651, a delta of 40. These are central provenance failures rather than cosmetic inconsistencies.",
+    "The executable predicates materially overmatch their taxonomy expectations. For example, R003 matches 78 alerts against 39 expected candidates, R004 matches 292 despite an expected candidate count of zero, and 409 alerts match multiple rules. This suggests that the implementation may encode broad lexical heuristics rather than the narrowly stated semantic boundaries.",
+    "The rule specification is too abstract for reproduction. The paper does not provide exact predicates, parser and analyzer versions, source revisions, normalization code, precedence order, semantic-anchor construction, or a complete per-alert decision artifact.",
+    "The sampled validation evidence is too weak to support safety-preservation claims: claim-summary mappings have only two confident matches and zero confidently retained matches, while ambiguous mappings dominate. The manual-report layer has only six confident matches, of which three are retained.",
+    "There is no comparison with plausible baselines such as exact deduplication, analyzer-native severity filtering, random removal at the same retention rate, simple category filtering, or independent expert triage.",
+    "The corpus is local, apparently selected from a small set of prominent protocols, and insufficiently characterized. The paper does not state protocol counts, contract versions, analyzer composition, collection dates, inclusion criteria, or whether rules were developed and evaluated on the same alerts.",
+    "The headline reduction rate is reported to six decimal places despite the absence of uncertainty analysis, external validation, or evidence that this precision is meaningful.",
+    "The related-work discussion surveys smart-contract analyzers but does not adequately position the contribution against warning triage, static-analysis alert ranking, duplicate-warning clustering, benchmark-oracle construction, or empirical false-positive studies outside the blockchain literature.",
+    "The aggregation counts are ambiguously defined. It is unclear whether the reported 205 file-function groups and 26 category-level groups are computed over all normalized alerts or only retained alerts, and the stated file-function grouping includes alert type despite being described as a file-function key.",
+    "The paper repeatedly calls removed alerts false positives even though it has not established a ground-truth oracle. The defensible term is rule-excluded or boundary-filtered alert."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, but the contribution is overstated as false-positive triage because the study validates contraction rather than false-positive correctness. Reframe the rules as candidate exclusion heuristics until an independent oracle is supplied. Reconcile the 366/237 counts with the 381/256/41/13 breakdown and the 651-versus-691 provenance discrepancy. The introduction should also state the number of protocols, analyzers, source revisions, inclusion criteria, and whether rule development and evaluation used the same corpus.",
+    "related_work": "The analyzer overview is broad but too descriptive and only indirectly connected to the proposed contribution. Add focused comparisons with static-analysis warning triage, alert ranking, duplicate detection, benchmark labeling, and false-positive suppression. A comparison table should distinguish prior methods by input, unit of analysis, use of ground truth, semantic versus lexical filtering, and evaluation of false-negative risk. The novelty claim should be narrowed if deterministic rule-based post-processing is already common in adjacent software-analysis work.",
+    "preliminaries": "The setup lacks a precise corpus data model and provenance account. Define all alert categories, analyzers, projects, source versions, missing-field rates, and inclusion/exclusion steps. Explain the 40-alert mismatch between raw JSON and the summary and provide a flow diagram or table in which every filtering and joining stage reconciles exactly. Clarify whether 205 and 26 groups refer to the raw or retained set and why alert type appears in the purported file-function key.",
+    "proof": "There is no mathematical proof, and the simple disjunctive definition of B does not establish that any rule is sound. The relevant burden is empirical: estimate how often each rule removes genuine security findings. The current counts establish determinism and volume reduction only. Claims of false-positive removal require a blinded expert oracle or another credible validation process, reported per rule with disagreements and uncertainty.",
+    "formalization": "Replace the high-level rule-family prose with executable specifications. For every rule, state required alert categories, syntax or AST conditions, call-graph conditions, modifier semantics, source-location constraints, precedence, and counterexamples. Rules concerning guards, view/pure functions, constants, wrappers, and libraries need explicit threat-model assumptions. Explain how 409 multi-rule matches are assigned and report both all-match and unique-attribution results. Release or fully describe the normalized schema, exact rule configuration, decision ledger, and deterministic environment.",
+    "sharpness": "The paper is strongest as a case study of alert-volume normalization and weakest as evidence of safe false-positive suppression. Narrow the title, abstract, and conclusions accordingly unless correctness is validated. Explicitly discuss read-only reentrancy, compromised or misconfigured privileged roles, unsafe guarded-to-unguarded call paths, delegatecall/library effects, and arithmetic defects that remain possible with constant denominators. Avoid presenting 0.688857 as a transferable quality metric; it is a corpus-specific exclusion fraction.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve and document all corpus-count contradictions, including 366 versus 381 reentrancy alerts, 237 versus 256 arithmetic alerts, and 651 versus 691 total findings.",
+    "Construct an independent, blinded ground-truth evaluation of a representative stratified sample of removed and retained alerts, with at least two qualified annotators, adjudication, inter-rater agreement, per-rule error estimates, and uncertainty intervals.",
+    "Measure the false-negative risk of filtering and report post-filter precision or review yield; reduction rate alone is not evidence of improved evidentiary quality.",
+    "Redesign or constrain semantically unsafe rules, especially those based on access-control modifiers, nonReentrant, pure/view declarations, constant denominators, trusted wrappers, and libraries.",
+    "Provide exact executable definitions and provenance for all nine rules, normalization stages, precedence behavior, source revisions, analyzer versions, and grouping functions.",
+    "Evaluate against deduplication-only, analyzer-native filtering, simple heuristic, and expert-triage baselines.",
+    "Separate rule development from evaluation through a held-out protocol, analyzer, or temporal split, and add cross-protocol or cross-corpus validation.",
+    "Reframe all unvalidated removed items as rule-excluded alerts rather than false positives, and narrow the title, abstract, contributions, discussion, and conclusion unless stronger validation supports the current terminology.",
+    "Clarify the denominators and construction of the 205 file-function groups, 26 category groups, anchor-match rates, and replay rates.",
+    "Release sufficient artifacts for reproduction, including the normalized alert inventory, per-alert rule matches and final decisions, anchor-mapping protocol, and scripts or pseudocode needed to regenerate every table."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the inconsistent corpus totals and add a provenance table showing counts after ingestion, normalization, joining, deduplication, and rule filtering, broken down by protocol, analyzer, and alert category.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current count contradictions make the experimental denominator and all derived rates unreliable.",
+      "text_only": false
+    },
+    {
+      "request": "Create a blinded, stratified expert annotation study covering alerts removed by every active rule and a comparable sample of retained alerts; report agreement, adjudicated labels, rule-level precision, retained-set precision, false-negative estimates, and confidence intervals.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without a ground-truth evaluation, the paper demonstrates alert contraction but cannot establish false-positive triage quality or safety preservation.",
+      "text_only": false
+    },
+    {
+      "request": "Replace broad lexical or metadata rules with explicitly constrained AST, call-graph, data-flow, and modifier-aware predicates, and test adversarial counterexamples such as read-only reentrancy and unsafe privileged call paths.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Several current predicates are not sound indicators of benign behavior and may remove genuine vulnerabilities.",
+      "text_only": false
+    },
+    {
+      "request": "Add baselines for exact source-location deduplication, analyzer-native severity or confidence filtering, category-only heuristics, random filtering at equal retention, and independent expert triage.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current evaluation cannot show whether the nine-rule system improves on simpler alternatives or merely removes a large number of alerts.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate transfer on held-out protocols, a different analyzer mix, or an external corpus, with rule thresholds and predicates fixed before evaluation.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Rules derived and measured on the same local corpus are vulnerable to overfitting, and the reported reduction rate has no demonstrated external validity.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, contribution claims, discussion, and conclusion to describe deterministic alert exclusion or normalization rather than validated false-positive identification unless the requested ground-truth study supports the stronger claim.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current terminology implies correctness that the reported evidence does not establish.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a complete rule specification table containing exact inputs, necessary conditions, precedence, assumptions, known counterexamples, observed matches, unique removals, overlap counts, and validation results for each rule.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The present family-level descriptions are insufficient for reproduction or technical assessment.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover general static-analysis alert triage, warning ranking, duplicate clustering, benchmark-oracle construction, and empirical false-positive evaluation, with an explicit comparison to this paper.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty assessment currently rests on a blockchain-tool survey rather than the closest methodological literature.",
+      "text_only": true
+    },
+    {
+      "request": "Report proportions with sensible rounding and uncertainty, and correct ambiguous rate labels such as the 0.5000 manual-report retention rate, whose denominator is confident matches rather than all anchors.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Excess precision and mixed denominators make the quantitative presentation appear more certain than the evidence warrants.",
+      "text_only": true
+    },
+    {
+      "request": "Add a threat-model and counterexample subsection explaining when each boundary can fail, including read-only reentrancy, privilege compromise, proxy and delegatecall behavior, callback composition, and arithmetic errors unrelated to denominator variability.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "The validity of the rules depends on security assumptions that are currently implicit.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is important and the evidence-layer framing is promising, but the central claim is unsupported. The study reports removal volume without establishing correctness, contains unresolved corpus-count contradictions, uses several potentially unsafe predicates, and lacks baselines and held-out validation. These issues require substantial new empirical work and cannot be repaired by presentation changes within a selective conference review cycle.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper could emerge as a rigorously evaluated case study of deterministic alert triage, but it needs a new review cycle built around reconciled data provenance, executable rule definitions, independent expert labels, false-negative analysis, baselines, and cross-corpus validation. These changes alter the scientific foundation rather than merely refining the manuscript.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper measures how many alerts its rules discard but does not establish that those discarded alerts are false positives, and the underlying corpus totals are internally inconsistent."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

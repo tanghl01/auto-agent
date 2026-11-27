@@ -1,0 +1,105 @@
+\section{Method}
+
+\subsection{Binary Target-Coverage Thresholding}
+We study a frozen probabilistic binary classifier with posterior estimate $\hat{p}_\theta(y=1\mid x)$. Selective prediction is implemented by thresholding a scalar uncertainty score $u(x)$ and abstaining when the score is too large:
+\begin{equation}
+g_\tau(x)=
+\begin{cases}
+\arg\max_{y\in\{0,1\}}\hat{p}_\theta(y\mid x), & u(x)\le \tau,\\
+\bot, & u(x)>\tau.
+\end{cases}
+\end{equation}
+For a fresh draw $(X,Y)$, where $X$ and $Y$ denote the random input and label, the realized coverage $C(\tau)$ and selective risk $R(\tau)$ of uncertainty threshold $\tau$ are
+\begin{equation}
+C(\tau)=\mathbb{P}(u(X)\le \tau),
+\qquad
+R(\tau)=\mathbb{P}(g_\tau(X)\neq Y \mid u(X)\le \tau).
+\end{equation}
+Here $u$ is the scalar uncertainty score.
+The paper evaluates three binary scores derived from the same posterior:
+\begin{equation}
+u_{\mathrm{ent}}(x)= -p\log p-(1-p)\log(1-p),
+\qquad
+u_{\mathrm{mar}}(x)=1-|2p-1|,
+\qquad
+u_{\mathrm{conf}}(x)=1-\max\{p,1-p\},
+\end{equation}
+where $p=\hat{p}_\theta(y=1\mid x)$. In binary classification these are monotone functions of $|p-0.5|$, so matched target-coverage thresholding induces the same retained set whenever score ties are negligible. We test that implication explicitly rather than assuming it.
+
+\subsection{Threshold Rules}
+Let $u^{\mathrm{sel}}_{(1)}\le \cdots \le u^{\mathrm{sel}}_{(m)}$ denote the sorted scores on the threshold-selection subset of size $m$. For a target coverage $\kappa\in(0,1)$, the naive rule chooses the empirical rank
+\begin{equation}
+k_{\mathrm{naive}}=\arg\min_{1\le j\le m}\left|\frac{j}{m}-\kappa\right|,
+\qquad
+\hat{\tau}_{\mathrm{naive}} = u^{\mathrm{sel}}_{(k_{\mathrm{naive}})}.
+\end{equation}
+The conservative rules instead choose the smallest rank whose one-sided lower confidence bound on coverage exceeds $\kappa$. Let $j$ index a candidate rank among $m$ threshold-selection scores and define $\hat{p}_j=j/m$. The Wilson lower bound $W^-_{j,m}$ and selected rank are computed with one-sided error level $\delta$, where $z_{1-\delta}=\Phi^{-1}(1-\delta)$:
+\begin{equation}
+W^-_{j,m}(\delta)=
+\frac{\hat{p}_j + z_{1-\delta}^2/(2m) - z_{1-\delta}\sqrt{\hat{p}_j(1-\hat{p}_j)/m + z_{1-\delta}^2/(4m^2)}}
+{1+z_{1-\delta}^2/m},
+\qquad
+k_{\mathrm{Wilson}}=\min\{j:W^-_{j,m}(\delta)\ge \kappa\}.
+\end{equation}
+The exact Clopper--Pearson rank rule is
+\begin{equation}
+k_{\mathrm{Exact/Beta}}=\min\left\{j:B^{-1}_{j,m+1-j}(\delta)\ge \kappa\right\},
+\end{equation}
+where $B^{-1}_{a,b}(\delta)$ is the $\delta$-quantile of $\mathrm{Beta}(a,b)$. This equivalence is the idealized i.i.d.\ continuous-score reference case: if scores are continuous, model fitting is frozen, and the selection sample is an i.i.d.\ draw, then the rank transform of a fresh score obeys the familiar Beta/order-statistic law. The experiments below do not satisfy that idealization exactly, because the threshold-selection subset is resampled without replacement from a finite pool, the test set is fixed, and discrete scores can create ties. Under the audit protocol used here, the Exact/Beta rule is therefore interpreted as a theory-aligned conservative heuristic rather than a literal finite-population guarantee. The DKW rule uses
+\begin{equation}
+k_{\mathrm{DKW}}=
+\left\lceil m\left(\kappa + \sqrt{\frac{\log(1/\delta)}{2m}}\right)\right\rceil
+\wedge m.
+\end{equation}
+All rules are post hoc: they keep the fitted model fixed and only change which rank is selected from the finite score sample.
+
+The rules are evaluated as rank-selection devices for marginal coverage at a single operating point. This is distinct from risk-control procedures such as RCPS, learn-then-test, or betting-based methods, which seek to control selective risk uniformly over a threshold family with high probability. Here the goal is narrower: choose one threshold that attains target coverage with minimal conservatism under a fixed model and a finite validation sample. That narrower objective makes rank-based rules natural, but it also means they should not be read as familywise guarantees across many thresholds.
+
+\subsection{Order-Statistic Reference Model}
+If the score distribution were i.i.d.\ and continuous, and if model fitting were completely frozen, then selecting the $k$-th order statistic would induce a Beta coverage law on fresh draws:
+\begin{equation}
+\Phi(\hat{\tau}_{(k)}) \sim \mathrm{Beta}(k, m+1-k),
+\end{equation}
+where $\Phi$ is the score CDF. This identity explains why the Exact/Beta-LCB rule is the natural conservative baseline in the idealized rank model. The experiments use a finite-pool audit instead: the threshold-selection subset is drawn without replacement from a fixed pool, the test set is held fixed, and ties can cause the retained fraction to exceed $k/m$ when all points with $u(x)\le \hat{\tau}$ are kept. The resulting deviation from the i.i.d.\ reference is empirical rather than theoretical in this paper.
+
+A useful finite-population lens is the standard without-replacement correction. If the selection pool has size $N$ and the indicator $\mathbb{1}\{u(X)\le \tau\}$ is sampled from that pool, then the variance of the empirical coverage is reduced by the hypergeometric factor $(N-m)/(N-1)$ relative to i.i.d.\ sampling. Serfling-type bounds provide the corresponding concentration-scale adjustment. We use this only as a diagnostic approximation: it clarifies why the i.i.d.\ Beta reference remains accurate when the selection subset is small relative to the pool, and why deviations can increase when the subset is large, the score distribution is coarse, or the test set itself contributes non-negligible Monte Carlo noise. Ties are handled by retaining all points with $u(x)\le \hat{\tau}$, so the realized coverage may be strictly larger than the selected rank fraction when scores are discrete.
+
+The resulting picture is intentionally benchmark-conditional. Wilson, Exact/Beta, and DKW are treated as rank-indexed conservative heuristics under the finite audit protocol, not as literal finite-population guarantees. This framing is compatible with industrial calibration pipelines that stabilize operating points by combining conservative intervals, stratified sampling, and aggregation across multiple resamples or rules, but those deployment choices address a broader engineering objective than the one studied here.
+
+\subsection{Operating Metrics}
+The primary metric is realized coverage, since the rules are designed to target $C(\tau)\approx \kappa$. To make undercoverage and overcoverage easier to interpret, we report the shortfall and excess relative to $\kappa$,
+\begin{equation}
+S_-(\tau)=\max\{\kappa-C(\tau),0\},
+\qquad
+S_+(\tau)=\max\{C(\tau)-\kappa,0\},
+\end{equation}
+together with the selective risk $R(\tau)$. These quantities distinguish two operational questions: how often a threshold misses the target, and how costly retained errors are when the threshold is met or exceeded.
+
+We additionally treat the full coverage distribution across resamples as an operating diagnostic, rather than relying only on point estimates. This is especially useful when costs are asymmetric, because a rule with the same mean coverage can differ materially in the probability and magnitude of severe undercoverage. In that spirit, an interval-score viewpoint is helpful: it formalizes the trade-off between coverage error and conservatism, and it motivates scalar summaries that penalize shortfall more than excess coverage when undercoverage is the dominant failure mode. The paper does not optimize such a composite score, but the coverage, shortfall, and risk reports together make that trade-off transparent.
+
+\subsection{Experimental Protocols}
+The empirical study uses three protocol tiers.
+\begin{enumerate}
+\item \textbf{Primary clean audit.} Adult Income and Default Credit are split once into train, calibration, selection-pool, and test partitions. A model and a temperature calibrator are fit once, the test set is fixed once, and only the threshold-selection subset is resampled. This isolates threshold noise from retraining noise and makes the benchmark itself reproducible at the level of fixed model and fixed evaluation set. The main fixed-model audit uses 1{,}000 repeated threshold-selection resamples per setting and subset size.
+\item \textbf{Operating-point sweep.} The same tabular clean-audit settings are reevaluated across target coverages $\kappa\in\{0.70,0.80,0.90,0.95\}$ and one-sided confidence levels $70\%$, $80\%$, and $90\%$. Each setting-target-confidence cell uses 400 repeated threshold-selection resamples.
+\item \textbf{Prevalence-mismatch stress tests.} Separate audits vary the prevalence of the threshold-selection subset. These are interpreted as mixture-shift stress tests, not as pure threshold-noise evidence, and are paired with matched-prevalence evaluations to separate the two effects.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Threshold-selection grid used in the retained tabular case study.}
+\label{tab:calibration-grid}
+\begin{tabular}{ll}
+\hline
+Quantity & Values \\
+\hline
+Primary tabular settings & Adult (LR/RF/HGB), Default Credit (LR/RF) \\
+Threshold-selection sizes & $50, 100, 250, 500, 1000$; clean tables emphasize $50$ and $250$ \\
+Operating targets & $\kappa \in \{0.70, 0.80, 0.90, 0.95\}$ \\
+One-sided confidence levels & $70\%, 80\%, 90\%$ for conservative rules \\
+Auxiliary stress tests & prevalence-controlled subsets with matched-prevalence re-evaluation \\
+\hline
+\end{tabular}
+\end{table}
+
+This protocol deliberately sacrifices breadth for interpretability. The paper is not attempting to benchmark all selective-prediction paradigms. It isolates what finite validation data do to a binary target-coverage threshold when the model, calibration procedure, and evaluation set are held fixed as tightly as possible.

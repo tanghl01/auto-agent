@@ -1,0 +1,131 @@
+\section{Method}
+
+\subsection{Problem formulation and trace construction}
+
+The method makes an early project-level routing decision from evidence accumulated in a research trace after the first substantial assessment point. Each project trace is represented as an ordered collection of records containing reviewer scores, textual decision rationales, experiment logs, and revision metadata. All features used at decision time are truncated to the prefix available before any later-stage rescue effort is observed. This framing treats triage as a selective continuation problem closely related to selective prediction and deferral, in which a system must decide whether the available evidence is sufficient to justify continued investment, whether a narrowly scoped repair is still warranted, or whether the expected marginal return is too low to justify additional resources \citep{elyaniv2010selective, geifman2017selective, geifman2019selectivenet, madras2018defer, mozannar2020defer}. The emphasis on project routing rather than draft scoring follows the broader literature on automated scientific workflows, where the central failure mode is often not a single bad output but the accumulation of effort on projects whose decisive weaknesses have already become legible \citep{king2009automation, gil2014amplify, segler2018synthesis, boiko2023autonomous, bran2024chemistrytools}. Accordingly, the unit of analysis is the project prefix, not the final manuscript state, and the target is an action label in $\mathcal{Y}=\{\texttt{continue},\texttt{repair},\texttt{stop}\}$.
+
+Labels are constructed at the project level from the earliest prefix that supports a routing judgment. Operationally, \texttt{continue} denotes a trace whose prefix evidence still supports ordinary execution, \texttt{repair} denotes a trace whose prefix evidence suggests a localized intervention could plausibly recover value, and \texttt{stop} denotes a trace whose prefix evidence indicates that further investment is unlikely to be justified. The repaired corpus is the primary target family; the unrepaired/original labels and leakage-sensitive variants are retained as explicit alternatives. In the experiments reported here, the primary models are trained and evaluated on repaired labels, while alternative label sets are used only for sensitivity analysis. Details of the annotation protocol, class frequencies, trace-length summaries, and adjudication notes are reported with the benchmark materials to make label construction auditable.
+
+Formally, let project $i$ have a prefix trace $T_i^{(\tau)}=\{r_{i1},\ldots,r_{im_i}\}$ observed up to decision time $\tau$, and let $\phi(T_i^{(\tau)})\in\mathbb{R}^d$ denote the feature map extracted from that prefix. The feature map aggregates four signal families: score structure, disagreement structure, revision dynamics, and experimental evidence density. Score structure includes the mean, median, minimum, maximum, and dispersion of the available review scores; disagreement structure measures reviewer conflict through range and variance statistics; revision dynamics summarize counts of edits, file-touch entropy, and elapsed time between review and response events; and experimental evidence density measures the volume and diversity of recorded empirical checks available at $\tau$. The resulting representation is intentionally low-dimensional and tabular so that policy behavior remains auditable at the level of individual failure signals. Letting $x_i=\phi(T_i^{(\tau)})$, the task is to learn a routing function $f:x_i\mapsto \hat{y}_i$ that predicts the highest-utility action under partial information.
+
+To avoid leakage, the main experiments use only the safe feature regime. Safe features are those observable at or before $\tau$ and do not depend on post-decision text or rescue activity; leaky features are any variables that depend on later-stage manuscript text, post-decision rationales, rescue revisions, or other information generated after $\tau$. Table~\ref{tab:feature_availability} summarizes the operational split. The primary models exclude all leaky variables and use them only in leakage ablations that quantify how much retrospective information can inflate apparent performance. On this benchmark, that distinction matters: full-feature models that include future-derived information can appear stronger than safe models, so the primary claims are restricted to the leakage-free setting.
+
+\begin{table}[t]
+\centering
+\caption{Feature availability by time of observation.}
+\label{tab:feature_availability}
+\begin{tabular}{p{0.34\linewidth}p{0.20\linewidth}p{0.36\linewidth}}
+\hline
+Feature family & Availability & Included in main models? \\
+\hline
+Review score summaries (mean, median, min, max, variance, range) & pre-$\tau$ & yes \\
+Reviewer disagreement statistics & pre-$\tau$ & yes \\
+Revision counts, file-touch entropy, time-to-response & pre-$\tau$ & yes \\
+Experiment-count summaries and recorded check density & pre-$\tau$ & yes \\
+Later-stage manuscript text, rescue rationales, post-$\tau$ edits & post-$\tau$ & no \\
+Any variable computed from final outcome or future trace states & post-$\tau$ & no \\
+\hline
+\end{tabular}
+\end{table}
+
+The score-derived portion of the feature vector is computed from the review prefix as
+\begin{equation}
+\mu_i=\frac{1}{m_i}\sum_{j=1}^{m_i}s_{ij}, \qquad 
+\sigma_i^2=\frac{1}{m_i}\sum_{j=1}^{m_i}(s_{ij}-\mu_i)^2, \qquad
+\rho_i=\max_j s_{ij}-\min_j s_{ij},
+\end{equation}
+where $s_{ij}$ denotes the $j$th observed score for project $i$. The mean $\mu_i$ captures the overall quality signal available at the decision point, the variance $\sigma_i^2$ measures instability in that assessment, and the range $\rho_i$ serves as a simple proxy for disagreement severity. In the triage setting these quantities are not interchangeable: a low mean with low disagreement often indicates a uniformly weak project, whereas a middling mean with high disagreement may justify targeted repair because some evaluators detect recoverable value.
+
+Complementing these score-based statistics, revision burden is represented by
+\begin{equation}
+b_i=\log(1+n^{\mathrm{edit}}_i)+\lambda \log(1+n^{\mathrm{files}}_i)+\eta \log(1+n^{\mathrm{exp}}_i),
+\end{equation}
+where $n^{\mathrm{edit}}_i$ is the number of revision actions already taken, $n^{\mathrm{files}}_i$ is the number of distinct files touched in response to the initial assessment, and $n^{\mathrm{exp}}_i$ is the number of recorded experimental runs. The logarithmic form prevents large projects from dominating the scale of the feature space, while the coefficients $\lambda$ and $\eta$ allow the burden estimate to reflect the intuition that broad file churn and repeated experiments are both markers of a difficult repair landscape. Intuitively, $b_i$ is not treated as a purely positive sign of effort; instead, it is interpreted jointly with score and disagreement signals, because extensive early activity can indicate either productive iteration or inefficient attempts to rescue a structurally weak project.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overview of the failure-aware triage pipeline. Prefix traces are converted into structured score, revision, and experiment features; these features are then mapped to a three-way routing decision that determines whether a project is continued, minimally repaired, or stopped.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Failure-aware routing policy}
+
+The routing policy is learned as a cost-sensitive multiclass decision rule whose objective is to distinguish expensive false continuations from inexpensive but potentially premature stops. This design choice reflects the substantive asymmetry of the application: missing a salvageable project is undesirable, but continuing a project with already visible fatal weaknesses often incurs repeated downstream cost with little gain. Such asymmetries are closely related to reject-option and defer-or-predict formulations, where prediction quality must be evaluated jointly with the consequences of abstention or handoff \citep{elyaniv2010selective, geifman2017selective, madras2018defer, mozannar2020defer}. In the present setting, however, the action space contains an intermediate \texttt{repair} state rather than a simple abstain decision, because many traces exhibit partial promise together with concentrated defects. The method therefore predicts utilities over all three actions and chooses the action with maximum expected payoff under a predefined utility matrix.
+
+Let $U(y,a)$ denote the utility of taking action $a\in\mathcal{Y}$ when the latent gold routing label is $y\in\mathcal{Y}$. The utility families used in the experiments share the same structure and differ only in the miss-to-save ratio. Correct actions receive the same positive utility, while mistakes that continue an ultimately non-continue project are penalized more strongly as the miss cost increases. Table~\ref{tab:utility_matrix} gives the exact matrix template; the three named settings correspond to miss/save ratios of $1\!:\!1$, $2\!:\!1$, and $3\!:\!1$, respectively.
+
+\begin{table}[t]
+\centering
+\caption{Utility template for the three-way routing problem. The named settings differ only in the miss penalty $m\in\{1,2,3\}$; save utility is normalized to 1.}
+\label{tab:utility_matrix}
+\begin{tabular}{lccc}
+\hline
+Gold label $y$ / action $a$ & \texttt{continue} & \texttt{repair} & \texttt{stop} \\
+\hline
+$\texttt{continue}$ & $+1$ & $0$ & $-m$ \\
+$\texttt{repair}$ & $-m$ & $+1$ & $0$ \\
+$\texttt{stop}$ & $-m$ & $0$ & $+1$ \\
+\hline
+\end{tabular}
+\end{table}
+
+For an input feature vector $x_i$, the policy estimates class probabilities $p_\theta(y\mid x_i)$ and selects
+\begin{equation}
+\hat{a}_i=\arg\max_{a\in\mathcal{Y}} \sum_{y\in\mathcal{Y}} U(y,a)\, p_\theta(y\mid x_i).
+\end{equation}
+Here $a$ is a candidate pipeline action, $y$ is the latent action label, $U(y,a)$ is the utility for choosing action $a$ when the correct label is $y$, and $\theta$ denotes the fitted policy parameters.
+The intuition of this rule is straightforward: the model does not ask which label is most likely in isolation, but which action yields the highest expected return once the asymmetric costs of missed failures and unnecessary continuation are taken into account. In the main experiments, utility settings are varied over the named families \texttt{utility\_miss1\_save1}, \texttt{utility\_miss2\_save1}, and \texttt{utility\_miss3\_save1} to test whether the learned policy is stable under moderate perturbations of the miss/save ratio. Because the corpus is small, the utility analysis is treated as a sensitivity check rather than as evidence for a universally optimal cost ratio.
+
+Two model families are used to instantiate $p_\theta(y\mid x_i)$. The first is multinomial logistic regression, which provides a linear and readily interpretable mapping from prefix features to action probabilities. The second is a boosted decision-stump ensemble, which captures threshold-like interactions among weak signals while remaining sparse enough to inspect feature-level splits. The preference for shallow stumps rather than deeper trees is deliberate: the practical question is whether simple, auditable combinations of early failure signals suffice for useful routing, not whether a high-capacity predictor can recover complex idiosyncrasies from a modest trace corpus. The logistic specification computes logits
+\begin{equation}
+z_{ik}=w_k^\top x_i + c_k, \qquad 
+p_\theta(y_i=k\mid x_i)=\frac{\exp(z_{ik})}{\sum_{\ell\in\mathcal{Y}}\exp(z_{i\ell})},
+\end{equation}
+where $k$ indexes the three actions. The boosted-stumps specification instead forms an additive score for each class by summing weighted stump outputs across rounds. Concretely, each boosting round fits a depth-1 tree to the current residual signal, and the final class score is the sum of the round-wise stump contributions passed through a multinomial link. This makes the model slightly more expressive than a linear baseline while keeping the learned decision logic inspectable. The two families are included to separate gains due to utility-aware decision making from gains that require mild nonlinear interactions among failure indicators.
+
+Table~\ref{tab:method_hyperparams} summarizes the main methodological settings. These choices are intentionally conservative: standardization is used for linear models, absent count features are zero-filled, and no textual embedding layer is introduced in the primary pipeline. That restriction is part of the leakage control strategy, since later-stage rationale text is especially prone to encoding post hoc information about the eventual outcome. The resulting policy is therefore a structured triage rule over directly inspectable project events.
+
+\begin{table}[t]
+\centering
+\caption{Main methodological parameters used for failure-aware routing.}
+\label{tab:method_hyperparams}
+\begin{tabular}{ll}
+\hline
+Component & Setting \\
+\hline
+Decision labels & $\{\texttt{continue}, \texttt{repair}, \texttt{stop}\}$ \\
+Prefix cutoff & First substantial assessment point $\tau$ \\
+Feature regime & Safe prefix-only features; no post-$\tau$ text or rescue signals \\
+Feature families & Scores, disagreement, revision burden, experiment density \\
+Label families & Repaired corpus (primary), original score-derived labels, leakage-sensitive variants \\
+Linear model & Multinomial logistic regression with $L_2$ regularization \\
+Nonlinear model & Gradient boosting with decision stumps \\
+Stump depth & 1 \\
+Boosting objective & Multinomial log-loss with class weights \\
+Class decision rule & Maximum expected utility \\
+Primary utility & \texttt{utility\_miss2\_save1} \\
+Sensitivity utilities & \texttt{utility\_miss1\_save1}, \texttt{utility\_miss3\_save1} \\
+Primary metrics & Project-average macro-F1, row-level macro-F1, utility \\
+Uncertainty reporting & Fold-level variability summaries; bootstrap intervals for aggregate scores \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Training protocol and evaluation design}
+
+The empirical protocol uses leave-one-project-out (LOPO) cross-validation. With the main benchmark containing 10 projects, this yields 10 held-out folds, each reserving one project for evaluation and using the remaining projects for training. Hyperparameters and preprocessing settings are selected only on the training side of each fold, and no held-out-project information is used for model selection or threshold tuning. The protocol is deterministic conditional on the fixed fold assignment, and search boundaries and random seeds are fixed for each run through the benchmark scripts. Because the dataset is small, uncertainty is tracked at the project-summary level across folds.
+
+Project-average macro-F1 is computed from the 10 out-of-fold project predictions pooled across folds, so each project contributes one final routing decision and receives equal weight. Row-level macro-F1, by contrast, measures how consistently the policy labels individual trace rows and is useful for comparing against simpler baselines that operate on local records rather than holistic project states. This distinction matters because a method can appear strong under row-weighted evaluation by performing well on long and repetitive traces while still making poor decisions on shorter projects. The evaluation therefore treats utility and project-average macro-F1 as primary and uses row-level macro-F1 as a secondary diagnostic. For probabilistic models, calibration is also assessed with reliability-style summaries, where available, since expected-utility routing depends on posterior quality rather than hard labels alone.
+
+Model fitting minimizes a cost-weighted empirical risk over the training set. For the probabilistic models considered here, the objective takes the form
+\begin{equation}
+\mathcal{L}(\theta)= -\sum_{i=1}^{N}\sum_{k\in\mathcal{Y}} \alpha_k \,\mathbb{I}[y_i=k]\log p_\theta(y_i=k\mid x_i) + \Omega(\theta),
+\end{equation}
+where $\alpha_k$ denotes a class weight and $\Omega(\theta)$ is the model-specific regularizer. The class weights compensate for imbalanced action frequencies so that rare but operationally important labels, particularly \texttt{repair}, do not vanish under frequency-dominated training. The regularization term suppresses unstable coefficients in the linear model and excessive stage-wise accumulation in the boosted ensemble, which is particularly important when the corpus contains heterogeneous projects with uneven trace length. The method does not directly optimize macro-F1, because the routing task is ultimately about action value rather than a symmetric confusion matrix, but the weighted log-loss provides a stable training signal from which value-sensitive decisions can be derived.
+
+The evaluation reports per-class precision and recall, confusion matrices, and calibration curves for all probabilistic methods, alongside macro-F1 and utility. These summaries are necessary because the three-way routing problem is asymmetric: a method may achieve similar overall macro-F1 while behaving very differently on the \texttt{repair} class or while exhibiting poor probability calibration. For the same reason, fold-level and bootstrap-based uncertainty summaries are reported for the primary metrics where available. Given the small sample size, these summaries are interpreted as descriptive uncertainty, not as strong population-level inferential claims.
+
+Baselines are included to determine whether any observed gain arises from genuine failure-aware learning rather than from trivial continuation rules. The sequential heuristic continues projects until a simple early-stop condition is met, the score-threshold baseline maps mean review score to a fixed action through hard cutoffs, and the majority-train baseline always predicts the most frequent training label. These comparators represent increasingly weak forms of structure: the majority rule ignores all evidence, thresholding uses only a single scalar summary, and the sequential heuristic incorporates limited order information without learning from labeled outcomes. Against these baselines, the method asks whether structured combinations of early review and trace signals can produce meaningfully better routing decisions. The strongest boosted-stumps policy reaches a project-average macro-F1 of 0.233, a row-level macro-F1 of 0.346, and a utility of 134.0 under \texttt{utility\_miss2\_save1}, with corresponding utilities of 154.0 and 114.0 under \texttt{utility\_miss1\_save1} and \texttt{utility\_miss3\_save1}, respectively. These results are presented as benchmark-specific evidence on a small case-study corpus rather than as broad claims of superiority.
+
+The human-in-the-loop use case is advisory rather than automatic. The intended deployment is a ranked prioritization list over projects, where the \texttt{stop} action flags cases for non-continuation review, \texttt{repair} routes projects to limited intervention, and \texttt{continue} preserves ordinary execution. Final decisions remain subject to human override, especially for high-variance or potentially high-reward projects whose early evidence is ambiguous. In practice, the routing policy should be monitored for feedback loops by tracking whether repeated use of the model suppresses exploration of uncertain projects, shifts reviewer attention toward already favored directions, or amplifies biases in the underlying review scores. This motivates periodic audit of calibration, per-class error patterns, and project-level outcome distributions rather than reliance on aggregate accuracy alone.

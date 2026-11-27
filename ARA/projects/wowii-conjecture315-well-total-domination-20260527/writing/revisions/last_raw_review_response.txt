@@ -1,0 +1,122 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 6,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The central theorem appears correct under the standard graph-theoretic definitions, and the pendant-forcing idea is the appropriate proof mechanism.",
+    "The manuscript is concise, distinguishes inclusion-minimal from minimum total domination, and correctly avoids presenting statistical experiments as evidence for a deterministic theorem.",
+    "The formalization reporting includes useful reproducibility metadata: a target declaration, build command, frozen commit, checksums, and an asserted axiom audit."
+  ],
+  "weaknesses": [
+    "The only natural-language proof is explicitly a sketch and omits several necessary arguments, including why the induced non-pendant core has no isolated vertices and why the one-vertex-core case is precisely a star.",
+    "The displayed Lean declaration is not self-contained: it does not visibly contain the finiteness/typeclass context needed to match the paper theorem, and the packet does not expose the relevant Lean definitions or proof source.",
+    "The related-work section contains only generic textbook and Lean citations. It neither cites the source of WOWII Conjecture 315 nor compares the theorem with specific literature on well-total domination.",
+    "For a selective mathematics venue, a single elementary sufficient condition has limited demonstrated significance. No structural characterization, sharpness result, representative examples, or meaningful comparison with known graph classes is developed."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is readable, but the provenance and status of Conjecture 315 are absent. State who posed it, where it appeared, and whether the result is claimed to be mathematically new or primarily a new formalization. Include at least one representative family satisfying the condition and explain why the criterion is useful beyond being short to formalize.",
+    "related_work": "The discussion is too generic to support a novelty claim. Add targeted references on well-totally-dominated graphs, uniform cardinality of minimal total dominating sets, and results involving leaves and support vertices. Compare the present statement directly with the closest known theorems. If no prior theorem was found, report the search scope cautiously rather than implicitly treating the result as new.",
+    "preliminaries": "Give precise definitions using open neighborhoods, including total domination, inclusion-minimality, independence number, pendant vertex, support vertex, and well total domination. Define the sets P and S once and distinguish the support-vertex set from the non-pendant set before proving that they coincide. State conventions for connected one-vertex graphs and explicitly dispose of K1 and K2. The full finiteness assumptions underlying the Lean declaration must also be visible.",
+    "proof": "Replace the sketch with a complete proof. First show that the hypothesis excludes K2, so P is independent. If v is non-pendant and has no neighbor in P, then P union {v} is independent, immediately contradicting α(G)=|P|; no unspecified exchange argument is needed. Hence every vertex of S is the unique neighbor of some leaf and is forced into every total dominating set. When |S| is at least two, connectedness implies that every vertex of S has a neighbor in S: otherwise it and its pendant neighbors form a component. Thus S itself is a total dominating set, and since every total dominating set contains S, it is the unique minimal one. When |S|=1, prove that G is a star K1,r with r at least two and that its minimal total dominating sets are exactly the pairs consisting of the center and one leaf. Also show that S cannot be empty under the hypothesis. The current phrases 'dominate each other' and 'small total-domination configuration' are insufficient and potentially misleading.",
+    "formalization": "The metadata is promising, especially the reported axiom audit, but the manifest is an attestation rather than an independently inspectable formal proof. Show the fully elaborated type of SimpleGraph.conjecture315, including inherited section variables and all Fintype or decidability assumptions. Reproduce the exact Lean definitions of pendantVertices, indepNum, total domination, minimality, and IsWellTotallyDominated, or point to stable source locations. Supply the theorem source and locked Lean/mathlib environment in the accessible artifact. Explain why the published archive and paper-local archive have different names and SHA-256 values, and populate the public artifact URL in the manifest. Include the actual axiom-audit output rather than only its prose summary.",
+    "sharpness": "The hypothesis admits a useful structural description that should be developed. For a connected graph of order at least three, α(G)=|P| is equivalent to every non-pendant vertex having a pendant neighbor; the reverse implication follows by replacing each selected non-pendant vertex of an independent set with one of its distinct pendant neighbors. Consequently, the graphs satisfying the hypothesis are obtained from a connected core by attaching at least one leaf to every core vertex, with stars as the one-vertex-core case. State and prove this characterization, give examples, and demonstrate non-necessity using a well-totally-dominated family such as complete graphs. This would make both the scope and the mathematical contribution substantially clearer."
+  },
+  "required_changes": [
+    "Replace the proof sketch with a complete rigorous proof covering the core case, the star case, and the excluded K1/K2 edge cases.",
+    "Make the mathematical and Lean statements semantically comparable by giving precise definitions and the complete elaborated Lean assumptions.",
+    "Provide an independently inspectable formalization artifact and reconcile the DOI, manifest fields, archive names, checksums, source, toolchain, and axiom-audit evidence.",
+    "Add a targeted literature review and cite the provenance of WOWII Conjecture 315, explicitly establishing what is new.",
+    "Substantially strengthen the mathematical positioning through a structural characterization, sharpness discussion, and examples, or recalibrate the manuscript toward a venue for short formalization notes."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the sketch by a complete proof that P is independent, every non-pendant vertex supports a leaf, the induced core has no isolated vertices when it has at least two vertices, and the remaining case is a star whose minimal total dominating sets all have size two.",
+      "category": "proof_gap",
+      "priority": "high",
+      "targets": [
+        "method",
+        "proof"
+      ],
+      "rationale": "These are essential implications in the central theorem, and they are currently asserted rather than proved.",
+      "text_only": false
+    },
+    {
+      "request": "State precise definitions and graph conventions, consistently define the support set and non-pendant core, and explicitly handle the one- and two-vertex graphs.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "proof"
+      ],
+      "rationale": "The theorem depends on open-neighborhood total domination and several small-graph conventions that should not be left implicit.",
+      "text_only": true
+    },
+    {
+      "request": "Expose the fully elaborated Lean theorem type, relevant project definitions, theorem source, locked environment, and actual axiom-audit output; also explain the two archive checksums and repair the null public-artifact metadata.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Because Lean verification is central to the title and claimed contribution, readers must be able to check both successful compilation and semantic correspondence with the paper theorem.",
+      "text_only": false
+    },
+    {
+      "request": "Cite the original source of Conjecture 315 and add a targeted comparison with prior work specifically on well-total domination, leaves, and support vertices.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work"
+      ],
+      "rationale": "The current generic references do not establish novelty or explain how the criterion advances existing mathematics.",
+      "text_only": true
+    },
+    {
+      "request": "Add and prove the structural characterization of graphs satisfying α(G)=|P|, together with examples and counterexamples showing that the criterion is not necessary for well total domination.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "This would expose the actual content of the hypothesis, sharpen the theorem, and improve the currently limited significance.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract and contribution language to distinguish mathematical novelty from formalization novelty and to avoid treating the build manifest as a substitute for the readable proof.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The manuscript currently leaves the novelty status ambiguous while explicitly subordinating its incomplete prose proof to an artifact that is not exposed in the review packet.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The theorem appears repairably correct, but the submitted proof is incomplete, the formal statement is not semantically auditable from the supplied material, and the novelty and significance of this very short criterion are not established at the level expected by a selective venue."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "medium",
+      "rationale": "A substantially expanded version could become a useful formalized graph-theory note, but it needs a complete proof, targeted novelty analysis, inspectable formal evidence, and stronger structural content. Those changes are substantial enough to require a new review cycle rather than an ordinary revision."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central result is plausible but only sketched, while its formal correspondence, novelty, and significance are not yet adequately demonstrated."
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "project_title": "Targeted Revision Remediation for Calibrated Margin-Based Abstention",
+  "research_question": "Is calibrated margin-based abstention a robust, publishable baseline for lightweight tabular selective classification once uncertainty is quantified, a strong tree-based control is added, and results are aggregated with confidence intervals and claim discipline?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Uncertainty audit — bootstrap selective metrics",
+      "type": "analysis",
+      "description": "Recompute the main selective-classification metrics from existing experiment outputs and add finite-sample uncertainty estimates. Use the stored per-dataset/per-seed artifacts to bootstrap AURC, selective risk at target coverages, ECE, and pairwise method differences; also stratify the margin-vs-p_max comparison by binary vs multiclass datasets to address the theoretical rejection-rule mismatch.",
+      "dependencies": [],
+      "inputs": [
+        "Existing project outputs under projects/entropy-abstention-openml-20260415/exp/** and related CSV/JSON summaries",
+        "Stored per-run predictions, scores, or summary tables from prior selective-classification experiments",
+        "Dataset metadata indicating binary vs multiclass task type"
+      ],
+      "outputs": [
+        "Bootstrap confidence interval tables for AURC, ECE, risk, and coverage",
+        "Seed-level variability summaries for the main baseline and controls",
+        "Binary-vs-multiclass stratified comparison table for margin vs p_max",
+        "A compact audit CSV ready for manuscript tables"
+      ],
+      "success_criteria": "Produces reproducible confidence intervals and seed-variability estimates for the key claims, with clear output files for all main methods and dataset strata.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that loads existing metrics/predictions, computes bootstrap intervals and paired comparisons, and writes summary CSV/JSON outputs."
+    },
+    {
+      "id": "task_02",
+      "name": "Tree-control baseline — head-to-head selective comparison",
+      "type": "baseline",
+      "description": "Add one strong non-neural tabular control by reusing the stored tree/boosting artifacts and evaluating them under the same calibrated selective-classification protocol as the margin baseline. Keep this strictly as comparison/re-scoring of existing artifacts, not retraining, and report the same operating points and uncertainty summaries.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing fitted tree/boosting artifacts and score files in reports/root_artifacts_archive/** and project experiment outputs",
+        "Calibration summaries or thresholding outputs from prior runs",
+        "Selective-classification evaluation protocol from the existing project"
+      ],
+      "outputs": [
+        "Head-to-head table comparing calibrated margin, p_max, and the strong tree-based baseline",
+        "Per-dataset selective-risk/coverage results for the control baseline",
+        "Compute profile fields if already available in the artifacts (e.g. number of passes, model type, parameter count proxies)"
+      ],
+      "success_criteria": "A single strong tree-based baseline is evaluated under the same protocol and produces directly comparable selective-risk and coverage results without new training.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that reuses archived model outputs to compute selective metrics for the tree-based control and aligns them with the existing margin baseline outputs."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation synthesis — tables, figures, and claim revision",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into paper-ready summary tables and figures. Combine the uncertainty audit and tree-control results into a final comparison table, a confidence-interval figure, and a compact claims matrix that separates confirmatory findings from descriptive ones and narrows overclaims to the benchmark-conditional setting.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Bootstrap and stratified outputs from task_01",
+        "Head-to-head baseline outputs from task_02",
+        "Existing paper tables or manuscript summary files if available"
+      ],
+      "outputs": [
+        "Final comparison table with mean, standard deviation, and confidence intervals",
+        "One or more figures summarizing risk-coverage tradeoffs and interval overlap",
+        "A claim-status table marking confirmatory vs descriptive findings",
+        "Manuscript-ready CSV/JSON artifacts for insertion into the revision"
+      ],
+      "success_criteria": "Outputs are sufficient to update the paper with a narrower, better-supported claim and to report all key results with uncertainty.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that merges the prior outputs, generates tables/plots, and emits a concise claim-rewrite summary for the revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts and archived outputs already present in the workspace",
+      "No new public dataset download required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

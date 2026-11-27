@@ -1,0 +1,98 @@
+{
+  "project_title": "Targeted Revision Remediation: Self-Consistency Probing for Hallucination Detection",
+  "research_question": "How well does self-consistency probing detect real hallucinations on named LLMs and public factuality benchmarks, relative to strong agreement and verification baselines, and what results are stable after metric recomputation?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Prepare evaluation manifest and cached benchmarks",
+      "type": "setup",
+      "description": "Download and normalize the public benchmarks, select a fixed evaluation subset, and write a reproducible run manifest that pins prompts, seeds, model checkpoints, decoding settings, and label mappings for the remediation study.",
+      "dependencies": [],
+      "inputs": [
+        "TruthfulQA from Hugging Face datasets",
+        "A second public factuality/hallucination benchmark with labels and, where available, evidence fields",
+        "Open-weight model identifiers for the target evaluators"
+      ],
+      "outputs": [
+        "Cached benchmark subset files",
+        "Prompt templates and decoding manifest",
+        "A machine-readable experiment config with seeds, sample counts, and model versions"
+      ],
+      "success_criteria": "A fixed-size, reproducible subset is written to disk with all prompts, labels, and run parameters pinned so the downstream evaluation can be rerun exactly.",
+      "estimated_compute": "minimal",
+      "code_hint": "scripts/prepare_eval_manifest.py should fetch the datasets, downsample to the allowed evaluation budget, normalize labels, and emit JSONL/CSV manifests."
+    },
+    {
+      "id": "task_02",
+      "name": "Run real-output SCP evaluation with strong baselines",
+      "type": "baseline",
+      "description": "Generate real answers from named small open-weight LLMs on the prepared benchmarks, then score each example with SCP and the required controls: SelfCheckGPT-style agreement, majority-vote/self-consistency confidence, semantic entropy, and entailment-based factuality verification where applicable.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Evaluation manifest from task_01",
+        "Model checkpoints such as Qwen/Qwen2.5-0.5B-Instruct and TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+        "N-sample decoding settings and scoring configuration"
+      ],
+      "outputs": [
+        "Per-example raw model responses",
+        "Per-example SCP scores and baseline scores",
+        "A results JSONL/Parquet file keyed by benchmark, model, seed, and question id"
+      ],
+      "success_criteria": "The script completes on the selected benchmark subset for all named models, writes complete per-example outputs, and produces directly comparable quantitative scores for SCP and all required baselines.",
+      "estimated_compute": "medium",
+      "code_hint": "scripts/run_sc_probe_eval.py should load the small instruction-tuned models in 4-bit or 8-bit mode if needed, sample multiple responses per prompt, extract/cluster answers, and compute all comparison metrics."
+    },
+    {
+      "id": "task_03",
+      "name": "Recompute metrics and generate paper-ready tables",
+      "type": "analysis",
+      "description": "Aggregate the raw outputs into a single source of truth, recompute all reported metrics, replace the ANOVA-style summary with cluster-aware uncertainty estimates, and generate the final figures and tables used in the revision.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Raw per-example results from task_02",
+        "Benchmark labels and benchmark/model metadata",
+        "Reporting requirements for the paper's main table and figures"
+      ],
+      "outputs": [
+        "Reconciled summary metrics CSV/JSON",
+        "Bootstrap confidence intervals and paired comparison outputs",
+        "Publication-ready figures and tables for the paper"
+      ],
+      "success_criteria": "Every headline number in the abstract, results table, and figures can be traced back to the same recomputed summary file, and uncertainty is reported for the main pairwise comparisons.",
+      "estimated_compute": "low",
+      "code_hint": "scripts/aggregate_sc_probe_results.py should recompute AUROC, F1, precision, recall, and calibrated thresholds, run clustered bootstrap or paired permutation tests by question id, and save matplotlib/seaborn figures plus table-ready CSVs."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "torch",
+      "transformers",
+      "accelerate",
+      "bitsandbytes",
+      "datasets",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "scipy",
+      "statsmodels",
+      "sentence-transformers",
+      "evaluate",
+      "matplotlib",
+      "seaborn",
+      "tqdm",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "TruthfulQA dataset from Hugging Face",
+      "A second public factuality/hallucination benchmark from Hugging Face with labels and evidence where available",
+      "Open-weight model checkpoints from Hugging Face for the named small LLMs and the entailment verifier"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 150
+  }
+}

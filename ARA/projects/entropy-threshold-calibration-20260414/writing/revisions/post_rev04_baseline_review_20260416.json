@@ -1,0 +1,108 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is clearly written and unusually explicit about its intended scope; the central question is easy to understand and the narrative is coherent throughout.",
+    "The fixed-model audit is a strong experimental design choice because it cleanly isolates threshold-selection noise from retraining noise, calibrator noise, and test-set resampling.",
+    "The order-statistic/Beta-law comparison is intuitive and practically useful, and the Wilson vs. exact Clopper-Pearson vs. DKW comparison gives a concrete operating trade-off that practitioners can interpret."
+  ],
+  "weaknesses": [
+    "The scientific novelty is limited: the main effect is largely a direct consequence of standard finite-sample quantile uncertainty, and the mitigation rules are standard confidence-bound constructions rather than new methodology.",
+    "The empirical scope is narrow for a top-tier venue: most evidence comes from two tabular datasets plus one frozen text artifact, a single nominal coverage target, and a single one-sided confidence level.",
+    "The prevalence-controlled validation subsets confound finite-sample threshold noise with deliberate calibration-sample distribution mismatch, but parts of the paper interpret the prevalence effect as if it were purely a small-sample phenomenon.",
+    "Several important design choices are under-justified or under-reported, including why 0.85 is the severe-undercoverage threshold, why 80% one-sided bounds are the right operating point, how aggregation across settings is weighted, and how failed or infeasible runs are handled."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is strong and the writing is clear, but the opening still frames the contribution more broadly than the evidence supports. The narrow case-study nature should appear earlier and more prominently, and the introduction should more carefully distinguish finite-sample threshold noise from the separate issue of validation-sample distribution mismatch created by prevalence-controlled subsampling.",
+    "related_work": "The citation coverage is broad, but the positioning is incomplete. The paper should engage more directly with work on conformal or finite-sample coverage control, quantile estimation, and deployment-oriented abstention/coverage procedures, and explain more precisely what is new beyond reinterpreting threshold fitting as an order-statistic problem.",
+    "method": "The quantile formulation is the cleanest part of the paper, but the assumptions need tightening. State more precisely when the Beta law is expected to approximate realized fixed-test coverage, justify the choice of one-sided 80% confidence bounds and the 0.85 severe-undercoverage threshold, and explain why altering label prevalence in the threshold-selection subset is an appropriate proxy for the deployment scenarios being claimed.",
+    "experiments": "The fixed-model audits are useful and the noise decomposition is convincing within the chosen setup, but the empirical breadth is insufficient for a top-tier paper. The evaluation should include stronger baselines, more than one target coverage/confidence setting, clearer per-setting uncertainty reporting, and a more transparent account of which runs/settings were infeasible or excluded from headline summaries.",
+    "discussion": "The discussion is thoughtful and mostly honest about limitations, but it sometimes over-interprets the prevalence experiment. It should separate what is directly shown by the data (small-sample quantile variability under fixed scores) from what is still speculative (general deployment behavior under imbalance, distribution shift, other uncertainty scores, or other selective prediction paradigms).",
+    "conclusion": "The conclusion is narrower and better calibrated than the introduction, which is good, but it still edges toward deployment prescription. It should end with a crisper statement that the present evidence supports reporting threshold-selection uncertainty in this case-study regime, not yet a general recommendation for binary selective prediction as a whole."
+  },
+  "required_changes": [
+    "Reduce the scope of the paper's claims so they match the actual evidence: a narrow empirical case study of finite-sample target-coverage thresholding, not a broad statement about binary selective prediction.",
+    "Disentangle finite-sample quantile noise from calibration/deployment mismatch introduced by prevalence-controlled subsampling, ideally with matched-prevalence evaluations.",
+    "Add stronger, deployment-relevant baselines beyond Wilson/Clopper-Pearson/DKW rank corrections on the same empirical-quantile rule.",
+    "Report results across multiple target coverages and confidence levels, with per-setting uncertainty rather than relying mainly on averaged summaries.",
+    "Provide fuller methodological and reproducibility details, including exact aggregation rules, oracle/reference definitions, hyperparameter/calibration details, and disclosure of failed or infeasible settings."
+  ],
+  "change_requests": [
+    {
+      "request": "Re-scope the title, abstract, and framing so the paper is explicitly presented as a narrow case study of finite-sample target-coverage thresholding for monotone binary confidence scores.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current evidence is intentionally narrow and does not justify field-level claims about binary selective prediction in general.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify the prevalence-control protocol and add matched-deployment evaluations in which the calibration subset and test set share the same prevalence, so the paper can separate pure small-sample quantile noise from validation/deployment distribution mismatch.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "As written, the prevalence results mix two effects: finite-sample threshold variability and deliberate changes to the score distribution induced by label-mixture manipulation.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger baselines such as split-conformal or other finite-sample coverage-control/selective prediction procedures that practitioners might reasonably compare against empirical quantile thresholding.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current baselines only trace out a conservatism frontier within one family of rank-shifted rules; they do not establish practical competitiveness against standard alternatives.",
+      "text_only": false
+    },
+    {
+      "request": "Report results for multiple target coverages and multiple one-sided confidence levels, and present per-setting uncertainty rather than only averages over the six clean settings.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The main conclusions may depend materially on the chosen operating point, and averaged summaries can hide setting-specific failures or reversals.",
+      "text_only": false
+    },
+    {
+      "request": "Provide complete methodological accounting, including model hyperparameters, calibration fitting details, exact definitions of oracle/reference risk, aggregation weights across settings, and a transparent description of omitted or infeasible runs.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details are necessary to assess reproducibility and to judge whether the headline averages are representative or selectively reported.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the non-tabular evidence beyond a single frozen DistilBERT audit, or otherwise substantially narrow any language suggesting cross-modality generality.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "One frozen text setting is not enough to support general statements beyond the tabular case study.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core phenomenon is plausible and clearly presented, but the evidence is too narrow and partly confounded by the prevalence-subsampling design to support a top-tier conference acceptance."
+  }
+}

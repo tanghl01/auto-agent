@@ -1,0 +1,219 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript reports a negative result rather than forcing a positive narrative, and it generally limits its conclusion to the particular ESOL construction.",
+    "The compression-matched summary condition is a valuable control that challenges the hypothesis that fielded structure itself improves retrieval.",
+    "The paper explicitly acknowledges that the success-query relevance judgments are degenerate and focuses interpretation on the 56 failure queries.",
+    "The paired evaluation design is appropriate in principle because all archive representations are evaluated on the same held-out queries.",
+    "The exploratory field ablations identify a potentially useful direction: setup and metadata appear to preserve more retrieval signal than causal-guess or outcome fields."
+  ],
+  "weaknesses": [
+    "The retrieval task is not reproducibly defined. Relevance depends on an unnamed 'query-side task slice criterion' and 'same-solubility-side condition used in the protocol scripts,' but neither criterion is stated mathematically or illustrated with concrete positive and negative examples. Without knowing what constitutes relevance, the central retrieval results cannot be scientifically interpreted.",
+    "Core implementation details are absent: the molecular-to-text query format, lexical scorer, semantic encoder, score normalization, selected lambda, selected K, context budget, preprocessing, split seed, and model versions are unspecified. The claim that the same retrieval stack is used does not substitute for a complete retriever definition.",
+    "The structured transformation is described as deterministic but not disclosed. ESOL contains molecular property records rather than experimental narratives with failure modes, causal guesses, reactivation conditions, or explicit uncertainty. It is therefore unclear how these fields can be constructed without injecting unsupported templated content or trivial placeholders. This is central to the intervention, not a minor reproducibility detail.",
+    "The experimental contrast is asymmetric: only low-solubility records are transformed, while high-solubility records remain raw. Consequently, representation type is entangled with the outcome label, and the experiment does not cleanly isolate the general effect of structure.",
+    "Half of the test set has no relevant documents by construction. This indicates a defective or highly specialized relevance definition rather than a normal evaluation slice. All-query MRR, NDCG, recall, confidence intervals, and significance tests are diluted transformations of the failure-only results and should not be presented as independent evidence.",
+    "There is a sign-labeling error throughout the paper. Raw MRR minus structured MRR is positive 0.172, whereas the manuscript calls -0.172 a 'raw-minus-structured' delta. The reported number is structured minus raw. Similar wording appears in the abstract, experiments, discussion, and evidence summaries.",
+    "Reported inferential values are inconsistent with the supplied results. The manuscript gives an MRR permutation p-value of 5.0e-5 and a confidence interval approximately [-0.246, -0.102], while the provided final comparison reports 2.499e-4 and [-0.2426, -0.1042]. The paper must identify the authoritative run and regenerate every table and claim from it.",
+    "The manuscript says statistical inference is restricted to the 56 failure queries, yet prominently reports an all-query paired interval and p-values. Complete failure-slice test results, including p-values, per-query counts, ties, and uncertainty for all metrics, are not provided.",
+    "Only one threshold, one split, one small benchmark, and apparently one retrieval configuration are evaluated. There is no robustness analysis over split seeds, molecular scaffold splits, thresholds, or retrievers, so the observed effect may be an artifact of a favorable random split or a particular lexical retrieval implementation.",
+    "The downstream hypothesis-generation experiment is insufficiently specified. The generator, prompt, decoding settings, number of requested hypotheses, stopping rules, retrieved-context formatting, and random seeds are absent. The differing hypothesis counts may therefore reflect formatting or parsing behavior rather than useful generation.",
+    "Novelty and utility are weak, potentially circular similarity proxies. Utility is defined by similarity to high-solubility records minus similarity to low-solubility records, which does not establish whether a proposed hypothesis is chemically valid, actionable, or likely to improve solubility. No human or chemistry-expert evaluation is provided.",
+    "The mechanism claims exceed the evidence. Aggregate performance and exploratory field ablations do not establish that lexical-cue suppression caused the degradation. Claims that compact lexical cues dominate structural abstraction require direct measurements of token retention, lexical overlap, embedding drift, or controlled hybrid representations.",
+    "The related-work section makes uncited claims about opinion-aware retrieval, dynamic retrieval, graph retrieval, cooperative reranking, and multi-agent synthesis. It also frames ESOL property entries as experiments in places, despite later acknowledging that they are benchmark records.",
+    "No comparison is made to simple chemistry-native retrieval baselines such as fingerprint similarity, descriptor-distance nearest neighbors, or learned molecular embeddings. These are necessary to determine whether the text-retrieval task measures meaningful molecular relatedness rather than artifacts of textual serialization."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is understandable and the negative-result framing is welcome, but the paper moves too quickly from unpublished failed experiments to thresholded ESOL property records. Low solubility is not inherently experimental failure, and an ESOL entry does not contain the procedural and causal information invoked by the proposed schema. State the operational nature of this analogy at the outset. The introduction should define the actual retrieval question and relevance relation rather than deferring them to unspecified scripts. It should also avoid presenting all-query metrics as primary evidence when 56 queries have no relevant candidates.",
+    "related_work": "The discussion of provenance, RAG, and failed experiments is broad but does not sufficiently position the contribution against structured-versus-unstructured retrieval studies, document expansion, metadata-aware retrieval, fielded BM25, schema serialization, or molecular similarity search. Several claims about recent retrieval variants lack citations. Most importantly, the section should distinguish genuine failed-experiment datasets such as Raccuglia et al. from thresholded molecular-property benchmarks. Chemistry-native retrieval baselines and literature on molecular fingerprints or graph embeddings are currently missing.",
+    "preliminaries": "The task setup is not self-contained. Provide the exact split procedure and seed, threshold provenance, label counts within each split, query serialization, archive serialization, candidate universe, and a formal relevance function that can be computed from stated record attributes. Include examples showing a failure query with relevant and irrelevant training records and explain why every success query has zero positives. Report the number and distribution of relevant documents per failure query; MRR, NDCG, and recall are otherwise hard to interpret.",
+    "proof": "The paper contains no theorem or proof, so proof correctness is not applicable. The analogous empirical burden is to demonstrate that the observed difference is attributable to representation rather than an undocumented relevance rule, split artifact, or retriever configuration. The present evidence does not meet that burden.",
+    "formalization": "The notation for archive variants and hybrid scoring is clear at a high level, but essential operators remain abstract. Phi, Lex, Sem, normalization, the summary transformation, the relevance map, and the reference sets used for generation proxies must be operationally defined. The sign convention for deltas must be corrected consistently. The paper should also specify whether confidence intervals are bootstrap intervals, permutation intervals, or another construction and identify the resampling unit and number of repetitions.",
+    "sharpness": "The manuscript is commendably cautious in its conclusion, but several mechanism statements remain too strong. The data establish an association between one undisclosed structured serialization and poorer retrieval under one relevance protocol; they do not establish that field boundaries distributed cues, that compression explains a substantial fraction of gains, or that lexical concentration is causal. The strongest defensible contribution is currently an audit of a narrowly constructed negative result. Broader publishability requires either a more valid task with non-degenerate relevance or robust replication across splits, thresholds, and retrieval methods.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Fully specify and justify the relevance function, including concrete examples, relevant-set sizes, and an explanation of why success queries have no positives.",
+    "Release or describe exactly the raw, structured, and summarized record transformations, including field-generation rules and representative paired examples.",
+    "Provide complete retrieval implementation details: query text, lexical scorer, semantic encoder, normalization, lambda, K, context budget, preprocessing, validation selection procedure, software versions, and random seeds.",
+    "Resolve all numerical inconsistencies by selecting one authoritative experimental run and regenerating the abstract, tables, intervals, p-values, and discussion from that run.",
+    "Correct the delta sign convention everywhere: -0.172 is structured minus raw, not raw minus structured.",
+    "Make the failure slice the primary evaluation and remove inferential emphasis from the degenerate all-query aggregate.",
+    "Evaluate robustness across multiple split seeds or, preferably, molecular scaffold splits, and report sensitivity to the solubility threshold and principal retrieval hyperparameters.",
+    "Add chemistry-native retrieval baselines, including molecular fingerprint similarity and at least one descriptor- or learned-embedding-based baseline.",
+    "Fully specify the hypothesis generator and prompts, and evaluate output quality with blinded expert assessment or a substantially validated task-specific measure.",
+    "Replace causal mechanism language with descriptive language unless direct lexical-retention, overlap, embedding-shift, or controlled hybrid-ablation evidence is added."
+  ],
+  "change_requests": [
+    {
+      "request": "State the complete record-level relevance function in the paper and provide several worked query-candidate examples plus the distribution of relevant-set sizes.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Relevance defines the central task, and the current reference to protocol scripts makes the retrieval results uninterpretable and irreproducible.",
+      "text_only": false
+    },
+    {
+      "request": "Publish the exact deterministic structured transformation and summary procedure, with side-by-side raw, structured, and summarized examples and corpus-level length statistics.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The representation transformation is the independent variable. Its current description is too abstract to determine whether information loss, unsupported field content, or structure caused the result.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the delta definitions and reconcile the manuscript's confidence intervals and permutation p-values with one authoritative results file.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current sign error reverses the named subtraction, and inconsistent inferential values undermine confidence in the quantitative reporting.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the title, abstract, and introduction to emphasize that low solubility is an operational label on property records, not a failed experiment, and that the result concerns one undisclosed schema and one retrieval protocol.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current failure-memory framing implies experimental provenance and causal content that ESOL does not provide.",
+      "text_only": true
+    },
+    {
+      "request": "Report the 56 failure queries as the primary task and either define meaningful relevance for success queries or remove success and all-query metrics from confirmatory analysis.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Metrics on queries with no relevant items are structurally zero and add no retrieval evidence.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the comparison over multiple random splits and molecular scaffold splits, with threshold and hyperparameter sensitivity analyses.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single split of a small molecular benchmark cannot establish that the negative result is robust rather than driven by molecular overlap or one threshold.",
+      "text_only": false
+    },
+    {
+      "request": "Add Morgan-fingerprint similarity, descriptor-distance retrieval, and a molecular representation baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Chemistry-native baselines are needed to establish whether text retrieval captures molecular relevance and to contextualize the raw-text result.",
+      "text_only": false
+    },
+    {
+      "request": "Disclose the generator, prompt templates, decoding settings, parsing rules, seeds, and per-query output-count distribution.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The downstream experiment cannot be reproduced, and the unequal output counts may arise from generation or parsing choices.",
+      "text_only": false
+    },
+    {
+      "request": "Validate generated hypotheses using blinded chemistry-expert ratings of validity, novelty, specificity, and actionability, including inter-rater agreement.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Similarity to high-solubility records is not sufficient evidence of scientific utility or hypothesis quality.",
+      "text_only": false
+    },
+    {
+      "request": "Add direct mechanism diagnostics such as retained-token overlap, descriptor retention, lexical-score versus semantic-score decomposition, retrieval-neighbor changes, and a hybrid raw-plus-structured condition.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These analyses are necessary to support the proposed explanation that fielded normalization suppresses useful lexical cues.",
+      "text_only": false
+    },
+    {
+      "request": "Expand and correct the related work on fielded retrieval, metadata-aware retrieval, representation compression, and molecular retrieval, adding citations for currently unsupported claims about graph, dynamic, cooperative, and multi-agent retrieval.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current positioning is broad but omits the literature most directly relevant to the representation comparison.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The negative finding could be useful, but the central task, representation transformation, retriever, and generation pipeline are not reproducibly specified. Degenerate relevance for half the test set, contradictory statistical reporting, missing chemistry-native baselines, single-split evaluation, and unvalidated generation proxies prevent a sound interpretation at a selective conference. Addressing these problems requires substantial new experiments and analysis rather than a camera-ready clarification.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A revision-capable venue could eventually accommodate this careful negative-result study, but the needed repair is extensive: the authors must redefine or fully expose the task, reproduce the study across robust molecular splits, add domain-appropriate baselines, validate downstream hypotheses, and regenerate consistent statistics. These changes would create a substantially different evidentiary package requiring a new review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The relevance protocol and representation intervention are under-specified, half the evaluation is degenerate, and the central numerical and downstream claims lack consistent, robust, and domain-valid evidence."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

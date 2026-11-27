@@ -1,0 +1,92 @@
+{
+  "project_title": "Targeted Revision Remediation for Matched-Compute Rank Reversal in Few-Shot Text Classification with LoRA",
+  "research_question": "Using only existing local artifacts and prior outputs, can the paper's core claim be repaired into a statistically auditable, benchmark-conditional finding by clarifying the true unit of inference, reporting full quantitative evidence, and adding one compact comparator or control analysis that tests whether the observed rank pattern is specific to vanilla fixed-rank LoRA?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit And Inferential Unit Reconstruction",
+      "type": "analysis",
+      "description": "Scan the existing ARA workspace for completed run artifacts, manifests, prediction files, metrics tables, logs, and paper tables; reconstruct the exact set of analyzable run units; build a canonical long-form results table at the finest defensible unit (dataset, backbone, shot count, rank, slice/draw, seed, metric); and replace the underspecified bootstrap with a clearly documented paired analysis based on the actual resampling unit available in artifacts.",
+      "dependencies": [],
+      "inputs": [
+        "Local experiment directories containing completed LoRA run outputs",
+        "Existing CSV/JSON/parquet/NPY metrics or prediction artifacts",
+        "Any paper draft tables, logs, or manifests that describe the 12 prior paired comparisons"
+      ],
+      "outputs": [
+        "Canonical run-level results table in CSV or parquet",
+        "Audit manifest listing included, excluded, and missing runs with reasons",
+        "Methods note JSON describing the paired comparison construction, resampling unit, independence assumptions, and fallback test used if bootstrap is invalid",
+        "Full inferential outputs for paired comparisons and fixed-effects OLS with coefficients, standard errors, confidence intervals, fixed effects, sample size, and small-N robustness checks"
+      ],
+      "success_criteria": "Every analyzed condition is traceable to a concrete local artifact; the script emits a complete table reviewers can inspect; the 12 comparisons are either reconstructed with explicit pairing logic or replaced by a more defensible paired/permutation/sign test; and the OLS section is fully reported rather than summarized narratively.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that recursively locates result files, normalizes schema across runs, joins metadata from directory names or manifests, checks for duplicate or pseudo-replicated units, computes paired deltas only at the true repeated unit, runs lightweight stats with scipy/statsmodels, and writes machine-readable tables plus a concise audit report."
+    },
+    {
+      "id": "task_02",
+      "name": "Rank-Aware Baseline Or Control Comparator",
+      "type": "baseline",
+      "description": "Run one compact comparator task that first searches local artifacts for rsLoRA, AdaLoRA, or other already-completed rank-aware baseline results; if found, harmonize them into the canonical table and compute matched comparisons against vanilla fixed-rank LoRA; if not found, generate an explicit omission justification backed by artifact evidence and compute one strong control analysis from existing outputs, such as a rank-monotonicity null, higher-rank-vs-lower-rank paired control, or comparison to an already-available non-LoRA baseline in the workspace.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Canonical run-level table from task_01",
+        "Local baseline artifacts if present",
+        "Existing non-LoRA or alternative PEFT result artifacts already stored locally, if any"
+      ],
+      "outputs": [
+        "Comparator results table with harmonized metrics and matched condition keys",
+        "Baseline/control summary JSON stating whether rsLoRA/AdaLoRA were found locally and how they were handled",
+        "Quantitative comparator statistics suitable for a rebuttal or revision appendix"
+      ],
+      "success_criteria": "The paper gains one inspectable comparator or control analysis that directly addresses the missing-baseline concern without any retraining; if rank-aware baseline artifacts are absent, the omission is documented with a reproducible search record and the fallback control still quantitatively tests whether the headline recommendation is robust or should be downgraded to descriptive.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one Python script that searches filenames and manifests for baseline keywords, normalizes any discovered baseline outputs into the task_01 schema, and otherwise computes a control analysis from existing conditions only; emit both quantitative tables and a short machine-readable justification block for manuscript use."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Tables And Figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into manuscript-ready outputs: a full result table, a per-dataset rank-ordering table, seed/draw variance summaries, compact figures showing condition-level deltas and uncertainty, and a claim-discipline summary that separates confirmatory findings from descriptive ones and explicitly repositions the paper as pilot-scale if breadth remains limited.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Audit table and inferential outputs from task_01",
+        "Comparator/control outputs from task_02"
+      ],
+      "outputs": [
+        "Final aggregated table covering every analyzed run or aggregated condition",
+        "Per-dataset rank-ordering and variance table",
+        "One or two paper-ready figures saved as PNG/PDF",
+        "Claim summary JSON specifying which conclusions are confirmatory, descriptive, narrowed, or removed"
+      ],
+      "success_criteria": "The script produces directly usable paper artifacts that answer the reviewers' main evidence requests: complete quantitative tables, per-dataset rank structure, uncertainty visualization, and a narrowed conclusion set consistent with the repaired evidence.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one Python script that reads the prior task outputs, builds grouped summaries with confidence intervals, renders simple matplotlib/seaborn figures, exports compact CSV/LaTeX-ready tables, and generates a final claims JSON keyed to the revised manuscript narrative."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn",
+      "json",
+      "pathlib"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, manifests, logs, and paper tables only",
+      "Optional existing local baseline artifacts for rsLoRA, AdaLoRA, or other prior comparator runs if already present in the workspace"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

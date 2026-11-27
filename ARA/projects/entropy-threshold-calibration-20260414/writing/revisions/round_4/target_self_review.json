@@ -1,0 +1,217 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper asks a focused and practically relevant question: how finite threshold-selection samples affect realized coverage when the model, calibrator, and test set are fixed.",
+    "The clean audit appropriately separates threshold-selection variability from retraining and calibration variability, making the source of randomness unusually explicit.",
+    "The manuscript consistently limits its claims to fixed-model binary tabular prediction and clearly distinguishes its single-operating-point analysis from familywise or anytime risk-control frameworks.",
+    "Separating lower-tail shortfall from upper-tail excess is more informative than reporting only absolute coverage deviation, especially when undercoverage and overcoverage have asymmetric costs.",
+    "The score-equivalence audit correctly emphasizes that entropy, margin, and max-probability rank binary posterior predictions identically in the absence of problematic ties.",
+    "The operating-point sweep covers several target coverages, confidence levels, models, and selection-set sizes rather than relying exclusively on one illustrative configuration.",
+    "The prevalence-mismatch experiment is interpreted cautiously as a mixture-shift stress test rather than being presented as pure threshold-estimation noise."
+  ],
+  "weaknesses": [
+    "The Wilson and Clopper–Pearson constructions are applied to the deterministic rank fraction j/m, but their connection to confidence bounds for the unknown score CDF at a random order statistic is not derived carefully. The Exact/Beta rule has a direct order-statistic interpretation, whereas the Wilson rule is an approximation to a binomial interval; the manuscript currently presents them too uniformly.",
+    "When no rank has a lower bound exceeding the target, the rules fall back to k=m. This produces the most permissive threshold but does not make the requested confidence statement feasible. Such cases are especially relevant for high target coverage, small m, and high confidence, yet the paper does not report their frequency or distinguish infeasibility from ordinary conservatism.",
+    "The paper invokes a finite-population correction for a fixed-threshold indicator, but the selected threshold is itself an order statistic from sampling without replacement. The stated hypergeometric factor does not by itself characterize the distribution of the selected quantile. Thus, the finite-population discussion is heuristic and weaker than the presentation of the Beta agreement may suggest.",
+    "All uncertainty intervals in the main sweep condition on one fitted model, one split, one calibration fit, and one fixed test set. Increasing the number of subset resamples estimates Monte Carlo quantities precisely but does not establish generalization across data partitions, model fits, or datasets.",
+    "The primary empirical scope is small: two datasets and five model–dataset settings, with Breast Cancer described only as auxiliary. This is adequate for a case study but weak evidence for a top-tier conference contribution.",
+    "Selective-risk comparisons are confounded by differing realized coverage. Saying that the naive rule has the lowest selective risk can be misleading because more aggressive abstention mechanically changes the evaluated population. A matched-coverage risk comparison or an explicit utility analysis is needed.",
+    "The fixed tolerance of 0.05 is consequential, especially across targets from 0.70 to 0.95, but no sensitivity analysis justifies this tolerance or examines relative rather than absolute deviations.",
+    "Reported Monte Carlo intervals appear to aggregate draws across heterogeneous settings and targets. If these observations are treated as independent Bernoulli trials, the intervals ignore clustering and repeated use of the same fixed test sets. The interval construction and aggregation weights are not specified sufficiently.",
+    "The evidence packet itself flags incomplete provenance for seeds and split manifests, while the manuscript merely says that these artifacts are referenced in a release. Exact reproducibility is therefore not demonstrated by the supplied material.",
+    "Relevant alternative interval and tolerance-bound methods, including Jeffreys, Agresti–Coull, mid-p, finite-population quantile bounds, and conformal quantile corrections, are mentioned but not evaluated. The supplied evidence even suggests that an alternative small-sample interval may change the Wilson comparison.",
+    "The contribution is primarily an empirical illustration of classical order-statistic behavior. The manuscript is careful about this limitation, but the resulting novelty and methodological advance are modest for NeurIPS, ICML, or ACL."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and commendably scoped, but it should state the precise novelty relative to classical nonparametric tolerance intervals and split-conformal quantile selection. At present, the contribution reads mainly as an empirical confirmation of classical rank uncertainty. Replace the broad phrase that entropy, margin, and max-probability are monotone transforms of the same posterior confidence with the more precise statement that all three are monotone functions of |p-0.5| in binary classification. Also disclose upfront that inference is conditional on a single split, fitted model, calibrator, and test set.",
+    "related_work": "The coverage of reject-option and calibration work is reasonable, but the most directly relevant literature—one-sided nonparametric tolerance bounds, quantile confidence bounds, split-conformal finite-sample rank corrections, and finite-population quantile inference—needs deeper treatment. RCPS, Learn-Then-Test, and betting-based methods are named without concrete citations in the supplied bibliography. The paper should explain exactly how its Exact/Beta rank rule relates to standard tolerance-limit and conformal order-statistic constructions, rather than positioning these only as adjacent areas.",
+    "preliminaries": "The population, finite-pool, and fixed-test quantities are usefully separated. However, the probability spaces for U-, U+, S-, and S+ should be indexed explicitly: in the reported audit, randomness is only over subset sampling conditional on the fixed pool and test set. Define what happens when no test point is retained, even if that event is impossible in the current grid. Clarify the quantile convention because ceil(kappa m) is not equivalent to every standard empirical-quantile implementation. Most importantly, define and report confidence-bound infeasibility rather than silently replacing an infeasible rank by m.",
+    "proof": "There is no main proof, so the paper should not leave the impression that Wilson, Exact/Beta, and DKW enjoy comparable guarantees under the actual without-replacement, tied-score, fixed-test protocol. Provide a proposition for the idealized i.i.d. continuous case showing the coverage distribution induced by the kth order statistic and the exact one-sided guarantee of the Beta rank choice. Then state separately which parts fail or become approximate under finite-pool sampling, ties, and fixed-test evaluation. A formal finite-population result would strengthen the paper substantially, but at minimum the current heuristic claims must be labeled precisely.",
+    "formalization": "The Exact/Beta construction has a natural order-statistic interpretation, but Equation (exact-CP) is ambiguous: equality of numerical thresholds follows only because the same selected rank is obtained, and should not be presented as a general identity between threshold estimators without conditions. The Wilson interval is an approximate binomial-proportion device and needs a derivation explaining what event it is intended to control. For DKW, specify whether the stated one-sided radius and log(1/delta) constant follow from a one-sided DKW inequality. The finite-population correction currently concerns a fixed indicator and is not a derivation for a random selected order statistic.",
+    "sharpness": "The scope limitations are unusually candid and are a strength. Nevertheless, the paper sometimes turns descriptive ordering into practitioner guidance without enough external validity. Claims that Wilson or Exact/Beta are credible defaults should be softened until the results include multiple independent splits and alternative interval rules. The main conclusion should emphasize that conservative rules trade undercoverage against often substantial overcoverage, including the reported DKW upper-tail rates near 0.7, and that no rule is preferable without a specified loss function.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "rev01_multidataset_table": "",
+    "rev02_extension_table": "",
+    "rev02_fixed_model_table": "",
+    "rev03_prevalence_audit_table": "",
+    "rev03_quantile_baseline_table": "",
+    "rev03_sensitivity_table": "",
+    "rev04_matched_prevalence_table": "",
+    "rev04_method_comparison_table": "",
+    "rev04_noise_decomposition_table": "",
+    "rev04_score_equivalence_table": "",
+    "rev05_dataset_audit_table": "",
+    "rev05_operating_sweep_table": "",
+    "rev05_primary_setting_table": "",
+    "rev06_operating_sweep_table": ""
+  },
+  "required_changes": [
+    "Provide a correct derivation of the idealized i.i.d. order-statistic guarantee and clearly separate the exact status of the Beta rule from the approximate Wilson heuristic and from the actual without-replacement protocol.",
+    "Report, for every target, sample size, and confidence level, whether the requested lower bound is feasible and how often or where the fallback k=m is invoked; treat infeasibility as a distinct outcome.",
+    "Repeat the central comparisons over multiple independently generated train, calibration, selection-pool, and test splits, with model and calibrator refitting, or substantially narrow all inferential claims to the single realized pipeline.",
+    "Add matched-coverage or utility-based comparisons of selective risk so that risk differences are not attributed to threshold rules when they arise mechanically from different realized coverage.",
+    "Specify how Monte Carlo confidence intervals are constructed and recompute uncertainty using the correct clustered or hierarchical unit rather than treating heterogeneous resamples as independent evidence of cross-setting generality.",
+    "Evaluate relevant alternative rank or interval baselines, at least Jeffreys and a standard nonparametric tolerance-bound or conformal quantile construction, because the current baseline selection is incomplete.",
+    "Add sensitivity analysis for the absolute deviation tolerance epsilon=0.05 and provide per-target, per-setting results rather than relying mainly on averages across heterogeneous operating points.",
+    "Release or precisely document all dataset versions, preprocessing, split manifests, seeds, model hyperparameters, calibration parameters, resampling code, and table-generation code needed to regenerate the reported results."
+  ],
+  "change_requests": [
+    {
+      "request": "Add a proposition and derivation for the idealized i.i.d. continuous-score case, including the exact event controlled by the Beta rank rule and a precise explanation of the Wilson approximation.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The central methodological comparison currently mixes exact order-statistic reasoning with approximate binomial intervals without establishing equivalent inferential meanings.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the silent k=m fallback with an explicit infeasible state in the formal definition and report all grid cells in which the requested target-confidence pair is infeasible.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Falling back to the maximum rank does not satisfy a lower-confidence-bound condition that has no solution and can distort comparisons at high coverage and small sample sizes.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the primary method comparison over multiple independent data partitions with model and calibrator refitting, and report variance components for split, fit, threshold subset, and test evaluation.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current 400 or 1000 resamples quantify only conditional subset variability and cannot support robustness across ordinary deployment pipelines.",
+      "text_only": false
+    },
+    {
+      "request": "Add Jeffreys and a standard nonparametric tolerance-bound or conformal rank-correction baseline, with paired comparisons against Wilson and Exact/Beta.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "These methods are directly relevant to small-sample quantile selection, and supplied artifact evidence suggests that alternative interval choices may change the reported frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Compare selective risk at matched realized coverage, or predefine and evaluate an asymmetric utility that jointly prices lower shortfall, upper excess, and errors.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Raw selective-risk differences across rules are not causally attributable to the threshold estimator when the rules retain different fractions of the test population.",
+      "text_only": false
+    },
+    {
+      "request": "Explain the Monte Carlo interval construction, aggregation weights, and dependence structure, and report setting-level or cluster-aware uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Intervals based on pooled selections can be overly narrow and do not quantify heterogeneity across fixed models, targets, or datasets.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate several values of epsilon and report lower-tail and upper-tail outcomes separately for each target coverage and dataset-model setting.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The qualitative ordering and operational meaning may depend strongly on the unmotivated fixed absolute tolerance of 0.05.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract and conclusion to describe the intervals as conditional on one fixed pipeline and avoid recommending default rules before multi-split and alternative-baseline validation.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The manuscript is generally cautious, but its practitioner recommendations remain stronger than the conditional empirical evidence supports.",
+      "text_only": true
+    },
+    {
+      "request": "Add complete citations and a more technically precise comparison to nonparametric tolerance intervals, conformal quantile selection, RCPS, Learn-Then-Test, and betting-based methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The closest theoretical precedents are not sufficiently distinguished, and several named frameworks lack explicit references in the supplied bibliography.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a self-contained reproducibility appendix listing dataset versions, preprocessing, exact split sizes, hashes or manifests, all seeds, model hyperparameters, calibrator fitting details, and resampling algorithms.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The supplied evidence reports incomplete provenance, preventing independent verification of the numerical claims.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "medium",
+        "rationale": "The paper is clear, honest about scope, and studies a useful operational issue with a sensible conditional-resampling design. However, the contribution is largely an empirical illustration of classical order-statistic behavior, the inferential status of the competing rules is insufficiently formalized, and the evidence comes from one fixed pipeline on only two primary datasets. Missing interval baselines, unreported infeasible confidence targets, coverage-confounded risk comparisons, and incomplete provenance prevent acceptance at a selective top-tier conference in the present form.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The work could become a useful, sharply scoped empirical-methodological paper. Substantial revision is required: formalize the guarantees and approximations, expose infeasible target-confidence combinations, add independent split and refitting experiments, include stronger quantile-bound baselines, correct the uncertainty analysis, and complete reproducibility documentation. These changes fit the same research question but materially affect the scientific conclusions.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central rule comparison lacks sufficiently precise inferential justification and robust multi-split evidence, while infeasible confidence targets, incomplete baselines, and reproducibility gaps remain unresolved."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

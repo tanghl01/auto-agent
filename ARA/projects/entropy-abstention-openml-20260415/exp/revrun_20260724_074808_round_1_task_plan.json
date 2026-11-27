@@ -1,0 +1,136 @@
+{
+  "project_title": "Audited Remediation of Calibration-Aware Entropy Abstention",
+  "research_question": "After freezing provenance, correcting finite-sample selective-risk calculations, handling score ties and dependent mfeat views, and separating calibration-induced label changes from uncertainty ranking, does post-hoc calibration improve entropy-based abstention on the existing OpenML benchmark?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Freeze artifacts and benchmark provenance",
+      "type": "data",
+      "description": "Inventory existing run outputs and freeze the exact prediction-level artifacts used for remediation. Require sample identifiers, true labels, class probabilities, split identifiers, model and calibrator metadata, and calibration/test membership. Hash every input and reject duplicate dataset-model-split-method keys with different contents. Audit existing manuscript numbers and figures against their sources, identify the conflicting temperature/vector summaries and duplicated abstract, and construct the reproducibility table entirely from cached OpenML metadata and selection logs.",
+      "dependencies": [],
+      "inputs": [
+        "Existing CSV, JSON, NPY, NPZ, or parquet run artifacts containing per-example labels and probabilities",
+        "Existing manuscript, generated tables, figures, report metadata, and configuration files",
+        "Cached OpenML task metadata, dataset metadata, retrieval records, and candidate-selection logs"
+      ],
+      "outputs": [
+        "remediation/frozen_run_manifest.json containing paths, SHA-256 hashes, schemas, run keys, and inclusion status",
+        "remediation/artifact_inventory.csv and remediation/manuscript_reference_audit.json",
+        "remediation/openml_reproducibility.csv with data ID, version, retrieval date, target, rows, features, classes, minimum class frequency, missingness, calibration size, and inclusion or exclusion reason",
+        "remediation/remediation_input_index.parquet containing the canonical per-run artifact index"
+      ],
+      "success_criteria": "Every retained dataset-model-split-method key resolves to exactly one hashed prediction artifact; every existing manuscript table or figure is classified as traceable, stale, or conflicting; all retained and considered OpenML candidates have complete reproducibility fields and an inclusion or exclusion reason; no network download or model execution is performed.",
+      "estimated_compute": "low",
+      "code_hint": "Implement remediation_01_freeze_manifest.py using pathlib, hashlib, json, pandas, and numpy. Recursively discover likely artifacts, normalize their metadata, validate probability rows and sample alignment, detect conflicting keys, parse report references, and fail with a nonzero exit code on missing identifiers, inconsistent labels, or unresolved artifact duplication.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/frozen_run_manifest.json",
+          "remediation/artifact_inventory.csv",
+          "remediation/manuscript_reference_audit.json",
+          "remediation/openml_reproducibility.csv",
+          "remediation/remediation_input_index.parquet"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Audit selective metrics and critical baselines",
+      "type": "baseline",
+      "description": "Recompute all selective metrics from the frozen per-example probabilities. For accepted-first errors e_(j), define R_k as sum_{j<=k} e_(j)/k and AURC as n^{-1} sum_k R_k; define oracle risk using all correct cases before errors and E-AURC as AURC minus that oracle AURC. Compute analytic expected AURC within equal-score tie groups and compare it with stable-mergesort AURC. For every calibrator, report argmax-switch rate, test-accuracy change, ordinary AURC/E-AURC, risks at fixed coverages, and a fixed-correctness ranking analysis that always uses the raw model's argmax errors. Include raw entropy, maximum-probability and margin fixed-score controls. Using only stored calibration/test probabilities, fit the reviewer-required canonical Dirichlet calibration with ODIR-style structured regularization selected by calibration-only stratified inner cross-validation. Also construct the reviewer-required learned-rejector control with out-of-fold calibrated features and compare it with the existing same-split procedure; no base learner is retrained or rerun. Evaluate full and one stratified reduced calibration-set size to expose calibration-size sensitivity without a broad sweep.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "remediation/frozen_run_manifest.json and remediation/remediation_input_index.parquet",
+        "Frozen calibration and test labels, probabilities, sample identifiers, and split metadata",
+        "Existing calibrated outputs for temperature, vector, and other reported methods"
+      ],
+      "outputs": [
+        "remediation/audited_selective_metrics.parquet with run-level accuracy, switch-rate, AURC, oracle-AURC, E-AURC, fixed-label metrics, and fixed-coverage risks",
+        "remediation/tie_sensitivity.csv reporting stable-order versus expected-within-tie results and winner/sign changes",
+        "remediation/dirichlet_odir_results.parquet and remediation/rejector_oof_comparison.parquet",
+        "remediation/metric_specification.json containing formulas, conventions, coverage grid, and selected hyperparameters",
+        "remediation/metric_unit_tests.json containing exact synthetic test results",
+        "remediation/metric_anomalies.csv listing any failed identity, negative E-AURC, or inconsistent curve value"
+      ],
+      "success_criteria": "Synthetic cases covering all-correct, all-wrong, perfect-oracle, reversed, and tied rankings pass exact or tolerance-based checks; recomputed AURC equals the mean of its reported discrete risk curve; E-AURC is never below -1e-12; fixed-coverage risks use the same ordering and tie convention as AURC; every reported calibrator has switch-rate and accuracy-delta fields; tie sensitivity, ODIR Dirichlet, and out-of-fold versus same-split rejector results are complete. Any validity failure causes a nonzero exit rather than producing headline results.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement remediation_02_audit_metrics.py with numpy, pandas, scipy, and scikit-learn. Use analytic tie-group expectations rather than Monte Carlo. Fit the compact ODIR hyperparameter grid with calibration-only stratified folds and L-BFGS, generate out-of-fold calibrated features for the rejector, reuse paired test examples across methods, parallelize at most three independent run groups, and enforce a deterministic seed.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/audited_selective_metrics.parquet",
+          "remediation/tie_sensitivity.csv",
+          "remediation/dirichlet_odir_results.parquet",
+          "remediation/rejector_oof_comparison.parquet",
+          "remediation/metric_specification.json",
+          "remediation/metric_unit_tests.json",
+          "remediation/metric_anomalies.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate inference and regenerate paper results",
+      "type": "analysis",
+      "description": "Aggregate only audited outputs into manuscript-ready evidence. Define the primary estimand as the unweighted mean source-cluster-level paired change, where run and model repetitions are averaged within each dataset source and the three mfeat views are first combined into one source cluster. Test lower calibrated-entropy E-AURC with a paired one-sided Wilcoxon test using Pratt zero handling; use two-sided tests for accuracy changes and other safety diagnostics. Construct paired 95% confidence intervals with 10000 deterministic cluster-bootstrap replicates that resample source clusters and retain method pairing, and apply Holm correction across the prespecified primary method comparisons. Report moderator summaries for class count and calibration-set size as descriptive unless prespecified evidence is adequate. Generate tie-sensitivity, switch-rate, risk-coverage, baseline, and clustered-effect tables and figures. Regenerate all manuscript result fragments from one manifest, remove the duplicate abstract, replace both incompatible temperature/vector summaries, separate fixed scores from supervised rejectors, and label nonsignificant or scope-limited findings as descriptive and benchmark-conditional.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "All audited metric and baseline outputs from task_02",
+        "Frozen artifact and OpenML provenance outputs from task_01",
+        "Existing manuscript source or report template"
+      ],
+      "outputs": [
+        "remediation/final_results_manifest.json mapping every regenerated scalar, interval, table cell, and figure panel to audited run artifacts and hashes",
+        "remediation/tables/primary_clustered_effects.csv, remediation/tables/calibrator_diagnostics.csv, and remediation/tables/reproducibility.csv",
+        "remediation/figures/risk_coverage_audit.pdf, remediation/figures/tie_sensitivity.pdf, and remediation/figures/paired_effects.pdf",
+        "remediation/inference_specification.json containing estimand, alternatives, zero handling, bootstrap construction, and multiplicity policy",
+        "remediation/claims_status.csv marking each claim confirmatory, descriptive, withdrawn, or benchmark-conditional",
+        "remediation/manuscript_reconciled.md containing one abstract and one authoritative set of results"
+      ],
+      "success_criteria": "The regenerated manuscript contains exactly one abstract and no number or figure lacking a unique final-manifest source; temperature and vector results have one authoritative audited summary; mfeat contributes one independent source-cluster unit; all primary intervals and adjusted p-values are paired and reproducible; the frequency of conclusions changed by tie handling is reported; fixed-score and supervised-rejector regimes are visibly separated; claims whose adjusted evidence or confidence interval is insufficient are automatically downgraded rather than presented as headline positives.",
+      "estimated_compute": "low",
+      "code_hint": "Implement remediation_03_aggregate_report.py with pandas, numpy, scipy, and matplotlib. Validate all upstream hashes, collapse mfeat views before inference, compute paired Wilcoxon tests and deterministic cluster bootstraps, apply Holm adjustment, render compact CSV/PDF outputs, generate manuscript fragments directly from result objects, and emit a complete claim-to-artifact manifest.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/final_results_manifest.json",
+          "remediation/tables/*.csv",
+          "remediation/figures/*.pdf",
+          "remediation/inference_specification.json",
+          "remediation/claims_status.csv",
+          "remediation/manuscript_reconciled.md"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local prediction, calibration, report, and manuscript artifacts derived from the public OpenML benchmark",
+      "Existing cached OpenML metadata and dataset-selection records",
+      "Small synthetic error and score arrays generated locally for metric unit tests"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 100
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is clearly written and repeatedly tries to bound its claims, which is appropriate for a negative-result paper.",
+    "The central question is well motivated, and the manuscript usefully emphasizes controlled prompt-format comparisons and the importance of interpreting near-floor results cautiously."
+  ],
+  "weaknesses": [
+    "There are major internal inconsistencies across sections and artifact descriptions, including mismatched task definitions, prompt families, seed counts, dataset sizes, and even the semantics of the SAT task, which substantially undermines confidence in the reported study.",
+    "Several claimed analyses and controls appear insufficiently specified or unsupported by the provided evidence, including mechanism analyses, statistical testing details, parser sanity checks, and key baselines."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is strong in tone and scope control: it frames the work as a bounded negative result rather than a mechanistic claim. That said, it would benefit from a sharper statement of what is actually new relative to prior small-model prompting studies. As written, the contribution is mostly a careful empirical comparison, but the specific methodological novelty is not fully distinguished from existing work on prompt formatting, scratchpads, and structured rationales.",
+    "related_work": "The related work section is generally sensible and fair, especially in separating inference-time prompting from training-time supervision. However, it remains somewhat broad and selective. It should more explicitly position this work against prior studies on prompt compression, symbolic prompting, rationale formatting, and small-model in-context learning sensitivity. The paper currently cites relevant themes, but the gap statement would be stronger if it explained exactly which prior comparisons are missing and how this study differs in protocol.",
+    "method": "This section is the paper's main problem area. There are multiple contradictions with the experiments section and the JSON artifact. Method says 50 SAT problems with 3-5 variables and SAT/UNSAT label prediction, while experiments says 30 random 3-SAT instances with 4-6 variables and scoring via parsed assignments. Method defines six CoT variants including Template CoT and Ultra-Compressed plus Scratchpad, but the main results table reports Direct, Verbose, Standard, Abbrev, Symbolic, and Struct, with no Ultra-Compressed, no Template, and no Scratchpad. Method says five random seeds, while experiments says three seeds. These are not minor editorial issues; they make it unclear what experiment was actually run. The paper also claims canonical traces preserve the same underlying reasoning content, but for small pretrained models the distinction between semantic equivalence and token-level realization is exactly what matters, so stronger operationalization and examples are needed.",
+    "experiments": "The experiments section improves the framing by adding direct prompting, matched few-shot direct-answer, verbose CoT, and zero-shot CoT baselines, which is good. However, the presented quantitative evidence is not yet convincing. The results table omits several conditions discussed in the text, and the paper repeatedly references paired bootstrap CIs, permutation tests, parser ablations, perturbation controls, and supplementary representative generations, but those details are not shown here in a way that lets the reader verify the claims. More seriously, the provided results artifact conflicts with the paper: it includes different task sets (e.g., commonsense QA rather than syllogisms), different sample counts, and evidence of a failed or empty direct-prompting run. The mechanism analysis is especially weak as presented because it introduces intermediate-step annotations, attention entropy, and self-perplexity diagnostics without enough methodological detail, statistical treatment, or evidence that these analyses are stable in a near-floor regime.",
+    "discussion": "The discussion is measured and generally responsible. It does a good job resisting overclaiming and explicitly lists plausible alternative explanations. That said, some paragraphs still drift toward interpretation beyond what the evidence supports, especially the mechanism-oriented discussion around attention, distribution mismatch, and format transfer. Those points are plausible hypotheses, but given the inconsistencies in the experimental record, they should be framed even more clearly as speculative and secondary. The paper would benefit from separating 'what was shown' from 'possible explanations' more crisply.",
+    "conclusion": "The conclusion is appropriately cautious and probably the strongest-written section in the paper. It accurately narrows the claim and explicitly states what the paper does not establish. However, because the experimental specification is internally inconsistent, the conclusion currently reads as more settled than the evidence warrants. Once the protocol is reconciled and the missing baselines/statistics are fully documented, this section would work well with minimal revision."
+  },
+  "required_changes": [
+    "Reconcile all inconsistencies across the title, abstract, method, experiments, tables, figures, and released artifact so that the reader can determine exactly which tasks, prompt variants, models, seeds, decoding settings, and scoring rules were actually used.",
+    "Provide a complete and auditable experimental specification, including the exact prompt templates, the actual evaluated conditions, dataset/sample counts, seed protocol, parsing rules, and the full statistical testing procedure.",
+    "Align the reported results with the released artifact or explain clearly why the artifact corresponds to a different run; in the current form the artifact appears inconsistent with the paper's headline claims.",
+    "Add the missing baseline results that are repeatedly referenced in the text, especially matched few-shot direct-answer, zero-shot CoT, and any scratchpad/template/ultra-compressed conditions if they are part of the claimed study.",
+    "Either substantially strengthen or remove the mechanism-analysis claims unless the paper can provide rigorous methodological detail and evidence that those diagnostics are reliable despite near-floor task accuracy."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title and abstract to foreground that the contribution is an empirical prompt-format comparison with a bounded negative result, and remove any residual suggestion of mechanistic explanation unless such claims are fully supported later in the paper.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The paper is mostly careful, but the framing should consistently match the limited evidential scope of the study.",
+      "text_only": true
+    },
+    {
+      "request": "Create a single authoritative specification table that lists the exact tasks, dataset sizes, models, prompt families, baselines, decoding settings, answer formats, and number of seeds actually used, and ensure every section matches that table.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current manuscript contains numerous contradictions that make the study impossible to audit reliably.",
+      "text_only": true
+    },
+    {
+      "request": "Resolve the contradiction between the method and experiments sections regarding the SAT task: whether the output is a SAT/UNSAT label or a satisfying assignment, how many instances are used, and how correctness is determined.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The task definition directly affects both prompt design and evaluation, so this inconsistency materially affects soundness.",
+      "text_only": true
+    },
+    {
+      "request": "Resolve the mismatch in prompt-family definitions by stating exactly which formats were evaluated in the main results, and either report all defined conditions (including Template, Ultra-Compressed, Scratchpad if claimed) or remove unsupported descriptions.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper currently defines one experimental space and reports results for a different one.",
+      "text_only": true
+    },
+    {
+      "request": "Add the missing baseline results for matched few-shot direct-answer, zero-shot CoT, and any scratchpad baseline if retained in the method, in the main table or an equally prominent companion table.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The narrative repeatedly relies on these baselines, but they are not actually reported in a way that supports the claims.",
+      "text_only": false
+    },
+    {
+      "request": "Report the exact statistical outputs for the main pairwise comparisons, including confidence intervals, corrected p-values, and the unit of resampling/testing, rather than only stating that such tests were performed.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Given the very small absolute differences and near-floor accuracies, the paper's conclusions depend critically on transparent uncertainty quantification.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the seed-count discrepancy and rerun analyses if necessary so that every reported mean, standard deviation, confidence interval, and hypothesis test is based on a clearly documented and consistent seed protocol.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The manuscript alternates between three and five seeds, which affects the reported variance and statistical credibility.",
+      "text_only": false
+    },
+    {
+      "request": "Provide exact prompt templates and at least one full worked example per task for each prompt family in the main paper or appendix.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "For a prompt-format paper, reproducibility and fairness hinge on the precise prompts rather than on high-level descriptions.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify the relationship between the paper and the released artifact, especially the artifact entries showing different datasets, sample counts, and apparently empty direct-prompt runs; if the artifact is outdated, say so and release the correct one.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The current mismatch undermines reproducibility and raises concern that the reported results may not correspond to the released run.",
+      "text_only": true
+    },
+    {
+      "request": "Either remove the mechanism-analysis section or strengthen it with full methodological detail, quantitative results, uncertainty estimates, and justification for why attention entropy, self-perplexity, and annotated step accuracy are informative in this setup.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "As written, the mechanism claims are interesting but under-supported and risk distracting from the paper's better-grounded empirical contribution.",
+      "text_only": false
+    },
+    {
+      "request": "Add a compact failure-analysis table quantifying reasoning errors, truncations, malformed outputs, and extraction failures by task and prompt family rather than only describing them narratively.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "This would substantiate the paper's claim that the negative result is not reducible to parser brittleness and would make the error-analysis contribution more concrete.",
+      "text_only": false
+    },
+    {
+      "request": "Tighten the discussion so that hypotheses about working memory, distribution mismatch, and internal computation are consistently marked as conjectural interpretations rather than findings.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "discussion"
+      ],
+      "rationale": "The paper's strongest feature is its restraint, and that restraint should be maintained uniformly.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The manuscript is well written, but the experimental record is internally inconsistent and the reported evidence is not yet reliable enough to support the claimed empirical conclusion."
+  }
+}

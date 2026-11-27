@@ -1,0 +1,96 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 7,
+    "significance": 6,
+    "novelty": 6,
+    "overall": 6
+  },
+  "strengths": [
+    "The main theorem is stated cleanly and the proof strategy is short, transparent, and mathematically natural: the girth condition turns a local star into an induced broom, yielding the claimed bound with little machinery.",
+    "The paper does a good job isolating the precise sense of optimality, namely optimality within universal inequalities of the form tree(G) >= L(G) + a(girth(G)), and the sharpness examples match that scope well."
+  ],
+  "weaknesses": [
+    "The novelty and significance are somewhat narrow: the result is a neat local bound and a strengthening of the cited WOWII statement, but it is a short note whose impact depends heavily on the readership's interest in that specific conjectural line.",
+    "Some claims around formalization and prior formal artifacts are stronger than what is directly evidenced in the manuscript text; the paper should distinguish more sharply between what is kernel-checked in the supplied module, what is inherited from dependencies, and what is merely described historically."
+  ],
+  "section_feedback": {
+    "introduction": "This section is clear and sets the scope responsibly, especially the paragraph explaining what 'best possible' means. The theorem statement is precise, and the transition from the star bound to the girth-improved bound is well motivated. One point that should be tightened is the phrase 'simultaneously contains' the WOWII consequences: strictly speaking, Conjecture 140 follows from the separate star lemma without the cyclic hypothesis, whereas Theorem 1 is stated only for connected cyclic graphs. The introduction should avoid suggesting that the theorem alone proves the noncyclic statement unless that scope distinction is made explicit.",
+    "related_work": "The section is generally well written and correctly positions the result as local rather than order-scale. Still, the novelty claim would be stronger with a more explicit check that no equivalent bound in the form tree(G) >= Delta(G)+g-3 for triangle-free connected cyclic graphs, or its immediate L(G)-version, appears implicitly in the literature. As written, the discussion is plausible but somewhat centered on the WOWII framing. If the intended contribution is mainly 'sharp local-additive formulation plus WOWII resolution,' say this even more explicitly and temper broader novelty language accordingly.",
+    "preliminaries": "Definitions are standard and mostly precise. The notation l(v), L(G), and tree(G) is introduced clearly. A small exposition issue is that the paper alternates between connected cyclic scope and all finite simple graphs; this is mathematically harmless, but the reader would benefit from an explicit sentence summarizing which statements require connectedness and/or existence of a cycle and which do not. The observation that g >= 4 implies L(G)=Delta(G) is important and correctly stated.",
+    "proof": "The main proof appears correct. The rooted broom lemma is the right structural core, and the case split according to whether v lies on a shortest cycle is handled sensibly. The forbidden-edge analysis is also appropriate: edges inside N(v), path chords, and leaf-to-later-path edges are exactly the obstructions. I do not see a fatal gap. However, there are places where the exposition could be tightened. In the v notin C case, the sentence 'That path meets C only at c, since otherwise it would not be shortest' is slightly too compressed: one really needs only that no internal vertex lies on C. Also, the remark that 'any extra edge touching it would close a cycle shorter than the chosen girth' should be phrased more carefully, since only the specific categories of extra edges considered later are relevant. These are exposition issues rather than proof gaps.",
+    "formalization": "The formalization section is unusually careful compared to many papers that mention proof assistants, and it correctly notes the trusted base and the difference between kernel checking and lightweight placeholder scans. That is good. Still, because the artifact itself is not reproduced in the manuscript and the theorem names are given only textually, some statements should be slightly softened: for example, 'one theorem-to-theorem translation' sounds stronger than what a reader can verify from the paper alone. It would help to state more explicitly which hypotheses in Lean correspond to the manuscript hypotheses and where the cyclic specialization is used. The section is solid in spirit, but it should avoid even minor overstatement.",
+    "sharpness": "This section is one of the strongest parts of the paper. The proposition cleanly proves optimality within the stated local-additive template, and the three example families exactly match the three girth regimes. The limitations paragraph is also sensible. One useful improvement would be to state explicitly, perhaps already in the proposition, that the codomain of a is taken to be natural numbers only for convenience and that the same upper bounds follow a fortiori for real-valued additive functions if one formulates the universal inequality over the same class; otherwise the reader may wonder whether the optimality statement depends on integrality of a.",
+    "corollaries": ""
+  },
+  "required_changes": [
+    "Clarify the scope relation between the main cyclic theorem, the separate star lemma, and the claim that WOWII Conjecture 140 is 'contained' in the result.",
+    "Temper and sharpen the formalization claims so that the manuscript states exactly what is verified in the public Lean module, what depends on imported libraries, and what is only historical context.",
+    "Strengthen the literature discussion by making the novelty claim more local and conditional, unless the author can explicitly rule out prior equivalent formulations in the induced-tree literature."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the introduction and corollary discussion so that it is explicit that WOWII Conjecture 140 is obtained from the induced-star lemma on all nonempty graphs, while Theorem 1 itself is stated only for connected graphs containing a cycle.",
+      "category": "theorem_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "preliminaries"
+      ],
+      "rationale": "As written, phrases such as 'simultaneously contains' can be read as overstating the logical scope of the main theorem. The manuscript should distinguish clearly between what follows from the cyclic theorem and what follows from the separate local star argument.",
+      "text_only": true
+    },
+    {
+      "request": "Tighten the exposition in the proof of the rooted broom lemma, especially the case where the root is not on a shortest cycle, by explicitly stating that the chosen shortest path to the cycle has no internal vertex on the cycle and by slightly rephrasing the sentence about extra edges touching the handle.",
+      "category": "proof_exposition",
+      "priority": "medium",
+      "targets": [
+        "proof"
+      ],
+      "rationale": "The proof seems mathematically correct, but a few compressed sentences could make a careful reader pause. These are easy exposition improvements that would make the argument cleaner.",
+      "text_only": true
+    },
+    {
+      "request": "Moderate the novelty language in the related-work section unless the author can document that no equivalent local bound appears elsewhere; in particular, present the contribution primarily as a sharp local-additive formulation resolving the WOWII items rather than implying broader priority over induced-tree literature.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The paper's contribution is plausible but narrow. A selective venue will expect the claim of novelty to be calibrated carefully relative to adjacent induced-tree results.",
+      "text_only": true
+    },
+    {
+      "request": "Refine the formalization section to separate three levels of claim: the manuscript theorem, its Lean counterpart under the connected-graph convention used in Formal Conjectures, and the trusted imported dependencies. Avoid wording that suggests the paper itself establishes more about the artifact than is documented in the text.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "formalization"
+      ],
+      "rationale": "The current section is fairly responsible, but a journal paper should be exact about what the formal artifact certifies and what remains part of the trusted base.",
+      "text_only": true
+    },
+    {
+      "request": "Add a short remark in the sharpness section clarifying whether the optimality proposition is intended only for natural-valued additive functions a, or whether the same conclusion is meant for real-valued functions after rounding/integrality considerations.",
+      "category": "method_clarification",
+      "priority": "low",
+      "targets": [
+        "sharpness"
+      ],
+      "rationale": "This is not a mathematical flaw, but the current formulation may leave an unnecessary ambiguity about the exact class of additive functions under consideration.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": true,
+    "blocking_reason": "The mathematics appears essentially correct, but the manuscript needs scope calibration and more precise presentation of the theorem-to-corollary relation and formalization claims before it is textually ready."
+  },
+  "review_metadata": {
+    "reviewer_role": "math",
+    "reviewer_role_config": "auto",
+    "score_kind": "legacy_ara_llm_self_review",
+    "not_external_peer_review": true
+  }
+}

@@ -1,0 +1,246 @@
+{
+  "scores": {
+    "clarity": 5,
+    "soundness": 2,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper addresses a practically relevant question: whether prompt compression remains beneficial after accounting for realized input and output token costs.",
+    "The manuscript appropriately narrows its conclusions to QA and summarization on one small model and explicitly withdraws several unsupported superiority claims.",
+    "Comparing extractive, abstractive, hybrid, and uncompressed prompting under a shared generator is potentially useful.",
+    "The distinction between nominal retention, realized retention, and total generated-token cost is important and often overlooked.",
+    "The writing is generally organized, and the limitations of the single-model, small-sample setting are repeatedly acknowledged."
+  ],
+  "weaknesses": [
+    "The experimental protocol is not reproducible. The datasets, example-selection procedure, prompt templates, task metrics, decoding parameters, random seeds, hardware, software versions, and exact compressor implementations are not reported.",
+    "There is a major inconsistency between the stated experimental grid and the reported results. The method and introduction specify target ratios 0.35 and 0.55, while the main results report best target ratios 0.2, 0.3, 0.5, and 0.7.",
+    "The accounting of experimental units is opaque. The paper alternates among 48 examples, 624 runs, 468 prediction rows, and 78 final rows without providing a derivation or aggregation map.",
+    "The key terms 'claim reconciliation,' 'matched compact baseline,' 'confirmatory,' 'descriptive,' and 'unsupported' are not defined through a prespecified statistical decision rule.",
+    "The headline 124.0% normalized score is difficult to interpret without the underlying metric, absolute scores, sample size, uncertainty interval, and paired significance or effect-size analysis. Ratios can also become misleading when the baseline score is small.",
+    "No adequate uncertainty analysis is reported. The available confidence intervals appear in an auxiliary summary but are absent from the manuscript, and it is unclear whether they account for pairing, repeated conditions per example, task heterogeneity, or multiplicity.",
+    "The paper makes mechanism claims about preservation of answer spans, lexical anchors, discourse structure, and rewriting behavior without presenting measurements that operationalize those concepts.",
+    "The comparison against diagnostic baselines is incomplete. The manuscript mentions truncation, select-first, and score-based controls, but does not give full matched-budget results for them or clearly identify the baseline underlying each claim.",
+    "Efficiency conclusions rely mainly on token counts. Compression latency, compressor-generation cost, downstream latency, peak memory, and hardware-normalized throughput are not measured, so end-to-end efficiency is not established.",
+    "The evaluation uses only one 0.5B model and 48 unspecified examples, which is insufficient for a top-tier empirical claim about prompt-compression families.",
+    "The novelty relative to LLMLingua, LongLLMLingua, retrieval-based selection, and summarization-based compression is unclear. The proposed operators appear to be generic families rather than new algorithms.",
+    "The related-work section names EXIT, LooComp, EHPC, and LazyLLM without corresponding bibliography entries or sufficiently precise comparison.",
+    "Several interpretations conflict with the reported ledger. For example, the text says extractive compression tends to preserve QA evidence more faithfully, yet the only confirmatory QA result is abstractive, while extractive is merely descriptive and regresses against a score baseline at budget 0.5.",
+    "The statement that the study reveals a 'stable qualitative interaction' is not supported by the small sample, mixed matched-budget results, or an explicit interaction test."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the contribution statement overstates the coherence of the experimental design. The paper claims two explicit retention levels, 0.35 and 0.55, although the results later use 0.2, 0.3, 0.5, and 0.7. Resolve this inconsistency and identify the actual datasets, number of examples per task, context-length distribution, evaluation metrics, and whether hypotheses and operating points were selected before observing results. The contribution should be framed primarily as a small exploratory audit unless substantially broader evidence is added.",
+    "method": "",
+    "related_work": "The section gives a reasonable high-level overview but does not establish novelty. It should distinguish the concrete operators used here from LLMLingua, LongLLMLingua, ordinary sentence selection, document summarization, and retrieval. EXIT, LooComp, EHPC, and LazyLLM require complete citations and precise descriptions. A comparison table covering compressor type, whether compression itself requires an LLM, budget calibration, measured overhead, tasks, and baselines would clarify the contribution."
+  },
+  "required_changes": [
+    "Reconcile all experimental-grid inconsistencies, especially the 0.35/0.55 design versus the 0.2/0.3/0.5/0.7 reported targets.",
+    "Provide a complete data-accounting table mapping examples, tasks, methods, target ratios, seeds or repetitions, raw runs, prediction rows, aggregated rows, and exclusions.",
+    "Specify the datasets, sampling protocol, exact prompts, compressor implementations, compression models, decoding settings, metrics, software versions, and hardware.",
+    "Report absolute per-condition results and paired uncertainty intervals, not only normalized percentages and claim-status labels.",
+    "Define the matched-baseline and claim-reconciliation procedures mathematically and disclose whether they were prespecified or developed after inspecting results.",
+    "Conduct paired per-example analyses with appropriate bootstrap or hierarchical uncertainty, effect sizes, and correction or qualification for multiple comparisons.",
+    "Present complete matched-budget comparisons against uncompressed, truncation, select-first, and score-based baselines at comparable realized retention.",
+    "Either measure the proposed mechanisms directly or remove causal and mechanism-level interpretations.",
+    "Measure compression overhead, latency, memory, and total end-to-end cost if retaining practical efficiency claims.",
+    "Expand evaluation across multiple datasets, model sizes, and random seeds, or substantially narrow the paper to an explicitly exploratory case study.",
+    "Add missing references and explain the novelty relative to existing prompt-compression and retrieval methods.",
+    "Release or include sufficient artifacts to reproduce the 624-run ledger and its reduction to 78 reported rows."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct and explain the mismatch between the nominal retention grid and every target ratio reported in the results.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The current paper describes one experiment but reports results from an apparently different grid, undermining interpretation and reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Add a complete run-accounting and aggregation specification linking 48 examples, 624 runs, 468 predictions, and 78 final rows.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Readers cannot determine the independent sample size, repeated-measure structure, exclusions, or source of the reported estimates.",
+      "text_only": true
+    },
+    {
+      "request": "Fully specify all compressors, including segmentation, salience scoring, rewrite model and prompt, decoding, hybrid routing, lambda, budget enforcement, and compression cost.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current equations are placeholders and do not define reproducible algorithms.",
+      "text_only": true
+    },
+    {
+      "request": "Report absolute scores, per-condition sample sizes, paired effect sizes, confidence intervals, and sensitivity to multiple comparisons.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A normalized 124.0% result selected from multiple cells is insufficient evidence for a confirmatory claim.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate all compression methods against uncompressed, truncation, select-first, and score-based controls under exact or tightly matched realized budgets.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Compression gains cannot be attributed to sophisticated selection or rewriting without full comparisons to simple budget-matched controls.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate at least several representative model sizes and established QA and summarization datasets with multiple seeds or repeated samples.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The single 0.5B model and 48 unspecified examples cannot support general conclusions about compression families or task interactions.",
+      "text_only": false
+    },
+    {
+      "request": "Measure wall-clock latency, peak memory, compressor overhead, downstream generation time, and total token use.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Token counts alone do not establish end-to-end computational efficiency, particularly when abstractive compression may itself require generation.",
+      "text_only": false
+    },
+    {
+      "request": "Operationalize evidence preservation and discourse preservation, then test whether those measurements mediate downstream performance.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current mechanism narrative is speculative and is not supported by the reported measurements.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the title, abstract, and contributions as an exploratory single-model case study unless the experimental evidence is expanded.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing suggests a systematic benchmark and confirmatory finding that the disclosed protocol does not substantiate.",
+      "text_only": true
+    },
+    {
+      "request": "Add complete citations and direct empirical positioning for EXIT, LooComp, EHPC, LazyLLM, LLMLingua, and LongLLMLingua.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty and strength of the baselines cannot be judged from the present literature discussion.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or redesign the mechanism figures so that captions identify measured quantities, sample sizes, uncertainty, and the data underlying each visual claim.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The captions currently assert qualitative mechanisms without enough quantitative grounding to evaluate them.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The topic is worthwhile and the paper shows commendable restraint in withdrawing unsupported claims, but the central empirical evidence is not presently auditable or reproducible. The inconsistent budget grid, unspecified datasets and metrics, undefined compressors, opaque aggregation, inadequate uncertainty analysis, and single-model 48-example scope are fundamental problems for a top-tier conference. Addressing them requires substantial new analysis and experimentation rather than a camera-ready revision.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable study could emerge from the realized-budget perspective, but it needs a new review cycle after the protocol is fully specified, the data ledger is reconciled, statistical analysis is repaired, baselines are completed, and evaluation is expanded across datasets and models. These changes alter the evidentiary foundation of the manuscript and exceed ordinary major revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The reported experiment is internally inconsistent and insufficiently specified, and its main positive claim lacks reproducible methods, transparent aggregation, adequate controls, and valid uncertainty analysis."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 5,
+      "soundness": 2,
+      "significance": 3,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The topic is worthwhile and the paper shows commendable restraint in withdrawing unsupported claims, but the central empirical evidence is not presently auditable or reproducible. The inconsistent budget grid, unspecified datasets and metrics, undefined compressors, opaque aggregation, inadequate uncertainty analysis, and single-model 48-example scope are fundamental problems for a top-tier conference. Addressing them requires substantial new analysis and experimentation rather than a camera-ready revision.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A publishable study could emerge from the realized-budget perspective, but it needs a new review cycle after the protocol is fully specified, the data ledger is reconciled, statistical analysis is repaired, baselines are completed, and evaluation is expanded across datasets and models. These changes alter the evidentiary foundation of the manuscript and exceed ordinary major revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

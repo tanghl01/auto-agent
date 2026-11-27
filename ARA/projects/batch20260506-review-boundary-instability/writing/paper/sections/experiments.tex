@@ -1,0 +1,126 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiment defines instability at the perturbation-instance level: each replayed perturbation is labeled positive if it changes the final accept/reject decision for the originating paper under a fixed threshold, and negative otherwise. Papers remain the grouping unit for splitting and uncertainty estimation, but the prediction target and reported scores are instance-level throughout this section. This framing is closer to targeted reversal auditing than to generic robustness scoring because it asks whether a specific rubric-preserving modification can push a thresholded decision across the boundary \citep{udeshi2018automated, segura2020metamorphic}. The archived corpus contained 12{,}000 normalized review records drawn from ICLR and NeurIPS decisions, split into 8{,}400 training papers, 1{,}800 validation papers, and 1{,}800 held-out test papers, with numeric overall scores available for every example. All canonical and perturbed scalar scores were first mapped onto the common interval $[0,1]$, so the score-range constant in the normalized-margin definition is $R=1$ in the reported experiments. The initial decision threshold was then chosen on the training split by scanning all 174 midpoints between consecutive observed normalized scores and selecting the midpoint that maximized accuracy against the archived binary accept/reject label, which yielded $0.5885$. Because replayed self-review scores live on the self-reviewer's own scale, that source threshold was recalibrated once on the separate validation split by applying the same midpoint-accuracy rule to canonical validation predictions, producing the deployed cutoff $\tau=0.5792$ and 72.06\% validation decision accuracy. This deployed cutoff was then held fixed for all held-out canonical decisions, all perturbation replays, and all downstream margin calculations. Canonical held-out scoring produced parseable outputs for all 1{,}800 test papers, so the parse rate was 100\%, and the resulting accept rate under the calibrated threshold was 28.94\%.
+
+The main instability analysis is intentionally conditional on the near-threshold deployment regime rather than on the full held-out population. Specifically, the evaluation retains the 291 held-out papers whose absolute normalized canonical margin satisfies $|s_g-\tau|/R \leq 0.05$; because $R=1$, this is equivalent to requiring that the held-out canonical score lie within 0.05 of the fixed threshold on the normalized scale. The resulting claims should therefore be read as statements about threshold-adjacent papers, not as a population-wide robustness estimate for all held-out manuscripts. Each selected paper was replayed under eight perturbation templates spanning four families, producing 2{,}328 perturbation instances in total, of which 132 produced decision reversals, for an aggregate flip rate of 5.67\%. The primary comparative calibration condition excludes canonical replay rows, leaving 2{,}037 non-canonical perturbation instances from the same 291 papers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for boundary-instability analysis. Archived review traces are score-normalized and thresholded, threshold-adjacent held-out papers are selected for replay under a fixed perturbation library, compact flip-risk models are fit with paper-grouped splits, and the main comparative model is subsequently calibrated with leakage-free isotonic cross-fold post-processing for probability estimation in the near-threshold regime.}
+\label{fig:experiment-setup}
+\end{figure}
+
+Model fitting followed the compact comparison design in the experimental record. The main comparative predictor is the boundary-focused logistic model \texttt{original\_boundary\_logistic}, evaluated against \texttt{margin\_only\_logistic}, \texttt{family\_plus\_margin\_logistic}, and \texttt{family\_template\_rate}. Two additional names, \texttt{boundary\_logistic} and \texttt{boundary\_piecewise\_logistic}, appear in auxiliary diagnostics; these are exploratory margin-shape models from a separate analysis sweep and are not the model referred to here as the boundary model. The perturbation-magnitude feature $q_i$ used by \texttt{original\_boundary\_logistic} is an ex ante template attribute copied from the perturbation manifest into the replay log before outcomes are observed. In the reported library, $q_i=0$ for canonical replay, $q_i \in \{0.18,0.20\}$ for wording paraphrases, $q_i=0.33$ for criterion reorderings, and $q_i \in \{0.05,0.06,0.08\}$ for the weight-adjustment templates, where larger values encode larger intended departures from the canonical rubric specification. To prevent leakage, the pipeline uses five deterministic outer folds grouped by paper identifier, so all perturbations from a given manuscript remain in the same fold throughout fitting, calibration, and evaluation. Within each outer fold, the non-test papers are split again by grouped hash into training and validation subsets, with roughly one fifth of the non-test papers reserved for validation. Calibration is then performed only on out-of-fold predictions: for fold $k$, an isotonic map is fit on the pooled predictions and labels from the other four test folds and applied to the held-out predictions in fold $k$. In the primary non-canonical condition, each calibrator is fit on 1{,}596--1{,}673 perturbation instances from 228--239 papers and applied to a held-out fold of 364--441 perturbation instances from 52--63 papers. Because the folds are grouped by paper, no perturbation from a manuscript used to fit the isotonic map appears in the fold to which that map is applied.
+
+The evaluation emphasizes probability estimation rather than only hard classification, but the calibration evidence should be read cautiously because only 132 positive flips are available in the threshold-adjacent replay set. The main scalar summaries are Brier score and expected calibration error, with expected calibration error computed on the calibrated probabilities using ten equal-width bins over $[0,1]$ \citep{brier1950verification, platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}. In this low-prevalence setting, Brier score is the more stable summary, whereas ECE is reported as a descriptive diagnostic rather than as a stand-alone basis for a strong calibration claim. Discrimination metrics are reported as complementary evidence that the near-threshold region is structured rather than random. All uncertainty summaries use 300 nonparametric bootstrap replicates drawn at the paper level, preserving the dependence created by multiple perturbations per paper \citep{efron1979bootstrap}. This setup is also consistent with broader adversarial and checklist-style behavioral testing, where structured local perturbations near consequential thresholds are more informative than an undifferentiated average over all inputs \citep{szegedy2014intriguing, ribeiro2020checklist, cheng2020ape}. Figure~\ref{fig:quality-by-task} summarizes the completed data-preparation, replay, modeling, and diagnostic stages used in the experiment.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quality_by_task.png}
+\caption{Pipeline-level artifact quality for the experiment. The completed run produced the required data preparation, canonical scoring, perturbation replay, modeling, and diagnostic outputs needed for boundary-risk estimation and calibration analysis.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Main Results}
+
+The cleanest repair baseline treats the replay setting as a threshold-crossing problem rather than as a generic classifier. For each held-out non-canonical replay row, the baseline looks at the score-shift distribution for the same perturbation family in the other paper-grouped folds. If a paper starts above the decision threshold, the estimated flip probability is the smoothed empirical probability that a same-family score shift is negative enough to cross below zero margin; if it starts below the threshold, the probability is the analogous upper-tail crossing probability. This baseline uses only the canonical margin, the perturbation family, and fold-external replay shifts. It is therefore a direct test of whether the observed signal is mostly explained by threshold geometry plus perturbation-specific score displacement.
+
+Table~\ref{tab:feature-ablation} makes that mechanism visible. The family-level threshold-crossing baseline reaches AUROC 0.9201, AUPRC 0.3354, Brier 0.0478, and top-20 flip capture 0.8712. A template-level version is similar at AUROC 0.9179 and AUPRC 0.3247. These direct baselines match or slightly exceed the learned boundary+\(q_i\)+aspect model, which reaches AUROC 0.9176 and AUPRC 0.3315, and they also explain why family-aware and template-aware margin baselines recover most of the same ranking signal. The main conclusion is therefore narrower than the original boundary-model comparison: replayed instability in this artifact is highly structured, but a simple threshold-crossing model captures that structure without requiring a uniquely boundary-local learned representation.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Threshold-crossing and feature-ablation repair audit on the primary non-canonical condition. The first two rows are direct score-shift baselines fit without using held-out papers; the remaining rows are learned compact predictors from the feature-ablation audit.}
+\label{tab:feature-ablation}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\hline
+Model & AUROC & AUPRC & Brier & Top-20 capture & Top-20 lift \\
+\hline
+Family shift CDF & 0.9201 & 0.3354 & 0.0478 & 0.8712 & 4.35 \\
+Template shift CDF & 0.9179 & 0.3247 & 0.0479 & 0.8636 & 4.31 \\
+Family + margin & 0.9184 & 0.3221 & 0.1208 & 0.8788 & 4.40 \\
+Boundary \(q_i\) + aspects & 0.9176 & 0.3315 & 0.1244 & 0.8561 & 4.28 \\
+Template + margin & 0.9174 & 0.3084 & 0.1215 & 0.8712 & 4.36 \\
+Margin only & 0.8502 & 0.1923 & 0.1732 & 0.5985 & 3.00 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The probability summaries should still be interpreted narrowly. The direct threshold-crossing baseline improves Brier score over a constant-prevalence predictor (0.0478 versus 0.0535), but the absolute difference remains small and the event count is only 132 flips. Expected calibration error is likewise a coarse ten-bin diagnostic in a low-prevalence sample. For that reason, the paper no longer treats calibration as a headline contribution. The substantive result is ranking and audit localization: within the threshold-adjacent replay regime, a small high-risk subset contains a large fraction of flips, and that concentration can be recovered by a transparent margin-plus-shift baseline.
+
+The deployment-facing repair audit asks a coarser paper-level question: does a threshold-adjacent paper have at least one non-canonical replay flip? Aggregating the non-canonical predictions by paper with a max-score rule yields 88 any-flip papers out of 291. This paper-level target is easier than perturbation-instance localization and substantially changes the interpretation. As Table~\ref{tab:paper-level-triage} shows, simple margin-only triage is already at AUROC 0.9638 and AUPRC 0.8732, capturing 60.2\% of any-flip papers in the highest-risk 20\% of manuscripts. The boundary+\(q_i\)+aspect model is statistically and practically similar but not better, with AUROC 0.9609, AUPRC 0.8708, and 59.1\% top-20 capture. Thus the manuscript-level evidence supports prioritizing near-boundary papers for scrutiny, but it does not support a claim that the richer boundary-and-template model is necessary for paper-level routing.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Paper-level any-flip triage using the maximum non-canonical perturbation score per manuscript. CIs are paper bootstrap intervals.}
+\label{tab:paper-level-triage}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\hline
+Model & AUROC & AUPRC & Top-20 capture & Top-20 lift \\
+\hline
+Margin only & 0.9638 [0.9433, 0.9822] & 0.8732 [0.7921, 0.9462] & 0.6023 [0.5198, 0.7123] & 2.97 \\
+Family + margin & 0.9630 [0.9428, 0.9804] & 0.8694 [0.7891, 0.9471] & 0.6023 [0.5196, 0.7134] & 2.97 \\
+Template + margin & 0.9630 [0.9428, 0.9804] & 0.8694 [0.7891, 0.9471] & 0.6023 [0.5196, 0.7134] & 2.97 \\
+Boundary \(q_i\) + aspects & 0.9609 [0.9391, 0.9794] & 0.8708 [0.7846, 0.9467] & 0.5909 [0.5050, 0.7000] & 2.91 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Key sample-size, comparison, and diagnostic quantities directly used in the main interpretation.}
+\label{tab:main-results}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.72\linewidth} c}
+\hline
+Quantity & Value \\
+\hline
+Threshold-adjacent held-out papers & 291 \\
+Held-out perturbation instances & 2{,}328 \\
+Primary non-canonical perturbation instances & 2{,}037 \\
+Observed flips & 132 \\
+Non-canonical flip rate & 0.0648 \\
+Family shift-CDF baseline AUROC/AUPRC & 0.9201 / 0.3354 \\
+Family shift-CDF baseline Brier/ECE & 0.0478 / 0.0168 \\
+Family shift-CDF top-20 capture/lift & 0.8712 / 4.35 \\
+Boundary \(q_i\)+aspect AUROC/AUPRC & 0.9176 / 0.3315 \\
+Papers with at least one non-canonical flip & 88 / 291 \\
+Best paper-level margin-only AUROC/AUPRC & 0.9638 / 0.8732 \\
+Critical-band width & 0.00417 \\
+Target flip mass for critical-band definition & 0.8000 \\
+Flip mass captured in critical band & 0.8030 \\
+Critical-band coverage & 0.2655 \\
+Constant-prevalence baseline Brier score & 0.0535 \\
+Active threshold cutoffs in sensitivity sweep & 6 / 17 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+This numerical pattern matters because the paper studies a probability of decision reversal, not only a ranking problem. In automated review settings, ranking manuscripts by overall quality and estimating the instability of a thresholded decision are related but distinct tasks \citep{kang2018peerread, ghosal2019deepsentipeer, fytas2021whatmakes, yuan2022automate, dycke2023nlpeer}. The present evidence therefore supports a practical but conditional interpretation: near the decision boundary and under the specific replay library studied here, flip risk is sufficiently concentrated that compact probability estimates can help prioritize which perturbation instances merit additional scrutiny. It does not support stronger claims of uniform superiority across all metrics, across alternative threshold-window definitions, across the full held-out population, or for a boundary-only explanation of the observed ranking gain.
+
+\subsection{Mechanism Analysis}
+
+The mechanism diagnostics show that instability is highly localized around the decision boundary rather than diffused across the score range, but these diagnostics should be read as descriptive structure summaries on the observed replay set rather than as independent out-of-sample validation of a tuned intervention rule. The reported \emph{critical band} is defined mechanically from the replay data as follows: perturbation instances are sorted by absolute canonical margin, the cumulative fraction of all flips captured is traced as the band expands outward from zero margin, and the reported width is the smallest observed absolute-margin cutoff at which the cumulative curve reaches the target flip fraction of 0.80. Under that fixed rule, the estimated band width is 0.00417, which covers 618 of the 2{,}328 perturbation rows and captures 80.30\% of all observed flips while accounting for only 26.55\% of the evaluation set. Within that band, the observed flip rate was 17.15\%, almost exactly triple the global rate of 5.67\%. Because the width is estimated on the same replay set on which concentration is summarized, it should be interpreted as an empirical localization diagnostic rather than as a separately validated deployment threshold.
+
+A threshold-sensitivity repair audit reinforces that limited interpretation. Sweeping 17 candidate cutoffs around the deployed threshold, flips appear only for six cutoffs in the interval 0.5417--0.6030; outside that active region all 2{,}328 replay rows have zero flips under the induced decision rule. Within the active region, flip rates range from 0.0095 to 0.0580, and the critical band needed to capture roughly 80\% of flips covers between 2.28\% and 29.34\% of replay rows. The localization phenomenon is therefore not tied to a single exact threshold value, but it is tied to a narrow score range in which perturbations can cross the binary decision cutoff. This sensitivity check further limits the claim: the paper demonstrates a boundary-conditioned audit regime, not a threshold-invariant property of automated review scores.
+
+A complementary near-versus-far sanity check produced the same qualitative conclusion from the opposite direction. Using the same estimated critical-band width as the near-threshold cutoff, 632 rows fell into the near subset and had a flip rate of 16.93\%, whereas 384 rows in the far subset had a flip rate of 0.00\%. The monotonicity summary was also clean, with zero monotonicity violations and a Spearman association of $-0.2816$ between absolute margin and flip outcome, confirming that larger distance from the threshold is systematically associated with lower reversal risk. Figure~\ref{fig:mechanism-diagnostics} visualizes this boundary-local structure through the margin-risk curve, cumulative flip capture, perturbation-family heterogeneity, and calibration diagnostics.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for decision-boundary instability. The panels show the concentration of flip risk near zero margin, cumulative flip capture as the inspected boundary band widens, family-specific perturbation behavior, and the calibration profile of the boundary-risk estimator.}
+\label{fig:mechanism-diagnostics}
+\end{figure}
+
+Perturbation-family asymmetry further clarifies why a boundary-local model can be useful in this restricted regime. Criterion reordering produced the highest observed flip rate at 12.37\%, followed by wording paraphrase at 9.28\%, while weight adjustment produced only 0.69\% and canonical replay produced 0.00\%. The same ordering appeared in the mean absolute score displacement associated with each family, which was 0.00545 for criterion reordering, 0.00419 for wording paraphrase, 0.00109 for weight adjustment, and 0 for canonical replay. This pairing of larger local score shifts with larger flip rates is consistent with a threshold-crossing mechanism in which already marginal papers are most vulnerable to small rubric-preserving perturbations, rather than with a view of instability as arbitrary noise spread uniformly across the score range \citep{udeshi2018automated, segura2020metamorphic}. The evidence therefore supports only a bounded intervention rule: in the replay-based near-threshold setting studied here, additional scrutiny is most plausibly reserved for the narrow subset of papers whose canonical margins place them close enough to the decision boundary for modest rubric-preserving perturbations to matter.

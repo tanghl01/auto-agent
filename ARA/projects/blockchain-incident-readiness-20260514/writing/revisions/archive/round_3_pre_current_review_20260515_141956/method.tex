@@ -1,0 +1,100 @@
+\section{Method}
+
+This study treats replay readiness as a benchmark-validity and evidence-accounting problem rather than as a claim that historical DeFi incidents can already be reproduced at scale. The method is therefore designed as a conservative pilot protocol over a fixed 12-case corpus. Its central choice is to separate evidence about whether an incident is specified well enough to reconstruct from evidence about whether the reconstructed setting is executable under historically meaningful conditions. This separation is motivated by the observation that prior smart-contract work has primarily emphasized vulnerability classes, transaction behaviors, and static or dynamic detection pipelines \citep{atzei2017survey, luu2016making, kalra2018zeus, tsankov2018securify, feist2019slither, jiang2018contractfuzzer, wustholz2020harvey, so2021smartest, zhang2020txspector, torres2021horus}, whereas historical replay additionally depends on artifact provenance, deployability, and recoverable state. Throughout the pipeline, we distinguish archival evidence, tool-supported findings, manual triage, and replay-confirmed behavior, following the conservative evidentiary posture recommended by systematization studies of DeFi attacks and smart-contract failures \citep{werner2021sokdefi, zhou2023sokdefiattacks, durieux2020empirical}.
+
+\subsection{Corpus normalization, provenance audit, and evidence model}
+
+The corpus contains 12 disclosed incidents selected from a larger normalized DeFi inventory to span major loss mechanisms while remaining bounded to cases with at least minimally inspectable local or public artifacts. A case enters the scored corpus only if a stable case identifier can be assigned and at least one provenance anchor can be linked to that identifier, such as a source URL, archived source text, or incident-manifest entry. Cases that lack even this minimal identity link are excluded from scoring. Each retained case is encoded as
+\begin{equation}
+\mathcal{C}_i = \left(A_i, S_i, M_i, T_i, X_i, P_i, V_i\right),
+\end{equation}
+where $A_i$ denotes the address inventory, $S_i$ the source and bytecode inventory, $M_i$ the build, deployment, and linkage metadata, $T_i$ the incident transaction anchors, $X_i$ the environmental dependencies such as oracle state or external protocol coupling, $P_i$ the provenance audit record, and $V_i$ the validation record. This representation makes explicit that a historical incident may be richly described in narrative form while remaining under-specified at the code, linkage, or execution level \citep{daian2020flashboys, werner2021sokdefi, zhou2023sokdefiattacks}.
+
+The provenance audit $P_i$ is a mandatory stage before any readiness score is interpreted. It records the case identifier mapping, source and final URLs when present, locally saved source-text paths, content hashes, manifest presence, linkage status, and ambiguity flags. The audit checks whether nominally distinct cases resolve to distinct provenance records, whether expected manifest rows and replay-side artifacts are present, and whether linkage relies on fallback reconstruction rather than case-specific evidence. When duplicated provenance, unresolved linkage, or shared fallback artifacts remain, the case is retained for descriptive accounting but treated as an ambiguous observation whose score is a conservative lower-bound proxy rather than independent confirmatory support. This rule is especially important in replay corpora because missing or duplicated provenance can collapse ostensibly different incidents into the same evidence profile and thereby create artificial score agreement.
+
+The validation record $V_i$ stores evidence under four disjoint labels: archival evidence, tool-supported findings, manual triage conclusions, and replay-confirmed behaviors. In the local pilot, the first three layers are directly auditable from the recovered workspace, whereas the fourth layer can be instantiated only when a case-specific replay artifact and its verification trace are preserved. Manual coding is therefore restricted to a narrow case-audit rubric applied by the investigators over the local provenance tables, canonical case manifest, and any surviving case-linked replay-side artifacts. The rubric asks three questions: whether metadata linkage passes, whether the principal replay blocker is localized clearly enough for triage, and whether replay-confirmed behavior is documented by a case-specific local artifact. Each question is coded as present, absent, or unresolved. A present code requires direct artifact support attributable to the case under review; an absent code requires either an explicit failure record or a documented absence after the audit; unresolved is used whenever the available materials are missing, shared across cases, or too ambiguous to attribute confidently. Unresolved values are operationalized conservatively as absent for scoring, but they remain explicitly flagged in the audit trail. Because the recoverable workspace does not preserve an independent dual-coding log or inter-rater reliability record, these manual judgments are treated as constrained audit annotations rather than as a separate reliability result. This discipline prevents scanner outputs or narrative incident reports from being misread as replay success. Static analyzers, fuzzers, and trace systems can provide valuable triage signals \citep{kalra2018zeus, tsankov2018securify, feist2019slither, nikolic2018maian, jiang2018contractfuzzer, wustholz2020harvey, zhang2020txspector, torres2021horus}, but replay validation is reserved for cases in which reconstructed execution reproduces the relevant exploit effect under documented transaction logic and is backed by preserved case-specific evidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall method pipeline for replay-readiness assessment. Historical incidents are first normalized into structured evidence records, then subjected to a provenance audit, then scored along implementation-completeness and environment-executability axes, and only then evaluated against replay outcomes when case-specific replay evidence is independently auditable. The pipeline is designed to preserve the distinction between missing evidence, ambiguous provenance, failed replay attempts, and replay-confirmed behavior.}
+\label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Operational replay-readiness scoring}
+
+We model replay readiness with two normalized axes, implementation completeness $I_i \in [0,1]$ and environment executability $E_i \in [0,1]$. In the local artifact-only pilot used here, both axes are implemented as fixed binary checklists with equal within-axis weights. This choice is pragmatic rather than substantive: the recoverable corpus is too small and too degenerate to support calibrated weighting, and the immediate purpose of the score is to expose which evidentiary preconditions are missing rather than to estimate a validated latent construct. The implementation axis captures whether locally available artifacts are sufficient to reconstruct the case as a runnable software object, while the executability axis captures whether the historical setting is sufficiently instantiated to attempt meaningful replay. The scores are
+\begin{equation}
+I_i =
+\begin{cases}
+\frac{1}{5}\sum_{k=1}^{5}\phi_{ik}^{(I)}, & \text{if } \phi_{i,\mathrm{metadata}}^{(I)} = 1,\\
+0, & \text{otherwise,}
+\end{cases}
+\end{equation}
+\begin{equation}
+E_i =
+\begin{cases}
+\frac{1}{5}\sum_{\ell=1}^{5}\phi_{i\ell}^{(E)}, & \text{if } \phi_{i,\mathrm{archive}}^{(E)} = 1,\\
+0, & \text{otherwise.}
+\end{cases}
+\end{equation}
+The two necessity gates encode logical preconditions rather than tuned thresholds: implementation completeness is not credited when case-level metadata linkage fails, and executability is not credited when no archive or equivalent historical state anchor is available. In this pilot, the gates are therefore intended to prevent over-crediting under missing provenance, not to assert that the gated specification is uniquely correct.
+
+Table~\ref{tab:method-rubric} lists the full indicator set used by the local implementation. Some indicators appear on both axes. This overlap is intentional but narrowly interpreted. A replay harness, for example, bears on implementation completeness because it evidences case-specific executable logic, and it bears on executability because it determines whether a replay attempt can actually be launched. Likewise, chain support bears on implementation completeness as a toolchain property and on executability as a historically meaningful deployment target. To avoid turning that overlap into an unjustified single-factor interpretation, the two axes are reported separately and are not collapsed into one latent readiness score. All features are extracted only from locally available artifacts. If an optional artifact is absent, every dependent feature is set to $0$ and the absence is logged in the audit trail; no missing feature is imputed upward. This design makes the scoring protocol operationally explicit, but it also means that large blocks of shared missingness can dominate the resulting scores. Accordingly, if the provenance audit reveals that multiple cases inherit the same fallback evidence bundle or collapse to a single score cell, the scoring stage is interpreted as a measurement-validity diagnostic rather than as substantive evidence that the underlying incidents are genuinely homogeneous.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Operational scoring rubric for the provisional local two-axis implementation. Each listed feature has weight $0.2$ within its axis.}
+\label{tab:method-rubric}
+\begin{tabular}{p{2.1cm}p{4.7cm}p{1.0cm}p{3.5cm}}
+\hline
+Axis & Feature & Weight & Coding rule \\
+\hline
+Implementation & \texttt{metadata\_passed} & 0.2 & 1 if case-level metadata and linkage pass audit; else 0 \\
+Implementation & \texttt{replay\_test\_presence} & 0.2 & 1 if case-specific local replay harness or test logic exists as a buildable artifact; else 0 \\
+Implementation & \texttt{harness\_scaffold\_logic\_evidence} & 0.2 & 1 if scaffold or logic artifacts are present locally; else 0 \\
+Implementation & \texttt{chain\_support} & 0.2 & 1 if the local toolchain supports the required chain or fork target; else 0 \\
+Implementation & \texttt{l2\_to\_l3\_downgrade\_evidence} & 0.2 & 1 if a documented downgrade or substitution path exists; else 0 \\
+Executability & \texttt{archive\_availability} & 0.2 & 1 if archive access or an equivalent historical state anchor is evidenced; else 0 \\
+Executability & \texttt{fork\_block\_availability} & 0.2 & 1 if a replay block or transaction anchor is available locally; else 0 \\
+Executability & \texttt{replay\_test\_presence} & 0.2 & 1 if a case-specific local replay harness exists in executable form for attempting replay; else 0 \\
+Executability & \texttt{chain\_support} & 0.2 & 1 if the supported execution target can be paired with the case's historical chain context; else 0 \\
+Executability & \texttt{blocker\_class\_clear} & 0.2 & 1 if the main replay blocker can be localized clearly enough for triage; else 0 \\
+\hline
+\end{tabular}
+\end{table}
+
+For one-dimensional comparison, we use a separate scalar baseline $B_i$ that summarizes evidence availability rather than collapsing $I_i$ and $E_i$ into a single latent readiness variable. The scalar baseline is reconstructed from eleven fixed binary features extracted from the surviving canonical evidence:
+\begin{equation}
+B_i = \sum_{q=1}^{11} w_q^{(B)} \psi_{iq}^{(B)}, \qquad \sum_{q=1}^{11} w_q^{(B)} = 1.
+\end{equation}
+Its weighted components are \texttt{source\_text\_present} (0.20), \texttt{manifest\_present} (0.15), \texttt{archive\_titles\_present} (0.10), \texttt{http\_fetch\_success} (0.10), \texttt{replay\_cases\_present} (0.10), \texttt{results\_summary\_present} (0.10), and \texttt{byte\_length\_present}, \texttt{content\_type\_present}, \texttt{core\_metrics\_present}, \texttt{hashed\_artifact\_present}, and \texttt{verification\_present} (0.05 each). This scalar is used only as a diagnostic fallback. When the original pilot tables are absent, $B_i$ is interpreted as a reconstruction from surviving canonical evidence rather than as a verified replica of an earlier benchmark score.
+
+\subsection{Replay labels and evaluation targets}
+
+The fully linked protocol uses a three-state replay taxonomy as its intended descriptive outcome variable:
+\begin{equation}
+z_i \in \{\texttt{verified}, \texttt{attempted\_unreplayable}, \texttt{no\_test}\}.
+\end{equation}
+A case is labeled \texttt{verified} only when a case-specific local replay artifact reproduces the disclosed exploit effect or a validated equivalent invariant break and that result is preserved in a corresponding verification record. It is labeled \texttt{attempted\_unreplayable} only when a case-specific harness or replay attempt record exists but does not validate successfully, including historically blocked or divergent executions. It is labeled \texttt{no\_test} when the case inventory exists but no case-specific replay harness, attempt record, or verification artifact is available. These labels therefore originate from incident-specific replay-side evidence, not from provenance fallbacks, narrative incident summaries, or score values.
+
+This provenance constraint is decisive for the present pilot. In the recoverable local experiment tree, the reproducible artifacts support normalization, provenance auditing, and fallback score reconstruction, but they do not preserve the incident-specific replay-case files, results summaries, or markdown verification records needed to re-establish $z_i$ for all 12 cases. Under those conditions, the three-state taxonomy remains the correct conceptual reporting schema, but it is not an independently auditable observed outcome in the current workspace. Accordingly, the method treats label-based evaluation as conditional on case-specific replay evidence and does not treat reconstructed provenance fallbacks as a substitute for replay labels.
+
+For secondary discrimination analyses, we define a binary reduction
+\begin{equation}
+y_i = \mathbf{1}\!\left[z_i=\texttt{verified}\right].
+\end{equation}
+This reduction serves a narrow question: whether a case has crossed the strongest evidentiary threshold of replay confirmation. Pooling \texttt{attempted\_unreplayable} and \texttt{no\_test} into the same negative class is scientifically meaningful only for that threshold question, because both states lack replay-confirmed validation. It is not used to imply that failed attempts and absent attempts are equivalent mechanisms. The binary reduction is therefore applied only when the underlying three-state labels are themselves auditable from preserved case-specific replay records.
+
+The full evaluation protocol has three conditional layers. First, when an independently auditable replay-label layer exists, descriptive partition comparisons can be computed over the three-state labels $z_i$ to assess whether a readiness-oriented organization provides cleaner corpus accounting than alternative non-singleton groupings. Taxonomies whose groups are effectively case-unique are not treated as meaningful baselines for this purpose. Second, when the score support is non-degenerate and both positive and negative auditable labels are present, the scalar baseline can be evaluated as a verified-versus-non-verified ranker using the area under the receiver-operating characteristic curve,
+\begin{equation}
+\mathrm{AUC} = \frac{1}{N_{+}N_{-}} \sum_{i:y_i=1}\sum_{j:y_j=0} \mathbf{1}\!\left(B_i > B_j\right) + \frac{1}{2}\mathbf{1}\!\left(B_i = B_j\right).
+\end{equation}
+Third, leave-one-out perturbation is used only when score dispersion exists, because a corpus that collapses to one score cell cannot support meaningful threshold or ranking claims. In the presently recoverable pilot corpus, this conditional structure means that the directly auditable analysis stops at provenance and score-collapse diagnostics rather than proceeding to confirmatory label-based discrimination.
+
+Counterfactual stress tests are used only when staged case-level artifacts are available. In that setting, selected implementation or executability indicators are toggled under predeclared scenarios, after which the scores and their descriptive coupling
+\begin{equation}
+\rho(I,E)=\frac{\sum_{i=1}^{n}(I_i-\bar{I})(E_i-\bar{E})}{\sqrt{\sum_{i=1}^{n}(I_i-\bar{I})^2}\sqrt{\sum_{i=1}^{n}(E_i-\bar{E})^2}}
+\end{equation}
+are recomputed. If the staged inputs required for this analysis are absent, the counterfactual component is reported as not estimable rather than being treated as zero movement or implicit negative evidence. More generally, the protocol adopts a conservative decision rule throughout: replay-readiness claims are accepted only when provenance, artifact sufficiency, manual triage, and executable validation remain aligned, and unresolved missingness is preserved as unresolved rather than collapsed into unwarranted certainty.

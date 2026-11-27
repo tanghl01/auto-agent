@@ -1,0 +1,135 @@
+{
+  "change_requests": [
+    {
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "rationale": "The evidence is compelling for the stated artifact bundle, but not broad enough to support stronger general claims. The paper's most credible contribution is the cautionary audit finding about domain reallocation.",
+      "request": "Revise the title, abstract, and introduction to more explicitly frame the paper as a case-study audit of one locked live-model evidence bundle, and avoid any wording that could be read as establishing general reliability improvements for verifier-assisted reasoning.",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "text_only": true
+    },
+    {
+      "category": "method_clarification",
+      "priority": "high",
+      "rationale": "Several important design choices are only partially specified, which makes it hard to assess whether the confirmatory claim is protected from post hoc adjustment or subtle leakage.",
+      "request": "Add a precise end-to-end protocol description for dataset construction and locking: source benchmark sampling, fresh-panel generation, holdout formation across the nine model-panel cells, tuning/holdout separation, threshold selection timing, and what information was available when policy parameters were fixed.",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "text_only": true
+    },
+    {
+      "category": "new_analysis",
+      "priority": "high",
+      "rationale": "These are central scientific claims, but they are currently supported mostly by point estimates and descriptive comparisons. The paper needs quantitative uncertainty for these comparisons, not just for the global matched-coverage table.",
+      "request": "Report paired uncertainty or significance analyses for the domain-aware conclusions, especially the domain-matched top-k result, the per-domain routing baselines, and the claim that the residual advantage disappears after domain-mix matching.",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "text_only": false
+    },
+    {
+      "category": "new_analysis",
+      "priority": "high",
+      "rationale": "The central interpretation is that the gain comes from cross-domain routing rather than within-domain reliability. That claim should be shown directly with within-domain matched comparisons, not inferred mainly from aggregate domain-matched totals.",
+      "request": "Include a clearer within-domain comparison of policy versus baselines under matched domain-specific coverage, especially for factual and code domains, to isolate whether any ranking advantage remains once task routing is controlled.",
+      "targets": [
+        "experiments"
+      ],
+      "text_only": false
+    },
+    {
+      "category": "new_figure",
+      "priority": "medium",
+      "rationale": "The paper contains many analyses, and although the prose is careful, the design remains difficult to track. A compact figure or table would substantially improve interpretability and reviewability.",
+      "request": "Add a concise experimental design table or schematic that distinguishes confirmatory analyses from exploratory audits and explicitly lists the estimand, comparison unit, tuning source, and evaluation source for each result family.",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "text_only": false
+    },
+    {
+      "category": "related_work",
+      "priority": "medium",
+      "rationale": "The current related work is broad but not yet sharply differentiating this paper from adjacent literatures that also study abstention, routing, or deployment-time decision policies.",
+      "request": "Expand related work to engage more directly with prior work on selective generation, abstention-aware QA/code evaluation, routing/triage systems, and benchmark-mixture effects in LLM evaluation.",
+      "targets": [
+        "related_work"
+      ],
+      "text_only": true
+    },
+    {
+      "category": "new_data_or_model",
+      "priority": "high",
+      "rationale": "The paper's main scientific conclusion rests on one locked heterogeneous panel. Without broader robustness evidence, it is difficult to know whether the domain-reallocation finding is general or idiosyncratic.",
+      "request": "Provide at least one additional robustness experiment on a different benchmark mixture, a second independently collected panel, or an alternative verifier/model configuration to test whether the no-math-acceptance phenomenon is stable rather than an artifact of one panel.",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "text_only": false
+    },
+    {
+      "category": "method_clarification",
+      "priority": "medium",
+      "rationale": "The domain-aware baselines are central to the paper's interpretation, but their practical realism depends on whether the system can reliably observe domain identity at decision time.",
+      "request": "Clarify how domain labels are operationally assumed to be available for the domain-aware baselines and routing policies, and discuss whether this assumption would hold in realistic deployments where task boundaries may be ambiguous.",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "blocking_reason": "The paper has a strong and worthwhile audit narrative, but the main scientific interpretation relies on one locked panel and insufficiently quantified domain-level analyses; stronger protocol clarification and additional robustness evidence are needed before the conclusions are fully convincing.",
+    "scientific_ready": false,
+    "text_ready": true
+  },
+  "required_changes": [
+    "Clarify the experimental protocol in enough detail for an independent reader to understand exactly how the 540-item panel, tuning splits, and locked threshold were constructed, and which choices were fixed before examining final outcomes.",
+    "Strengthen the empirical support for the main conclusion with uncertainty-aware domain-level analyses and clearer within-domain comparisons, since the central claim depends on task reallocation rather than only global matched-coverage results.",
+    "Narrow the title/abstract/contribution language so that the paper is framed as a case-study audit with actionable lessons, not as a broadly validated reliability method for verifier-assisted LLM systems."
+  ],
+  "review_metadata": {
+    "not_external_peer_review": true,
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "cs_top_tier",
+    "score_kind": "legacy_ara_llm_self_review"
+  },
+  "scores": {
+    "clarity": 8,
+    "novelty": 6,
+    "overall": 6,
+    "significance": 7,
+    "soundness": 6
+  },
+  "section_feedback": {
+    "formalization": "The formalization is serviceable but somewhat thinner than the prose suggests. The action-selection rule and accepted-risk target are clear, yet the paper does not fully formalize the audit estimand hierarchy: confirmatory versus exploratory comparisons, domain-matched baselines, and transfer analyses are described textually rather than in a unified experimental design statement. A clearer formal separation of estimands, tuning data, and evaluation data would materially improve rigor.",
+    "introduction": "The introduction is clear and motivates accepted-answer risk effectively. The strongest aspect is the early distinction between global improvements and domain redistribution. However, the framing occasionally overreaches: the paper is a careful case study on one specific artifact bundle, not yet a broadly validated evaluation standard. The contributions should be sharpened to emphasize the empirical audit protocol and the negative finding, while reducing any implication that the work establishes a generally applicable reliability methodology for heterogeneous LLM systems.",
+    "preliminaries": "The problem setup and definitions in the method section are mostly clear. Accepted-answer risk, coverage, and cost are appropriate primary metrics. However, the setup would be stronger if it specified more precisely the sampling unit, the benchmark-item construction process, the calibration/tuning split formation, and whether domain labels are assumed available at inference time in all domain-aware analyses. The paper should also clarify whether the selected-score threshold is determined once globally or separately per model/panel during any stage of development.",
+    "proof": "There is no main proof, and the paper appropriately does not claim a formal guarantee. That is acceptable for an empirical systems paper, but it increases the burden on experimental design and ablation validity. The manuscript should therefore be especially careful not to borrow conformal language in ways that could suggest stronger finite-sample guarantees than are actually established.",
+    "related_work": "The related work covers the right areas: inference-time scaling, verifier-guided reasoning, selective prediction, and software-system evaluation. Still, it would benefit from tighter positioning against adjacent work on selective generation, abstention in QA/code tasks, mixture-of-experts or routing-based evaluation, and risk-controlled deployment of LLM systems. The current section sometimes reads as broad thematic coverage rather than a precise account of what is methodologically new here.",
+    "sharpness": "The discussion and conclusion are among the strongest parts of the paper because they properly narrow the interpretation: the observed benefit is task reallocation, especially abstaining on math. That said, the paper still needs sharper scope control around generalizability. The most defensible takeaway is not that verifier-assisted selective acceptance is broadly reliable, but that global accepted-risk gains can be misleading without domain-conditioned analysis, and this should be stated even more consistently in title/abstract framing."
+  },
+  "strengths": [
+    "The paper tackles an important and under-discussed evaluation issue for verifier-assisted LLM systems: accepted-answer risk under release gating, rather than unconditional benchmark accuracy. This framing is practically meaningful and well motivated.",
+    "The empirical audit is richer than a standard single-table comparison: matched-coverage baselines, item-level exchange analysis, same-selector ablations, domain-aware baselines, and leave-one-cell-out transfer all help diagnose where the apparent gain comes from.",
+    "The manuscript is unusually explicit about protocol boundaries, evidence reconciliation, and the distinction between confirmatory versus exploratory analyses. This level of audit transparency is a genuine strength.",
+    "The main negative finding is valuable: the global gain is largely explained by routing away from math rather than uniform within-domain reliability improvement. That is a useful cautionary result for the community.",
+    "The paper is generally well written, with a coherent narrative from introduction through discussion, and the tables are designed to support the central claim about task-mix dependence."
+  ],
+  "weaknesses": [
+    "The core empirical claim is based on a single locked 540-item heterogeneous panel formed from live-model calls, with limited evidence that the conclusions are stable across reruns, seeds, or alternative benchmark mixtures. This makes the scientific support narrower than the framing suggests.",
+    "The baseline design is still not fully convincing for causal attribution. The policy combines action selection, acceptance, and implicit domain reallocation, but the paper does not cleanly isolate how much gain comes from each component under comparable within-domain operating points.",
+    "The manuscript frequently uses strong language around reliability auditing while relying on task families and fresh-panel construction that appear partially bespoke; the external validity of the conclusions to broader LLM software systems is therefore uncertain.",
+    "Some protocol details remain hard to reconstruct precisely from the paper alone: how the 540 holdout items were sampled from source benchmarks, how tuning versus holdout splits were formed across the nine cells, and whether any choices were influenced by earlier replay discrepancies.",
+    "Statistical treatment is uneven. Bootstrap intervals are reported for global deltas, but many key domain-level conclusions, frontier comparisons, and domain-matched claims lack paired uncertainty analyses or formal tests for differences, despite being central to the paper's interpretation."
+  ]
+}

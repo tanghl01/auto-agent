@@ -1,0 +1,227 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Clarify for each model whether native outputs are logits, decision scores, or probabilities and document any conversion to logits, clipping, smoothing, and treatment of zero probabilities.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Temperature scaling assumes meaningful logits; undocumented conversion of tree probabilities can materially determine the results.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, introduction, discussion, and conclusion to characterize the study as exploratory and remove claims that regularization was 'necessary' or that observed point differences rule out a generic benefit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence is a highly selected, single-split realization with undefined post hoc regimes and no uncertainty quantification.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a tie-invariant empirical AURC definition and explicitly distinguish transformations that preserve class predictions from those that can alter both labels and confidence rankings.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Arbitrary ordering within confidence ties can change empirical AURC, and classwise transformations do not isolate ranking effects when they also change predictions.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the closest-work comparison to include top-label and classwise calibration, selective calibration, ranking-preserving calibration, and normalized selective-risk evaluation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The current related-work section does not adequately position the proposed methods or evaluation against the most directly relevant alternatives.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, discussion, and conclusion to characterize the study as exploratory and remove claims that regularization was 'necessary' or that observed point differences rule out a generic benefit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence is a highly selected, single-split realization with undefined post hoc regimes and no uncertainty quantification.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Add a complete benchmark-accounting table listing every intended and audited unit, its dataset, model, seed, retention status, exclusion reason, and the stage at which exclusion was decided; reconcile the 45-versus-60 discrepancy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "With 68.3% attrition, transparent accounting is necessary to assess selection bias and even determine the experimental sample.",
+      "text_only": false
+    },
+    {
+      "request": "Add normalized or excess AURC, base test error, risk at fixed coverage, coverage at fixed risk, and macro/minority-class selective-risk results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Raw AURC mixes ranking quality with classifier error and aggregate micro-risk can hide harmful abstention behavior for minority classes.",
+      "text_only": false
+    },
+    {
+      "request": "Define imbalance strata and the 'global-sufficient' and 'regularization necessary' criteria before examining outcomes, then re-run the regime analysis with uncertainty and continuous class-support predictors.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current post hoc labels are circular and cannot substantiate the paper's mechanism claim.",
+      "text_only": false
+    },
+    {
+      "request": "Report all six methods in the main results, with per-unit results, paired deltas, confidence intervals, win-tie-loss counts, and robust aggregates such as median and dataset-balanced means.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The manuscript currently draws conclusions about methods whose aggregate results are omitted, and unpaired means conceal heterogeneous or dataset-weighted effects.",
+      "text_only": false
+    },
+    {
+      "request": "Add a calibration diagnostic such as classwise reliability analysis, Brier score, or top-label ECE, while clearly distinguishing calibration from NLL.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "NLL alone does not establish whether a method is more or less calibrated, despite calibration being central to the paper's framing.",
+      "text_only": false
+    },
+    {
+      "request": "Run repeated stratified train-calibration-test splits or repeated cross-validation and report paired uncertainty intervals or an appropriate hierarchical analysis over datasets, models, and splits.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The central explanation concerns finite-sample instability, which cannot be evaluated from one fixed split, and the reported AURC difference between raw and global scaling is extremely small.",
+      "text_only": false
+    },
+    {
+      "request": "Specify the exact lambda-selection protocol and evaluate lambda and calibration-size sensitivity using a nested calibration procedure or another test-independent selection rule.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Regularization cannot be reproduced or fairly evaluated without knowing how its key hyperparameter was selected, and tuning on the fitting calibration set can overfit.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate an inverse-support or uncertainty-adaptive shrinkage rule that regularizes low-support classes more strongly, and compare it with the proposed frequency weighting.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The proposed weighting weakens regularization precisely where temperature estimates are expected to have greatest variance, undermining the stated stabilization motivation.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question and negative result are potentially useful, but the submission lacks the transparency and statistical evidence needed to support its central conclusions. Severe unexplained attrition, internally inconsistent unit accounting, incomplete method results, undefined post hoc regime labels, unspecified hyperparameter selection, and a single-split protocol are blocking scientific issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable empirical paper could emerge from this project, but it requires a new review cycle built around transparent benchmark accounting, repeated splits, complete method reporting, reproducible implementation details, valid hyperparameter selection, and a redesigned mechanism analysis. These changes go beyond an ordinary revision of the present evidence.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main findings rely on a severely filtered and internally inconsistent single-split benchmark without exclusion transparency, complete results, reproducible method details, or uncertainty analysis."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one compact scope extension, such as extra operating targets, one extra model family, or a cleaner multi-dataset audit.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

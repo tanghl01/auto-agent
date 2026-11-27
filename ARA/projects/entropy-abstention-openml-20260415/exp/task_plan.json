@@ -1,0 +1,166 @@
+{
+  "project_title": "Calibration-Aware Entropy Abstention for Multiclass Tabular Classification on Public OpenML Benchmarks",
+  "research_question": "In multiclass tabular classification on public OpenML benchmarks, is the main limitation of entropy-based abstention poor probability calibration rather than poor ranking of ambiguous examples?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "OpenML Benchmark Curation and Split Generation",
+      "type": "data",
+      "description": "Query OpenML for public multiclass tabular classification tasks, filter to datasets with 3 or more classes and roughly 1,000 to 100,000 rows, standardize metadata, and create reproducible train/calibration/test splits. Persist dataset manifests, feature schemas, and split indices so downstream scripts use identical data partitions.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML public task listings and dataset metadata",
+        "Selection rules for class count, row count, feature types, and missingness",
+        "Random seed and split proportions"
+      ],
+      "outputs": [
+        "datasets/manifest.json with selected task IDs and metadata",
+        "Per-dataset split files with train/calibration/test indices",
+        "Per-dataset feature schema files describing numeric and categorical columns"
+      ],
+      "success_criteria": "At least 15 and at most 30 eligible datasets are selected, each has valid train/calibration/test splits with no overlap, and all metadata needed for preprocessing is saved.",
+      "estimated_compute": "low",
+      "code_hint": "Use openml to list classification tasks, filter by number of classes and instances, download metadata only first, then fetch selected datasets. Infer numeric/categorical columns, stratify splits with sklearn, and save a manifest plus split index files as JSON/CSV."
+    },
+    {
+      "id": "task_02",
+      "name": "Classical Model Baselines with Raw Abstention Scores",
+      "type": "baseline",
+      "description": "Train compute-efficient multiclass tabular baselines on each dataset and evaluate uncalibrated selective classification. Models should include multinomial logistic regression, random forest, gradient-boosted trees, and a small MLP. Compute raw predictive probabilities and derive entropy, max-probability, and top-2 margin abstention scores on the test split.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Dataset manifest, split files, and feature schemas from task_01",
+        "Model hyperparameter templates",
+        "Preprocessing rules for numeric imputation, categorical imputation, and one-hot encoding where required"
+      ],
+      "outputs": [
+        "Per-dataset, per-model prediction files with true labels and uncalibrated probabilities",
+        "Training logs and standard predictive metrics for each model",
+        "Raw abstention score files for entropy, max probability, and margin"
+      ],
+      "success_criteria": "All baseline models complete on the curated dataset set without data leakage, produce valid multiclass probability vectors summing to 1, and generate test predictions for at least 90% of dataset-model pairs.",
+      "estimated_compute": "medium",
+      "code_hint": "Build sklearn pipelines for preprocessing plus logistic regression, random forest, HistGradientBoosting or LightGBM/XGBoost, and MLPClassifier. Train on train split only, predict on calibration and test, and store probabilities and logits-like outputs where available."
+    },
+    {
+      "id": "task_03",
+      "name": "Transformer Row-Serialization Training Control",
+      "type": "training",
+      "description": "Train a small HuggingFace transformer as a supplementary control by serializing tabular rows into compact text prompts and fine-tuning a small causal LM or encoder model for multiclass prediction on a small subset of selected datasets. This task tests whether the calibration-versus-ranking conclusions hold for a probability-producing model family outside classical tabular learners while respecting local GPU limits.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "A subset of 3 to 5 datasets from task_01 with manageable feature counts",
+        "Serialized row-text templates built from tabular features",
+        "Small pretrained HuggingFace model such as Qwen2.5-0.5B, TinyLlama-1.1B, or DistilBERT",
+        "PEFT/LoRA and quantization settings"
+      ],
+      "outputs": [
+        "Fine-tuned adapter checkpoints",
+        "Calibration-split and test-split prediction files with class probabilities",
+        "Training summaries including runtime, memory use, and validation accuracy"
+      ],
+      "success_criteria": "At least one real pretrained transformer is fine-tuned successfully on real OpenML-derived data within 30 minutes per dataset, fits within 12GB VRAM using LoRA and quantization if needed, and produces usable multiclass probability outputs on test data.",
+      "estimated_compute": "medium",
+      "code_hint": "Convert each row to a concise textual template like 'col_a=...; col_b=...'. Use transformers + peft with a small model, limit training to at most 10,000 train rows and 2,000 evaluation rows per dataset, and export softmax probabilities for calibration/test splits. Prefer 4-bit or 8-bit loading with bitsandbytes when using a causal LM."
+    },
+    {
+      "id": "task_04",
+      "name": "Post-hoc Calibration Sweep",
+      "type": "experiment",
+      "description": "Fit post-hoc multiclass calibrators on the held-out calibration split for all trained models and compare calibrated versus raw abstention behavior while holding model weights fixed. Include robust methods first, such as temperature scaling and isotonic-style one-vs-rest calibration, and add vector scaling or Dirichlet calibration only if implementation is stable.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Uncalibrated calibration-split and test-split probabilities from task_02 and task_03",
+        "Calibration method configurations",
+        "Coverage grid and target risk thresholds"
+      ],
+      "outputs": [
+        "Per-dataset, per-model calibrated probability files",
+        "Calibration metrics including NLL, Brier score, and multiclass ECE before and after calibration",
+        "Selective prediction metrics for raw and calibrated entropy, max probability, and margin"
+      ],
+      "success_criteria": "Calibrators fit without using test labels, produce valid probability distributions, and generate paired raw-versus-calibrated metrics for the majority of model-dataset combinations.",
+      "estimated_compute": "low",
+      "code_hint": "Implement temperature scaling on logits when available, otherwise optimize over log-probabilities; use sklearn isotonic regression in one-vs-rest fashion with renormalization; optionally use dirichletcal if available. Compute AURC, selective risk at fixed coverage, coverage at fixed risk, AUROC, and AUPRC for error detection."
+    },
+    {
+      "id": "task_05",
+      "name": "Heterogeneity and Failure-Mode Ablations",
+      "type": "ablation",
+      "description": "Characterize when calibration helps and when ranking failure dominates by stratifying results by model family, class count, class imbalance, dataset size, and baseline calibration quality. Quantify whether selective-risk gains occur mainly without large ranking gains, which is the key operational signature of the hypothesis.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Raw and calibrated prediction metrics from task_04",
+        "Dataset metadata from task_01",
+        "Model family labels and training summaries from task_02 and task_03"
+      ],
+      "outputs": [
+        "Ablation tables by model family and dataset regime",
+        "Per-regime effect-size summaries for calibrated versus raw entropy",
+        "Failure-case lists where calibration metrics improve but selective metrics do not"
+      ],
+      "success_criteria": "The script produces interpretable subgroup summaries that distinguish calibration-driven gains from ranking-driven gains and identifies at least one regime boundary or failure pattern.",
+      "estimated_compute": "low",
+      "code_hint": "Merge metrics with dataset meta-features, bin datasets by class count and imbalance, compute deltas for AURC and ranking metrics, and summarize whether entropy gains co-occur with stable or unchanged ranking quality."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Statistical Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate all per-dataset results into publication-ready tables and figures. Compute paired statistical tests comparing calibrated and uncalibrated entropy, reconcile results across model families, and generate risk-coverage plots, calibration plots, and summary figures that directly address the hypothesis.",
+      "dependencies": [
+        "task_05"
+      ],
+      "inputs": [
+        "All per-dataset metrics and ablation outputs from prior tasks",
+        "Figure and table configuration settings",
+        "Significance-testing settings"
+      ],
+      "outputs": [
+        "Final summary CSV/JSON tables",
+        "Figures for risk-coverage curves, reliability diagrams, and paired improvement plots",
+        "Statistical test results including Wilcoxon signed-rank p-values and effect sizes",
+        "A concise machine-readable results summary indicating whether the hypothesis is supported, partially supported, or not supported"
+      ],
+      "success_criteria": "The script produces a complete reconciled result package with final figures and statistics, and the outputs are sufficient to determine whether calibration is the dominant driver of entropy abstention improvements.",
+      "estimated_compute": "low",
+      "code_hint": "Load all metric files, aggregate by dataset and model, run paired Wilcoxon tests on calibrated-minus-raw entropy AURC and selective-risk deltas, create seaborn/matplotlib figures, and export a final JSON summary with key claims supported by numeric evidence."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "openml",
+      "xgboost",
+      "lightgbm",
+      "torch",
+      "transformers",
+      "datasets",
+      "peft",
+      "accelerate",
+      "bitsandbytes"
+    ],
+    "data_sources": [
+      "Public OpenML multiclass tabular classification tasks and datasets fetched via the OpenML API",
+      "Pretrained small HuggingFace models downloaded from the Hugging Face Hub for the supplementary transformer control"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 240
+  }
+}

@@ -1,0 +1,71 @@
+\section{A Self-Contained Proof of the DeLaViña--Waller Bound}\label{sec:wowii13-proof}
+
+DeLaViña and Waller proved \Cref{prop:wowii13} in 2004 \citep{delavinaWaller2004}.  We include a self-contained presentation because this is the only nontrivial input used in the strict-average branch and because the explicit witness is the one mirrored in Lean.  Whereas the published theorem is stated using the maximum \(\lambda(G)\), the formulation below first fixes an arbitrary vertex \(v\) and proves the corresponding bound with \(\alpha(G[N(v)])\).  It is an explicit diameter-path deletion construction; no novelty is claimed for the auxiliary inequality or for this reformulation.
+
+\begin{proof}[Proof of \Cref{prop:wowii13}]
+It is enough to prove the following vertexwise strengthening: for every vertex \(v\),
+\[
+  \diam(G)+\alpha(G[N(v)])-1\le b(G).
+\]
+Taking \(v\) to maximize \(\alpha(G[N(v)])\) then gives \Cref{prop:wowii13}.  Put \(D=\diam(G)\), and let \(A\subseteq N(v)\) be an independent set of size \(\alpha(G[N(v)])\).
+
+If \(D\le2\), then \(\{v\}\cup A\) induces a bipartite star of order \(|A|+1\), so
+\[
+  D+|A|-1\le |A|+1\le b(G).
+\]
+Assume from now on that \(D\ge3\).  Choose a diametral geodesic
+\[
+  P:x_0,x_1,\ldots,x_D.
+\]
+For indices on this geodesic, the distance identity
+\[
+  \dist(x_i,x_j)=|i-j|
+\]
+holds; otherwise a shorter route between \(x_i\) and \(x_j\) could be spliced into \(P\), contradicting that \(P\) has length \(D\).
+
+Let
+\[
+  Q=\{i\in\{0,\ldots,D\}:\dist(v,x_i)\le2\}.
+\]
+The set \(Q\) has at most five elements.  Indeed, if \(i\le j\) are in \(Q\), then
+\[
+  j-i=\dist(x_i,x_j)\le \dist(x_i,v)+\dist(v,x_j)\le4.
+\]
+Similarly, the subset
+\[
+  R=\{i\in Q:\dist(v,x_i)\le1\}
+\]
+has at most three elements, since two indices in \(R\) differ by at most two.
+
+We next choose a small add-back set \(T\subseteq Q\) with three properties:
+\[
+  |T|+3\ge |Q|,\qquad |T|\le2,\qquad
+  \dist(v,x_i)=2\ \text{for every }i\in T,
+\]
+and all indices in \(T\) have the same parity.  If \(|Q|\le3\), take \(T=\varnothing\).  If \(|Q|=4\), then \(Q\setminus R\) is nonempty because \(|R|\le3\), so one may choose any single index of \(Q\setminus R\).  If \(|Q|=5\), let \(m\) and \(M\) be the minimum and maximum elements of \(Q\).  The preceding bound forces \(M-m=4\).  Both endpoints have distance exactly two from \(v\); for example, if \(\dist(v,x_m)\le1\), then \(\dist(x_m,x_M)\le1+2=3\), contradicting \(\dist(x_m,x_M)=4\).  Thus \(T=\{m,M\}\) works, and its two indices have the same parity.
+
+Define the retained index set
+\[
+  I=(\{0,\ldots,D\}\setminus Q)\cup T
+\]
+and let \(P_I=\{x_i:i\in I\}\).  Since the vertices on \(P\) are distinct,
+\[
+  |P_I|=D+1-|Q|+|T|\ge D-2.
+\]
+Moreover, \(A\) is disjoint from \(P_I\): every vertex of \(A\) is adjacent to \(v\), while a retained path vertex either lies outside \(Q\), hence has distance greater than two from \(v\), or belongs to \(T\), hence has distance exactly two from \(v\).  The vertex \(v\) itself is also outside \(A\cup P_I\).  Therefore
+\[
+  |\{v\}\cup A\cup P_I|=1+|A|+|P_I|\ge D+|A|-1.
+\]
+
+It remains to check bipartiteness.  Let \(c\) be the common parity of the indices in \(T\), taking \(c=0\) when \(T=\varnothing\), and let \(d=1-c\).  Put
+\[
+  P_0=\{x_i:i\in I,\ i\equiv c\pmod 2\},
+  \qquad
+  P_1=\{x_i:i\in I,\ i\equiv d\pmod 2\}.
+\]
+Consider the partition
+\[
+  L=A\cup P_1,\qquad R=\{v\}\cup P_0
+\]
+of \(S=\{v\}\cup A\cup P_I\).  Vertices of the same parity on the geodesic are nonadjacent, because any edge between two nonconsecutive geodesic vertices would shorten \(P\).  Hence \(P_0\) and \(P_1\) are independent.  The set \(A\) is independent by construction.  No vertex of \(A\) is adjacent to a vertex of \(P_1\): if \(x_i\in P_1\) lies outside \(Q\), adjacency through a vertex of \(A\subseteq N(v)\) would give \(\dist(v,x_i)\le2\), while if \(x_i\in T\), then \(i\) has parity \(c\), not \(d\).  Finally, \(v\) is not adjacent to any vertex of \(P_0\), since retained indices outside \(Q\) have distance greater than two from \(v\), and retained indices in \(T\) have distance exactly two.  Thus both \(L\) and \(R\) are independent, so \(G[S]\) is bipartite.  The order bound above gives an induced bipartite subgraph of order at least \(D+|A|-1\), proving the vertexwise strengthening and hence the proposition.
+\end{proof}

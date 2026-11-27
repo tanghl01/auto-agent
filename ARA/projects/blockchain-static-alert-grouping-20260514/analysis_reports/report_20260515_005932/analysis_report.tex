@@ -1,0 +1,353 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Deterministic Evidence-Aware Grouping and False-Positive Boundaries for Local Smart-Contract Static-Analysis Alerts}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-15 01:03:19 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Deterministic Evidence-Aware Grouping and False-Positive Boundaries for Local Smart-Contract Static-Analysis Alerts \\
+Execution project name & blockchain-static-alert-grouping-20260514 \\
+Research question & Can a deterministic, evidence-aware post-detection pipeline group duplicate smart-contract static-analysis alerts and apply explicit false-positive boundaries in a way that substantially reduces alert volume while preserving locally plausible findings better than structural-only baselines? \\
+Tasks planned & 6 \\
+Tasks completed & 6 \\
+Tasks failed & 0 \\
+Run start & 2026-05-15T00:19:37+00:00 \\
+Run end & 2026-05-15T00:59:32+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment set evaluated a deterministic, local-only post-detection pipeline for smart-contract static-analysis alerts. All six planned tasks completed successfully in the run recorded under \path{/home/biostar/work/projects/auto-research-agent/projects/blockchain-static-alert-grouping-20260514}. The pipeline built a provenance-preserving normalized inventory, reproduced structural grouping baselines, ran an evidence-aware grouping method, applied explicit false-positive boundary rules grounded in local audit rationales, executed ablations, and consolidated final metrics and figures.
+
+The strongest verified result is that the evidence-aware grouping stage materially reduced alert volume while improving grouping fidelity on the report-backed benchmark subset. The normalized inventory contained 614 records across 18 protocols, with 0 provenance-broken records and no fallback reconstruction required. Evidence-aware grouping reduced the 614 raw alerts to 285 grouped findings, a raw-to-grouped reduction rate of 0.535831. On the report-backed evaluation subset, the evidence-aware method achieved pair F1 \(= 1.0\), adjusted Rand index \(= 1.0\), exact group recovery rate \(= 1.0\), and split reference group rate \(= 0.0\), outperforming the strongest local structural baseline by \(+0.265185\) pair F1, \(+0.269453\) adjusted Rand index, and \(+0.548387\) exact group recovery rate.
+
+The false-positive boundary stage then removed 276 findings and retained 338, for a raw-to-retained reduction rate of 0.449511 and a group-assignment retention rate of 0.550489. Report-backed findings were not fully preserved: 208 were retained and 150 were removed, corresponding to a report-backed findings retention rate of 0.581006. This is adequate for an internal filtering experiment, but it is also the main quantitative caution for downstream claim strength.
+
+The run produced a usable artifact package, including normalized inventories, grouping assignments, rule-removal ledgers, ablation tables, final metrics, and deterministic PNG figures. The main remaining weakness is not task completion but measurement completeness around provenance-robustness ablations and the need to validate whether removed report-backed findings are acceptable false positives or harmful over-filtering.
+
+\section{Experiment Set Covered}
+
+The experiment set followed the six-task plan exactly and executed all tasks once in the final run. No task failed, and no task output was marked reused. Table~\ref{tab:task-status} summarizes scope and status.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Task coverage and execution status}
+\label{tab:task-status}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.12\textwidth}p{0.33\textwidth}p{0.14\textwidth}p{0.11\textwidth}p{0.18\textwidth}}
+\hline
+Task ID & Task name & Type & Status & Key outcome \\
+\hline
+task\_01 & Setup and Provenance-Preserving Inventory Build & setup & success & Non-empty normalized inventory with provenance coverage and anchor extraction \\
+task\_02 & Structural Grouping Baselines and Benchmark Reproduction & baseline & success & Four structural baselines reproduced exactly against pilot benchmark artifacts \\
+task\_03 & Evidence-Aware Grouping Experiment & experiment & success & Deterministic evidence-aware grouping and benchmark evaluation completed \\
+task\_04 & False-Positive Boundary Rule Engine & experiment & success & Six rule families applied with machine-readable removal ledger \\
+task\_05 & Ablation and Control Runs & ablation & success & Sixteen conditions executed across grouping, filtering, and leave-one-out controls \\
+task\_06 & Final Metrics, Diagnostics, and Figure Generation & analysis & success & Final metric package, summary tables, and deterministic figures produced \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The experiment scope matches the project proposal: the work is centered on post-detection consolidation rather than new detector development. Inputs came from local scanner and audit artifacts, prior local ARA outputs, and a pilot benchmark corpus. The task chain also preserved the intended evidence hierarchy: raw scanner findings and audit-derived anchors were normalized first, grouping was evaluated separately from filtering, and combined effects were assessed only after both components were independently materialized.
+
+Threat-model-wise, this run should be interpreted as evidence consolidation for disclosed historical artifacts, not exploit discovery. The output tables distinguish grouping performance, removal behavior, and retention behavior, which is appropriate for a blockchain-security evidence pipeline where scanner findings, manual rationales, and benchmark-backed truth are not interchangeable.
+
+\section{Data and Artifact Inventory}
+
+The normalized inventory was produced at \path{exp/task_01/normalized_findings.jsonl} and diagnostics at \path{exp/task_01/inventory_diagnostics.json}. Task~01 reported 614 normalized records, 613 anchor candidates, 18 unique protocols, 2 source types, 0 provenance-broken records, and \texttt{fallback\_used = false}. This is important because the proposal identified provenance collapse as a major methodological risk; in this run, that failure mode did not occur at inventory-build time.
+
+The main downstream artifacts are summarized in Table~\ref{tab:artifact-inventory}. These files are sufficient to audit the main claims in the report.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Primary artifacts used for analysis and claim support}
+\label{tab:artifact-inventory}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.24\textwidth}p{0.20\textwidth}p{0.46\textwidth}}
+\hline
+Task & Artifact path & Role in analysis \\
+\hline
+task\_01 & \path{exp/task_01/normalized_findings.jsonl} & Canonical normalized alert inventory used by all later tasks \\
+task\_01 & \path{exp/task_01/anchor_candidates.jsonl} & Anchor candidates for retention and grouping evaluation \\
+task\_02 & \path{exp/task_02/baseline_metrics.json} & Structural grouping baseline metrics \\
+task\_02 & \path{exp/task_02/baseline_reproduction_report.json} & Exact benchmark reproduction check against pilot artifacts \\
+task\_03 & \path{exp/task_03/evidence_grouping_metrics.json} & Evidence-aware grouping metrics and baseline comparison \\
+task\_03 & \path{exp/task_03/evidence_group_assignments.jsonl} & Per-row deterministic group assignments and selected grouping rules \\
+task\_03 & \path{exp/task_03/grouping_decision_trace.jsonl} & Decision trace for grouping auditability \\
+task\_04 & \path{exp/task_04/false_positive_boundary_ledger.jsonl} & Per-removal rule family, rationale, evidence pointer, and confidence \\
+task\_04 & \path{exp/task_04/rule_family_summary.json} & Aggregate counts by rule family and protocol \\
+task\_05 & \path{exp/task_05/ablation_metrics.json} & Condition-level reduction and retention metrics \\
+task\_05 & \path{exp/task_05/evidence_channel_contribution_table.csv} & Evidence-channel leave-one-out comparisons \\
+task\_05 & \path{exp/task_05/rule_contribution_table.csv} & Rule-family leave-one-out impact table \\
+task\_06 & \path{exp/task_06/final_metrics.json} & Consolidated verified metrics and weaker or partial metrics \\
+task\_06 & \path{exp/task_06/final_tables.csv} & Final tabular summaries used for reporting \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The produced figures were \path{figure_reduction_by_category.png}, \path{figure_retention_vs_reduction.png}, and \path{figure_ablation_impact.png} under task~06 outputs. Task~06 explicitly notes that figures were rendered with a deterministic stdlib PNG backend, which supports reproducibility of visual outputs, although the report here treats the quantitative JSON and CSV artifacts as the primary evidence.
+
+\section{Task-by-Task Results}
+
+\textbf{task\_01: Setup and provenance-preserving inventory build.} The inventory build succeeded without fallback reconstruction. The resulting inventory contained 614 normalized records and 613 anchor candidates, with 18 unique protocols and 2 source types. Provenance coverage was complete at the level reported by diagnostics, with 0 provenance-broken records. This task therefore satisfied the core gating requirement for the full experiment: a stable, non-empty, provenance-preserving starting inventory.
+
+\textbf{task\_02: Structural grouping baselines and benchmark reproduction.} Four baseline grouping heuristics were run: \texttt{file\_line}, \texttt{file\_function}, \texttt{detector\_label}, and \texttt{scanner\_native}. On the pilot benchmark slice (\(n = 25\)), \texttt{file\_line} was strongest by the provided benchmark metrics, with pair F1 \(= 0.769231\), adjusted Rand index \(= 0.764398\), and exact group recovery rate \(= 0.85\). \texttt{detector\_label} showed a distinct overmerge signature, including a low pair precision of 0.080645 and an overmerged predicted group rate of 0.375. The benchmark reproduction report showed exact agreement with pilot reference metrics: exact match was true, and both maximum and mean absolute deltas were 0.0 across the compared numeric columns. This validates the baseline implementation against the local benchmark artifacts rather than only against internally generated outputs.
+
+\textbf{task\_03: Evidence-aware grouping experiment.} The grouping experiment operated on a larger report-backed evaluation subset of 358 rows, organized into 155 reference groups, with 54 duplicated reference groups and maximum reference group size 23. The evidence-aware grouping produced 285 groups overall and 155 report-backed groups. On the report-backed benchmark subset, the evidence-aware method achieved perfect reported fidelity: pair F1 \(= 1.0\), adjusted Rand index \(= 1.0\), exact group recovery rate \(= 1.0\), and split reference group rate \(= 0.0\). Relative to the strongest local structural baseline on the same subset, the gains were \(+0.265185\) in pair F1, \(+0.269453\) in adjusted Rand index, and \(+0.548387\) in exact group recovery rate. The local strongest structural baseline in this subset was \texttt{file\_function}, not \texttt{file\_line}; it had pair F1 \(= 0.734815\), adjusted Rand index \(= 0.730547\), exact group recovery rate \(= 0.451613\), predicted group count 142, and split reference group rate \(= 0.109677\). This difference between the small pilot benchmark winner and the larger report-backed subset winner is itself informative: ranking among simple heuristics is not stable across evaluation slices.
+
+\textbf{task\_04: False-positive boundary rule engine.} The filtering stage loaded 614 findings, 614 group assignments, and 43 markdown evidence files. It retained 338 findings and removed 276, yielding a retention rate of 0.550489 and removal rate of 0.449511. Six rule families were triggered. The preliminary anchor-retention artifact reported \texttt{anchor\_retention\_ok = true}, which indicates that the task met its own threshold for continued analysis. However, the report-backed subgroup was only partially retained: out of 358 report-backed findings implied by 208 retained plus 150 removed, only 208 remained after filtering. This makes the filtering stage useful as a false-positive boundary prototype, but not yet safe to treat as a claim-final retention policy.
+
+\textbf{task\_05: Ablation and control runs.} Sixteen conditions were executed, including raw control, grouping-only, filtering-only, combined, six leave-one-filter-rule-out controls, one leave-one-group-rule-out control, and evidence-channel leave-one-out conditions. Available evidence channels were \texttt{file\_name}, \texttt{function\_name}, \texttt{incident\_id}, \texttt{line\_span}, and \texttt{protocol}. Available filter rules were \texttt{constant\_denominator}, \texttt{explicit\_zero\_guard}, \texttt{interface\_or\_declaration\_only}, \texttt{onlyPool\_or\_role\_gate}, \texttt{public\_erc20\_entrypoint}, and \texttt{pure\_or\_view\_non\_stateful}. The only available group rule reported in the summary was \texttt{protocol\_file\_line}. The summary also reported \texttt{raw\_row\_count = 613} and \texttt{missing\_assignment\_count = 613}, which conflicts with the 614-row counts reported in task\_01, task\_03, and task\_04 and should be treated as a schema or counting inconsistency rather than a confirmed data-loss event.
+
+\textbf{task\_06: Final metrics, diagnostics, and figure generation.} task\_06 reconciled prior outputs into final metrics and produced summary tables and figures. Its key metrics reported \texttt{anchor\_retention\_ok = true}, \texttt{raw\_alert\_count = 614}, \texttt{evidence\_group\_count = 285}, \texttt{report\_backed\_group\_count = 155}, \texttt{retained\_total\_findings = 338}, and \texttt{removed\_total\_findings = 276}. The task also emitted a research seed noting that evidence-channel leave-one-out analysis lacks sufficient structural fidelity measurements for strong provenance-robustness claims, even though the corresponding CSV schema lists fidelity columns. The safest interpretation is that the raw ablation outputs exist, but the final aggregation layer still treated part of that evidence as incomplete or non-comparable.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Setup and Provenance-Preserving Inventory Build & completed &  \\
+task\_02 & Structural Grouping Baselines and Benchmark Reproduction & completed &  \\
+task\_03 & Evidence-Aware Grouping Experiment & completed &  \\
+task\_04 & False-Positive Boundary Rule Engine & completed &  \\
+task\_05 & Ablation and Control Runs & completed &  \\
+task\_06 & Final Metrics, Diagnostics, and Figure Generation & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsubsection*{task\_05 Summary}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.48\linewidth}L{0.42\linewidth}@{}}
+\toprule
+Metric & Value \\
+\midrule
+condition count & 16 \\
+missing assignment count & 613 \\
+raw row count & 613 \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection*{Data Figures}
+
+\addcontentsline{toc}{subsection}{Data Figures}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_reduction_by_category.png}}
+
+\caption{Figure Reduction By Category}
+
+\label{fig:analysis-report-1}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_retention_vs_reduction.png}}
+
+\caption{Figure Retention Vs Reduction}
+
+\label{fig:analysis-report-2}
+
+\end{figure}
+
+Table~\ref{tab:primary-metrics} summarizes the main verified outcome metrics that support the core research question.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Primary verified metrics}
+\label{tab:primary-metrics}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.42\textwidth}p{0.18\textwidth}p{0.28\textwidth}}
+\hline
+Metric & Value & Interpretation \\
+\hline
+Raw alert count & 614 & Starting inventory size after normalization \\
+Evidence group count & 285 & Group count after evidence-aware consolidation \\
+Report-backed group count & 155 & Reference-group scale for benchmarked subset \\
+Retained total findings & 338 & Findings remaining after false-positive boundary filtering \\
+Removed total findings & 276 & Findings removed by deterministic boundary rules \\
+Raw-to-grouped reduction rate & 0.535831 & Grouping alone eliminated slightly more than half of raw alert volume \\
+Raw-to-report-backed-group reduction rate & 0.747557 & Reduction when comparing raw alerts to report-backed grouped benchmark units \\
+Raw-to-retained-findings reduction rate & 0.449511 & Net reduction after filtering stage \\
+Group-assignment retention rate & 0.550489 & Fraction of grouped findings retained after filtering \\
+Report-backed findings retention rate & 0.581006 & Retention among report-backed findings only \\
+Evidence pair F1 & 1.0 & Perfect reported pairwise grouping fidelity on benchmark subset \\
+Evidence adjusted Rand index & 1.0 & Perfect reported clustering agreement on benchmark subset \\
+Evidence exact group recovery rate & 1.0 & All reference groups exactly recovered on benchmark subset \\
+Evidence split reference group rate & 0.0 & No benchmark reference groups were split by evidence-aware grouping \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The structural baseline results support two distinct conclusions. First, baseline behavior varies sharply by heuristic and evaluation slice. On the small pilot benchmark (\(n = 25\)), \texttt{file\_line} was strongest, with pair recall \(= 1.0\) and exact group recovery rate \(= 0.85\), although pair precision was only 0.625. \texttt{scanner\_native} was conservative, with pair precision \(= 1.0\) but pair recall \(= 0.0\), meaning it avoided overmerging at the cost of failing to recover known duplicate structure. \texttt{detector\_label} was the weakest practical baseline for consolidation because it produced large cross-artifact clusters: the largest detector-label cluster had size 84, and task\_02 flagged this as a negative-result research seed. Second, on the larger report-backed evaluation subset (\(n = 358\)), \texttt{file\_function} became the strongest local structural baseline, with pair F1 \(= 0.734815\) and adjusted Rand index \(= 0.730547\). This shift indicates that baseline ranking is context-sensitive and that small pilot slices are not sufficient to select a globally best structural heuristic.
+
+The evidence-aware grouping result is materially stronger than those baselines on the subset where benchmark labels were available. The measured deltas versus the strongest local structural baseline were:
+\[
+\Delta \text{pair F1} = +0.265185,\quad
+\Delta \text{ARI} = +0.269453,\quad
+\Delta \text{exact recovery rate} = +0.548387,\quad
+\Delta \text{split reference group rate} = -0.109677.
+\]
+The negative delta on split rate is favorable because the split rate moved from 0.109677 to 0.0. Relative to the strongest provided structural baseline, the evidence-aware method still improved pair F1 by \(+0.230769\) and achieved equal or better split behavior.
+
+The filtering stage improved reduction but introduced the main retention tradeoff. Starting from 614 grouped assignments, the rule engine removed 276 findings and retained 338. The net retention rate of 0.550489 means that nearly half of the grouped alerts were discarded. Because the report-backed subgroup retained only 208 of 358 findings, the removal policy cannot yet be assumed to preserve all locally plausible findings. The task does report \texttt{anchor\_retention\_ok = true}, which suggests that the internal retention threshold was met, but the exact threshold definition is not given in the supplied summary artifacts and should therefore not be inferred beyond the boolean success condition.
+
+The ablation configuration was appropriately structured for causal interpretation. Sixteen conditions covered raw control, grouping-only, filtering-only, combined, and leave-one-out variants over both rule families and evidence channels. Available evidence channels were five in number, and available filter rules were six. This is a reasonable internal design for isolating contributions. However, the present report can only safely make a strong claim about the existence of these ablations and their artifact outputs, not about all per-channel effect sizes, because task\_06 identifies remaining measurement gaps in provenance-robustness aggregation.
+
+\section{Robustness, Failures, and Caveats}
+
+The experiment run itself was operationally robust: all tasks completed successfully, no tasks failed, fallback inventory reconstruction was not needed, and the primary artifact chain is intact. The inventory builder reported 0 provenance-broken records, which is a strong positive result given the proposal's concern about provenance loss causing uninterpretable downstream metrics.
+
+The main caveat is not execution failure but evaluation scope. The perfect grouping scores in task\_03 were reported on the report-backed evaluation subset, not on all 614 raw alerts. The benchmark summary for task\_03 explicitly states \texttt{subset\_size = 358} and \texttt{reference\_group\_count = 155}. The evidence-aware grouping should therefore be described as benchmark-perfect on the evaluated subset, not universally validated over the full corpus.
+
+A second caveat is that the filtering stage removes a substantial fraction of report-backed findings. task\_04 reports 150 report-backed findings removed and 208 retained. That is compatible with the project's aim of explicit false-positive boundaries, but it also means that the current rule set may still be too aggressive, may be applying correct rules to imperfectly normalized inputs, or may be acting on report-backed findings that were not true positive anchors. The supplied artifacts do not resolve which explanation dominates.
+
+A third caveat concerns internal count consistency. task\_01 and task\_04 consistently report 614 findings or assignments, while the task\_05 summary reports \texttt{raw\_row\_count = 613} and \texttt{missing\_assignment\_count = 613}. Because task\_04 successfully loaded 614 group assignments and task\_05 completed all 16 conditions, the safest interpretation is a count mismatch in task\_05 summary logic or canonical row-universe construction, not a confirmed missing-assignment collapse. This should still be corrected before any externalized claims are made.
+
+A fourth caveat concerns provenance-robustness measurement completeness. task\_06 notes that provenance robustness structural metrics are partial because the task\_05 evidence-channel CSV omits those values at aggregation time. At the same time, the artifact inventory shows that \path{exp/task_05/evidence_channel_contribution_table.csv} has columns for \texttt{combined\_pair\_f1}, \texttt{loo\_pair\_f1}, \texttt{combined\_adjusted\_rand\_index}, \texttt{loo\_adjusted\_rand\_index}, and exact group recovery rates. This indicates a pipeline-level inconsistency: either some values were absent or non-comparable when task\_06 aggregated them, or the aggregation layer was more conservative than the raw CSV schema suggests. Until reconciled, claims about evidence-channel robustness should remain qualified.
+
+Finally, the false-positive boundary engine triggered six rule families, while the original proposal listed eight candidate predicate families, including \texttt{callback\_duplicate} and \texttt{trusted\_architecture\_assumption}. The supplied summaries do not show those two among the active rule families in task\_05. This may mean they were not implemented, were implemented but not triggered, or were folded into other rule families. The report should therefore not claim full proposal-level rule coverage.
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The highest-priority follow-up is to recompute and reconcile the evidence-channel ablation metrics so that provenance robustness can be evaluated with the same structural fidelity metrics used elsewhere. The next run should ensure that leave-one-evidence-channel-out conditions report pair F1, adjusted Rand index, exact group recovery rate, retention rate, lost-anchor indicators, and lost-provenance indicators in a single comparable table, then verify that task\_06 ingests those values without downgrading them to partial evidence.
+
+The second priority is targeted review of the 150 report-backed findings removed by the false-positive boundary stage. The ledger at \path{exp/task_04/false_positive_boundary_ledger.jsonl} should be stratified by rule family and protocol to determine whether removals are concentrated in one problematic predicate family or reflect a broader normalization or linkage issue. This is the critical experiment for separating healthy false-positive suppression from harmful over-filtering.
+
+The third priority is to resolve the 614-versus-613 row-count inconsistency between task\_01 and task\_04 on one side and task\_05 on the other. The experiment should be rerun with explicit assertions that canonical row-universe size, group-assignment count, and ablation raw-control count are identical. If one row is intentionally dropped, the reason should be emitted in a diagnostics artifact rather than only appearing as a summary discrepancy.
+
+The fourth priority is broader benchmarking beyond the report-backed subset. The current perfect grouping result is strong but subset-bounded. A follow-up should extend labeled evaluation to additional locally anchored findings, or construct a larger adjudicated benchmark slice from the existing audit corpus, so that evidence-aware grouping can be tested on a wider range of protocols and alert categories without relying on the current 358-row benchmark subset alone.
+
+The fifth priority is rule-family coverage and calibration. The proposal listed eight boundary predicates, while the executed condition set exposed six active filter rules. The next run should explicitly report, for every candidate rule family, whether it was implemented, triggered zero times, or excluded. This will make ablation coverage auditable and will separate missing implementation from simply inactive predicates.
+
+The sixth priority is recovery of the detector-label failure mode through stronger anchors. task\_02 identified a largest detector-label cluster of 84, which is direct evidence of label-only overmerge behavior. A focused follow-up should test whether adding file-level or function-level anchors to that baseline can recover useful local structure without reproducing the full evidence-aware pipeline. That would clarify how much of task\_03's gain comes from richer evidence channels versus from the specific grouping logic.
+
+The seventh priority is analyzer-stratified error analysis. The negative-result seed in task\_02 raises the possibility that some analyzers are disproportionately responsible for label-only overmerge behavior. The next run should break down baseline and evidence-aware grouping behavior by analyzer, protocol, and rule family so that future improvements target the highest-error slices rather than only improving aggregate metrics.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+research\_seeds.json & \path{exp/task_06/research_seeds.json} \\
+results.json & \path{exp/task_06/results.json} \\
+final\_metrics.json & \path{exp/task_06/final_metrics.json} \\
+final\_tables.csv & \path{exp/task_06/final_tables.csv} \\
+.ara\_codex\_status.json & \path{exp/task_06/.ara_codex_status.json} \\
+results.json & \path{exp/task_05/results.json} \\
+ablation\_metrics.json & \path{exp/task_05/ablation_metrics.json} \\
+ablation\_runs.json & \path{exp/task_05/ablation_runs.json} \\
+evidence\_channel\_contribution\_table.csv & \path{exp/task_05/evidence_channel_contribution_table.csv} \\
+rule\_contribution\_table.csv & \path{exp/task_05/rule_contribution_table.csv} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+anchor\_retention\_prelim.json & \path{exp/task_04/anchor_retention_prelim.json} \\
+false\_positive\_boundary\_ledger.jsonl & \path{exp/task_04/false_positive_boundary_ledger.jsonl} \\
+results.json & \path{exp/task_04/results.json} \\
+rule\_family\_summary.json & \path{exp/task_04/rule_family_summary.json} \\
+boundary\_filtered\_findings.json & \path{exp/task_04/boundary_filtered_findings.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+results.json & \path{exp/task_03/results.json} \\
+evidence\_grouping\_metrics.json & \path{exp/task_03/evidence_grouping_metrics.json} \\
+grouping\_decision\_trace.jsonl & \path{exp/task_03/grouping_decision_trace.jsonl} \\
+evidence\_group\_assignments.jsonl & \path{exp/task_03/evidence_group_assignments.jsonl} \\
+evidence\_grouped\_findings.json & \path{exp/task_03/evidence_grouped_findings.json} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+baseline\_metrics.json & \path{exp/task_02/baseline_metrics.json} \\
+baseline\_reproduction\_report.json & \path{exp/task_02/baseline_reproduction_report.json} \\
+research\_seed.json & \path{exp/task_02/research_seed.json} \\
+results.json & \path{exp/task_02/results.json} \\
+baseline\_groups\_scanner\_native.json & \path{exp/task_02/baseline_groups_scanner_native.json} \\
+baseline\_groups\_detector\_label.json & \path{exp/task_02/baseline_groups_detector_label.json} \\
+baseline\_groups\_file\_function.json & \path{exp/task_02/baseline_groups_file_function.json} \\
+baseline\_groups\_file\_line.json & \path{exp/task_02/baseline_groups_file_line.json} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+research\_seeds.json & \path{exp/task_02/research_seeds.json} \\
+anchor\_candidates.jsonl & \path{exp/task_01/anchor_candidates.jsonl} \\
+inventory\_diagnostics.json & \path{exp/task_01/inventory_diagnostics.json} \\
+results.json & \path{exp/task_01/results.json} \\
+normalized\_findings.jsonl & \path{exp/task_01/normalized_findings.jsonl} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+figure\_reduction\_by\_category.png & \path{exp/task_06/figure_reduction_by_category.png} \\
+figure\_retention\_vs\_reduction.png & \path{exp/task_06/figure_retention_vs_reduction.png} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

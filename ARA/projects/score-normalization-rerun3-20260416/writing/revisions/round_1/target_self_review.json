@@ -1,0 +1,213 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper addresses a practically relevant distinction between confidence ranking and operating-point control in multiclass selective classification.",
+    "The proposed transformation is simple, model-agnostic, computationally inexpensive, and clearly described at a conceptual level.",
+    "The manuscript reports several appropriate selective-prediction metrics and candidly acknowledges that class-conditional normalization degrades AURC and risk-at-coverage relative to strong simple baselines.",
+    "Using held-out validation data for normalization and threshold selection avoids direct test-set tuning.",
+    "The discussion identifies meaningful limitations, including rare predicted classes, validation-sample instability, distribution shift, and the difference between within-class and global ranking."
+  ],
+  "weaknesses": [
+    "The central coverage-control claim is not convincingly supported. Every compared score uses a validation quantile to target coverage, so all methods should attain approximately the requested coverage under an IID validation/test protocol. The reported improvements are extremely small, while the aggregate mean absolute coverage error is actually lower for temperature scaling and raw maximum probability than for classwise quantile normalization.",
+    "The manuscript inconsistently reports 30 successful model runs while several experimental results contain 45 dataset-model pairs and refer to three models per dataset. The identities of the evaluated models are also not stated consistently.",
+    "The experimental setup is insufficiently reproducible: dataset names or OpenML IDs, dataset sizes, class counts, split construction, preprocessing, missing-value handling, categorical encoding, model hyperparameters, calibration fitting details, fallback thresholds, and random seeds are absent.",
+    "Only one split or seed appears to be evaluated. Consequently, the paper cannot distinguish method effects from train-validation-test split variability, which is especially important because the proposed method estimates empirical CDFs from potentially small predicted-class subsets.",
+    "The statistical analysis appears to treat correlated dataset-model pairs as independent units. Models evaluated on the same dataset share data and difficulty, so tests over 45 pairs may overstate effective sample size. The manuscript does not identify the test statistic, null hypothesis, unit of analysis, confidence intervals, or FDR family.",
+    "The target-risk threshold definition is incomplete and potentially invalid in finite samples: empirical selective risk is not monotone in the score threshold, the denominator can be zero, and choosing the smallest feasible threshold does not specify tie handling or a principled maximal-coverage rule.",
+    "The target-coverage procedure does not fully specify finite-sample quantiles, score ties, or randomized boundary acceptance. These details are consequential for classwise percentiles, which introduce many ties.",
+    "The method is closely related to predicted-class-stratified rank normalization or enforcing approximately equal acceptance fractions across predicted classes. The novelty relative to class-conditional calibration, group-conditional thresholding, Mondrian methods, and fairness-oriented group thresholding is not established.",
+    "The paper motivates cross-class comparability but does not directly evaluate whether equal within-predicted-class percentiles correspond to comparable correctness probabilities. Per-class risks, acceptance rates, calibration curves, and acceptance-composition shifts are missing.",
+    "Several reported summaries are difficult to reconcile. For example, the paper's AURC values near 0.054–0.066 differ materially from evidence summaries near 0.028–0.034, without explaining whether these use different score methods, models, tie conventions, or AURC definitions.",
+    "The benchmark suite may be unrepresentatively easy: mean accuracy is high and the dataset selection criteria are not given. This limits conclusions about rare classes, severe imbalance, label noise, and practically difficult tabular tasks.",
+    "The method conditions on predicted class rather than correctness or true class, so it equalizes score ranks but does not necessarily make error propensities comparable. It may force acceptance of relatively high-ranked examples from an unreliable predicted class while rejecting safer examples from another class.",
+    "The discussion and conclusion are disproportionately long and repetitive relative to the modest empirical contribution."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly identifies a distinction between ranking quality and threshold behavior, but it overstates both the empirical gap and the breadth of the evaluation. Explain why classwise percentile normalization should improve out-of-sample coverage beyond ordinary validation-quantile thresholding, since the latter already targets coverage for every score. Replace the vague claim of a broad suite and heterogeneous model families with an exact description consistent with the experiments. The contributions should emphasize that this is a benchmark observation about predicted-class rank equalization, not evidence that confidence becomes comparable in terms of correctness.",
+    "related_work": "The discussion of classical selective classification and probability calibration is reasonable but incomplete for the actual contribution. The paper should compare against literature on class-conditional or group-conditional thresholding, classwise calibration, histogram and isotonic calibration, Mondrian conformal methods, risk-controlling prediction sets, and fairness-oriented acceptance-rate constraints. It should explicitly distinguish equalizing marginal score percentiles across predicted classes from calibrating conditional correctness probabilities. Without this positioning, the method appears to be a straightforward application of stratified empirical CDF transformation.",
+    "preliminaries": "The coverage and selective-risk definitions are standard, but the finite-sample estimators and AURC convention require precise definitions. State whether AURC starts at coverage 1/n or zero, how the empty-acceptance case is handled, how ties are ordered, whether interpolation is used, and whether lower AURC values are normalized. The target-risk selector should maximize coverage subject to an explicitly defined validation-risk constraint rather than rely on an infimum whose behavior is unclear when empirical risk is nonmonotone. The target-coverage formula and its quantile convention should also be checked carefully and accompanied by an exact algorithm.",
+    "proof": "There is no theoretical proof, which is acceptable for an empirical paper, but the manuscript currently makes mechanism claims that need either formal qualification or supporting analysis. In particular, an empirical-CDF transform approximately equalizes score distributions conditional on predicted class on the same validation sample; it does not imply equal conditional error rates or better test coverage. A useful proposition could state exactly what is equalized in-sample, how ties and finite class counts affect it, and why no improvement in global ranking or out-of-sample coverage is guaranteed.",
+    "formalization": "The formalization omits implementation-critical cases. Specify the minimum class count triggering fallback, the pooled fallback map, standard-deviation regularization for z-scores, interpolation or extrapolation for test scores, treatment of unseen predicted classes, and tie-breaking. The target-risk rule needs a zero-denominator convention and a selection rule among multiple feasible thresholds. It would also help to formalize that the quantile transform effectively allocates acceptance approximately proportionally across predicted classes, thereby exposing the implicit operational objective and its potential mismatch with minimizing selective risk.",
+    "sharpness": "The paper appropriately concedes that ranking becomes worse, but its remaining positive claim is too weak and internally inconsistent to support a top-tier contribution. The reported coverage differences are on the order of 0.001–0.002, and aggregate mean absolute coverage error does not favor the proposed quantile method over all baselines. The manuscript should sharply separate validation target attainment, test coverage error, per-class acceptance balance, and correctness comparability. Claims should be restricted to the exact datasets, models, splits, targets, and tie convention evaluated. Practical significance should be demonstrated with uncertainty intervals and absolute changes, not average ranks alone.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconcile the number of model runs, model families, and matched pairs throughout the paper and provide a complete table of datasets and models.",
+    "Fully specify the experimental protocol, including OpenML IDs, dataset characteristics, splits, preprocessing, hyperparameters, calibration fitting, seeds, fallback rules, and evaluation code conventions.",
+    "Correct and operationalize the target-coverage and target-risk threshold definitions, including quantiles, ties, empty acceptance sets, nonmonotone empirical risk, and threshold selection among feasible candidates.",
+    "Reanalyze statistical uncertainty using datasets as the primary independent unit or a hierarchical method that accounts for multiple models on each dataset.",
+    "Run repeated split or seed experiments to quantify the stability of AURC, coverage error, and per-class effects.",
+    "Directly test the proposed mechanism using per-predicted-class acceptance rates, selective risks, calibration of correctness, and acceptance-composition changes.",
+    "Add relevant class-conditional calibration or group-thresholding baselines and explain how the proposed method differs from them.",
+    "Reconcile all AURC values and provide one unambiguous definition and implementation across tables, figures, and evidence summaries.",
+    "Revise the title, abstract, introduction, discussion, and conclusion so that they do not imply a general coverage-control improvement unsupported by the aggregate coverage-error results."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the stated 30 successful runs with analyses using 45 dataset-model pairs, and list every dataset, OpenML ID, model, and successful run.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current sample-size inconsistency prevents interpretation of the tables and statistical tests.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the target-risk and target-coverage equations with exact finite-sample algorithms specifying quantile convention, tie handling, empty selections, and selection among multiple feasible thresholds.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current definitions are ambiguous and can produce ill-defined or unintended selectors.",
+      "text_only": true
+    },
+    {
+      "request": "Run repeated train-validation-test splits or multiple random seeds and report confidence intervals for AURC, coverage error, and risk-at-coverage.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A classwise empirical-CDF method is particularly sensitive to validation composition, and a single split cannot establish stability.",
+      "text_only": false
+    },
+    {
+      "request": "Redo inferential comparisons with the dataset as the independent unit, or use a hierarchical model or clustered bootstrap accounting for multiple models within each dataset; define all tests and correction families.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Treating correlated dataset-model results as independent can produce anti-conservative p-values and misleading win counts.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-predicted-class acceptance, selective risk, correctness calibration, validation class counts, fallback frequency, and changes in the accepted-label distribution.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These measurements directly test the claimed cross-class comparability mechanism and reveal whether normalization sacrifices reliable classes to equalize acceptance.",
+      "text_only": false
+    },
+    {
+      "request": "Add classwise calibration and group-conditional thresholding baselines, such as classwise isotonic or histogram calibration and separate per-predicted-class thresholds chosen for the stated operating objective.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The proposed empirical-CDF transformation must be compared with methods that more directly target conditional correctness or classwise operating constraints.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the differing AURC magnitudes across reported artifacts and add an explicit description of normalization, tie treatment, integration grid, and aggregation order.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Unexplained metric discrepancies undermine confidence in the principal ranking result.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the framing to predicted-class rank equalization and state that the aggregate mean absolute coverage error does not show a consistent advantage over raw maximum probability or temperature scaling.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current coverage-control framing is stronger than the reported aggregate evidence supports.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover class-conditional calibration, group-specific thresholding, Mondrian conformal methods, and risk-control methods, with a precise comparison of objectives and guarantees.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current literature review does not adequately establish novelty or distinguish percentile equalization from existing conditional methods.",
+      "text_only": true
+    },
+    {
+      "request": "Add a compact figure showing, for representative datasets, validation and test score CDFs by predicted class together with classwise acceptance and error rates before and after normalization.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A direct diagnostic would make the proposed mechanism and its failure modes substantially clearer than aggregate ranks.",
+      "text_only": false
+    },
+    {
+      "request": "Shorten the discussion and conclusion by removing repeated descriptions of the same ranking-versus-control trade-off.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current repetition obscures the limited set of empirically supported conclusions.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The method is simple and the negative ranking result is usefully reported, but the central positive claim is not established beyond tiny and inconsistent coverage differences. Major reproducibility omissions, inconsistent run counts, ambiguous threshold definitions, potentially invalid statistical units, missing conditional baselines, and the absence of repeated-split evaluation prevent acceptance at a top-tier conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The paper could become a useful focused empirical study if the authors reconcile the experimental artifacts, correct the formal protocol, add repeated-split and dataset-level uncertainty analyses, compare against conditional calibration and thresholding baselines, and substantially narrow the claims. These repairs are extensive but remain compatible with the paper's core question.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The claimed coverage-control benefit is not convincingly distinguished from ordinary validation-quantile thresholding, and the supporting protocol and statistical analysis contain unresolved inconsistencies."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

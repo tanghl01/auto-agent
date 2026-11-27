@@ -1,0 +1,166 @@
+{
+  "project_title": "Structured Failure Memory for Better Hypothesis Generation",
+  "research_question": "Does a structured representation of failed experiments improve downstream hypothesis generation compared with a raw failure log?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment and dataset prep",
+      "type": "setup",
+      "description": "Set up the Python environment, download public experiment records, and normalize them into a shared tabular format with success/failure labels and metadata fields.",
+      "dependencies": [],
+      "inputs": [
+        "Public chemistry/materials datasets with experimental metadata",
+        "Local Python environment with GPU drivers"
+      ],
+      "outputs": [
+        "Cleaned dataset parquet/CSV files",
+        "Train/validation/test splits",
+        "A unified schema for experiment records"
+      ],
+      "success_criteria": "All datasets load reproducibly, schema validation passes, and splits contain fewer than 10,000 training examples and 2,000 evaluation examples total.",
+      "estimated_compute": "low",
+      "code_hint": "Download and preprocess public reaction/materials data, derive failure labels from yields/outcomes or provided annotations, and write normalized splits plus a schema spec."
+    },
+    {
+      "id": "task_02",
+      "name": "Failure memory construction",
+      "type": "data",
+      "description": "Convert failed experiments into two memory representations: a raw failure log and a structured failure seed bank with fields for setup, outcome, failure mode, causal guess, reactivation conditions, and uncertainty.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Normalized experiment splits",
+        "Failure-labeled records"
+      ],
+      "outputs": [
+        "Raw failure log JSONL",
+        "Structured failure seed bank JSONL",
+        "Memory item retrieval index"
+      ],
+      "success_criteria": "Every failed record is represented in both formats, and structured records pass schema checks with no missing required fields.",
+      "estimated_compute": "low",
+      "code_hint": "Map each failed experiment into a compact typed record, generate weak causal summaries from metadata/text using rules or a small prompt, and build a text embedding index for retrieval."
+    },
+    {
+      "id": "task_03",
+      "name": "Baseline retrieval and hypothesis generation",
+      "type": "baseline",
+      "description": "Implement the control system that retrieves top-k items from the raw failure log and uses them to generate follow-up hypotheses with a fixed small generator.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Raw failure log",
+        "Test query tasks",
+        "Baseline retrieval embeddings"
+      ],
+      "outputs": [
+        "Baseline retrieved failures",
+        "Baseline hypotheses JSONL",
+        "Baseline generation prompts and responses"
+      ],
+      "success_criteria": "The baseline produces a hypothesis for every test query and stores retrieval traces for later comparison.",
+      "estimated_compute": "low",
+      "code_hint": "Use cosine similarity retrieval over raw failure text, then prompt a small local model to produce one or more candidate follow-up hypotheses per query."
+    },
+    {
+      "id": "task_04",
+      "name": "Train a utility reranker on real records",
+      "type": "training",
+      "description": "Fine-tune a small transformer with LoRA to predict which retrieved failures are more useful for follow-up hypothesis generation, using real experiment records and proxy utility labels.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Structured failure seed bank",
+        "Training labels derived from expert proxies, citation overlap, or downstream outcome heuristics",
+        "Small transformer checkpoint"
+      ],
+      "outputs": [
+        "LoRA adapter weights",
+        "Reranker evaluation scores",
+        "Ranked retrieval lists for validation/test"
+      ],
+      "success_criteria": "Training completes in under 30 minutes, fits in 12GB VRAM, and improves ranking metrics over untrained similarity retrieval on validation data.",
+      "estimated_compute": "medium",
+      "code_hint": "Fine-tune a compact encoder or sequence classifier with PEFT/LoRA on pairwise query-memory relevance labels, using 4-bit or 8-bit quantization if needed."
+    },
+    {
+      "id": "task_05",
+      "name": "Structured memory hypothesis experiment",
+      "type": "experiment",
+      "description": "Run the proposed system by retrieving from the structured seed bank and generating follow-up hypotheses, optionally using the trained reranker to select the most promising failures.",
+      "dependencies": [
+        "task_02",
+        "task_04"
+      ],
+      "inputs": [
+        "Structured failure seed bank",
+        "Reranker outputs",
+        "Test query tasks",
+        "Fixed generator model"
+      ],
+      "outputs": [
+        "Structured-memory hypotheses JSONL",
+        "Retrieved structured seeds",
+        "Per-query generation traces"
+      ],
+      "success_criteria": "The structured system generates hypotheses for all test queries and produces distinct outputs from the baseline on the same prompts.",
+      "estimated_compute": "low",
+      "code_hint": "Retrieve top structured seeds, optionally rerank them, and feed their compact fields into the same generator used by the baseline."
+    },
+    {
+      "id": "task_06",
+      "name": "Final metrics and ablation analysis",
+      "type": "analysis",
+      "description": "Compute hypothesis utility, novelty, retrieval quality, and budget efficiency; compare baseline vs structured memory; and generate summary figures and tables, including field ablations.",
+      "dependencies": [
+        "task_03",
+        "task_05"
+      ],
+      "inputs": [
+        "Baseline and structured hypothesis outputs",
+        "Retrieval traces",
+        "Test labels or proxy scoring functions"
+      ],
+      "outputs": [
+        "Metric summary CSV",
+        "Figures comparing systems",
+        "Ablation results for structured fields",
+        "Final report-ready tables"
+      ],
+      "success_criteria": "All primary metrics are computed, figures are generated, and the structured system is compared against the baseline and ablations on the same test set.",
+      "estimated_compute": "low",
+      "code_hint": "Score each hypothesis with heuristic or model-based utility proxies, compute semantic novelty and retrieval relevance, summarize budget efficiency, and plot comparisons across conditions."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "pyarrow",
+      "numpy",
+      "scikit-learn",
+      "transformers",
+      "datasets",
+      "peft",
+      "accelerate",
+      "bitsandbytes",
+      "sentence-transformers",
+      "torch",
+      "matplotlib",
+      "seaborn",
+      "pydantic"
+    ],
+    "data_sources": [
+      "Public chemistry/materials experiment datasets with success/failure or yield metadata",
+      "Open Reaction Database or similar public reaction records",
+      "Dark-reactions style public materials dataset if available",
+      "Optional synthetic failure annotations as a supplement only"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 120
+  }
+}

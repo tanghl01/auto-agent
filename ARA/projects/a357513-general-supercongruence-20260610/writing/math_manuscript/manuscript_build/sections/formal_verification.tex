@@ -1,0 +1,64 @@
+\section{Formalization Artifact and Clean Build}
+A Lean~4 source package and a build report accompany the inequality-based
+corollary of \Cref{thm:a357513}; the development uses mathlib
+\citep{deMoura2021lean,mathlib2020}.  The supplementary package is available
+at
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/b7351db516d97340a8b967a5330eef9e80d5fbf5/a357513_general_supercongruence}
+\end{quote}
+at repository commit \texttt{b7351db516d97340a8b967a5330eef9e80d5fbf5}.  The paper-local mirror
+\path{supplement/lean_artifact/a357513_lean_support.v1.zip} contains the complete tracked package at that commit: the Lean sources, \texttt{lakefile.lean}, \texttt{lake-manifest.json}, \texttt{lean-toolchain}, and the FormalConjectures source, but no \path{.lake} cache or generated object.  Its SHA256 checksum is
+\texttt{2e62e6c354411cc1ccb1b47e24734256aeec98ec8fa87ad8c0646d004d9f131f}; the target file has checksum \texttt{eec4e116aa4e1c8083868b6f3ccb25100be59cffffe1b328ca514cfb1064e654}.  The accompanying \path{ARTIFACT_MANIFEST.json} and \path{SHA256SUMS} bind the archive, audit driver, audit output, and build report.
+
+The target module is
+\begin{quote}\footnotesize
+\path{AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/04_general_supercongruence_zmod_cast.lean}.
+\end{quote}
+The module contains a declaration whose type exposes the advertised
+inequality rather than only an existential witness:
+\begin{quote}\footnotesize
+\begin{verbatim}
+lemma zmod_u_vanish_mod_p4_of_large
+    (p m : Nat) (hp : p.Prime) (hlarge : 2 * m + 6 < p) :
+    ((OeisA357513.u m (p - 1) : Nat) : ZMod (p ^ 4)) = 0
+\end{verbatim}
+\end{quote}
+The later declaration \texttt{general\_supercongruence\_eventual} packages
+this lemma with the finite witness
+\texttt{Finset.Icc 0 (2 * m + 6)}, and
+\texttt{general\_supercongruence\_source\_statement} supplies the existential
+interface used by FormalConjectures.  At the level of the recorded source,
+the existential declarations are wrappers rather than the sole declaration
+of the numerical threshold.  Neither the stronger condition
+\(p-1\nmid2m+4\), the complementary branch in
+\Cref{prop:excluded_case}, nor the complete classification in
+\Cref{cor:complete_classification} is claimed to be covered by the archived
+Lean source.
+
+An equivalent parenthesized rendering of the central formal definition is
+\begin{quote}\footnotesize
+\begin{verbatim}
+noncomputable def u (m : Nat) (n : Nat) : Nat :=
+  (sum k in Finset.Icc 1 n,
+    ((n.choose k : Rat) ^ 2 * ((n + k).choose k : Rat) ^ 2) /
+      k ^ (2 * m + 1)).num.natAbs
+\end{verbatim}
+\end{quote}
+Here \texttt{Rat.num} is the signed numerator in normalized rational form and
+\texttt{Int.natAbs} takes its absolute value, matching the manuscript's
+reduced-numerator convention at the level of the displayed definition.  The
+interface lemma
+\texttt{zmod\_u\_eq\_hypergeometric\_sum\_mod\_p4\_of\_large} equates the cast of this \texttt{u} with the corresponding hypergeometric residue sum.  Its proof explicitly executes \texttt{unfold OeisA357513.u}, identifies the rational sum's normalized numerator, and uses the coprimality of the common denominator to transfer vanishing modulo \(p^4\).  This provides the formal connection rather than leaving it as an informal interpretation of the name \texttt{u}.
+
+The paper-local archive was extracted into a new directory with no
+\path{.lake} tree.  After \path{lake exe cache get}, the command
+\begin{quote}\footnotesize
+\path{lake build 'AmraLibrary.OpenProblemBatches.TrueOpenNextRound20260606.«04_general_supercongruence_zmod_cast»'}
+\end{quote}
+completed all \(1248\) build jobs under Lean~4.26.0 and mathlib revision
+\texttt{2df2f0150c275ad53cb3c90f7c98ec15a56a1a67}.  The same clean extraction then ran \path{AxiomAudit.lean}.  For
+\texttt{zmod\_u\_eq\_hypergeometric\_sum\_mod\_p4\_of\_large},
+\texttt{zmod\_u\_vanish\_mod\_p4\_of\_large},
+\texttt{general\_supercongruence\_eventual}, and
+\texttt{general\_supercongruence\_source\_statement}, Lean reports exactly
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.  Thus none of the four declarations has a \texttt{sorryAx}, user axiom, or native-compiler trust dependency.  A direct scan of the target source also found no \texttt{sorry}, \texttt{admit}, \texttt{axiom}, or placeholder marker.  The complete output and the clean-extraction record are included in \path{AXIOM_AUDIT.txt} and \path{build_reports/BUILD_RESULT.md}.

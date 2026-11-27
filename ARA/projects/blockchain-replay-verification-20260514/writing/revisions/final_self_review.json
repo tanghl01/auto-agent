@@ -1,0 +1,220 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies a real benchmark-reporting problem: a binary replay outcome conflates scope exclusions, missing implementations, infrastructure failures, execution failures, and verified reproductions.",
+    "The staged accounting is substantially more informative than reporting only 1 verified replay out of 12, and the paper appropriately distinguishes full-benchmark, EVM-scope, and implemented-replay denominators.",
+    "The per-incident table is useful and unusually transparent about scope, test availability, archive reachability, execution outcome, and evidence provenance.",
+    "The latest-run precedence rule directly addresses observed status drift for Euler Finance and Lendf.Me and is a sensible starting point for longitudinal replay provenance.",
+    "The manuscript generally acknowledges its small sample, wide confidence intervals, harness limitations, and the descriptive nature of most findings.",
+    "The writing is organized and readable, and the central methodological lesson is easy to understand."
+  ],
+  "weaknesses": [
+    "The next-action evaluation contains a major protocol contradiction. The method states that a blinded auditor assigned gold labels before seeing either system output, whereas the experiments state that reference labels were deterministically derived from the reconciled manifest, were not independent human annotations, and were not produced through blinded adjudication. These descriptions cannot both be true.",
+    "Even under the more favorable account, the reference-action rubric is effectively isomorphic to the proposed taxonomy: non-EVM status maps to out-of-scope routing, archive failure maps to provider acquisition, and missing or failed EVM replay maps to harness repair. Agreement with these labels is therefore partly guaranteed by construction and does not validate decision-support utility.",
+    "The claimed 9/12 versus 8/12 routing result is internally unclear. The text says the gain is concentrated in both archive-provider acquisition and non-EVM routing, which suggests multiple corrected cases, yet the net advantage is only one case and there are seven discordant cases. The complete prediction table and paired outcome counts are needed to reconcile this.",
+    "The taxonomy is primarily a workflow-state decomposition rather than a demonstrated failure taxonomy. Categories such as out of scope and not implemented describe benchmark maturity or tool coverage, not replay failures, while the execution-failure category combines potentially distinct causes such as incorrect anchors, assertions, dependency reconstruction, token semantics, and protocol-state assumptions.",
+    "The empirical corpus is very small and its selection procedure is insufficiently reproducible. The paper provides an inclusion predicate, but not the source population, search procedure, exclusion log, cutoff date, or rationale for why these 12 incidents constitute an informative sample.",
+    "Only three incidents have implemented replays and only two yield actual non-success execution evidence. This is too little evidence to assess whether the proposed blocker classes are complete, reliable, or useful across realistic replay failures.",
+    "The paper does not compare against closely related artifact-reproducibility, benchmark-readiness, failure-diagnosis, or blockchain replay frameworks. Comparing mainly to vulnerability-discovery systems leaves the novelty claim under-contextualized.",
+    "Reproducibility depends on repository artifacts, logs, manifests, RPC configuration, and case-specific verification predicates that are described but not included in the manuscript evidence. The exact commands, tool versions, fork blocks, transaction anchors, endpoint capabilities, and post-conditions are absent.",
+    "The verified-replay action exploit_anchor_recheck is conceptually awkward: anchor validation appears to be part of the definition of verification, so routing an already verified case to recheck its anchor suggests either that verification is incomplete or that the action label means documentation rather than repair.",
+    "Clopper-Pearson intervals are arithmetically reasonable but do not address selection bias, dependence on one repository snapshot, or label uncertainty. Their prominence may imply a population-estimation interpretation that the convenience sample cannot support.",
+    "The title and repeated use of taxonomy suggest broader conceptual maturity than is established by five pipeline states observed in a single local Foundry audit.",
+    "There is no independent assessment of label reliability, causal diagnosis, or whether another analyst can reproduce the taxonomy assignments from the same evidence."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is strong and the denominator example clearly illustrates why binary replay reporting is inadequate. However, the contribution should be framed more explicitly as a provenance-aware workflow-state accounting scheme, not yet as an empirically validated failure taxonomy. The introduction should distinguish benchmark coverage, replay readiness, replay execution, and exploit reproducibility as separate constructs. It should also state how the 12 incidents were sourced and avoid presenting the routing comparison as evidence of operational utility until the circular evaluation is repaired.",
+    "related_work": "The discussion of DeFi attacks and smart-contract analysis is competent but too distant from the actual contribution. The paper needs coverage of software-artifact evaluation, reproducibility taxonomies, benchmark datasheets or documentation frameworks, failure classification in empirical systems research, blockchain fork-testing infrastructure, and prior exploit-reproduction datasets or repositories. The current contrast with vulnerability-discovery tools does not establish that a workflow-ordered replay audit taxonomy is novel.",
+    "preliminaries": "The relevant setup appears in method and experiments rather than in a dedicated preliminaries section. The binary variables and precedence rule are understandable, but several definitions need tightening. In particular, archive reachability must be defined relative to a named backend, time, block, and state query; verified replay must specify observable case-level post-conditions; and implemented execution failure should be decomposed or explicitly marked as an unresolved residual class. The benchmark construction must report the candidate pool, discovery process, exclusions, audit date, software versions, fork anchors, and artifact availability. Most importantly, method and experiments give contradictory accounts of how reference next-action labels were generated; this must be reconciled using auditable records.",
+    "proof": "The paper makes no theorem or proof claim, so a formal proof is not required. The deterministic case distinction is a decision procedure rather than a proof of completeness, uniqueness in the presence of missing observations, or causal correctness. The authors should not imply that mutual exclusivity establishes that the taxonomy captures the true cause of replay failure. A clear proposition about assignment determinism could be stated, but it would not substitute for empirical validation.",
+    "formalization": "The formal notation improves readability but currently gives a stronger impression of precision than the evidence supports. The rule assumes every variable is reliably observed and that the earliest failed prerequisite is the appropriate causal label. It does not represent unknown state, transient provider failure, multiple attempts, contradictory runs, or simultaneous blockers. A run-indexed model would better match the manuscript's own Euler and Lendf.Me examples: evidence should be attached to incident-run pairs, with a separately defined aggregation policy for current incident status. The final verified branch should also explicitly require scope, implementation, and reachable state rather than relying on implicit logical consistency.",
+    "sharpness": "The limitations discussion is candid, but the central empirical claim remains too weak for a selective conference. With only three implemented replays, the paper mostly measures artifact coverage, not the distribution of replay failure mechanisms. The title, abstract, and conclusion should narrow the scope to a case study or audit protocol unless the authors substantially expand validation. The strongest defensible contribution is the separation of readiness and verification plus run-conditioned provenance; the 9/12 routing result should not be emphasized without independent labels and a non-circular baseline.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve the contradiction between method and experiments about reference-action annotation. Provide the actual annotation protocol, timestamps or frozen labels, annotator access conditions, and evidence showing whether labels were assigned independently of model outputs.",
+    "Replace the circular next-action evaluation with an independent evaluation: use multiple blinded domain annotators, report agreement and adjudication, and ensure the gold rubric is not simply the taxonomy mapping rewritten as reference labels.",
+    "Publish the complete incident-level action comparison, including both predictions, gold labels, all discordant pairs, and the contingency counts underlying the exact paired test.",
+    "Make benchmark construction reproducible by documenting the source population, search and selection procedure, audit cutoff date, inclusion and exclusion decisions, and reasons for retaining these 12 cases.",
+    "Release or fully specify the replay artifacts needed to audit each label: manifest, logs, commands, Foundry and dependency versions, fork blocks, transaction anchors, RPC requirements, verification predicates, and checksums or immutable revisions.",
+    "Model replay evidence per run rather than attaching historical blockers directly to incidents. Define how latest status, historical blocker traces, transient failures, and contradictory runs are represented and aggregated.",
+    "Either expand the benchmark with substantially more implemented replay attempts and diverse blocker instances or narrow the paper to a methodological case study without claims that the observed distribution validates the taxonomy.",
+    "Clarify whether categories denote workflow states, root causes, or repair actions. If root-cause claims are retained, subdivide execution failures and validate diagnoses with case-specific evidence.",
+    "Reframe or justify the action assigned to verified replays, since exploit-anchor validation appears to be required before a replay can already be called verified.",
+    "Expand related work to cover empirical artifact reproducibility, benchmark documentation, failure-diagnosis taxonomies, and prior exploit replay infrastructure or datasets."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the incompatible descriptions of gold next-action generation in method and experiments and state one evidence-backed protocol consistently throughout the paper.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The validity of the only comparative evaluation depends on whether reference labels were independently and blindly assigned. The current accounts are mutually exclusive.",
+      "text_only": false
+    },
+    {
+      "request": "Construct an independent next-action evaluation using at least two blinded annotators, report inter-annotator agreement and adjudication, and freeze reference labels before taxonomy and baseline scoring.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The present reference rubric encodes nearly the same mapping as the proposed taxonomy, making the reported agreement circular and unsuitable as evidence of utility.",
+      "text_only": false
+    },
+    {
+      "request": "Include the full 12-case routing table and the paired 2-by-2 outcome table used for the exact test.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Readers cannot currently reconcile the claimed one-case net improvement, seven discordant cases, and statements about gains on archive and non-EVM cases.",
+      "text_only": false
+    },
+    {
+      "request": "Document the benchmark sampling frame, candidate discovery process, exclusion log, temporal cutoff, and incident-selection rationale.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without a defined source population and selection trail, the sample is neither reproducible nor interpretable with respect to selection bias.",
+      "text_only": true
+    },
+    {
+      "request": "Add a run-indexed evidence representation and reanalyze blocker counts under at least latest-run, ever-observed, and persistent-blocker aggregation policies.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Euler and Lendf.Me demonstrate that incident-level labels can change across runs. Sensitivity to aggregation policy is central to the paper's provenance argument.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the implemented replay set so that each proposed failure class is supported by multiple independently diagnosed cases, ideally across more than one EVM chain and archive provider.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Three implemented cases, including only one archive failure and one execution failure, cannot establish taxonomy coverage, stability, or general utility.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger baselines, such as an implementation-stage pipeline baseline, an evidence-field decision tree without attack-family information, and independent analyst triage without the proposed taxonomy.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The coarse three-status mapper is intentionally deprived of the exact scope and infrastructure fields that drive the proposed method, so the comparison does not isolate the taxonomy's added value.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a public or archival artifact package containing manifests, replay source code, exact commands, dependency versions, fork anchors, sanitized RPC capability specifications, logs, and incident-specific semantic assertions.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The central contribution is an auditable replay workflow, but the paper alone does not permit verification of its case labels or the single successful replay.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title, abstract, contributions, and conclusion to describe a 12-case provenance-aware replay audit protocol unless broader empirical validation is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current wording suggests a broadly supported failure taxonomy, whereas most observed cases concern absent implementations or harness scope and only two cases provide blocker evidence from runnable non-successes.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to include reproducibility and artifact-evaluation frameworks, benchmark documentation practices, failure taxonomies in empirical systems, and existing blockchain exploit-replay resources.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The present comparison to vulnerability-discovery tools does not adequately establish novelty for an artifact-accounting and replay-reproducibility contribution.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify the semantics of verified_replay and replace exploit_anchor_recheck with a non-circular post-verification action, or weaken the verification definition accordingly.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A replay cannot simultaneously require validated anchors for verification and route verified cases to anchor rechecking without a clearer distinction between semantic validation and documentation.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper presents a useful reporting idea and is unusually candid about sample limitations, but the central comparative result is compromised by contradictory and apparently circular gold-label construction. The sample contains only three implemented replays, provides almost no replication within blocker classes, and lacks sufficient artifact detail for independent verification. These are scientific rather than editorial deficiencies and cannot be repaired within a fixed selective-conference review cycle.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The provenance-aware separation of replay readiness, infrastructure reachability, execution outcome, and verification could become a useful methodological contribution. Publication would require an independent annotation protocol, stronger baselines, complete artifacts, run-indexed provenance analysis, and a substantially larger set of implemented replay cases, or alternatively a much narrower case-study framing.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The routing evaluation is internally contradictory and circular, while only three implemented replays provide insufficient evidence to validate the proposed taxonomy."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

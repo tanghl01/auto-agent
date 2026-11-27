@@ -1,0 +1,253 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its pilot scope, wide confidence intervals, in-sample threshold selection, poor calibration, and the absence of a stable detector winner.",
+    "The claim-level framing is appropriate for responses that mix correct and incorrect propositions, and retaining generations, extracted claims, exclusions, grouped rows, and manifests is a valuable reproducibility goal.",
+    "The evaluation distinguishes ranking performance from thresholded operating performance and uses question-cluster bootstrap intervals rather than treating sampled completions as independent observations.",
+    "The slice-wise presentation exposes model- and temperature-dependent behavior that would be hidden by a single pooled result.",
+    "The central practical limitation of consistency-based detection—stable repetition of false misconceptions—is correctly identified."
+  ],
+  "weaknesses": [
+    "The ground-truth annotation protocol is too incomplete to assess label validity: annotator qualifications, instructions, number of raters, blinding, agreement, adjudication, tie handling, and the meaning of the grouped-row dominant-status label are all unspecified.",
+    "Only 180 of 600 grouped rows are labeled, with unequal coverage across slices, but the manuscript does not explain how these rows were selected or demonstrate that labeling is independent of model outputs, scores, exclusions, or difficulty. This creates a potentially serious selection-bias problem.",
+    "The method is not reproducible from the paper. Generation prompts and controls, random seeds, claim extractor, extraction prompt, comparator models, embedding similarity construction, missing-value handling, and fusion normalization are absent or deferred to unspecified run records.",
+    "The support equation divides by all claims from other responses, while the prose says pairs with missing comparator inputs do not contribute to the numerator. Unless the denominator is also restricted to valid pairs, missing comparisons are implicitly scored as zero rather than omitted.",
+    "Averaging compatibility against every cross-response claim is poorly justified. A correct claim is penalized by unrelated claims, and longer or more finely segmented answers contribute more negative or neutral comparisons. Exact overlap is especially problematic because every nonidentical claim is treated as maximally contradictory.",
+    "Question-level SCP averages over claims rather than responses or semantic claim clusters, so verbosity, duplicate extraction, segmentation granularity, and unequal claim counts can dominate the score. No robustness analysis addresses these confounders.",
+    "The experimental comparison is inadequate for the paper's positioning. Direct SelfCheckGPT-style agreement, semantic entropy, majority disagreement, simple dispersion, and other natural repeated-sampling baselines are omitted from the main protocol, despite evidence artifacts reporting several of them.",
+    "Reported artifacts appear inconsistent with the manuscript. One supplied pooled table reports SCP-Embedding AUROC 0.576 and SCP-NLI 0.571, another reports a pooled SCP value near 0.571, while the paper highlights a weighted NLI AUROC of 0.572 and different thresholded F1 behavior without reconciling protocol versions.",
+    "Selecting the best SCP variant and winners within small slices creates multiplicity and model-selection optimism. No nested validation, held-out threshold selection, paired bootstrap difference intervals, or multiple-comparison treatment is provided.",
+    "PR-AUC and F1 are difficult to interpret under positive rates around 0.71–0.77. Very high F1 and PR-AUC can arise from predicting nearly every example as positive, as suggested by thresholds near zero and recall equal to one in the supplied artifacts.",
+    "The risk-coverage analysis pools heterogeneous model-temperature slices without a common calibrated score or a clearly defined selection rule. The claimed zero empirical risk at very low coverage is based on very few observations and is not accompanied by uncertainty bounds.",
+    "The paper evaluates only two very small, relatively weak models, one sample budget, two temperatures, and 150 incompletely characterized questions. This is insufficient to support transfer to contemporary language models or general factual-QA settings.",
+    "The contribution is mainly an implementation and audit workflow for ideas already established by SelfCheckGPT and semantic-uncertainty work. The manuscript does not yet establish a sufficiently novel methodological or empirical result for a top-tier conference."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction is clear and commendably restrained, but it still describes the workflow as reproducible and the claims as atomic and auditable when the paper omits the information needed to reproduce extraction, labeling, and comparison. Define the exact scientific question and prespecified primary endpoint earlier. Explain how the 150 questions and 180 labeled grouped rows were selected, and distinguish artifact persistence from independent reproducibility. The contribution list should characterize the work as an audit implementation of established consistency ideas, not a new detection principle.",
+    "method": "",
+    "related_work": "The positioning relative to SelfCheckGPT and semantic entropy is generally fair, but the treatment of competing black-box uncertainty methods is too cursory and sometimes uncited. The manuscript mentions semantic isotropy and CSS without corresponding references or formal comparison. It should systematically distinguish claim matching, response-level consistency, semantic clustering, entropy, dispersion, self-confidence, and evidence-grounded verification. Most importantly, methods described as close prior work should appear as experimental baselines unless a concrete incompatibility is demonstrated."
+  },
+  "required_changes": [
+    "Fully specify and validate the annotation protocol, including the grouped-label definition, selection of labeled rows, annotator process, agreement, adjudication, and class counts.",
+    "Release or print all information required to reproduce generation, extraction, compatibility scoring, aggregation, normalization, exclusion, and evaluation, with immutable artifact and code versions.",
+    "Correct the support denominator and missing-pair semantics, and justify or replace the all-pairs aggregation so unrelated claims, verbosity, and segmentation do not mechanically depress consistency.",
+    "Evaluate sensitivity to claim segmentation, answer length, duplicate claims, extraction failures, and alternative matching or semantic-clustering aggregation rules.",
+    "Add direct repeated-sampling baselines, at minimum majority disagreement, semantic entropy or semantic clustering, simple embedding dispersion, and a faithful SelfCheckGPT-style comparator under the same samples and labels.",
+    "Use a prespecified primary method and evaluation protocol, held-out or nested threshold selection, paired resampling of method differences, and uncertainty intervals for risk-coverage results.",
+    "Reconcile all numerical discrepancies across supplied result tables, run directories, pooled analyses, slice analyses, and manuscript claims through a single versioned results manifest.",
+    "Expand evaluation to stronger and more diverse model families, multiple random seeds or repeated generation runs, additional sample budgets, and preferably the full TruthfulQA set or a statistically justified representative sample.",
+    "Revise the title, abstract, and contribution statements so that reproducibility, utility, and generalization claims match what is actually demonstrated."
+  ],
+  "change_requests": [
+    {
+      "request": "Document the complete annotation and labeled-subset selection protocol, including label semantics, instructions, raters, blinding, agreement, adjudication, and per-slice class counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without trustworthy and interpretable ground truth, none of the supervised detector metrics can be scientifically assessed.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the support formula so its denominator matches the set of valid comparisons, and explicitly distinguish missing, neutral, unrelated, contradictory, and nonmatching claim pairs.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current formula and prose imply different estimators, and the discrepancy can materially alter scores when comparator outputs are missing.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or rigorously justify exact-overlap scoring that treats every nonidentical claim as maximally contradictory.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Lexical nonidentity is not contradiction, making the present exact comparator conceptually invalid and difficult to interpret.",
+      "text_only": false
+    },
+    {
+      "request": "Compare all-pairs averaging with claim-cluster matching, maximum bipartite matching, or another aggregation that controls for unrelated claims and unequal claim counts.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current score may primarily measure verbosity and segmentation rather than factual stability.",
+      "text_only": false
+    },
+    {
+      "request": "Add majority disagreement, semantic entropy or semantic clustering, simple dispersion, and a faithful SelfCheckGPT-style method using identical generations and labels.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These are the closest and simplest alternatives, and some already appear in supplied evidence artifacts; omitting them prevents a meaningful assessment of SCP.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the supplied pooled and slice-level result artifacts and produce one versioned table mapping every manuscript number to its score column, label column, data version, and evaluation script.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Conflicting AUROC and F1 summaries undermine confidence that the manuscript reports a single coherent experimental protocol.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired bootstrap confidence intervals for AUROC and PR-AUC differences between methods, with a prespecified primary SCP variant and appropriate treatment of method selection.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Overlapping marginal intervals do not quantify paired method differences, and selecting the best variant within each small slice biases conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Select thresholds on held-out data or within a nested cross-validation procedure, and compare thresholded methods with an always-positive classifier under the observed class imbalance.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Current in-sample F1 values are optimistic and may largely reflect high prevalence and near-all-positive predictions.",
+      "text_only": false
+    },
+    {
+      "request": "Add confidence bounds and exact retained-example counts to risk-coverage curves, and avoid pooling heterogeneous slices unless scores are made comparable using a validation-only transformation.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Zero observed risk at approximately four percent coverage may represent only a handful of examples and is not a meaningful guarantee without uncertainty.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate multiple values of K, repeated sampling seeds, and stronger model families.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A self-consistency detector is intrinsically sensitive to sample budget and generation randomness, while two sub-1.1B models do not establish contemporary relevance.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title and abstract to describe the work as a partially documented pilot audit rather than reproducible evidence of detection effectiveness, unless the complete artifacts and protocol are released.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current wording overstates reproducibility because essential protocol components are unavailable in the manuscript and the supplied artifacts are not numerically reconciled.",
+      "text_only": true
+    },
+    {
+      "request": "Add citations and precise definitions for semantic isotropy, CSS, dispersion methods, and other directly discussed black-box uncertainty approaches.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current literature comparison is incomplete and does not provide enough detail to understand the manuscript's incremental contribution.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The manuscript is thoughtfully written and appropriately cautious, but the central empirical evidence is not presently reliable enough for a selective conference. Ground-truth construction and subset selection are unspecified, the score definition has validity and missing-data ambiguities, essential baselines and paired analyses are absent, artifact summaries appear inconsistent, and evaluation is restricted to two very small models with one sampling budget. These are scientific rather than editorial deficiencies, and the procedural contribution alone is not sufficiently novel or validated for acceptance.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The project could become publishable as a rigorous reproducibility and workflow study, but repair requires a new experimental cycle: validated annotations, complete protocol release, corrected aggregation, additional baselines, repeated sampling, stronger models, and confirmatory statistics. These changes are too extensive for minor or ordinary major revision and would require full re-review.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The supervised evidence cannot be trusted or reproduced until label construction, subset selection, score aggregation, artifact inconsistencies, and missing comparative experiments are resolved."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The manuscript is thoughtfully written and appropriately cautious, but the central empirical evidence is not presently reliable enough for a selective conference. Ground-truth construction and subset selection are unspecified, the score definition has validity and missing-data ambiguities, essential baselines and paired analyses are absent, artifact summaries appear inconsistent, and evaluation is restricted to two very small models with one sampling budget. These are scientific rather than editorial deficiencies, and the procedural contribution alone is not sufficiently novel or validated for acceptance.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "The project could become publishable as a rigorous reproducibility and workflow study, but repair requires a new experimental cycle: validated annotations, complete protocol release, corrected aggregation, additional baselines, repeated sampling, stronger models, and confirmatory statistics. These changes are too extensive for minor or ordinary major revision and would require full re-review.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

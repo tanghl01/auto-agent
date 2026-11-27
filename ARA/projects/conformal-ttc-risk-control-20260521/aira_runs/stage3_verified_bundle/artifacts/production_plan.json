@@ -1,0 +1,131 @@
+{
+  "description": "Production-open verifier-assisted follow-up for conformal test-time compute using the stage-2 large response matrix and 20 policy-search iterations.",
+  "external_datasets_required": false,
+  "gpu_required": false,
+  "live_model_calls": true,
+  "network_required": true,
+  "plan_id": "conformal-ttc-verifier-stage3-v1",
+  "resource_requirements": {
+    "python_packages": []
+  },
+  "schema_version": "aira.production_plan.v1",
+  "tasks": [
+    {
+      "command": {
+        "code": "import runpy, sys\nsys.argv = ['run_verifier_stage3.py', '--phase', 'verify']\nrunpy.run_path('/home/biostar/work/projects/ara/projects/conformal-ttc-risk-control-20260521/experiments/run_verifier_stage3.py', run_name='__main__')\n",
+        "kind": "inline_python"
+      },
+      "id": "materialize_verifier_scores",
+      "outputs": [
+        {
+          "artifact_id": "verified_response_matrix",
+          "description": "Stage-2 response matrix augmented with verifier scores and verified action costs.",
+          "kind": "verified_model_response_matrix",
+          "path": "verified_response_matrix.jsonl"
+        },
+        {
+          "artifact_id": "verifier_call_manifest",
+          "description": "Hosted verifier call manifest with response fingerprints.",
+          "kind": "verifier_call_manifest",
+          "path": "verifier_call_manifest.jsonl"
+        },
+        {
+          "artifact_id": "verifier_summary",
+          "description": "Verifier model, source bundle, call count, token usage, and score definition.",
+          "kind": "verifier_summary",
+          "path": "verifier_summary.json"
+        }
+      ]
+    },
+    {
+      "command": {
+        "code": "import runpy, sys\nsys.argv = ['run_verifier_stage3.py', '--phase', 'analyze']\nrunpy.run_path('/home/biostar/work/projects/ara/projects/conformal-ttc-risk-control-20260521/experiments/run_verifier_stage3.py', run_name='__main__')\n",
+        "kind": "inline_python"
+      },
+      "dependencies": [
+        "materialize_verifier_scores"
+      ],
+      "id": "verified_policy_search",
+      "outputs": [
+        {
+          "artifact_id": "study_design",
+          "description": "Study design for verifier-assisted conformal TTC.",
+          "kind": "benchmark_or_study_design",
+          "path": "study_design.json"
+        },
+        {
+          "artifact_id": "metrics_table",
+          "description": "Holdout metrics for verifier baselines and selected conformal policy.",
+          "kind": "benchmark_metrics_table",
+          "path": "metrics_table.csv"
+        },
+        {
+          "artifact_id": "baseline_comparison",
+          "description": "Verifier-threshold baseline comparison.",
+          "kind": "baseline_comparison",
+          "path": "baseline_comparison.csv"
+        },
+        {
+          "artifact_id": "iteration_trace",
+          "description": "Twenty verifier-assisted conformal policy-search iterations.",
+          "kind": "policy_iteration_trace",
+          "path": "iteration_trace.csv"
+        },
+        {
+          "artifact_id": "selected_certificate",
+          "description": "Selected verifier-score conformal thresholds.",
+          "kind": "policy_certificate",
+          "path": "selected_certificate.json"
+        },
+        {
+          "artifact_id": "statistical_uncertainty",
+          "description": "Bootstrap uncertainty intervals.",
+          "kind": "statistical_uncertainty_analysis",
+          "path": "statistical_uncertainty.json"
+        },
+        {
+          "artifact_id": "error_analysis",
+          "description": "Verifier-assisted error analysis.",
+          "kind": "error_analysis",
+          "path": "error_analysis.json"
+        },
+        {
+          "artifact_id": "primary_contribution",
+          "description": "Verifier-assisted contribution statement.",
+          "kind": "primary_contribution",
+          "path": "primary_contribution.md"
+        },
+        {
+          "artifact_id": "mechanism_insight",
+          "description": "Mechanism insight for verifier-score calibration.",
+          "kind": "broad_insight",
+          "path": "mechanism_insight.md"
+        },
+        {
+          "artifact_id": "artifact_availability",
+          "description": "Artifact availability and release blockers.",
+          "kind": "artifact_availability",
+          "path": "artifact_availability.json"
+        },
+        {
+          "artifact_id": "claim_patch",
+          "description": "Claim payload for ARA evidence scoring.",
+          "kind": "claim_patch",
+          "path": "claim_patch.json"
+        },
+        {
+          "artifact_id": "drafting_brief_source",
+          "description": "Drafting brief source.",
+          "kind": "drafting_brief",
+          "path": "drafting_brief_source.md"
+        },
+        {
+          "artifact_id": "stage3_summary",
+          "description": "Verifier-assisted run summary.",
+          "kind": "run_summary",
+          "path": "stage3_summary.json"
+        }
+      ]
+    }
+  ]
+}

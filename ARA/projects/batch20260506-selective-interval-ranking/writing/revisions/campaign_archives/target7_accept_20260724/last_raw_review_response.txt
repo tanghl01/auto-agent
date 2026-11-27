@@ -1,0 +1,189 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper focuses on a practically important and often overlooked failure regime: one-sided risk bounds when thresholding leaves very small accepted sets with zero or one observed error.",
+    "The fixed-known-p audit is conceptually valuable because it attempts to separate intrinsic endpoint undercoverage from the additional effect of adaptive threshold selection.",
+    "The manuscript appropriately distinguishes certificate violation from downstream target-risk failure and repeatedly acknowledges that its pointwise intervals are not selection-adjusted guarantees.",
+    "The sparse-regime tables expose the boundary degeneracy of ordinary nonparametric bootstrap endpoints clearly, including striking and operationally relevant failures at k=0.",
+    "The inclusion of diagnostic statuses such as degenerate resamples and flat jackknife corrections is useful for connecting statistical failures to implementation behavior.",
+    "The limitations discussion is more candid than is typical, particularly about the narrow SST-2 evidence, test-set interpretation, and absence of universal deployment guarantees."
+  ],
+  "weaknesses": [
+    "The set of eight evaluated methods is internally inconsistent. The abstract and introduction list a Jeffreys-posterior endpoint, whereas the experiments, headline tables, and discussion use a smoothed bootstrap. The method section lists Jeffreys-posterior but the fixed/adaptive decomposition uses a beta-smoothed bootstrap. Consequently, the composition of the reported bootstrap family and the provenance of its aggregate results are not identifiable.",
+    "Jeffreys and the Jeffreys-posterior endpoint are mathematically the same population quantile apart from Monte Carlo approximation, yet they are presented as distinct procedures. Treating posterior draws as a separate endpoint adds simulation error rather than a distinct inferential method.",
+    "The primary bound-violation event compares empirical test risk with a validation upper bound. This is not the coverage event for the latent selected-set risk because it contains additional test-binomial noise. It therefore cannot directly establish interval undercoverage, even at a fixed threshold, and comparisons may depend on test accepted-set size.",
+    "The central family-level means combine heterogeneous source artifacts, alpha levels, regimes, datasets, and possibly unequal numbers of valid endpoints with equal row weighting. The paper does not provide sufficient information about row construction, dependence, missing endpoints, denominators, or uncertainty to make 0.0214 versus 0.0557 a statistically interpretable confirmatory comparison.",
+    "Adaptive threshold search invalidates the pointwise confidence interpretation. Although this is acknowledged, the paper still uses language such as risk control, certificate, guarantee, confirmatory result, and safer default in ways that exceed what the uncorrected procedure establishes.",
+    "The exchangeable-Bernoulli assumption is insufficiently developed. Accepted errors can be non-identically distributed conditional on scores, and selecting a threshold using the same validation errors creates post-selection dependence. The paper does not state conditions under which K_tau is genuinely binomial rather than Poisson-binomial.",
+    "The adaptive simulation description is incomplete. The three parameter configurations, tie handling, endpoint-threshold conventions, behavior when no threshold qualifies, random seeds, Monte Carlo standard errors, and analytic formula used for true selected risk are absent.",
+    "No uncertainty intervals, paired comparisons, hierarchical analysis, or sensitivity to weighting are reported for the benchmark summaries. Thousands of rows do not imply thousands of independent experimental units because thresholds, methods, alpha levels, and slices are nested and reused.",
+    "The empirical evidence is difficult to audit: dataset identities, model families, train/calibration/test splits, score construction, target risks, repetition counts, seeds, and per-dataset results are largely missing from the manuscript.",
+    "The paper does not compare against selection-valid methods, such as simultaneous confidence bounds over candidate thresholds, alpha-spending or Bonferroni corrections, confidence sequences, or learn-then-test risk-control procedures. Without such a baseline, it diagnoses an expected failure but does not show how the proposed evaluation relates to valid selective-risk calibration.",
+    "The novelty is limited because degeneration of the ordinary empirical bootstrap for Bernoulli data at k=0 is immediate: every resample is zero, so percentile, basic, and BCa-style empirical-resampling endpoints collapse. The paper needs either a sharper theoretical characterization or a stronger selective-inference contribution.",
+    "The related-work section contains a nearly verbatim duplicated paragraph and gives inadequate treatment to post-selection inference, simultaneous inference for nested accepted sets, and modern risk-controlling prediction methods.",
+    "Several claims are inconsistent with the supplied evidence. For example, the evidence packet reports very high violations even for Clopper-Pearson and Agresti-Coull in an n=101-250, k=0-1 slice, which complicates the broad claim that classical procedures are reliable defaults under adaptive selection.",
+    "Calling the width W=U a confidence-interval width is potentially misleading. These are upper bounds with an imposed display lower endpoint of zero, and smaller U can simply reflect invalidity or different selected thresholds rather than greater inferential efficiency."
+  ],
+  "section_feedback": {
+    "introduction": "The motivating problem is clear, but the contribution is overstated relative to both novelty and validity. Ordinary empirical bootstrap failure at k=0 follows directly from degeneracy and should be framed as a known mechanism being quantified in a selective-prediction pipeline. The introduction must consistently identify the eight methods and stop alternating between smoothed bootstrap and Jeffreys-posterior sampling. It should also replace statements about dependable risk control with the narrower claim that the paper evaluates uncorrected pointwise endpoints under a particular adaptive heuristic. The stated evidence counts should not substitute for a description of independent datasets, trials, and models.",
+    "related_work": "A substantial paragraph is duplicated and should be removed. More importantly, the section needs a focused account of simultaneous or post-selection inference over nested thresholds, confidence sequences, multiple-testing corrections, and risk-controlling prediction or learn-then-test procedures. The paper currently cites Learn Then Test but does not explain that such work addresses the central adaptivity problem that the evaluated heuristic leaves unresolved. It should also distinguish bootstrap confidence intervals, smoothed bootstrap, Bayesian posterior sampling, and exact binomial inversion more carefully.",
+    "preliminaries": "The method needs a precise data-generating model. For a fixed score threshold, independent observations with score-dependent error probabilities generally produce a Poisson-binomial count conditional on realized scores, not a binomial count unless the relevant Bernoulli probabilities are equal or one marginalizes under clearly stated iid assumptions. The authors should specify what is random, what is conditioned upon, how the predictor is trained, and whether calibration and evaluation observations are iid from the deployment distribution. Equation (2) also needs deterministic tie-breaking and explicit behavior when no threshold satisfies the constraint. The method list and family taxonomy must be reconciled throughout.",
+    "proof": "There is no main theorem or proof, which is acceptable for an empirical paper, but several statements currently sound theorem-like. No argument establishes finite-sample validity after threshold selection, and the manuscript explicitly concedes that the rule is uncorrected. Either provide a valid simultaneous or selection-adjusted result under stated assumptions, or remove guarantee-oriented language. A useful minimal theoretical addition would formally show the k=0 degeneracy of empirical bootstrap endpoints and characterize the resulting fixed-p undercoverage; a stronger contribution would establish validity for a corrected threshold-selection rule.",
+    "formalization": "The evaluation estimands require repair. Define separately: latent-risk coverage P(p_tau > U), empirical-test exceedance P(r_test_tau > U), and target failure P(p_tau > r-star) or its empirical-test analogue. State whether probabilities are conditional or marginal over calibration data, test data, and threshold selection. Report endpoint failure statuses and missing values in every denominator. Jeffreys-post sampling should not be treated as distinct from the analytic Jeffreys posterior quantile unless the contribution specifically studies Monte Carlo error. The definitions of smoothed bootstrap, family membership, regime validity share, and width must be made complete and consistent.",
+    "sharpness": "The title is commendably explicit about uncorrected pointwise bounds, but the body repeatedly drifts toward deployment recommendations and claims of confirmatory validity. The strongest defensible conclusion is narrower: ordinary empirical bootstrap endpoints can degenerate for sparse Bernoulli samples, and adaptive thresholding causes violations for all evaluated pointwise methods in the authors' protocol. Claims that classical methods provide risk control or are generally safer deployment defaults require selection-valid comparisons and broader real-data evidence. The single SST-2 configuration and curated source-mixed aggregate do not support general conclusions across contemporary NLP or ML systems."
+  },
+  "required_changes": [
+    "Reconcile the complete method inventory across the abstract, introduction, method, experiments, tables, and conclusion; define the smoothed bootstrap if it is evaluated and remove the redundant Monte Carlo Jeffreys-posterior method or justify it explicitly.",
+    "Replace the empirical-test bound violation as the sole primary validity evidence with an analysis of latent-risk coverage, or clearly treat it as a predictive replication metric and control for test accepted-set size.",
+    "Provide complete per-dataset and per-scenario experimental documentation, including dataset names, models, score construction, splits, thresholds, targets, repetitions, seeds, missing-endpoint counts, and aggregation denominators.",
+    "Add uncertainty quantification and paired or hierarchical analyses that respect dependence among methods, thresholds, alpha levels, datasets, and repeated trials; include sensitivity to row weighting.",
+    "Add at least one selection-valid baseline over the same threshold family and compare coverage, target failure, and retained coverage against the uncorrected pointwise rule.",
+    "Clarify and test the binomial modeling assumption, including score-dependent heterogeneous errors and the distinction between conditional binomial and Poisson-binomial sampling.",
+    "Report all adaptive simulation configurations and Monte Carlo standard errors, and define tie handling, no-feasible-threshold behavior, and the calculation of true selected risk.",
+    "Moderate guarantee, certificate, safer-default, and confirmatory language unless supported by selection-adjusted inference.",
+    "Remove the duplicated related-work paragraph and substantially expand discussion of post-selection and simultaneous risk control.",
+    "Release or fully document the source artifacts and executable implementation needed to reproduce every reported table, including the exact construction of the 384 and 2,912 rows."
+  ],
+  "change_requests": [
+    {
+      "request": "Make the list, definitions, and family assignments of all eight procedures consistent, including an explicit formula for the smoothed bootstrap and a decision about whether Jeffreys-posterior sampling is retained.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current headline comparisons cannot be interpreted because different sections evaluate different eighth methods and the family averages are therefore ambiguous.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute validity using the known latent risk in simulations and separate it from empirical test-risk exceedance; stratify the latter by test accepted-set size.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "An empirical test proportion exceeding a validation endpoint is not the confidence-bound coverage event and includes additional test sampling variation.",
+      "text_only": false
+    },
+    {
+      "request": "Add a selection-adjusted comparator, such as simultaneous bounds with an explicit multiplicity correction, a confidence-sequence approach, or a learn-then-test risk-control procedure.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The central operational issue is adaptive threshold selection, but all main methods use uncorrected pointwise bounds; a valid comparator is required to assess the practical cost of correction.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired, dataset-aware uncertainty analyses with confidence intervals or Monte Carlo standard errors and sensitivity to alternative weighting schemes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Equal-weighted row means over nested and source-mixed observations do not establish a confirmatory family-level difference.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate robustness to heterogeneous score-conditional error probabilities using Poisson-binomial or otherwise non-identically distributed Bernoulli settings.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The assumed binomial model may not hold conditional on realized confidence scores, especially for adaptively chosen accepted sets.",
+      "text_only": false
+    },
+    {
+      "request": "Provide per-dataset results, independent repetition counts, endpoint-defined denominators, and all adaptive simulation parameters and seeds.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The aggregate evidence counts and reported means are not currently auditable or reproducible.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract and central claims to describe an empirical stress test of uncorrected endpoints rather than validated selective-risk guarantees.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Adaptive selection is explicitly uncorrected, and the primary metric is not population-risk coverage, so deployment-oriented guarantee language overstates the evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Remove the duplicated bootstrap paragraph and add focused coverage of simultaneous threshold inference, post-selection inference, confidence sequences, and risk-controlling prediction.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The most relevant literature for the paper's central adaptivity problem is currently underdeveloped.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or relabel the width metric and report the retained coverage achieved by each method alongside endpoint magnitude.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Calling U a width obscures that methods may select different thresholds and that a narrow invalid endpoint is not meaningful efficiency.",
+      "text_only": false
+    },
+    {
+      "request": "Add a concise theoretical proposition establishing empirical-bootstrap degeneracy at boundary counts and its consequence for fixed-p undercoverage.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "A formal characterization would sharpen the contribution beyond an empirical rediscovery of a mechanically expected failure.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper identifies a real problem and contains useful diagnostic evidence, but the main scientific comparison is not yet reliable. The method inventory is inconsistent, the primary violation metric is not population-risk coverage, dependence and uncertainty in the source-mixed aggregation are unaddressed, and no selection-valid baseline is included despite adaptive thresholding being central. These issues require new analyses and experiments rather than editorial revision."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "The topic could support a useful empirical-statistical paper, but repair requires a new review cycle: consistent methods, revised estimands, selection-adjusted baselines, dependence-aware statistics, substantially fuller reproducibility, and robustness beyond an unverified binomial assumption. A revision limited to wording would not resolve the central validity issues."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central comparison is undermined by inconsistent method definitions, a primary metric that is not confidence-bound coverage, unmodeled dependence in aggregate statistics, and the absence of a selection-valid baseline."
+  }
+}

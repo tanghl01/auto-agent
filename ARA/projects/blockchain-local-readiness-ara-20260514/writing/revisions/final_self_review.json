@@ -1,0 +1,186 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies an important and underexplored distinction between incident documentation, executable replay readiness, and successful historical reproduction.",
+    "The manuscript is unusually candid about its pilot scale, threshold sensitivity, heuristic linkage, mixed feature provenance, and dependence on a single verified case.",
+    "The staged linkage policy, duplicate-candidate flags, missing-to-zero convention, and per-case evidence table provide a useful foundation for an auditable data-curation workflow.",
+    "The paper appropriately separates verified, attempted-but-failed, and unimplemented cases instead of treating every unsuccessful case as evidence against exploit validity.",
+    "Including simple artifact and test-availability baselines usefully reveals that the weighted score currently offers little advantage over much simpler heuristics."
+  ],
+  "weaknesses": [
+    "The central evaluation is substantially circular. Replay-scaffold availability directly defines the no-test outcome, while no_logic_gap and no_archive_blocker are derived from benchmark or post-execution blocker summaries. The score is therefore partly constructed from the process that generates the labels against which it is evaluated.",
+    "The sample contains only 12 availability-selected cases, nine of which have no test and only one of which is verified. This is inadequate for validating a ten-feature rubric, its weights, its thresholds, or comparative claims against attack-family labels.",
+    "The strongest observed separation is essentially test availability: all three implemented cases are high readiness and all nine unimplemented cases are low readiness. The proposed score does not outperform binary test availability on macro-F1 or balanced accuracy.",
+    "The manuscript contains a material factual inconsistency: the abstract says all 12 cases were recovered through heuristic matching rather than exact identifier matches, whereas the method and experiments report two exact-slug matches and ten heuristic matches.",
+    "The reported classification statistics are poorly aligned with the stated construct. The model predicts three verified cases and zero attempted-but-unreplayable cases, yet aggregate accuracy and purity can appear favorable because the nine no-test cases dominate.",
+    "Strict ordinal monotonicity excludes tied cross-outcome pairs. This can inflate concordance, especially when Euler and Lendf.Me both score 100 despite different outcomes. The paper should report the number of eligible, tied, concordant, and discordant pairs and use a tie-aware measure.",
+    "Attack-family grouping is insufficiently specified: the taxonomy, family counts, treatment of singleton groups, purity calculation, and reason that ordinal monotonicity is unavailable are not reported. Consequently, the 0.9167 versus 0.8333 comparison is not independently interpretable.",
+    "The weights are described as fixed ex ante but are justified only qualitatively and include outcome-proximal features. No independent elicitation, ablation, uncertainty analysis, or held-out validation supports calling them necessity weights.",
+    "Reproducibility remains incomplete despite being central to the paper. The manuscript names local CSV fields but does not provide a self-contained artifact specification, hashes or versions, executable scoring code, exact replay commands and environments, complete per-feature matrices, or adjudication records.",
+    "The 12 cases are an exhaustive set of available replay rows rather than a sample designed to estimate corpus-wide readiness. Conclusions about the 1,378 DeFi incidents are therefore unsupported beyond motivating the problem."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear and the distinction between descriptive incident records and executable evidence is valuable. However, the contribution list still makes the rubric sound more empirically established than the evaluation supports. Explicitly state that the present results mainly validate an audit schema and demonstrate harness-availability attrition, not the construct validity or predictive utility of the scalar score. Also explain why a scalar rubric is needed beyond a checklist or staged readiness profile.",
+    "related_work": "The discussion of reproducibility and dataset documentation is helpful, but the comparison to prior incident-replay and blockchain-forensics datasets is too indirect. The paper should identify the closest systems or datasets that package exploit transactions, fork blocks, tests, traces, and historical state, then compare their units of analysis and artifact requirements directly. The measurement-validity literature is cited but not operationalized through convergent, discriminant, or criterion-validity tests.",
+    "preliminaries": "There is no dedicated preliminaries section. The setup should nevertheless define incident, replay case, local artifact bundle, deterministic replay, replay scaffold, archive-state blocker, and successful verification in one compact location. The distinction between corpus rows, replay rows, blocker rows, and benchmark cases should be made explicit, including whether stable_case_id is available in each table before and after linkage.",
+    "proof": "The paper contains no formal theorem or proof, which is appropriate for an empirical audit. The corresponding burden is empirical validation. At present, the claims about ordering and comparative utility are not established because label-derived or outcome-proximal features enter the score and the effective positive evidence consists of one case.",
+    "formalization": "The equations are clear, but several formal choices need repair. The manuscript should separate genuinely pre-execution features from diagnostic or post-execution features, define all missing-value rules and category mappings, and report a tie-aware ordinal statistic. The term necessity-weighted is stronger than justified unless necessity is formally defined and weights are elicited or validated independently. The attack-family comparator and macro-purity metric also require complete definitions.",
+    "sharpness": "The discussion is commendably cautious, but the title and abstract still need sharper alignment with the evidence. Correct the exact-versus-heuristic linkage contradiction and avoid implying that the full 2,036-case corpus was audited for replay readiness when only 12 cases were scored and executed. The strongest defensible result is that the available benchmark is dominated by missing harnesses and that preserving linkage keys is necessary for reproducible audit construction.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Correct the contradiction about linkage: consistently report two exact-slug and ten heuristic matches, or revise the definition of exact matching and recompute every affected result.",
+    "Split the rubric into a strictly pre-execution score and a post-attempt diagnostic profile. Reevaluate outcome associations using only features unavailable from neither the outcome nor its blocker diagnosis.",
+    "Expand the replay evaluation substantially, with a documented sampling protocol from the DeFi corpus and enough verified and attempted-failure cases to assess discrimination beyond test availability.",
+    "Report complete per-case feature values, linkage candidates and stages, outcome evidence, commands, environment versions, logs, and deterministic scripts needed to regenerate every table and statistic.",
+    "Replace or supplement strict monotonicity with a tie-aware ordinal analysis and report concordant, discordant, and tied pair counts with uncertainty intervals.",
+    "Fully specify the attack-family baseline and add staged or checklist baselines that distinguish documentation, harness availability, historical-state availability, and execution success.",
+    "Clarify the estimand: decide whether the rubric measures package completeness, attempt eligibility, or probability of verified replay. Align features, outcomes, metrics, title, and claims with that single primary construct.",
+    "Reconcile the threshold descriptions and report all threshold-selection procedures without presenting post hoc favorable thresholds as validation."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct the abstract's claim that all 12 links were heuristic and consistently distinguish exact-slug matching from unavailable canonical-ID matching.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The present abstract directly contradicts the reported linkage counts and could materially mislead readers about data integrity.",
+      "text_only": true
+    },
+    {
+      "request": "Create and evaluate a strictly ex ante rubric that excludes post-run blocker summaries and any fields derived from replay outcome diagnosis.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without this analysis, the reported association between readiness and outcome is circular and cannot establish construct or predictive validity.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the replay set using a preregistered or otherwise explicit sampling strategy, including materially more verified and attempted-but-unreplayable incidents.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "One verified case and two attempted failures cannot support validation of weights, thresholds, outcome ordering, or generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Add tie-aware ordinal metrics, bootstrap or exact uncertainty intervals, confusion matrices, and eligible-pair counts for all comparative results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current statistics hide class imbalance and exclude informative ties, making the apparent monotonicity and performance overly favorable.",
+      "text_only": false
+    },
+    {
+      "request": "Add transparent staged baselines: direct test availability, pre-execution artifact checklist, historical-state availability, and a non-scalar gating model.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Current results indicate that binary test availability explains nearly all separation, so the paper must demonstrate what the ten-feature scalar adds.",
+      "text_only": false
+    },
+    {
+      "request": "Provide the complete attack-family taxonomy, per-family contingency table, family assignment procedure, and purity computation.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The headline comparison with attack-family labels is not reproducible or interpretable from the manuscript.",
+      "text_only": true
+    },
+    {
+      "request": "Release a self-contained reproducibility package containing normalized schemas, immutable artifact versions, feature matrices, linkage audit records, replay commands, environments, logs, and table-generation code.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Executable auditability is the paper's central topic, so the paper itself must meet a strong reproducibility standard.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title, abstract, and contribution statements to a benchmark-conditioned pilot audit unless broader validation is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports a useful feasibility case study, not a validated general replay-readiness metric for DeFi incidents.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The problem is worthwhile, the presentation is thoughtful, and the authors disclose many limitations. Nevertheless, the central rubric is evaluated on only 12 availability-selected cases, uses outcome-proximal blocker fields, largely reproduces binary test availability, and depends on one verified example. These are substantive validity problems that cannot be resolved through framing alone within a fixed conference cycle.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The work could become a useful methodological and dataset contribution if the authors separate ex ante readiness from post-run diagnosis, enlarge and systematically sample the replay set, strengthen statistical analysis and baselines, and release a complete reproducibility package. These changes are substantial but remain compatible with the paper's core research direction.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The rubric is validated on a tiny, severely imbalanced pilot using features partly derived from the replay workflow and blocker outcomes, so its apparent separation is circular and largely indistinguishable from test availability."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

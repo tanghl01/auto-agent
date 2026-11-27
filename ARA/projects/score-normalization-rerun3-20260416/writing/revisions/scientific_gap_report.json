@@ -1,0 +1,104 @@
+{
+  "project": "score-normalization-rerun3-20260416",
+  "best_score": 4.0,
+  "accepted": false,
+  "target_self_review_score": 7.0,
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper presents a simple and interpretable transformation and reports negative findings candidly, but its principal positive claim is not established by the appropriate metric. The best baselines have lower aggregate absolute coverage error, strict-risk performance degrades substantially, the threshold formalization appears incorrect, experimental counts conflict, and single-split model-level statistics do not support effects of approximately 0.001. These are central scientific issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The topic could support a useful empirical paper, particularly as a careful study of the distinction between classwise percentile balancing and correctness ranking. However, publication would require corrected formalization, rerun or verified experiments, repeated-split uncertainty, dependence-aware statistics, direct classwise mechanism analysis, stronger operating-control baselines, and substantial reframing. This constitutes a new review cycle rather than a bounded revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "scientific_gap_count": 7,
+  "scientific_gap_requests": [
+    {
+      "request": "Add a comprehensive benchmark and implementation table listing OpenML IDs, dataset sizes, class counts, feature types, imbalance, split sizes, exact models, preprocessing, hyperparameters, seeds, per-predicted-class validation counts, and fallback usage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to reproduce the study or assess whether classwise estimates are statistically reliable.",
+      "text_only": false
+    },
+    {
+      "request": "Add per-class analyses of acceptance, target deviation, correctness, and accepted-class mixture before and after normalization, stratified by class size and model family.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed cross-class mechanism is currently inferred from aggregate metrics rather than directly measured.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the current positive-coverage-gain analysis with distance-to-target analyses at every operating point, including mean absolute deviation, signed deviation, RMSE, and the fraction of runs exceeding prespecified tolerances; report dataset-level uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The central conclusion currently confuses higher realized coverage with better coverage alignment, while the available absolute-error summary does not favor the proposed method.",
+      "text_only": false
+    },
+    {
+      "request": "Compare against direct class-specific thresholds, a classwise calibration method, and an appropriate groupwise/Mondrian conformal or risk-control baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "These methods are closer to the stated goal than generic temperature or vector scaling and are necessary to establish whether the ECDF transform contributes beyond classwise acceptance allocation.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat experiments over multiple independent data splits or seeds and report dataset-clustered confidence intervals or hierarchical tests.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single split cannot establish stability for a method whose classwise empirical CDFs depend directly on validation composition, and the existing 45-pair tests ignore within-dataset dependence.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate normalization and threshold fitting with cross-fitting or separate calibration and threshold-selection subsets, and compare this with the current shared-validation protocol.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Using the same observations to estimate ECDFs and tune operating thresholds may overfit validation-specific ranks and ties.",
+      "text_only": false
+    },
+    {
+      "request": "Add a compact figure showing target minus realized coverage for every method and target, with uncertainty intervals and separate panels by dataset or imbalance regime.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A deviation plot would expose overshoot versus undershoot and make the central operating-point claim directly inspectable.",
+      "text_only": false
+    }
+  ]
+}

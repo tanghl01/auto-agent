@@ -1,0 +1,266 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper studies a practically relevant and underexamined question: whether confidence-score choice affects selective classification for multiclass tabular models.",
+    "The matched-prediction design is appropriate in principle because competing scores are evaluated on predictions from the same fitted classifier and calibration is reportedly fitted only on validation data.",
+    "The benchmark includes multiple datasets, model families, and seeds, and the authors appropriately acknowledge that the pooled result is small, heterogeneous, and statistically inconclusive.",
+    "The manuscript correctly distinguishes probabilistic calibration from selective ranking and recognizes that monotone scalar transformations should preserve rankings except for ties or implementation-dependent selection rules.",
+    "Reporting effect estimates and uncertainty intervals, rather than relying only on significance tests, is good practice."
+  ],
+  "weaknesses": [
+    "The manuscript repeatedly describes the primary study as containing 135 matched runs, although the abstract and evidence packet establish that only 90 matched dataset-model-seed units enter the primary comparison. This affects the claimed design balance, effective sample size, tables, and interpretation.",
+    "The statistical unit and bootstrap procedure are inconsistent. The method describes a run-level bootstrap, the results call the reported interval dataset-level, and datasets contain correlated model-seed observations. Neither procedure is specified sufficiently to reproduce the interval or justify its coverage.",
+    "The calibration audit exposes a potentially serious implementation or definition problem. A theoretically order-equivalent logistic mapping has a reported empirical rank-preservation rate of zero, the mean pairwise disagreement is 1.0, and 264 of 270 audit rows contain ties. These values are not plausibly explained by ordinary floating-point effects and must be resolved before trusting the selective metrics.",
+    "The treatment of ties is scientifically inadequate. Deterministic ordering within tied score groups can inject arbitrary row-order information into risk-coverage curves. With a mean calibrated-score tie rate near 0.552, this is not a minor edge case but a central determinant of the reported ablations.",
+    "The paper claims a mechanism involving class competition and threshold ties without presenting evidence that identifies such a mechanism. The current analyses show associations and protocol sensitivity, not that margin captures useful uncertainty unavailable to calibrated MSP.",
+    "The definition of the primary metric is inconsistent. The manuscript alternates among EAURC, delta-EAURC, AAURC, and an excess-risk area relative to a non-informative ordering. Standard excess-AURC commonly uses an oracle-risk reference, so the exact baseline, discretization, normalization, and sign convention must be stated and justified.",
+    "The sign of the central effect is difficult to follow. The abstract says positive delta-EAURC favors temperature-scaled MSP, the table labels the contrast as margin minus MSP, and the evidence packet lists method A as MSP and method B as margin. A single formal contrast definition is needed.",
+    "Comparability across model families is unclear. Neural margins are computed in logit space, while the GBDT discussion alternates between native raw outputs, calibrated probability vectors, and corresponding class scores. Raw-score margins are not invariant to model-specific scaling or links, so their semantics must be specified separately for every implementation.",
+    "Essential experimental details are absent: dataset sizes and class counts, split construction, preprocessing, training-set caps, architectures, hyperparameters, early stopping, calibration objective and optimizer, validation sizes, missing-data handling, categorical-feature handling, and model-selection rules.",
+    "The benchmark is not as broad as the dataset count suggests: several datasets are closely related variants from the same families, such as the three mfeat datasets. Treating all 15 datasets as independent, equally informative tasks can overstate benchmark diversity.",
+    "Mean accuracy across heterogeneous datasets is not sufficient evidence that every base predictor is competent. Per-dataset and per-model accuracy, test-set sizes, class imbalance, and variability are required.",
+    "The comparison omits inexpensive and directly relevant baselines, including unscaled MSP, probability-space top-two margin, predictive entropy, and energy or log-sum-exp scores. Without these, it is unclear whether the result concerns temperature scaling, raw versus normalized score geometry, or top-two competition.",
+    "Only 500 bootstrap replicates are used, which is low for stable percentile endpoints, especially with just 15 dataset clusters.",
+    "Counts such as 1,345,140 example rows, 1,485 method-metric summaries, and 3,510 comparison cells are repeatedly presented as evidence strength even though they do not increase the number of independent benchmark units.",
+    "The manuscript is highly repetitive, with nearly identical claims and dataset/run counts appearing in the abstract, introduction, method, experiments, discussion, and conclusion.",
+    "The figures are described through conclusions rather than supported by quantitatively informative captions, and the supplied text does not provide the underlying per-task estimates, uncertainty, axis definitions, or readable numerical results needed for review.",
+    "Reproducibility is currently aspirational: the paper refers to full experiment logs and suggests a future code release, but the manuscript itself does not provide sufficient settings or an archival artifact."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the novelty claim should be positioned more carefully because comparing elementary confidence scores is an empirical benchmark contribution rather than a new method. The introduction should distinguish within-example class ordering from across-example confidence ordering, state exactly why temperature can change the latter, and define the primary estimand and matched sample size at first mention. It should not imply that all 135 runs support the primary contrast when only 90 do. The contribution list should also avoid claiming that the monotone-map analysis separates ordering effects from scale effects until the anomalous audit results and tie handling are resolved.",
+    "method": "",
+    "related_work": "The section covers classical selective classification and calibration but is not sufficiently close to the empirical question. It should discuss prior comparisons of margin, MSP, entropy, energy, confidence learning, and failure-prediction scores, including work on tabular uncertainty where available. Several cited papers concern surrogate calibration or out-of-distribution detection only indirectly and do not establish the claimed special relevance of top-two margin. The manuscript should also use the standard definitions and references for AURC and excess AURC and explain how its AAURC definition relates to those conventions."
+  },
+  "required_changes": [
+    "Resolve the 135-versus-90 discrepancy throughout the manuscript and provide a complete accounting of which runs enter every analysis and why 45 runs are unmatched.",
+    "Audit and correct the rank-preservation implementation. Demonstrate on every run that a strictly increasing logistic mapping yields identical ordering and identical tie-aware selective metrics up to numerical tolerance.",
+    "Replace arbitrary deterministic within-tie ordering with a permutation-invariant evaluation, such as grouped thresholds, expected risk under random tie-breaking, or uncertainty over randomized tie-breaking, and rerun the primary and ablation analyses.",
+    "Define AURC, EAURC or AAURC, the reference curve, numerical integration, aggregation, contrast direction, and interpretation consistently across all sections and tables.",
+    "Use a dataset-clustered or hierarchical analysis that respects dependence among seeds and model families, report dataset-level effects, and increase resampling sufficiently to stabilize uncertainty estimates.",
+    "Add unscaled MSP, probability-space top-two margin, predictive entropy, and an energy-style score as matched baselines so the source of any difference can be identified.",
+    "Provide complete experimental and dataset details, including per-dataset sample sizes, class counts, imbalance, splits, preprocessing, model configurations, training budgets, validation sizes, and calibration procedures.",
+    "Report per-dataset and per-model results with uncertainty and include sensitivity analyses showing whether conclusions depend on related dataset families, weighting by dataset, coverage range, and model family.",
+    "Remove or substantially weaken causal or mechanistic claims unless they are supported by targeted analyses beyond the current calibration ablations.",
+    "Provide code, processed split identifiers, score files or sufficient artifacts, and an exact configuration manifest to make the reported comparison reproducible."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct every statement and table that calls all 135 runs matched in the primary study, and add a flow table accounting for score availability and exclusions.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The effective sample size is a basic property of the design and is currently contradicted by the abstract and evidence packet.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute the rank-preservation audit with explicit tests for order inversions, ties, NaNs, score orientation, indexing alignment, and prediction-file alignment.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The reported disagreement of 1.0 and zero preservation for theoretically equivalent logistic mappings suggests a potentially invalid implementation or audit.",
+      "text_only": false
+    },
+    {
+      "request": "Rerun risk-coverage evaluation using a permutation-invariant tie policy and report sensitivity to grouped thresholds and randomized tie-breaking.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "More than half of calibrated scores are reportedly tied on average, making the current arbitrary tie ordering a central confounder.",
+      "text_only": false
+    },
+    {
+      "request": "Provide one precise definition of the primary excess-AURC metric, including its reference curve, estimator, coverage grid, integration rule, normalization, and contrast sign.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current EAURC, AAURC, and delta conventions are inconsistent and prevent independent interpretation or reproduction.",
+      "text_only": true
+    },
+    {
+      "request": "Fit and report a hierarchical or dataset-clustered analysis with dataset as the generalization unit and model and seed variation represented within dataset.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Run-level resampling treats correlated observations as if they were exchangeable and does not match the benchmark-level claim.",
+      "text_only": false
+    },
+    {
+      "request": "Add matched comparisons with unscaled MSP, probability top-two margin, predictive entropy, and an energy or log-sum-exp confidence score.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "These low-cost baselines are necessary to determine whether any effect comes from temperature scaling, score normalization, or top-two competition.",
+      "text_only": false
+    },
+    {
+      "request": "Add a dataset and implementation table containing sample sizes, class counts, imbalance measures, split sizes, preprocessing, training caps, hyperparameters, model-selection criteria, validation sizes, and exact GBDT score semantics.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to assess fairness across model families or reproduce the experiment.",
+      "text_only": true
+    },
+    {
+      "request": "Add a per-dataset and per-model effect plot with confidence intervals, sample sizes, and an aggregate that gives each dataset equal weight.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A pooled mean conceals the heterogeneity central to the paper's conclusion and may overweight related or larger tasks.",
+      "text_only": false
+    },
+    {
+      "request": "Perform leave-one-dataset-family-out and coverage-range sensitivity analyses, including analyses that group the related mfeat datasets.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Several benchmarks are closely related, and full-range AURC may obscure behavior at practically relevant coverages.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract, main-results discussion, mechanism analysis, and conclusion to state that no reliable pooled advantage or identified mechanism has yet been demonstrated.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The interval spans zero, the sign test is nearly balanced, and the calibration audit reveals unresolved protocol sensitivity.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work comparison to prior failure-prediction and selective-ranking scores and explain how this benchmark differs from existing margin-versus-confidence studies.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current positioning does not establish that the empirical comparison is novel relative to closely related confidence-score evaluations.",
+      "text_only": true
+    },
+    {
+      "request": "Remove repetitive scale counts and replace them with the number of independent datasets and matched units wherever evidential strength is discussed.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Per-example and method-metric row counts do not represent independent evidence and currently distract from the effective sample size.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question is useful and the negative-result framing is potentially valuable, but the current evidence is not scientifically reliable enough for acceptance. The primary sample is inconsistently reported, the inferential hierarchy is unclear, essential baselines and reproducibility details are missing, and the monotone-calibration audit contains results that conflict with basic ordering invariance. Because correcting tie handling and validating the score pipeline could materially change the central results, these are not camera-ready issues.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt empirical paper could be publishable, particularly as a careful benchmark showing when elementary confidence scores are equivalent or protocol-sensitive. However, repair requires re-auditing the implementation, rerunning tie-invariant evaluations, adding key baselines, and replacing the statistical analysis. These changes are sufficiently central to require a new review cycle rather than ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central comparison is undermined by inconsistent matched-run counts, an unresolved rank-preservation anomaly, arbitrary handling of pervasive ties, and an inadequately specified dependence-aware statistical analysis."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The question is useful and the negative-result framing is potentially valuable, but the current evidence is not scientifically reliable enough for acceptance. The primary sample is inconsistently reported, the inferential hierarchy is unclear, essential baselines and reproducibility details are missing, and the monotone-calibration audit contains results that conflict with basic ordering invariance. Because correcting tie handling and validating the score pipeline could materially change the central results, these are not camera-ready issues.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A substantially rebuilt empirical paper could be publishable, particularly as a careful benchmark showing when elementary confidence scores are equivalent or protocol-sensitive. However, repair requires re-auditing the implementation, rerunning tie-invariant evaluations, adding key baselines, and replacing the statistical analysis. These changes are sufficiently central to require a new review cycle rather than ordinary revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+\section{Lean Formalization}
+The theorems in this note are ordinary deterministic graph-theoretic proofs; no empirical experiment is used as mathematical evidence. The accompanying Lean package is a supplementary verification artifact that fixes the formal statement shape and assumptions in a pinned environment and demonstrates declaration-level correspondence for the statements used in the manuscript. It is not a priority claim over earlier proofs recorded in the WOWII source.
+
+The submission archive includes a complete buildable Lean snapshot under \path{lean/}:
+\begin{itemize}
+  \item full Lean source tree,
+  \item \path{README}, \path{lakefile.lean}, and \path{lake-manifest.json},
+  \item pinned toolchain and repository commit,
+  \item declaration signatures and assumptions for each cited theorem,
+  \item generated \path{#print axioms} reports for each cited declaration.
+\end{itemize}
+
+The public mirror is hosted at the commit-pinned path
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/46972388bacc4d816a01fc27fc29c236d01e607e/wowii_induced_bipartite_13_17}
+\end{quote}
+and records Lean toolchain \path{leanprover/lean4:v4.26.0}, formal proof repository commit \path{46972388bacc4d816a01fc27fc29c236d01e607e}, and a Lake manifest pinning mathlib. From that recorded environment, the command
+\begin{quote}\footnotesize
+\path{lake build}
+\end{quote}
+completed successfully. The archive also runs \path{lake env lean AxiomAudit.lean} and includes the complete \path{#check} and \path{#print axioms} output in \path{DECLARATION_AND_AXIOM_AUDIT.txt}.  Each of the eight cited declarations reports exactly \path{propext}, \path{Classical.choice}, and \path{Quot.sound}; no \path{sorryAx}, project-local axiom, or native-compiler trust dependency appears.
+
+For WOWII~13, the manuscript-to-Lean correspondence is as follows.
+\begin{center}
+\begin{tabular}{p{0.46\linewidth}p{0.47\linewidth}}
+\hline
+manuscript statement & Lean declaration \\
+\hline
+fixed-vertex witness existence used in the proof & \path{SimpleGraph.exists_diam_add_indepNeighborsCard_sub_one_bipartite_witness} \\
+fixed-vertex numerical bound
+$\diam(G)+\ell(v)-1\le \bip(G)$ & \path{SimpleGraph.diam_add_indepNeighborsCard_sub_one_le_largestInducedBipartiteSubgraphSize} \\
+max-over-vertices WOWII~13 bound & \path{SimpleGraph.conjecture13} \\
+\hline
+\end{tabular}
+\end{center}
+
+In the formal statement, \path{SimpleGraph.indepNeighborsCard G v} is the fixed-root local term
+$\ell(v)$, \path{G.diam} is the graph diameter, and \path{SimpleGraph.largestInducedBipartiteSubgraphSize G} (or \path{SimpleGraph.b G} after casting) is the graph invariant \(\bip(G)\). The formal proof follows the manuscript structure: construct a bipartite witness for each fixed vertex, then maximize the local term over vertices.
+
+For WOWII~17, the correspondence is:
+\begin{center}
+\begin{tabular}{p{0.46\linewidth}p{0.47\linewidth}}
+\hline
+manuscript statement & Lean declaration \\
+\hline
+path-pair selection outside a fixed independent set & \path{WrittenOnTheWallII.GraphConjecture17.exists_diameter_pair_selection} \\
+ceiling conversion on diameters & \path{WrittenOnTheWallII.GraphConjecture17.int_ceil_div_three_cast} \\
+natural-number form of bound & \path{WrittenOnTheWallII.GraphConjecture17.conjecture17_nat_bound} \\
+real-ceiling form used in paper & \path{WrittenOnTheWallII.GraphConjecture17.conjecture17_real_bound} \\
+final bound in \(\bip\)-notation & \path{WrittenOnTheWallII.GraphConjecture17.conjecture17} \\
+\hline
+\end{tabular}
+\end{center}
+
+Here \path{G.indepNum} formalizes \(\alpha(G)\), and \path{WrittenOnTheWallII.GraphConjecture17.int_ceil_div_three_cast} bridges the integer and real ceiling formulations required to match the manuscript statement. This mirrors the written proof: one path vertex outside a fixed independent set is selected from each adjacent pair \((v_{3j},v_{3j+1})\), then unioned with a maximum independent set to obtain an induced bipartite subgraph.
+
+The graph scope is the same as in the manuscript after expanding conventions: finite connected nontrivial simple graphs. The Lean files do not claim anything about disconnected graphs, do not use a different diameter convention, and do not formalize WOWII resolution history. The latter is bibliographic context supplied by the manuscript sources, not a Lean theorem.
+
+Repository scans for tokens such as \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{constant}, and \texttt{opaque}, as well as finite-graph regression computations used during development of the WOWII~13 construction, are only ancillary hygiene checks and are not independent proof evidence. The formalization claim rests on the successful kernel build and the recorded declaration-level axiom audit.

@@ -1,0 +1,233 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper identifies a practically meaningful resource-allocation problem and appropriately frames the system as advisory triage rather than autonomous project termination.",
+    "The distinction between prospectively available safe features and future-derived leaky features is important, and leave-one-project-out evaluation is directionally appropriate for preventing direct project overlap.",
+    "The three-action formulation—continue, minimally repair, or stop—is more realistic than a binary stopping rule, and the attempt to evaluate asymmetric decision utility is well motivated.",
+    "The manuscript is unusually candid about its small sample, fold heterogeneity, label ambiguity, and benchmark-conditional scope.",
+    "The use of simple tabular models could make decisions auditable if the feature extraction, fitted policies, and calibration results were reported fully."
+  ],
+  "weaknesses": [
+    "The effective sample contains only 10 independent projects. Fifty trace rows do not provide 50 independent experimental units, and the paper does not establish that a learned multiclass policy can be estimated or compared reliably at this scale.",
+    "The central utility results are not interpretable from the stated utility matrix. With per-decision payoffs bounded between -3 and +1, reported utilities such as 154.0 cannot arise from either 10 project decisions or 50 row decisions without an undocumented aggregation, replication, or scaling rule.",
+    "The main results table reports only the selected winning model. It omits all baseline values, uncertainty intervals, classwise results, and fold-level outcomes, so the claimed ranking and superiority cannot be independently assessed from the paper.",
+    "The definition of project-average macro-F1 is unclear and potentially invalid. Computing a three-class macro-F1 within a fold containing one held-out project is degenerate; averaging such fold scores is not equivalent to computing macro-F1 over the 10 out-of-fold project predictions.",
+    "The manuscript repeatedly promises bootstrap confidence intervals, fold-level error bars, calibration summaries, confusion matrices, precision, and recall, but none are actually presented in the supplied paper.",
+    "There are internal inconsistencies in the evidence narrative. The main model is boosted stumps, whereas the reported label-sensitivity policy is score_progress_logreg; the conclusion nevertheless attributes the 4-of-5 stability result to the main finding without explaining this model change.",
+    "The claim that the boosted-stumps policy outperforms alternatives is not statistically supported. The reported paired comparison has only 5 wins, 2 losses, 3 ties and an exact p-value of 0.25, while the absolute project-level macro-F1 is 0.233.",
+    "Label construction is insufficiently reproducible. Terms such as 'adjudicated,' 'obvious inconsistencies,' and 'nearby repair choices' do not specify annotators, instructions, blinding, agreement, tie resolution, or whether outcomes and model results influenced repair.",
+    "The supplied evidence indicates very low agreement between original and alternative revision labels, approximately 0.39. Describing agreement on 4 of 5 variants as moderate robustness does not resolve this more fundamental target instability.",
+    "Hyperparameter selection is asserted to occur within each training fold, but the search spaces, inner-validation design, random seeds, class weights, boosting rounds, learning rates, regularization values, missing-data handling, and preprocessing fit boundaries are absent.",
+    "The experiments conflate project-level representations and row-level observations. It is unclear whether models are trained on projects, rows, prefixes, or multiple views per project, how project predictions are aggregated, and how repeated rows are weighted.",
+    "The method calls the policy cost-sensitive, but training uses class-weighted log-loss rather than the utility matrix. The relationship among class weights, posterior estimation, calibration, and expected-utility decoding is not justified.",
+    "The utility matrix itself does not match parts of the prose: stopping a true continuation is penalized, while continuing repair or stop cases is also called a miss. The meanings of 'miss' and 'save,' and the zero utilities assigned to repair/stop confusions, need substantive justification.",
+    "The mechanism analysis is largely qualitative. No stump rules, feature importances, interaction tests, ablations, or quantitative evidence support the claim that joint low scores, stalled revisions, and weak experiment logs explain the gains.",
+    "The related-work discussion is too narrow for the claimed contribution. It mentions but does not substantively compare against dynamic resource allocation, cost-sensitive classification, optimal stopping, portfolio selection, survival analysis, early classification of time series, AutoML early stopping, or contextual bandits.",
+    "The figures are described as evidentiary, but the captions make causal or mechanistic claims that are not established by the reported quantitative analysis."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the contribution should be described explicitly as a feasibility study or benchmark audit rather than evidence that failure-aware learning improves routing. The introduction states that boosted stumps are ahead of four baselines without giving effect sizes, uncertainty, or the non-significant paired result. It also presents the 4-of-5 label result as support for stability even though that analysis concerns a different policy. Clarify the scientific question, independent unit, label provenance, and precise contribution; substantially shorten the broad metascience motivation unless it is tied to measurable hypotheses.",
+    "method": "",
+    "related_work": "The selective-prediction discussion is relevant but does not adequately locate the work among closer decision problems. Add technical comparisons with cost-sensitive multiclass classification, early time-series classification, optimal stopping, budgeted learning, project portfolio management, contextual bandits, and AutoML pruning or successive-halving methods. Explain why a one-shot classifier is appropriate despite longitudinal traces and why the proposed action space differs methodologically from ordinary cost-sensitive decoding. The current novelty claim is mainly an application reframing and should be presented as such."
+  },
+  "required_changes": [
+    "Reconcile the utility definition with the reported values by specifying the evaluation unit, number of decisions, aggregation, scaling, and complete payoff matrices; recompute all utility results if necessary.",
+    "Report a complete main comparison table for all learned methods and heuristics, including project-level out-of-fold predictions, macro-F1, classwise metrics, confusion matrices, utility, and project-level uncertainty intervals.",
+    "Define project-average macro-F1 precisely and replace any average of degenerate single-project fold macro-F1 values with an appropriate calculation over pooled out-of-fold project predictions or another justified project-level statistic.",
+    "Fully document the corpus and label construction: project and row counts by class, trace-length distribution, adjudication instructions, annotators, access to outcome information, agreement, repair criteria, and all label variants.",
+    "Resolve the inconsistency between boosted_stumps_failure_aware as the main model and score_progress_logreg as the policy used in label-sensitivity analysis. Run the sensitivity analysis for the claimed main policy or narrow the claim.",
+    "Provide the full nested model-selection protocol, search spaces, preprocessing boundaries, class weights, seeds, software versions, and exact definitions and tuning procedures for every baseline.",
+    "Quantify uncertainty at the level of the 10 independent projects and avoid treating trace rows as independent. Clearly distinguish descriptive bootstrap summaries from population-level inference.",
+    "Either substantiate the mechanism claims with quantitative feature and ablation analyses or rewrite them as tentative hypotheses.",
+    "Revise the title, abstract, introduction, discussion, and conclusion so that they do not imply established improvement over baselines when the paired evidence is non-significant and label definitions are unstable.",
+    "Release or include sufficient benchmark artifacts—labels, safe-feature definitions, folds, out-of-fold predictions, and executable evaluation code—to make the numerical claims auditable."
+  ],
+  "change_requests": [
+    {
+      "request": "Add a full side-by-side results table for every primary baseline and learned policy, using identical safe features and folds, with uncertainty intervals and classwise outcomes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A table containing only the selected winner cannot support comparative claims, reveal selection effects, or show whether rare classes are ever predicted.",
+      "text_only": false
+    },
+    {
+      "request": "Audit and recompute the utility evaluation, then report the precise per-project and aggregate formulas together with denominators and confidence intervals.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported utility magnitudes are mathematically incompatible with the stated bounded payoff matrix under the described sample sizes.",
+      "text_only": false
+    },
+    {
+      "request": "Recalculate project-level macro-F1 from the complete set of out-of-fold project predictions and explain how row predictions are aggregated into one project action.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Three-class macro-F1 computed separately on single-project test folds is degenerate and may materially distort the headline number.",
+      "text_only": false
+    },
+    {
+      "request": "Apply every label variant to the same boosted-stumps main policy, report rank changes and metric distributions, and analyze disagreement at the project level.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current 4-of-5 statement concerns a different policy and therefore does not demonstrate robustness of the headline model.",
+      "text_only": false
+    },
+    {
+      "request": "Add external or independently blinded annotation of the routing targets, with an explicit rubric and inter-annotator agreement, or reframe the targets as constructed scenarios rather than gold decisions.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "With only 10 projects and strong disagreement among label variants, label construction may dominate the reported model ranking.",
+      "text_only": false
+    },
+    {
+      "request": "Include a feature-family ablation and report the fitted stump thresholds or other quantitative interpretability diagnostics.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed multi-signal mechanism is currently asserted from qualitative inspection rather than demonstrated.",
+      "text_only": false
+    },
+    {
+      "request": "Add competitive cost-sensitive and longitudinal baselines, such as cost-sensitive multinomial classification and a simple temporal or progression model, with nested tuning.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Threshold and majority heuristics are insufficient to establish that the proposed formulation improves over standard approaches suited to asymmetric longitudinal decisions.",
+      "text_only": false
+    },
+    {
+      "request": "Replace superiority language with a descriptive benchmark-conditional statement throughout the title, abstract, introduction, discussion, and conclusion.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paired p-value of 0.25, low absolute macro-F1, target instability, and sample of 10 projects do not establish reliable improvement.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work comparison to optimal stopping, early time-series classification, cost-sensitive learning, portfolio allocation, bandits, and AutoML resource allocation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These areas are more technically proximate to the routing problem than much of the broad metascience discussion and are needed to assess novelty.",
+      "text_only": true
+    },
+    {
+      "request": "Provide exact baseline rules, hyperparameter grids, preprocessing details, class weights, calibration procedures, random seeds, and software versions in the paper or appendix.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current descriptions are not sufficient to reproduce the models or verify that tuning remained inside each training fold.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is interesting and the manuscript is comparatively cautious, but the central empirical evidence is not presently auditable or statistically persuasive. The utility numbers are inconsistent with the stated payoff scale, the project-level metric is ambiguous, the winner-only table omits the comparison needed to support the claim, promised uncertainty and diagnostic results are absent, and the label-sensitivity claim concerns a different model. With only 10 independent projects and unstable labels, these are central scientific issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A potentially useful benchmark or case-study paper could emerge after a new review cycle, but it requires substantial scientific repair: independently defensible labels, corrected metric and utility calculations, complete out-of-fold reporting, stronger baselines, and preferably a larger set of independent projects. These changes could materially alter the conclusions and exceed ordinary major revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The headline comparison is not currently verifiable because utility scaling, project-level metric computation, label robustness, and baseline results are incomplete or internally inconsistent."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The problem is interesting and the manuscript is comparatively cautious, but the central empirical evidence is not presently auditable or statistically persuasive. The utility numbers are inconsistent with the stated payoff scale, the project-level metric is ambiguous, the winner-only table omits the comparison needed to support the claim, promised uncertainty and diagnostic results are absent, and the label-sensitivity claim concerns a different model. With only 10 independent projects and unstable labels, these are central scientific issues rather than presentation defects.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A potentially useful benchmark or case-study paper could emerge after a new review cycle, but it requires substantial scientific repair: independently defensible labels, corrected metric and utility calculations, complete out-of-fold reporting, stronger baselines, and preferably a larger set of independent projects. These changes could materially alter the conclusions and exceed ordinary major revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

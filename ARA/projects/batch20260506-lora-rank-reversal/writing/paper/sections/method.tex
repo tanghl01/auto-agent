@@ -1,0 +1,123 @@
+\section{Method}
+
+This study examines LoRA rank under a deliberately narrow but auditable design. The original completed evidence consists of eight standard-LoRA sequence-classification artifacts that vary rank while holding the surrounding training recipe as fixed as the available checkout permits. The broader project record includes planning manifests, baseline runs, and execution attempts spanning multiple few-shot text-classification settings, including \texttt{ag\_news} \citep{zhang2015charcnn} and \texttt{sst\_2} \citep{socher2013sst}. However, the original matched-rank LoRA evidence recoverable in the analyzed checkout is SST-2 only. The revised audit then adds two local rerun blocks to address the most important threats in the recovered protocol: seed is no longer tied to rank, the original inverse-rank step schedule is compared with an equal-step control, and the budget-rule stress test is repeated on additional slice and dataset conditions. Rather than asking whether LoRA broadly improves over full fine-tuning or over other parameter-efficient methods such as adapters, prefixes, prompts, or bias-only tuning \citep{houlsby2019adapters, li2021prefix, lester2021prompttuning, benzaken2022bitfit, liu2022ptuning}, the study asks how one recorded fixed-budget few-shot adaptation protocol behaves, and whether the observed rank ordering survives targeted budget-rule stress tests.
+
+\subsection{Few-shot adaptation setting}
+
+The analyzed LoRA artifacts are all sequence-classification runs based on \texttt{roberta-base}. They are evaluated on SST-2 under two few-shot regimes, 8 and 32 examples per class, each for a single completed slice draw (\texttt{draw\_id}=0). Thus, the inferential sample is not a multi-backbone or multi-dataset benchmark sweep; it is a tightly scoped comparison within one benchmark, one backbone family, two shot counts, and one completed draw per shot count. This narrow scope is important for interpreting all subsequent claims.
+
+Each LoRA run starts from a pretrained encoder with a sequence-classification head and applies PEFT-style low-rank updates to the attention modules named \texttt{query} and \texttt{value}. For a pretrained weight matrix $W_{0} \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}$, LoRA parameterizes adaptation as
+\begin{equation}
+W = W_{0} + \Delta W, \qquad \Delta W = \frac{\alpha}{r}BA,
+\end{equation}
+where $A \in \mathbb{R}^{r \times d_{\text{in}}}$ and $B \in \mathbb{R}^{d_{\text{out}} \times r}$ are trainable matrices, $r$ is rank, and $\alpha$ is the LoRA scaling constant \citep{hu2021lora}. In the executed launcher, the LoRA configuration sets \texttt{lora\_alpha} to $\max(8, 2r)$ and dropout to 0.05. This is another rank-linked design choice: the effective scaling factor $\alpha/r$ is 4 for rank 2 and 2 for ranks 8, 16, and 64, so the recorded protocol does not hold LoRA scaling strictly fixed across ranks. The completed artifacts all record learning rate $2\times 10^{-4}$, weight decay 0.01, and effective batch size 64. The launcher seeds training as $\texttt{draw\_id}+r$; for the completed draw this yields seeds 2, 8, 16, and 64 for ranks $r \in \{2, 8, 16, 64\}$. Rank is therefore mechanically entangled with both training seed and the rank-2 scaling exception in the analyzed runs. The paper consequently treats rank contrasts as descriptive features of the recorded protocol rather than as cleanly isolated causal effects of rank alone.
+
+The trainable adaptation package includes the inserted LoRA factors together with the task-specific sequence-classification layers used by the PEFT sequence-classification model. The classifier head is therefore not frozen in the analyzed LoRA runs. Because that head is held fixed across rank conditions, it does not itself define the rank contrast, but it does consume part of every optimizer step. It is also not negligible in this small-head setting: subtracting the rank-linear LoRA factor count implied by the artifact table leaves approximately 592{,}130 trainable classifier-head parameters, which is about 88.9\% of the trainable package at rank 2 and 20.1\% at rank 64. The inverse-rank budget proxy does not account for this rank-invariant head cost, so it should not be interpreted as matching total trainable-parameter updates. The budget normalization described below is therefore only a proxy for rank-dependent adapter opportunity under a common training recipe, not an equalization of every trainable degree of freedom in the model.
+
+The completed artifact table records eight original LoRA runs in total: four ranks for SST-2 at 8 examples per class and four ranks for SST-2 at 32 examples per class. No rsLoRA artifacts were present in the analyzed checkout, so the method concerns conventional fixed-rank LoRA only \citep{kalajdzievski2023rslora}. The repository also contains 30 baseline artifacts, all from a separate head-only fine-tuning stage. Those baseline runs are retained only as contextual records in the merged artifact table and for pipeline checking; they do not enter the paired rank bootstrap reported here. The local repair audit adds 58 additional LoRA runs and is reported separately from the recovered artifact inventory so that the original record, seed-decoupled repair evidence, cross-slice diagnostics, and budget-response curve remain distinguishable.
+
+\subsection{Matched-compute rank comparison protocol}
+
+The central design choice is an operational matched-compute proxy inherited from the project manifest. Its purpose is not to equalize exact hardware cost, FLOPs, or wall-clock time. Instead, it attempts to hold approximately constant a crude measure of rank-conditioned adaptation opportunity by allocating fewer optimizer updates to larger-rank adapters.
+
+The construction begins from the standard observation that when LoRA is inserted into a fixed set of matrices, the number of rank-dependent trainable adapter parameters in one transformed layer scales linearly with $r$,
+\begin{equation}
+P_{\text{LoRA}}(r) = r(d_{\text{in}} + d_{\text{out}}).
+\end{equation}
+If one then adopts the simplifying approximation that the rank-sensitive portion of training cost is proportional to
+\begin{equation}
+C(r,c) \propto \text{updates}(r,c) \times r \times S(c),
+\end{equation}
+where $S(c)$ summarizes condition-level factors held fixed within a slice, then matching $C(r,c)$ across ranks implies
+\begin{equation}
+\text{updates}(r,c) \propto \frac{1}{r}.
+\end{equation}
+The planning script operationalizes this inverse-rank heuristic with a fixed global constant \texttt{DESIRED\_UPDATE\_BUDGET}=65536 and sets
+\begin{equation}
+\texttt{max\_steps}(r)=\max\!\left(1,\mathrm{round}\!\left(\frac{65536}{r}\right)\right).
+\end{equation}
+For the rank grid used in the completed LoRA runs, this produces manifest step budgets of 32768, 8192, 4096, and 1024 for ranks $r \in \{2,8,16,64\}$, respectively. The same manifest also records an approximate quantity
+\begin{equation}
+\texttt{approx\_compute\_units}(r,c)=\texttt{max\_steps}(r)\times \texttt{slice\_num\_examples}(c)\times 768 \times 4,
+\end{equation}
+where 768 is the hidden-size constant and 4 is the target-module count used by the planning code. This quantity is not a measured FLOP count. It is a bookkeeping proxy intended to scale with dataset slice size and with a fixed backbone-width surrogate while leaving the inverse-rank dependence in \texttt{max\_steps}(r) as the dominant normalization rule.
+
+Two features of this construction explain the extreme realized disparities such as 682 versus 1 update. First, the proxy intentionally shrinks the step budget by a factor of roughly $1/r$, so ranks that differ by a factor of 32 also begin with a 32-fold disparity in planned steps. Second, the original \texttt{roberta-base} metrics table stores the operative post-launcher fields \texttt{resolved\_matched\_max\_steps} and \texttt{actual\_update\_steps}; these recorded fields, not the larger manifest values above, define the budgets analyzed in this paper. The recovered artifacts do not preserve every intermediate setting needed to rederive those post-launcher counts from first principles, so the audit treats the recorded values as the authoritative execution record. For SST-2 at 8 examples per class, the recorded update counts are 682, 42, 10, and 1 for ranks 2, 8, 16, and 64. For SST-2 at 32 examples per class, they are 2730, 170, 42, and 2. All eight runs use the same effective batch size of 64, so the intended normalization acts through the number of optimizer updates rather than through a changing batch schedule. The repair scripts reproduce the original eight-example-per-class schedule by using exactly the recorded 682/42/10/1 counts and then compare it with an equal-42-step control.
+
+The important methodological point is therefore limited but explicit. The matched quantity is not literal compute; it is an inherited proxy that treats rank-dependent update opportunity as the object to be approximately normalized. The proxy is auditable because its ingredients are fixed in code and recorded in artifacts, but it is also contestable. It omits measured runtime, omits token-throughput variation, omits optimizer-state and activation-memory effects, omits the constant cost of the jointly trained classifier head, and was originally generated with a planning backbone (\texttt{distilbert-base-uncased}) that differs from the completed analysis backbone (\texttt{roberta-base}). The study can therefore evaluate only what happens under this particular proxy, not whether this proxy is uniquely correct or whether the observed rank ordering would survive alternative equal-compute definitions \citep{hu2021lora, zhang2023adalora}.
+
+The executed training loop runs until the recorded step budget is exhausted and does not implement early stopping. Validation predictions and validation accuracy are computed after training, not used to terminate training, and not used by the launcher to adapt the step budget online. Within the analyzed checkout, the resolved budget is therefore fixed before a given run starts and is not altered in response to that run's validation or test outcome. At the same time, the study cannot establish from the recovered artifacts alone whether the original budget manifest was designed independently of broader exploratory work elsewhere in the project history. The appropriate claim is thus procedural rather than causal: the checkout enforces a fixed rank-specific budget per completed condition, but it does not by itself validate that this budget is outcome-independent or scientifically privileged.
+
+Within that framing, the comparison is local to a fixed task condition. Let $c$ index a completed condition defined by dataset, shot count, draw, backbone, and training mode. In the analyzed subset there are only two such conditions,
+\begin{equation}
+c \in \{(\texttt{sst\_2}, 8, 0, \texttt{roberta-base}, \texttt{lora}),\; (\texttt{sst\_2}, 32, 0, \texttt{roberta-base}, \texttt{lora})\}.
+\end{equation}
+Within each condition, all $\binom{4}{2}=6$ pairwise rank contrasts are evaluated, yielding 12 descriptive rank comparisons in total across the two completed shot regimes. Figure~\ref{fig:method-pipeline} summarizes this restricted pipeline: rank varies within condition, matched step budgets are taken from the recorded artifacts, and all inference is performed on the resulting paired LoRA comparisons.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overview of the completed matched-compute pipeline. The analyzed subset contains eight \texttt{roberta-base} LoRA sequence-classification artifacts on SST-2, spanning ranks $r \in \{2, 8, 16, 64\}$ at 8 and 32 examples per class. For each completed shot condition, rank-specific update budgets are taken from the recorded matched-step counts, after which pairwise rank contrasts within that condition are evaluated by paired bootstrap on shared test records. The evidential target is the behavior of this audited budget rule on the recovered artifacts, not a general causal estimate of LoRA rank.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+Table~\ref{tab:method-summary} makes the analyzed scope explicit. The table emphasizes the subset that identifies the rank contrast directly and treats the larger project record as context only.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Methodological scope of the analyzed matched-compute LoRA subset.}
+    \label{tab:method-summary}
+    \begin{adjustbox}{max width=\linewidth}
+    \begin{tabular}{l p{0.58\linewidth}}
+        \hline
+        Component & Setting \\
+        \hline
+        Backbone entering LoRA analysis & \texttt{roberta-base} only \\
+        Original dataset entering paired artifact analysis & \texttt{sst\_2} only \\
+        Completed shot counts & 8 and 32 examples per class \\
+        Completed slice draws & \texttt{draw\_id}=0 only \\
+        LoRA insertion points & Attention modules named \texttt{query} and \texttt{value} \\
+        Trainable adaptation components & LoRA factors plus sequence-classification head \\
+        Rank grid & $r \in \{2, 8, 16, 64\}$ \\
+        Recorded optimizer settings & Learning rate $2\times 10^{-4}$, weight decay 0.01, effective batch size 64 \\
+        Seed rule in completed LoRA runs & $\texttt{seed}=\texttt{draw\_id}+r$, hence seed is confounded with rank \\
+        Matched-compute proxy & Inverse-rank step budget inherited from \texttt{condition\_budget\_table.csv}; not measured FLOPs or wall-clock time \\
+        Early stopping & None in the executed fixed-budget training loop \\
+        Validation use during training & Evaluated after training; not used for online stopping or budget adjustment \\
+        Recorded matched step budgets & SST-2, epc=8: 682/42/10/1; SST-2, epc=32: 2730/170/42/2 for ranks 2/8/16/64 \\
+        LoRA artifacts entering inference & 8 \\
+        Seed-decoupled repair reruns & 24 fresh LoRA runs on SST-2 epc=8, draw 0, with shared seeds 101/202/303 \\
+        Cross-slice repair reruns & 24 fresh LoRA runs on SST-2 draws 1/2 and AG News draw 0, seed 404 \\
+        Budget-response reruns & 10 fresh LoRA runs on SST-2 epc=8, draw 0, seed 505, for ranks 2 and 64 across 1/10/42/170/682 steps \\
+        Repair-audit budget regimes & Original 682/42/10/1 schedule and equal 42-step control \\
+        Contextual baseline artifacts & 30, excluded from paired inference \\
+        Paired rank comparisons & 12 total = $2 \times \binom{4}{2}$, treated as structured within-condition contrasts rather than independent experiments \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+\subsection{Seed-decoupled and cross-slice repair audits}
+
+The revised audit adds a small rerun designed specifically to test the two main threats identified above. It uses the same normalized SST-2 dataset, the same \texttt{examples\_per\_class}=8 slice, the same four ranks, the same \texttt{roberta-base} backbone, and the same LoRA target modules. The training slice is selected by saved \texttt{slice\_record\_ids} rather than by stale integer indices, which avoids the index mismatch that caused the earlier rsLoRA repair attempt to fail after dataset normalization. Three seeds, 101, 202, and 303, are shared across all ranks, so initialization seed is no longer mechanically determined by rank.
+
+Two budget regimes are run. The first reproduces the original inverse-rank step counts for the eight-example-per-class slice: 682, 42, 10, and 1 optimizer updates for ranks 2, 8, 16, and 64. The second uses an equal-step control with 42 optimizer updates for every rank. All runs use the same learning rate, weight decay, LoRA scaling rule, dropout, batch size, gradient accumulation, validation subset, and held-out SST-2 test set. This rerun is not broad enough to establish a general rank law, but it is sufficient to distinguish two explanations for the original artifact: a stable low-rank advantage versus a rank ordering induced by the inverse-rank step schedule.
+
+The cross-slice repair audit reuses the same code path and recorded inverse-rank schedule but changes the condition rather than the seed. It adds two further SST-2 eight-example-per-class draws (\texttt{draw\_id}=1 and 2) and one AG News eight-example-per-class draw (\texttt{draw\_id}=0), all with seed 404 shared across ranks. The AG News run is included as a diagnostic second dataset, not as a complete benchmark replication: it uses one draw, one seed, the same \texttt{roberta-base} backbone, and the same two budget regimes. Its role is to test whether the most direct mechanism claim, that giving rank 64 only one update can suppress performance, is visible outside the original SST-2 slice.
+
+Finally, a small budget-response audit varies the number of optimizer updates directly for ranks 2 and 64 on the original SST-2 eight-example-per-class slice. With seed 505 fixed across conditions, both ranks are trained for 1, 10, 42, 170, and 682 updates. This curve is not a full fairness study, but it separates two questions that the equal-step control alone cannot separate: whether rank 64 is damaged by the one-update cap, and whether longer budgets continue to favor the same rank once both ranks receive enough optimization opportunity.
+
+\subsection{Evaluation and statistical inference}
+
+The primary outcome is held-out test accuracy. For each completed LoRA run, the analysis script reconstructs predictions from the saved \texttt{test\_predictions.jsonl} artifact and aligns runs by shared \texttt{record\_id}. The observational unit for the bootstrap is therefore the individual test record, not the run. For a low-rank run $a$ and a higher-rank run $b$ within the same condition $c$, let $c_{i}^{(a)}, c_{i}^{(b)} \in \{0,1\}$ indicate whether each model predicts shared test record $i$ correctly. The paired estimand is
+\begin{equation}
+\hat{\Delta}_{ab} = \frac{1}{n}\sum_{i=1}^{n}\left(c_{i}^{(a)} - c_{i}^{(b)}\right),
+\end{equation}
+where $n$ is the number of shared test records. In the completed SST-2 comparisons, $n=872$ for every rank pair because all runs are evaluated on the same SST-2 test set. The analysis then performs 2000 paired bootstrap resamples of these shared records to obtain a confidence interval and the bootstrap probability that the lower-rank condition exceeds the higher-rank condition.
+
+These intervals quantify uncertainty from finite test-set sampling conditional on the two fitted models being treated as fixed. They do not quantify training-run uncertainty, seed sensitivity, or the variability that would arise under repeated reruns of the same rank condition. This distinction is essential here because only one completed training run is available per rank within each shot condition, and the seed itself is deterministically tied to rank. The bootstrap therefore supports statements about paired predictive differences for the recovered model pairs, not a population-level claim that one rank would systematically dominate another across independent retraining.
+
+This construction explains the count of 12 pairwise comparisons exactly. There are four completed ranks within each of two completed shot conditions, so each condition contributes six pairwise contrasts: $(2,8)$, $(2,16)$, $(2,64)$, $(8,16)$, $(8,64)$, and $(16,64)$. These contrasts are not statistically independent, because comparisons within the same shot condition reuse the same test records and the same fitted runs. They are therefore treated as a structured descriptive decomposition of two condition-level findings rather than as 12 quasi-independent experiments. The evidential emphasis falls on whether the within-condition ordering is stable across the available rank pairs, not on the nominal count of comparisons.
+
+Taken together, these procedures define a narrow evidential target. The method does not establish that lower or higher rank is universally preferable and does not claim that inverse-rank step matching is the only defensible compute normalization. It evaluates a specific recorded protocol for few-shot LoRA adaptation on a small completed SST-2 subset and then runs targeted stress tests of that protocol. Under that narrower and more reproducible framing, the methodological contribution is the insistence that rank comparisons should be conditioned on an explicit budget proxy rather than on nominal hyperparameter parity alone, while also making clear that the resulting evidence remains conditional on the chosen proxy, the fixed classifier-head training recipe, the planning-to-execution transfer across backbones, and the limited number of rerun seeds and slices \citep{hu2021lora, zhang2023adalora, mosbach2021stability}.

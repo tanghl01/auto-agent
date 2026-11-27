@@ -1,0 +1,232 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript appropriately narrows its claims to a simulator and repeatedly acknowledges that temperature preferences depend on the task, complexity stratum, metric, and utility definition.",
+    "The factorial design is easy to understand: 60 prompts, six temperature settings, and 20 outputs per prompt-temperature cell permit prompt-level rather than output-level resampling.",
+    "Separating quality, diversity, and an explicitly defined utility is preferable to reporting a single undifferentiated generation score.",
+    "The paper recognizes instability in nominal optima and attempts to quantify it using bootstrap best-temperature frequencies and rank-reversal rates.",
+    "The discussion identifies important limitations of the simulator and correctly avoids presenting the small real-model exercise as quantitative validation."
+  ],
+  "weaknesses": [
+    "The central empirical record is internally inconsistent. The manuscript reports creative/high utility as 0.327514 at temperature 0.0 and therefore selects 0.0, whereas the supplied final comparison artifact reports utilities near 0.42 and selects 0.6. It also identifies a different temperature ordering. These cannot be treated as one reconciled comparison artifact.",
+    "The paper conflates real token-level temperature scaling with a family-specific simulator intervention. No real token model or logits are defined for the main study, yet the method assigns temperature both softmax semantics and direct error-generation rules. The observed effects are consequently largely encoded by the simulator rather than discovered as properties of decoding.",
+    "Residual diversity at temperature 0 is attributed to simulator-side stochasticity, but this makes comparisons against deterministic decoding difficult to interpret. The simulator even reports nonzero perturbation scales at temperature 0, and some families have large diversity while others have exactly zero diversity.",
+    "The simulator is insufficiently specified for reproduction. The prompt inventory, response-generation equations, family-specific perturbation distributions, complexity construction, representation model, normalization procedure, creative latent rubric, random seeds, and missing-cell pattern are not given in the manuscript.",
+    "The statistical unit and bootstrap procedure are unclear. Outputs within a prompt are dependent through pairwise diversity, so output-level resampling would be invalid; the paper must establish that prompts were resampled as clusters and explain how pairwise diversity and missing cells were recomputed.",
+    "There are only five prompts in each task-complexity stratum. With this effective sample size, best-temperature frequencies can be highly discrete and unstable, and no hierarchical or repeated-measures analysis establishes a temperature-by-task or temperature-by-complexity interaction.",
+    "The product utility is arbitrary and scale-sensitive. Multiplication implies strong preferences, including zero utility for perfectly correct deterministic math, without stakeholder justification. The reported sensitivity sweep preserves best temperatures only about 66% of the time and family rankings about 47%, which substantially weakens the main practical recommendation.",
+    "Aggregation is ambiguous. The manuscript alternates among cell utility, condition means, and family summaries without stating whether it computes the mean of prompt-level products or the product of aggregated means. The supplied artifacts appear to use incompatible quality and diversity definitions.",
+    "The auxiliary real-model study is too underspecified and confounded to support even a meaningful directional comparison: it uses few prompts, two small models, different top-p regimes, incomplete rows, and apparently different quality metrics.",
+    "The discussion contradicts the abstract and experiments by stating that evidence is reported without uncertainty quantification and that bootstrap summaries are absent, despite earlier claims of 1,000 bootstrap repeats.",
+    "Several claims go beyond the evidence, including that the design separates decoding variation from task effects and that 20 samples per cell support condition-level comparisons. The simulator deliberately changes the meaning and magnitude of the intervention across task families.",
+    "The paper does not introduce a new decoder, model, metric, statistical method, or validated empirical finding about real language models. As currently framed, its top-tier significance and novelty are limited."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the research gap and contribution are overstated. Because the main intervention consists of hand-designed family-specific perturbations, the study cannot establish how actual temperature interacts with task type; it shows how the chosen simulator rules interact with task labels. Reframe the research question explicitly as an audit of a synthetic benchmark. Remove or qualify claims that the design isolates real decoding effects. The introduction must also state that only five prompts populate each task-complexity stratum and that utility recommendations are highly sensitive to metric and aggregation choices.",
+    "method": "",
+    "related_work": "The section summarizes general decoding literature but does not position the work against the closest empirical temperature-sweep studies, simulation-validation methodology, multi-objective evaluation, or statistical work on dependent multi-sample metrics. Several uncited methods are named, including Adaptive Contrastive Search, adaptive truncation, CP-Trie, and dynamic temperature schedules. Add precise citations and explain what methodological capability is missing from prior work. The current review does not establish novelty for a simulator case study."
+  },
+  "required_changes": [
+    "Reconcile all result artifacts and regenerate every table, figure, abstract claim, and conclusion from one versioned dataset and one explicitly identified metric pipeline.",
+    "Provide a complete, executable specification of the simulator, prompt bank, scoring rules, representation model, seeds, missing-data pattern, and aggregation code.",
+    "Clarify whether token-level softmax decoding exists in the main experiment. If it does not, remove claims that the experiment measures token-temperature effects and describe temperature as a simulator control parameter.",
+    "Conduct valid prompt-clustered uncertainty analysis and report confidence intervals for all temperature curves and pairwise differences, not only best-temperature frequencies.",
+    "Add a formal task-by-complexity-by-temperature analysis, preferably a hierarchical repeated-measures model or an equivalently justified prompt-level approach.",
+    "Report sensitivity to multiple defensible diversity metrics, quality aggregations, and utility definitions, including Pareto-front reporting without scalarization.",
+    "Expand the real-model validation to a matched temperature-only sweep across representative models and enough prompts to estimate uncertainty, or remove practical claims about real decoding.",
+    "Correct contradictions concerning uncertainty quantification, incomplete records, family optima, and the identity of the reconciled artifact.",
+    "Release or include the 60 prompts and document how complexity labels were assigned independently of outcomes.",
+    "Explain and justify stochasticity at temperature 0, including why its magnitude differs across task families and how this affects utility comparisons."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace all headline results with values generated from one canonical, versioned analysis table, and include an audit mapping each manuscript number to that table.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The supplied artifacts disagree on both utilities and best temperatures, invalidating the current central conclusion.",
+      "text_only": false
+    },
+    {
+      "request": "Rewrite the title, abstract, introduction, and conclusion to characterize the intervention as a family-specific simulator parameter unless actual softmax decoding is implemented and evaluated.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current wording invites inference about real language-model temperature even though the main effects are generated by programmed perturbation rules.",
+      "text_only": true
+    },
+    {
+      "request": "Specify the complete simulator equations, perturbation distributions, prompt construction, complexity annotation, metrics, embedding model, normalization, seeds, and missing-cell handling.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The main experiment is not independently reproducible or interpretable from the manuscript.",
+      "text_only": true
+    },
+    {
+      "request": "Perform prompt-clustered bootstrap or hierarchical repeated-measures inference for temperature, task, complexity, and their interactions, reporting uncertainty for curves and temperature contrasts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Five prompts per stratum and dependent pairwise diversity estimates make descriptive mean rankings inadequate for the claimed interactions.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate weighted utilities and Pareto frontiers using several quality-diversity trade-off weights and at least two independently motivated diversity measures.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The preferred temperatures are sensitive to an arbitrary multiplicative utility and metric pipeline.",
+      "text_only": false
+    },
+    {
+      "request": "Run a matched temperature-only evaluation on real autoregressive models, holding top-p and all other decoding settings fixed, with representative prompts from every task-complexity stratum and prompt-level uncertainty.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A matched validation is necessary for practical claims about language-model decoding; the current auxiliary benchmark is too small and confounded.",
+      "text_only": false
+    },
+    {
+      "request": "Add competitive comparisons with fixed defaults and at least one adaptive decoding or temperature-selection baseline under the same evaluation protocol.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The paper argues for conditional selection but does not demonstrate an implementable selector or improvement over plausible alternatives.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the discussion's assertion that uncertainty quantification and bootstrap summaries are absent, and consistently distinguish descriptive from confirmatory findings.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "discussion"
+      ],
+      "rationale": "The current text directly contradicts the abstract, experiments, and supplied evidence packet.",
+      "text_only": true
+    },
+    {
+      "request": "Add a table reporting prompt counts and missing cells for every task-complexity-temperature condition.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Conditional exclusion of missing cells may change the prompt composition across temperatures and bias comparisons.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the related-work discussion with precise citations for all named adaptive methods and direct comparisons to prior empirical temperature-sweep and multi-objective decoding studies.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current positioning does not substantiate the claimed research gap or novelty.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The cautious framing and clear high-level motivation are positive, but the central results are contradicted by the supplied analysis artifacts, the simulator intervention is confounded with task-specific programmed corruption, and the statistical and reproducibility details are inadequate. Moreover, the current study offers limited novelty and no sufficiently powered validation on real model decoding. These are central scientific issues that cannot be repaired through presentation changes within a conference rebuttal.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially redesigned paper could become a useful methodological case study, but it requires a canonical analysis pipeline, complete simulator specification, valid hierarchical or clustered inference, utility sensitivity analysis, and a matched real-model evaluation. Those changes constitute a new empirical review cycle rather than an ordinary major revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The reported optima are inconsistent across artifacts, and the family-specific simulator rules do not support the manuscript's broader inferences about actual decoding temperature."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 3,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The cautious framing and clear high-level motivation are positive, but the central results are contradicted by the supplied analysis artifacts, the simulator intervention is confounded with task-specific programmed corruption, and the statistical and reproducibility details are inadequate. Moreover, the current study offers limited novelty and no sufficiently powered validation on real model decoding. These are central scientific issues that cannot be repaired through presentation changes within a conference rebuttal.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A substantially redesigned paper could become a useful methodological case study, but it requires a canonical analysis pipeline, complete simulator specification, valid hierarchical or clustered inference, utility sensitivity analysis, and a matched real-model evaluation. Those changes constitute a new empirical review cycle rather than an ordinary major revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

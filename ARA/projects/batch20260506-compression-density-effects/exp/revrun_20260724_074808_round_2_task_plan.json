@@ -1,0 +1,136 @@
+{
+  "project_title": "Prompt-Safe and Cluster-Aware Remediation of Token-Retention Predictors",
+  "research_question": "After correcting reader prompts and matching evidence budgets, does final-visible token retention predict QA regression better than nominal retention or compressor-native saliency, and is the result stable across controls, regression definitions, and a second reader/tokenizer?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Lock artifacts, cohort, and specifications",
+      "type": "data",
+      "description": "Inventory existing ARA artifacts and manuscript evidence, identify the authoritative fixed-hash run without relying on file modification times, reconcile its provenance with legacy runs reporting the opposite AUROC ordering, and create an immutable matched-cohort manifest. This task also records the legacy prompt-survival failure, reader/tokenizer revisions, context caps, feature definitions, adjustment choices, and an explicit table of 54 primary-reader model specifications.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local CSV, JSON, JSONL, NPY, and Parquet result artifacts",
+        "Existing run configurations, logs, split files, cached compressor outputs, paper tables, and manuscript sources",
+        "Repository code defining reader templates, token accounting, hashing, outcome construction, and model adjustments",
+        "Locally cached primary and candidate secondary reader/tokenizer metadata"
+      ],
+      "outputs": [
+        "remediation/task_01/artifact_checksums.json containing SHA-256 checksums and provenance",
+        "remediation/task_01/artifact_version_crosswalk.csv comparing legacy and fixed-hash runs",
+        "remediation/task_01/locked_cohort.csv with canonical dataset and benchmark identifiers",
+        "remediation/task_01/identifier_split_manifest.csv with every identifier, cluster, fold, and secondary-reader inclusion flag",
+        "remediation/task_01/authoritative_data_model_spec.json defining data, readers, tokenizers, templates, caps, predictors, outcomes, and tie handling",
+        "remediation/task_01/model_specifications_54.csv enumerating all 54 primary-reader specifications",
+        "remediation/task_01/legacy_prompt_audit.csv reporting instruction, question, and Answer-cue survival"
+      ],
+      "success_criteria": "The script selects one authoritative fixed-hash lineage using recorded run metadata and checksums; emits a crosswalk for every contradictory artifact; finds no conflicting duplicate canonical keys; accounts for every included and excluded benchmark identifier; records exact executable hash parameters; verifies exactly 54 unique model specifications; and confirms that all locked rows have the cached context, reference answer, compressor condition, and reader metadata needed downstream. Ambiguous unversioned artifacts must be marked non-authoritative rather than silently merged.",
+      "estimated_compute": "low",
+      "code_hint": "Implement one script, lock_remediation_manifest.py. Stream-hash artifacts, normalize identifiers with Unicode NFC and surrounding-whitespace removal, and define cluster_id as dataset plus benchmark_id. Assign five analysis folds using SHA-256 over ttr-remediation-v1, dataset, and normalized identifier; interpret the first eight digest bytes as an unsigned big-endian integer modulo five. Select the secondary-reader subset by the smallest hashes within dataset and hop strata, before inspecting outcomes. Enumerate 54 specifications as 3 predictors multiplied by 6 endpoints multiplied by 3 regimes: predictors are nominal retention, final-visible retention, and native saliency; endpoints are EM delta, F1 delta, EM drop of 1, and F1 drops of at least 0.05, 0.10, and 0.20; regimes are all-unadjusted, all-adjusted for dataset and compressor, and uncompressed-reader-correct unadjusted. Record the legacy any-decrease endpoint separately for reconciliation. Abort on unresolved schema conflicts or a count other than 54.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/task_01/*"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Run prompt-safe matched controls",
+      "type": "baseline",
+      "description": "Rebuild and score every affected primary-reader prompt in the locked manuscript cohort using template-aware evidence budgeting. Reuse stored compressor texts and cached retrieval results, and evaluate matched no-compression, head-truncation, random-retention, and BM25-selection controls on common examples. Add a compact, hash-selected replication with one already cached reader that uses a different tokenizer. Textual and latent compression conditions are labeled and never pooled.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Locked cohort, split manifest, authoritative specification, and checksums from task_01",
+        "Cached uncompressed contexts, compressed texts or source-token masks, native scores, BM25 retrieval artifacts, and answer annotations",
+        "Locally cached primary reader and one locally cached compatible secondary reader with a different tokenizer",
+        "Existing official EM and token-level F1 normalization code"
+      ],
+      "outputs": [
+        "remediation/task_02/corrected_reader_rows.csv with per-example predictions, EM, F1, deltas, condition, reader, and provenance",
+        "remediation/task_02/token_accounting.csv with source, pre-template, final-visible evidence, total prompt, cap, and nominal token counts",
+        "remediation/task_02/prompt_survival_audit.csv with instruction, question, and complete Answer-cue assertions",
+        "remediation/task_02/control_pairing_manifest.csv linking each compressor row to its budget-matched controls",
+        "remediation/task_02/native_saliency_coverage.csv documenting definitions, orientation, missingness, and complete-case cohorts",
+        "remediation/task_02/inference_manifest.json with model and tokenizer revisions, hashes, generation parameters, batch sizes, runtime, and peak GPU memory"
+      ],
+      "success_criteria": "All affected primary-reader rows and the predeclared secondary-reader subset are scored without automatic tokenizer truncation or silent row loss; instruction, full question, and complete Answer cue survive in 100% of final model inputs; each compressor-budget row has nonempty no-compression, head, random, and BM25 controls on the same benchmark identifier; three deterministic random-retention seeds are aggregated within identifier rather than treated as independent observations; native-saliency comparisons have an explicitly reported common complete-case cohort; latent methods remain separate; no model or dataset download occurs; and peak GPU allocation remains below 9.6 GB.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one script, run_prompt_safe_controls.py, with offline-only model loading. Compute evidence capacity separately for each reader as its input limit minus special tokens, the complete instruction, full question, Answer cue, and required generation reserve. Truncate or select evidence before assembling the template, encode with truncation disabled, and assert the decoded or offset-mapped suffix contains the complete cue. Define final_visible_retention as final visible evidence tokens divided by the primary reader-tokenized uncompressed source length. For every compressor row, create head, random, and passage-level BM25 selections at the same final-visible evidence budget; seed random masks using SHA-256 salts ttr-random-0 through ttr-random-2. Reuse saved native token scores or the configured local scorer and never infer score orientation from outcomes. Score all affected primary-reader rows, then at most 400 hash-selected benchmark clusters across dataset and hop strata with the smallest compatible cached secondary reader. Load readers sequentially, use deterministic batched inference, and fail if a required cached reader is unavailable.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/task_02/*"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Reconcile results and generate paper evidence",
+      "type": "analysis",
+      "description": "Analyze the corrected matched data with benchmark-identifier clustering, reconcile the opposing legacy and fixed-hash AUROC orderings, evaluate continuous and thresholded regressions, compare controls, quantify calibration, and generate paper-ready tables and figures. The primary conclusion must follow the corrected fixed-hash result even if it falsifies the original hypothesis.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All locked provenance, cohort, split, and 54-specification files from task_01",
+        "Corrected reader outcomes, control pairings, token accounting, and prompt audits from task_02",
+        "Legacy prediction and metric artifacts identified by the version crosswalk"
+      ],
+      "outputs": [
+        "remediation/task_03/primary_metrics.csv with AUROC, AUPRC, log loss, Brier score, calibration intercept and slope, prevalence, row count, cluster count, and 95% confidence intervals",
+        "remediation/task_03/continuous_delta_metrics.csv with clustered estimates for EM and F1 deltas, MAE, RMSE, R-squared, and rank association",
+        "remediation/task_03/paired_predictor_differences.csv with clustered intervals, paired p-values, and Holm-adjusted p-values",
+        "remediation/task_03/control_performance_table.csv comparing compressor, no-compression, head, random, and BM25 conditions on common examples",
+        "remediation/task_03/version_reconciliation_table.csv isolating cohort, truncation, feature-definition, adjustment, and artifact-version effects on the AUROC ordering",
+        "remediation/task_03/secondary_reader_replication.csv",
+        "remediation/task_03/figure_retention_and_saturation.pdf",
+        "remediation/task_03/figure_predictor_distributions.pdf",
+        "remediation/task_03/figure_paired_metric_differences.pdf",
+        "remediation/task_03/figure_calibration.pdf",
+        "remediation/task_03/claim_decision.json distinguishing confirmatory, descriptive, unsupported, and scope-limited claims",
+        "remediation/task_03/reviewer_gap_coverage.json mapping each reviewer blocker to quantitative evidence"
+      ],
+      "success_criteria": "All 54 primary-reader specifications are accounted for. Every binary endpoint reports AUROC, AUPRC, log loss, Brier score, calibration intercept and slope, prevalence, unique benchmark clusters, effective sample size, and 95% paired cluster-bootstrap intervals. Continuous EM and F1 deltas and the uncompressed-correct subset are reported. Predictor and control contrasts use identical common examples and cluster resamples, with no row-level independence assumption. The legacy ordering reversal is attributed through a reproducible specification ladder or explicitly diagnosed as an invalid artifact with checksum evidence. Figures expose nominal-versus-visible retention, cap saturation, predictor distributions, paired differences, and calibration. The claim file makes the corrected fixed-hash comparison primary, labels weak or post-hoc findings descriptive, and limits conclusions to tested textual compressors, benchmarks, and readers.",
+      "estimated_compute": "low",
+      "code_hint": "Implement one script, analyze_clustered_remediation.py. Produce five-fold out-of-fold predictions using the identifier folds from task_01: linear models for numeric EM and F1 deltas and logistic calibration models for binary drops. Use fixed a priori risk directions, midrank ties, and training-fold-only scaling. For adjusted specifications include dataset and compressor indicators; keep fixed-score rankings distinct from fitted probability calibrators. Run 2000 paired bootstrap replicates by resampling benchmark cluster IDs within dataset, applying the same replicate to every compared predictor and condition. Use percentile 95% intervals, report valid replicate counts when a resample lacks a class, and apply Holm correction to the predeclared primary contrast family. Define uncompressed-correct as corrected no-compression EM equal to 1. Recompute a reconciliation ladder on intersecting identifiers: legacy as stored, common cohort, harmonized outcome and feature definitions, prompt-corrected outcomes, and harmonized adjustment and cross-fitting. Generate calibration curves from out-of-fold probabilities and paper figures in both PDF and PNG without overwriting legacy artifacts.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/task_03/*"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "torch",
+      "transformers",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts derived from public QA benchmarks such as Natural Questions, TriviaQA, HotpotQA, or 2WikiMultihopQA",
+      "Existing cached retrieval contexts, compressor outputs, controls, logs, manifests, and manuscript tables",
+      "Locally cached public reader checkpoints and tokenizers loaded in offline mode; no new dataset or model download"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 110
+  }
+}

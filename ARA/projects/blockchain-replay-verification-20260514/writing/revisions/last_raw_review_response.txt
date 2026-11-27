@@ -1,0 +1,215 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript adopts an appropriately cautious fixed-snapshot framing and repeatedly distinguishes benchmark accounting from population-level claims about DeFi replayability.",
+    "The staged taxonomy usefully separates scope exclusions, missing implementations, archive-state failures, execution-level failures, and verified replays instead of treating all non-successes as equivalent.",
+    "The separation of full-benchmark, EVM-scope, and implemented-case denominators substantially improves interpretability.",
+    "The latest-run precedence rule addresses a real provenance problem illustrated by Euler and Lendf.Me, while retaining earlier blockers as historical evidence.",
+    "The per-incident table is valuable because it exposes the chain, scope, implementation status, terminal state, evidence source, and precedence basis behind each aggregate count.",
+    "The paper correctly avoids significance testing for the next-action comparison because its reference actions are reconstructed from the same evidence and are not independent labels.",
+    "The limitations section is unusually candid about the sample size, harness boundary, label dependence, and cross-run drift."
+  ],
+  "weaknesses": [
+    "The central empirical evidence is extremely limited: only three incidents have implemented replay logic, only two produce execution-level evidence, and only one is verified. This is insufficient to establish the utility or robustness of the taxonomy at a top-tier conference.",
+    "The proposed taxonomy is largely a codification of standard pipeline states. The paper does not clearly establish novelty relative to artifact evaluation, experiment provenance, benchmark curation, failure taxonomies, or blockchain replay systems.",
+    "The benchmark construction is not independently reproducible. The paper provides neither the original candidate universe nor search dates, queries, exclusion records, and sampling rationale, so selection bias cannot be assessed.",
+    "The decisive artifacts appear to reside in repository-specific absolute paths, but the manuscript does not present an anonymized artifact, immutable snapshot identifier, checksums, executable commands, or sufficient run records for reviewers to verify the classifications.",
+    "The next-action comparison is circular: the taxonomy predictions and reconstructed reference actions share the same evidence and precedence rules. Four disagreements with a deliberately coarse baseline therefore demonstrate rule construction, not predictive utility.",
+    "The coarse baseline is weak and partly artificial. For example, it maps non-EVM cases to harness repair despite chain scope being readily available, making the taxonomy's advantage largely predetermined.",
+    "Attack-family information is collected and discussed, but it plays no meaningful role in the reported state taxonomy or action comparison. This makes parts of the DeFi-security framing incidental to what is essentially a generic workflow-state ledger.",
+    "The method contains a formal notation error: the EVM subset is defined using s_i=1 even though s_i is a categorical run outcome; the scope indicator introduced earlier is x_i.",
+    "The admission procedure is internally inconsistent. It first says all four checklist items, including an explicit scope flag, are required for taxonomy accounting, then says all 12 satisfy the first three while only nine satisfy an 'EVM-harness condition.' Presence of a scope flag is not the same as being in EVM scope.",
+    "The taxonomy maps every in-scope no-run case to 'not implemented,' although n_i=0 can also result from missing logs, an unexecuted existing test, or incomplete ingestion. Test existence and run existence need separate variables.",
+    "Archive-state blockage is represented by one terminal value, 'blocked,' but other infrastructure failures are not formalized. It is unclear how RPC authentication, dependency failure, compilation failure, rate limiting, incorrect fork anchors, or unavailable source code would be classified.",
+    "Latest timestamp alone is not a sufficient precedence rule. A newer run may use a less capable backend, a different commit, an incorrect anchor, or an invalid configuration. The paper needs validity and comparability criteria before a run can supersede earlier evidence.",
+    "The verification predicates phi_i and psi_i are not operationalized per incident. The paper does not show the exact exploit trajectory checks, postconditions, expected values, or controls used to establish semantic fidelity for Euler.",
+    "The Clopper-Pearson intervals are mathematically permissible but add little inferential value because the 12 incidents are a fixed, non-random shortlist. Their interpretation as sampling uncertainty is unclear and potentially misleading.",
+    "Missing implementations dominate the result, so the current study primarily measures repository completion rather than historical replayability.",
+    "No sensitivity analysis evaluates alternative precedence policies, treatment of stale blockers, denominator choices, or uncertainty in incident labels.",
+    "The paper lacks independent annotation, inter-rater reliability, external validation, and comparison against a provenance-aware baseline, preventing support for even modest decision-support claims.",
+    "The related-work discussion is broad on vulnerability discovery but thin on the areas most directly relevant to the contribution: computational reproducibility, software artifact evaluation, workflow provenance, benchmark versioning, and failure diagnosis.",
+    "Several labels conflate construction and repair. A missing replay implementation should route to harness construction, whereas a semantically failing implementation may require repair; combining them reduces the claimed intervention value.",
+    "The title accurately says 'case study,' but 'Replay-State Provenance' suggests a more complete provenance system than is demonstrated by the reported aggregate packet and partially available run-level fields."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly states the narrow scope and gives the key counts early. However, it does not articulate a compelling research question or isolate the novel contribution from ordinary experiment-status bookkeeping. State explicit questions such as whether layered accounting changes conclusions, whether labels remain stable across runs, and whether the taxonomy improves independently judged triage. The third contribution should be weakened or removed unless next-action utility is independently evaluated. Clarify that the study measures the state of one repository snapshot, not intrinsic incident replayability.",
+    "related_work": "The section adequately distinguishes replay verification from vulnerability discovery, but most citations concern analysis and fuzzing systems rather than the paper's actual methodological contribution. Add focused comparison with reproducible-computing provenance, artifact-evaluation standards, benchmark dataset documentation/versioning, workflow and experiment tracking, and failure taxonomies. A comparison table should identify what existing approaches record at run, environment, artifact, and temporal levels and what this paper adds. Without this, novelty is difficult to assess.",
+    "preliminaries": "The setup needs a precise data model separating incident scope, test existence, attempt existence, run validity, infrastructure reachability, execution, and semantic verification. Correct the definition of the EVM subset from s_i=1 to x_i=1. Resolve the admission-rule inconsistency concerning an explicit scope flag versus executable EVM scope. Define what constitutes a public record, replay anchor, latest auditable run, backend profile, execution trajectory, semantic postcondition, and comparable repeated run.",
+    "proof": "There is no mathematical proof, and none is necessary for a case-study paper. However, the deterministic assignment claims should be supported as an auditable decision procedure. Provide complete pseudocode or a decision table covering ambiguous and missing-data cases, demonstrate that branches are mutually exclusive and exhaustive under the declared schema, and test the procedure against all 12 manifests. At present, no-run is incorrectly treated as equivalent to no implementation, so the formal procedure does not faithfully encode the prose.",
+    "formalization": "The run-indexed formalism is promising but incomplete. Add commit or artifact version, command, configuration, dependency lock, endpoint/backend capabilities, exit code, structured failure phase, verification assertions, and run-validity status to each run record. Specify tie-breaking for equal or missing timestamps and criteria under which a newer run supersedes an older one. Separate current terminal state from historical blockers rather than retaining a potentially contradictory case-level blocker field. The definitions of phi_i and psi_i need incident-specific operational evidence.",
+    "sharpness": "The manuscript is admirably explicit about limitations, but the empirical contribution remains too small for a selective conference. One verified case cannot support claims about a replay methodology's reliability, and six missing tests make the reported distribution largely a repository backlog audit. The strongest defensible result is a documented case study showing that status drift and denominator choice can alter reporting. To claim broader methodological utility, the authors need a larger executable corpus, independent annotation, stronger baselines, and sensitivity analyses."
+  },
+  "required_changes": [
+    "Release or include an immutable, anonymized evidence artifact containing the 12-case manifest, all decisive run records, commands, dependency versions, commit identifiers, fork anchors, backend classes, structured terminal markers, and verification checks.",
+    "Correct and redesign the formal state model so that scope, test existence, run existence, run validity, infrastructure failure, execution failure, and semantic verification are distinct variables.",
+    "Provide exact per-incident verification criteria and evidence, especially the exploit-path and postcondition checks used to classify Euler as fork-verified.",
+    "Make benchmark construction auditable by documenting the source snapshot, candidate universe, acquisition date, inclusion and exclusion process, and per-case rationale, or explicitly redefine the contribution as an audit of a supplied repository inventory with no representativeness claim.",
+    "Remove claims of next-action utility or validate them with independent, preferably blinded, analyst annotations and an appropriate provenance-aware baseline.",
+    "Expand the implemented replay set substantially enough to evaluate the taxonomy beyond repository incompleteness, including multiple examples of each important terminal state.",
+    "Add sensitivity analyses for latest-run precedence, historical-union labeling, denominator choice, ambiguous evidence, and alternate definitions of a valid superseding run.",
+    "Expand related work to cover reproducibility provenance, artifact evaluation, benchmark versioning, and failure-accounting systems, and explain the incremental novelty precisely.",
+    "Clarify the inferential status of the binomial intervals for a fixed, purposively selected benchmark; either justify a superpopulation interpretation or omit them in favor of raw finite-corpus counts.",
+    "Separate harness construction from harness repair in the action vocabulary and define actions at a level that is genuinely useful for triage."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct the EVM-subset equation to use the scope indicator x_i and reconcile the four-item admission checklist with the treatment of the three non-EVM cases.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current notation is invalid and the eligibility prose conflates presence of a scope annotation with membership in executable EVM scope.",
+      "text_only": true
+    },
+    {
+      "request": "Redefine the state model with separate fields for test_exists, valid_run_exists, infrastructure_reached, execution_reached, and semantic_checks_passed, and specify complete classification pseudocode.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current equivalence between no run and no implementation can misclassify missing, unexecuted, or invalid evidence and undermines the deterministic taxonomy.",
+      "text_only": false
+    },
+    {
+      "request": "Provide an immutable artifact bundle with manifests, logs, commands, commits, dependency locks, fork anchors, endpoint capability descriptions, and checksums for every decisive label.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Repository-specific absolute paths and summary counts do not permit independent reproduction or verification of the central empirical claims.",
+      "text_only": false
+    },
+    {
+      "request": "Report the exact trajectory checks and postconditions for every implemented replay, together with relevant output excerpts and negative or sanity controls.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A successful command is explicitly declared insufficient, but the manuscript does not expose enough evidence to assess phi_i and psi_i or semantic fidelity.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate substantially more implemented incidents, with multiple cases in each major blocker and success category.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "With only three implementations and one observation per terminal implemented state, the reported distribution cannot establish robustness, recurrence, or practical value.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the shared-evidence next-action comparison with independent blinded annotations from multiple analysts, report an annotation protocol and agreement, and compare against a scope-aware baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present reference labels are generated from the same evidence and precedence rules as the taxonomy, while the coarse baseline is structurally prevented from handling scope and infrastructure.",
+      "text_only": false
+    },
+    {
+      "request": "Add a sensitivity analysis comparing latest-valid-run, latest-timestamp, historical-union, and conservative-indeterminate precedence policies.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Temporal precedence is a central claimed contribution, but its effect is illustrated by only two cases and is not systematically evaluated.",
+      "text_only": false
+    },
+    {
+      "request": "Document the original shortlist construction, including source snapshot, date, candidate pool, exclusions, and selection rationale, or explicitly state that the source population is only the pre-existing repository inventory and remove language implying broader incident curation.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without a candidate universe or exclusion ledger, readers cannot assess selection bias or reproduce the benchmark composition.",
+      "text_only": false
+    },
+    {
+      "request": "Justify the estimand represented by Clopper-Pearson intervals for this purposively fixed corpus, or remove the intervals and report only finite-population counts.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Exact binomial intervals do not automatically provide meaningful uncertainty when cases are neither randomly sampled nor modeled as exchangeable draws.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work with direct comparisons to workflow provenance, computational reproducibility, artifact evaluation, benchmark datasheets/versioning, and empirical failure taxonomies.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current comparison set emphasizes vulnerability-discovery systems and does not establish novelty against the most relevant methodological literature.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, contributions, and conclusion to characterize the work as a provenance-accounting demonstration over one repository snapshot unless broader validation is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The paper is cautious overall, but phrases such as methodological contribution and next-action routing still suggest a level of validated general utility not supported by the evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Split replay_harness_repair into at least harness_construction and harness_debugging, and explain why the proposed action granularity is operationally useful.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Missing code and failing executable code require different interventions; merging them weakens the taxonomy's primary motivation.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is clear and commendably restrained, but the central scientific evidence is too limited for NeurIPS, ICML, or ACL: only three implemented cases, one verified replay, no independently reproducible artifact in the manuscript, no independently labeled evaluation, a weak baseline, incomplete formalization, and uncertain novelty. Addressing these issues requires new experiments, artifact construction, and external validation rather than ordinary rebuttal-scale clarification."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "The provenance-aware accounting idea could support a useful empirical software-security paper, but it needs a fundamentally expanded study and a new review cycle. A viable resubmission should provide a reproducible artifact, a larger executable incident set, a corrected state model, independently annotated triage evaluation, stronger baselines, and temporal-precedence sensitivity analysis."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The polished presentation cannot compensate for an evidence base of only three implemented replays, absent independent validation, incomplete reproducibility, and a state formalization that currently conflates test absence with run absence."
+  }
+}

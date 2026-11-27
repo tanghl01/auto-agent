@@ -1,0 +1,80 @@
+\section{Method}
+
+This study was structured as a small, evidence-bound audit of historical DeFi exploit replayability rather than as a search for new vulnerabilities. The methodological objective was not to derive a general theory of DeFi failure, but to determine, for each shortlisted incident, whether the current local evidence supports an interpretation as a scope limitation, an infrastructure limitation, an implementation limitation, or a verified exploit reproduction. That distinction matters in the DeFi setting, where exploit narratives often combine protocol-level economic mechanisms such as flash loans, oracle manipulation, reentrancy, and invariant abuse with tooling constraints that are external to the exploit itself \citep{daian2020flashboys, qin2021flashloans, werner2021defi, zhou2023defiattacks}. Replay verification therefore complements, rather than replaces, static analysis, symbolic execution, and fuzzing-based smart-contract assessment \citep{luu2016oyente, tsankov2018securify, jiang2018contractfuzzer, he2019ilf, torres2021confuzzius, so2021smartest, nguyen2020sfuzz, wustholz2020harvey, choi2021smartian, kalra2018zeus, krupp2018teether}. We fixed the benchmark to publicly disclosed incidents, relied on public incident reports and local repository artifacts, and treated replay execution as one evidentiary layer within a broader incident-normalization pipeline. The executed audit covered 12 incidents in total, with 9 cases inside the implemented EVM Foundry boundary and 3 cases retained as explicit non-EVM scope exclusions. Figure~\ref{fig:method_pipeline} summarizes the pipeline from incident intake through evidence normalization, replay execution, taxonomy assignment, and next-action coding.
+
+\subsection{Benchmark Construction and Evidence Normalization}
+
+We assembled the benchmark by starting from historically disclosed DeFi incidents for which public reporting, protocol identification, and a candidate exploit anchor could be established from repository artifacts or publicly archived materials. Each candidate incident $i$ was retained only if it satisfied a three-part inclusion rule requiring a disclosed exploit record, a recoverable chain or protocol identity, and at least one actionable replay anchor such as a fork block, transaction target, or protocol-specific event description. Formally, if $d_i \in \{0,1\}$ indicates public disclosure, $c_i \in \{0,1\}$ indicates recoverable chain and protocol identity, and $a_i \in \{0,1\}$ indicates the presence of a minimal replay anchor, then the shortlist was defined as
+\begin{equation}
+\mathcal{I}=\{\, i \mid d_i = 1,\; c_i = 1,\; a_i = 1 \,\}.
+\end{equation}
+This filter deliberately favors a smaller but auditable benchmark over a larger incident pool with heterogeneous documentation quality, which is important in DeFi where post-incident summaries often vary in naming, chain labeling, and attack-family attribution \citep{qin2021flashloans, werner2021defi, zhou2023defiattacks}. Applying the rule yielded 12 incidents: Euler Finance, BonqDAO \& AllianceBlock, Lendf.Me, Fei Protocol \& Rari Capital, Beanstalk, UwU Lend, Cream Finance, xToken, flash.sx, Mirror Protocol, Cetus, and Balancer V2. The EVM-scope subset comprised Euler Finance, BonqDAO \& AllianceBlock, Lendf.Me, Fei Protocol \& Rari Capital, Beanstalk, UwU Lend, Cream Finance, xToken, and Balancer V2. The non-EVM subset comprised flash.sx on EOS, Mirror Protocol on Terra, and Cetus on Sui.
+
+Each shortlisted incident was then normalized into a manifest with fields sufficient for auditable replay accounting: incident identity, date, chain, attack family, fork block when available, replay test path, replay test identifier, local execution status, blocker evidence, harness-scope flags, and a decisive provenance field naming the artifact used for the final label. Public event cards established disclosed date, protocol identity, chain, and high-level exploit description. Structured repository tables (\texttt{replay\_results.csv} and \texttt{replay\_blocker\_matrix.csv}) established whether a replay test existed locally and whether the case required archive-capable RPC access or a non-EVM harness. When a replay test existed, the most recent compatible replay log was treated as the decisive execution source for the final label; earlier narrative reports, including the archive-RPC validation report, were retained only as historical provenance. Conflicts were resolved by fixed precedence: latest replay log $>$ structured replay summary tables $>$ earlier diagnostic report $>$ incident card, with the incident card remaining authoritative only for incident identity and descriptive metadata. Final taxonomy labels were therefore assigned from the latest decisive evidence rather than from the union of all historical blockers. This choice prevents stale infrastructure failures from remaining attached to a case after a later verified replay or a later execution-stage failure.
+
+To keep the normalization rule operational rather than decorative, anchor completeness was implemented as a four-item admission checklist instead of as a scalar score. A case could enter taxonomy accounting only if its manifest contained: (1) a consistent protocol and chain identity, (2) a dated public incident record, (3) at least one replay anchor such as a fork block, transaction target, or protocol-specific event description, and (4) an explicit scope flag indicating whether the case was executable in the local Foundry harness. Cases failing any item were not labeled. All 12 retained incidents satisfied the first three conditions; 9 also satisfied the EVM-harness condition and therefore formed the executable subset for Foundry-specific implementation and verification accounting. The remaining 3 incidents were retained in the full benchmark as disclosed out-of-scope cases rather than collapsed into the missing-replay-logic bucket.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall method pipeline for deterministic replay verification. Historical incidents are first normalized into manifests containing chain identity, exploit family, anchor metadata, scope flags, and decisive provenance. EVM-scope cases are then evaluated through local replay tests and archived-state checks, after which a deterministic taxonomy assigns each incident to a repair-oriented blocker class and a bounded next-action code.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Deterministic Failure Taxonomy}
+
+The central methodological contribution is a deterministic taxonomy that maps heterogeneous replay evidence to mutually exclusive blocker classes with explicit precedence rules. For each incident $i$, we defined four binary state variables: $s_i$ indicates whether the incident is within the implemented harness scope, $r_i$ indicates whether replay logic exists locally, $u_i$ indicates whether the required historical state is reachable from the configured archive source, and $v_i$ indicates whether the replay was locally verified. The taxonomy label $T_i$ was then assigned by the decision rule
+\begin{equation}
+T_i =
+\begin{cases}
+\texttt{not\_implemented\_non\_evm\_harness}, & s_i = 0,\\
+\texttt{not\_implemented\_replay\_logic}, & s_i = 1 \land r_i = 0,\\
+\texttt{blocked\_archive\_state}, & s_i = 1 \land r_i = 1 \land u_i = 0,\\
+\texttt{implemented\_execution\_failure}, & s_i = 1 \land r_i = 1 \land u_i = 1 \land v_i = 0,\\
+\texttt{verified\_replay}, & v_i = 1.
+\end{cases}
+\end{equation}
+The ordering localizes each case to the earliest unsatisfied prerequisite in the replay pipeline. An incident cannot be meaningfully labeled as an execution failure if no replay harness exists, and it should not be labeled as archive-blocked if it lies outside the EVM harness boundary entirely. Conversely, once a replay runs against reachable historical state, the residual failure signal belongs to exploit anchoring, test assertions, or protocol-state assumptions rather than to infrastructure. Raw \texttt{no\_test} statuses were therefore not used directly for taxonomy accounting, because they conflate EVM incidents lacking replay logic with non-EVM incidents outside the implemented substrate. The taxonomy first separates scope from implementation, so the three non-EVM incidents are counted in \texttt{not\_implemented\_non\_evm\_harness} rather than in \texttt{not\_implemented\_replay\_logic}.
+
+For downstream triage, taxonomy labels were mapped to a small action vocabulary rather than to broader exploit-mechanism claims. The routed actions were \texttt{out\_of\_scope}, \texttt{replay\_harness\_repair}, \texttt{archive\_provider\_acquisition}, and \texttt{exploit\_anchor\_recheck}. The mapping was deterministic and conservative: non-EVM cases route to \texttt{out\_of\_scope}; implemented archive failures route to \texttt{archive\_provider\_acquisition}; missing or failing EVM harnesses route to \texttt{replay\_harness\_repair}; and verified replays route to \texttt{exploit\_anchor\_recheck}, meaning that the replay anchor, controls, and post-conditions should be documented before the case is used as benchmark evidence. This router is intended as a bounded audit aid for the present benchmark, not as a general recommender for all DeFi incident response. Table~\ref{tab:taxonomy_rules} summarizes the rule set used in the audit.
+
+\begin{table}[t]
+\centering
+\caption{Deterministic taxonomy used for incident-level assignment and next-action routing.}
+\label{tab:taxonomy_rules}
+\begin{tabular}{p{0.29\linewidth}p{0.33\linewidth}p{0.30\linewidth}}
+\hline
+Taxonomy label & Assignment condition & Routed next action \\
+\hline
+\texttt{not\_implemented\_non\_evm\_harness} & Incident falls outside the implemented EVM Foundry boundary & Route to \texttt{out\_of\_scope} and exclude from EVM-only replay-implementation rates \\
+\texttt{not\_implemented\_replay\_logic} & Incident is EVM-scope but no local replay test exists & Route to \texttt{replay\_harness\_repair} \\
+\texttt{blocked\_archive\_state} & Replay test exists but historical state cannot be recovered from the configured backend & Route to \texttt{archive\_provider\_acquisition} \\
+\texttt{implemented\_execution\_failure} & Replay reaches executable state but fails by revert, assertion failure, or incorrect post-condition & Route to \texttt{replay\_harness\_repair} \\
+\texttt{verified\_replay} & Replay executes successfully and satisfies verification conditions & Route to \texttt{exploit\_anchor\_recheck} before benchmark use \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Local Replay Verification and Evaluation Protocol}
+
+Replay verification was executed locally and only for incidents within the EVM harness boundary, using historical-fork execution at the incident-specific anchor block when such a block was available. We defined the verification indicator $v_i$ as
+\begin{equation}
+v_i=\mathbb{I}\!\left[\rho_i=0 \land \phi_i=1 \land \psi_i=1\right],
+\end{equation}
+where $\rho_i$ is the replay command return code, $\phi_i$ indicates that the exploit path reached the intended execution trajectory without archive-state failure, and $\psi_i$ indicates that the case-specific post-conditions or invariants were satisfied. A replay therefore counts as verified only when it is both executable and semantically faithful to the incident claim; a zero exit code alone is insufficient if the exploit path is not actually reproduced. This criterion follows the empirical-security principle that scanner alerts, logs, and high-level incident reports should not be elevated to vulnerability evidence unless they are manually verified or replay-supported \citep{jiang2018contractfuzzer, he2019ilf, torres2021confuzzius, so2021smartest, wustholz2020harvey, choi2021smartian}. For non-EVM incidents, we did not fabricate proxy execution evidence; those cases were carried through the benchmark with explicit harness-boundary labeling.
+
+Evaluation was reported with explicit denominators. Let $\mathcal{I}_{\mathrm{EVM}}=\{\, i \in \mathcal{I} \mid s_i=1 \,\}$ denote the 9-incident EVM-scope subset. For any class $c$, the full-benchmark rate was
+\begin{equation}
+\hat{p}_c^{\mathrm{all}}=\frac{1}{|\mathcal{I}|}\sum_{i \in \mathcal{I}} \mathbb{I}[T_i=c],
+\end{equation}
+and the within-scope rate was
+\begin{equation}
+\hat{p}_c^{\mathrm{EVM}}=\frac{1}{|\mathcal{I}_{\mathrm{EVM}}|}\sum_{i \in \mathcal{I}_{\mathrm{EVM}}} \mathbb{I}[T_i=c].
+\end{equation}
+The full denominator answers benchmark-composition questions, including how often disclosed incidents fall outside the implemented harness boundary. The EVM-only denominator answers implementation and replayability questions inside the local Foundry boundary. Non-EVM incidents were included in the former and excluded from the latter. Exact binomial uncertainty was reported with Clopper--Pearson intervals because the benchmark size was only $|\mathcal{I}|=12$ and asymptotic approximations would be unstable in this small-sample regime.
+
+We measured next-action agreement only as a descriptive secondary endpoint. Gold next-action labels $r_i^\star$ were assigned by a single study auditor from a fixed four-code rubric before viewing either the taxonomy-derived recommendation or the coarse status-only baseline for that incident. The auditor was given the normalized incident card, the decisive latest evidence source, and supporting provenance notes, but not the outputs under comparison. The adjudication rules were: assign \texttt{out\_of\_scope} if the case required a non-EVM harness; assign \texttt{archive\_provider\_acquisition} if a replay test existed but the latest decisive evidence showed unavailable historical state; assign \texttt{replay\_harness\_repair} if the EVM replay test was missing or the latest decisive evidence showed execution or assertion failure; and assign \texttt{exploit\_anchor\_recheck} if a replay was verified and the remaining task was documentation of the anchor and controls. Ambiguous cases were resolved by the same precedence principle used in the taxonomy, namely by localizing the case to the earliest unmet prerequisite in the replay pipeline. Routing agreement was then computed as
+\begin{equation}
+\mathrm{Acc}_{\mathrm{route}}=\frac{1}{|\mathcal{I}|}\sum_{i \in \mathcal{I}} \mathbb{I}[\hat{r}_i=r_i^\star].
+\end{equation}
+Because the same normalized evidence bundle underlies both the taxonomy and the gold-action rubric, and because the audit contains only 12 incidents, this routing comparison is interpreted as a descriptive consistency check on operational usefulness rather than as a definitive external validation study. The comparison baseline was a coarse status-only mapper built from the raw replay states \texttt{verified}, \texttt{failed}, and \texttt{no\_test}, which intentionally ignored harness scope and infrastructure provenance.

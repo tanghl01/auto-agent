@@ -1,0 +1,221 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{xurl}
+\usepackage[colorlinks=true,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+\usepackage{setspace}
+
+\newcommand{\ReviewerComment}[1]{%
+  \par\noindent\textbf{Reviewer comment}\par
+  \begin{quote}\itshape\sloppy #1\end{quote}
+}
+
+\newcommand{\AuthorResponse}[1]{%
+  \par\noindent\textbf{Response}\par
+  #1\par
+}
+
+\newcommand{\RevisedExcerpt}[1]{%
+  \par\noindent\textbf{Revised manuscript text}\par
+  \begin{quote}\itshape #1\end{quote}
+}
+
+\newcommand{\ManuscriptChange}[1]{%
+  \par\noindent\textbf{Manuscript change}\par
+  #1\par
+}
+
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Response to Reviewer 2\par}
+\vspace{0.45em}
+{\large An Explicit Eventual \(p^4\)-Divisibility Theorem for an
+Ap\'ery-Type Numerator Family\par}
+\end{center}
+\vspace{0.8em}
+
+\noindent\textbf{Journal:} \emph{Mathematics}\\
+\textbf{Manuscript ID:} mathematics-4434069\\
+\textbf{Decision type:} Minor Revision
+
+\section*{Response to the reviewer's overall assessment}
+
+\ReviewerComment{I have checked the handwritten mathematical argument
+carefully.  The main theorem is correct, and the proof is essentially
+complete.  \ldots{} The manuscript is clearly written and the principal result is
+interesting as an explicit resolution of the eventual-divisibility
+statement.  Nevertheless, the mathematical argument is rather short and
+elementary, while substantial portions of the manuscript repeat the same
+scope, novelty, and formal-verification qualifications.  Before publication,
+the presentation should be made more concise and several claims concerning
+the formal artifact and the interpretation of the exception set should be
+stated more precisely.  My recommendation is therefore minor revision.}
+
+\AuthorResponse{We sincerely thank Reviewer 2 for the careful verification of
+the handwritten proof and for recognizing the value of the explicit
+eventual-divisibility threshold.  We are especially grateful for the detailed
+recommendations on precision, reproducibility, positioning, and concision.
+In response, we have retained the submitted theorem while revising the paper
+conservatively: the exceptional-prime language is now exact, the threshold is
+visible in a Lean theorem type, the formal artifact is immutable and
+reproducible, the novelty claim is narrower, and repeated scope and provenance
+material has been removed.  We have also updated the literature discussion to
+acknowledge a stronger exact classification posted while the manuscript was
+under review.  The manuscript has consequently been reduced from 11 pages to
+8 pages.  We address each of the five comments below.}
+
+\section*{Point-by-point responses}
+
+\subsection*{Comment 1}
+\ReviewerComment{The displayed Lean declarations are existential, whereas the
+explicit threshold \(p>2m+6\) is the manuscript's principal advertised result.
+Please add and display a Lean theorem whose statement itself assumes that
+\(p\) is prime and \(2m+6<p\), and concludes that \(u_m(p-1)=0\) in
+\(\mathbb Z/(p^4)\mathbb Z\).  The existential statement may then be obtained
+as a corollary.}
+
+\AuthorResponse{We agree that the threshold should be visible without
+inspecting an existential proof term.  The revised Formal Verification section
+now displays the declaration
+\texttt{zmod\_u\_vanish\_mod\_p4\_of\_large}.  Its type assumes
+\texttt{p.Prime} and \texttt{2 * m + 6 < p} and concludes that the cast of
+\texttt{OeisA357513.u m (p - 1)} vanishes in
+\texttt{ZMod (p \string^ 4)}.  We also explain that the existential declarations
+are wrappers obtained from this threshold-form result.}
+
+\RevisedExcerpt{The formal development includes a declaration whose type
+directly exposes the threshold in Theorem~1.  The declaration
+\texttt{general\_supercongruence\_eventual} packages this threshold theorem
+with the witness \texttt{Finset.Icc 0 (2 * m + 6)}.}
+
+\ManuscriptChange{Section ``Formal Verification.''}
+
+\subsection*{Comment 2}
+\ReviewerComment{Please supply a self-contained immutable archive containing
+the precise proof sources, exact dependency revisions or lock file, complete
+verification command, a manifest linking the formal theorem to Theorem~1, and
+a clean build log.  The command should be typeset readably and tested from a
+clean extraction.  A placeholder scan alone does not make the dependency
+chain and assumptions inspectable.}
+
+\AuthorResponse{We have replaced the dirty-checkout provenance discussion with
+a manuscript-specific immutable artifact, archived on Zenodo under the
+version DOI \url{https://doi.org/10.5281/zenodo.21661682}.  The
+author-contributed release is licensed under MIT, while the bundled
+FormalConjectures source retains its original Apache-2.0 license as documented
+in the third-party notices.  The archive contains the tracked Lean source,
+\texttt{lakefile.lean}, \texttt{lake-manifest.json},
+\texttt{lean-toolchain}, and the FormalConjectures source.  Its manifest and
+\texttt{SHA256SUMS} bind the archive, theorem source, audit driver, audit
+output, unabridged clean-build log, and reusable build driver.  We reran the
+workflow on 29 July 2026 after extraction into a directory without a
+\texttt{.lake} cache.  Dependency retrieval, the 1248-job target build, and
+the four-declaration axiom audit each completed with exit status 0.  The exact
+commands, timestamps, terminal output, and exit statuses are preserved in
+\texttt{build\_reports/CLEAN\_BUILD\_LOG.txt}; the main text shows the
+executable target command in a verbatim block.}
+
+\RevisedExcerpt{The manuscript-specific immutable reproduction package is
+archived on Zenodo as version 1.0.0.  The unabridged
+\texttt{build\_reports/CLEAN\_BUILD\_LOG.txt} records the fresh extraction,
+dependency retrieval, exact commands, timestamps, terminal output, and zero
+exit status for each step; \texttt{build\_reports/run\_clean\_build.sh}
+reproduces the workflow.}
+
+\ManuscriptChange{Section ``Formal Verification'' and
+\texttt{supplement/lean\_artifact/}.}
+
+\subsection*{Comment 3}
+\ReviewerComment{The set \(E_m=\{0,1,\ldots,2m+6\}\) is a set of natural
+numbers, not a set of primes.  Please state either that the exceptional primes
+are contained among the primes at most \(2m+6\), or that \(E_m\) is a
+convenient witness in the ambient natural numbers.  Correct this distinction
+throughout the manuscript.}
+
+\AuthorResponse{We agree and have corrected the distinction in the title-page
+abstract, Introduction, theorem statement, proof, and conclusion.  The
+revised manuscript reserves ``exceptional prime'' for actual primes and calls
+\(E_m\) a finite witness in \(\mathbb N\).}
+
+\RevisedExcerpt{Consequently,
+\[
+\{p:p\text{ is an exceptional prime for }m\}
+\subseteq
+\{p:p\text{ is prime and }p\le2m+6\}.
+\]
+Equivalently, \(E_m=\{0,1,\ldots,2m+6\}\subset\mathbb N\) is a finite
+witness for the existential statement recorded in OEIS A357513.}
+
+\ManuscriptChange{Abstract; Introduction; Section ``Statement''; Section
+``Conclusion and Scope.''}
+
+\subsection*{Comment 4}
+\ReviewerComment{Please explain more directly what is genuinely new: the
+precise \(m\)-parameter numerator family, the uniform explicit threshold, or
+the formal verification.  Consolidate repeated qualifications and do not rely
+on OEIS alone as evidence of novelty.}
+
+\AuthorResponse{We have rewritten the positioning to make the contribution
+narrow and explicit.  During the final reference audit, we also identified a
+directly relevant development that appeared after the first public version of
+this manuscript.  Version 1 of our preprint was posted on 2 July 2026
+(\url{https://www.preprints.org/manuscript/202607.0075}); Kutal's repository
+first appeared on 18 July 2026 and now gives the stronger exact criterion
+\[
+  p^4\mid u_m(p-1)
+  \quad\Longleftrightarrow\quad
+  p-1\nmid2m+4\ \text{or}\ p\mid2m+7.
+\]
+We now cite the permanent repository commit
+\url{https://github.com/TheSil/A357513_conjecture/tree/59c677df3563c4c506dfafcdf45237475140bb86},
+update the current status of the OEIS entry, and explicitly state that Kutal's
+result is stronger because it classifies every exceptional prime.  The
+reviewed theorem and its Lean artifact remain unchanged: our claim is only the
+direct uniform sufficient-threshold result, and Lean is supplementary
+validation.  We also removed the obsolete statement that the current OEIS
+formula begins at \(k=0\).}
+
+\RevisedExcerpt{A stronger result posted while this manuscript was under
+review now classifies all exceptional primes; the Source and Related Work
+section gives the precise comparison.  The present contribution is therefore
+the direct threshold proof for this family.  The argument does not introduce
+a general method for Ap\'ery-type supercongruences, and the accompanying Lean
+formalization provides reproducible validation rather than a separate source
+of mathematical novelty.}
+
+\ManuscriptChange{Abstract; Introduction; Section ``Source and Related
+Work''; Section ``Statement''; Section ``Conclusion and Scope''; and the
+bibliography.}
+
+\subsection*{Comment 5}
+\ReviewerComment{The mathematical proof is short, but the formal-verification,
+scope, provenance, and limitation discussions occupy comparable space and
+repeat several points.  Please retain a concise formal-verification section,
+move detailed hashes and audit material to the supplement, and combine the
+scope and conclusion sections.}
+
+\AuthorResponse{We have substantially shortened the manuscript.  The compiled
+article has been reduced from 11 pages to 8 pages.  Detailed hashes,
+dependency revisions, manifest fields, and audit output now reside only in
+the supplementary artifact.  The separate Scope and Limitations section has
+been merged with the Conclusion.  Repeated discussions of priority,
+non-sharpness, and the existential Lean interface have been removed.}
+
+\RevisedExcerpt{The threshold is uniform but need not be sharp for a fixed
+\(m\).  The proof is specific to the squared Ap\'ery kernel, the reciprocal
+odd-power weight, the specialization \(n=p-1\), and the modulus \(p^4\).}
+
+\ManuscriptChange{Condensed Section ``Formal Verification'' and merged Section
+``Conclusion and Scope.''}
+
+\bigskip
+\noindent We again thank Reviewer 2 for the careful mathematical assessment
+and constructive recommendations.  All five comments have been addressed in
+the revised manuscript and supplementary package.
+
+\end{document}

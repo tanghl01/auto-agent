@@ -1,0 +1,70 @@
+\section{Formal Verification}\label{sec:formal-verification}
+The Lean certificate is used here to fix the exact formal statement and to verify the auxiliary constructions that connect the two proof branches to that statement.  For a finite nontrivial connected simple graph \(G\), the maxima defining both
+\[
+  \lambda(G)=\max_{v\in V(G)} \alpha(G[N(v)])
+  \qquad\text{and}\qquad
+  b(G)
+\]
+exist because \(V(G)\) is finite.  Here \(\alpha(G[N(v)])\) denotes the independence number of the subgraph induced by the open neighborhood \(N(v)\).  In the formal development this local parameter is represented by the function \path{indepNeighbors G}, and the informal maximum \(\lambda(G)\) is written as the finite supremum \path{sSup(Set.range(indepNeighbors G))}; the equivalence with the maximum-cardinality formulation is proved by \path{sSup_range_indepNeighborsReal_eq_maxIndepNeighborsCard}.
+
+The notation bridge used by the formal theorem is as follows:
+\begin{quote}\footnotesize
+\(b(G)\) corresponds to \path{b G}; \(\lambda(G)\) corresponds to both \path{maxIndepNeighborsCard G} and \path{sSup(Set.range(indepNeighbors G))}; \(\bar e(G)\) corresponds to the real-valued average of \path{(eccentricity G v).toNat}; the Lean theorem corresponding to the WOWII~13 bound in \Cref{prop:wowii13} is \path{SimpleGraph.conjecture13}.
+\end{quote}
+
+The main normalized theorem in the file is \path{wowii19_normalized_distEcc_maxCard}, which establishes the floor inequality using the maximum local-independence cardinality directly.  Its strict-average branch invokes the Lean-formalized diameter-local independence bound \path{SimpleGraph.conjecture13}.  Its equality branch passes through the witness theorem
+\begin{quote}\footnotesize
+\path{exists_diam_add_indepNeighborsCard_bipartite_witness_of_diam_geodesic_from}.
+\end{quote}
+Starting from a vertex \(v\) with maximum local independence, \path{exists_indepNeighborsCard_neighbor_indepSet} extracts an independent set \(A\subseteq N(v)\) of cardinality \(\lambda(G)\), and \path{diam_geodesic_neighbor_path_witness_bipartite} proves that adjoining \(A\) to a diametral geodesic after deleting the first path neighbor yields an induced bipartite witness of order at least \(\diam(G)+\lambda(G)\).  The terminal declaration \path{wowii19_formal_conjectures_original_shape} then rewrites this normalized result into the FormalConjectures presentation by combining \path{wowii19_distEcc_sSup_indepNeighborsReal}, \path{eccentricity_toNat_eq_vertexEccentricityNat}, and the supremum-to-maximum bridge above.  This fully qualified declaration name is root-level.
+
+The checked declaration is recorded in the target module
+\begin{quote}\footnotesize
+\path{AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_conjecture19.lean}
+\end{quote}
+whose supplementary copy has the same path relative to the artifact root.  The verified top-level theorem is \path{wowii19_formal_conjectures_original_shape}, asserting
+\[
+  \left\lfloor
+  \frac{\sum_v \ecc(v)}{|V(G)|}+\sup\{\alpha(G[N(v)]):v\in V(G)\}
+  \right\rfloor\le b(G).
+\]
+The certificate was checked in the following environment:
+\begin{quote}\footnotesize
+Lean 4.26.0, commit \path{d8204c9fd894f91bbb2cdfec5912ec8196fd8562}\\
+mathlib revision \path{2df2f0150c275ad53cb3c90f7c98ec15a56a1a67}\\
+AMRA formal repository commit \path{e4e339e5b380375cf1c7838251966d0fc3c06929}
+\end{quote}
+The commit-pinned GitHub locations of the two Lean files are:
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/amra/blob/e4e339e5b380375cf1c7838251966d0fc3c06929/amra_library/formal/AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_conjecture19.lean}\\
+\url{https://github.com/chainstart/amra/blob/e4e339e5b380375cf1c7838251966d0fc3c06929/amra_library/formal/AmraLibrary/Combinatorics/SimpleGraph/GraphConjectures/WowiiConjecture13.lean}
+\end{quote}
+The paper-local archive \path{supplement/lean_artifact/wowii19_lean_support.v1.zip} contains the complete tracked \path{amra_library/formal} tree at the pinned AMRA commit, with no build cache or generated object files.  It was extracted into a clean temporary directory, the mathlib cache was fetched, and the two modules were built with
+\begin{quote}\footnotesize
+\path{lake build AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture13}\\
+\path{lake build 'AmraLibrary.OpenProblemBatches.TrueOpenNextRound20260606.«05_wowii_conjecture19»'}.
+\end{quote}
+Both builds passed.  The memory and thread limits recorded in the artifact README are part of the reproducibility envelope rather than mathematical assumptions.
+
+The supplement also includes and runs \path{AxiomAudit.lean}, whose complete output is preserved in \path{AXIOM_AUDIT.txt}.  Lean reports
+\begin{quote}\footnotesize
+\path{wowii19_formal_conjectures_original_shape: [propext, Classical.choice, Quot.sound]}\\
+\path{SimpleGraph.conjecture13: [propext, Classical.choice, Quot.sound]}.
+\end{quote}
+Thus the two checked declarations use only Lean's standard logical axioms; the audit shows no \path{sorryAx}, user axiom, or native-compiler trust dependency.  Direct scans of the two paper-relevant source files also found no \path{sorry}, \path{admit}, \path{axiom}, or placeholder marker.
+
+For submission, the Lean material is supplied as a supplementary artifact under
+\begin{quote}\footnotesize
+\path{supplement/lean_artifact/}.
+\end{quote}
+That artifact includes:
+\begin{quote}\footnotesize
+\path{wowii19_lean_support.v1.zip}\\
+\path{AxiomAudit.lean}\\
+\path{AXIOM_AUDIT.txt}\\
+\path{ARTIFACT_MANIFEST.json}\\
+\path{SHA256SUMS}\\
+\path{README.md}\\
+\path{build_reports/BUILD_RESULT.md}.
+\end{quote}
+The manifest and checksum file bind the frozen source archive, the two relevant source files, the audit driver, the recorded audit output, and the clean-extraction build report.  Thus the formal theorem, the Lean proof of the DeLaViña--Waller bound, its complete transitive axiom audit, and an independently runnable build recipe are all present in the submission bundle.

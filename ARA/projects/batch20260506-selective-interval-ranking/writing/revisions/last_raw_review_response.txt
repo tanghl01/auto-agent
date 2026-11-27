@@ -1,0 +1,171 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 7,
+    "significance": 6,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper cleanly separates two genuinely different failure modes: fixed-threshold boundary undercoverage and multiplicity from reusing calibration labels for threshold search.",
+    "The strict-null construction is particularly effective: all thresholds are unsafe, each fixed exact test is conservative, and the large inflation under uncorrected search therefore has a clear interpretation.",
+    "The finite-sample arguments for fixed thresholds, Bonferroni, independent certification, fixed-sequence testing, and Holm appear mathematically correct under the stated iid, fixed-score, and fixed-family assumptions.",
+    "Boundary conventions, empty accepted sets, inclusive thresholds, deterministic tie handling, BCa degeneracy, and finite-resampling randomness are specified unusually carefully.",
+    "The accepted-count audit is substantially stronger than a sparse simulation grid, and the finite-candidate continuum certificate is a useful way to audit discontinuous binomial coverage.",
+    "The paired design, common random numbers, simultaneous Monte Carlo intervals, and deterministic Holm-versus-Bonferroni inclusion check are appropriate and generally well reported.",
+    "The manuscript is commendably explicit about the limited role of SST-2, the classical status of Holm, the finite threshold family, and the distinction between an exact bootstrap-law calculation and an exact confidence procedure."
+  ],
+  "weaknesses": [
+    "The conceptual ingredients are mostly established: empirical-bootstrap failure at Bernoulli boundaries is well known, pointwise inference does not survive adaptive search, and Bonferroni, Holm, sample splitting, and fixed-sequence testing are classical components already closely related to learn-then-test. The paper currently offers a careful instantiation and audit, but only a limited new statistical contribution.",
+    "The adaptive evaluation contains many structurally vacuous risk-control cells. In the low-risk mechanism every conditional error is below 0.003, so all thresholds are safe for every target. Moreover, at target 0.10 all thresholds are safe in the smooth and tied mechanisms as well: their maximum risks are approximately 0.0614 and 0.06505. Consequently, 20 of the 36 adaptive cells cannot exhibit target-risk failure under any method. Counting these cells in a 36-of-36 validity summary and equal-cell aggregate weakens the empirical evidence.",
+    "The experimental baselines do not adequately represent the closest existing guaranteed-risk calibration procedures. A direct implementation-level comparison with the threshold-selection procedure from the cited selective-classification literature and with standard learn-then-test choices is missing. Even within the paper's framework, the opposite fixed-sequence order and other prespecified or weighted allocations are natural baselines.",
+    "The practical utility conclusions rest on three handcrafted discrete mechanisms and one excluded SST-2 cluster. The deterministic Holm inclusion result is general, but the magnitude claim—an equal-cell gain of 0.00238—is highly design- and weighting-dependent and is not evidence of broad practical superiority.",
+    "The evidence package is not publicly available and has no immutable identifier. Hashes of inaccessible files do not make the main computational claims independently checkable, and the manuscript does not fully state such details as the nonuniform strict-null score masses and complete seed allocation.",
+    "The exact-law BCa object and its conservative boundary fallback are implementation-specific. The finite-B sensitivity covers only ten accepted counts and twenty seeds and does not integrate over the operational algorithm's randomness. Generic statements about BCa should therefore remain explicitly tied to the specified implementation.",
+    "The continuum audit relies on the asserted monotonicity of all positive-count exact-law BCa endpoint vectors and on numerical beta and normal quantiles. This is acceptable as a finite computer-assisted claim only if the complete vectors, verification code, precision checks, and failure conditions are released. Also, a supremum approached at a right-hand limit is not literally attained, contrary to the wording of the proposition.",
+    "The narrative about an original manifest, 60 source artifacts, and 49 invalidated artifacts lacks a clear external audit target. It is unclear whether this is a reproducibility study of a prior public system, a corrigendum, or an internal development audit, which reduces the scientific significance of the repair story."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction motivates the distinction between boundary and selection failure well, but it is long and repeats much of the abstract. It should state the contribution hierarchy much earlier: the formal results are classical procedures instantiated for a fixed finite threshold family, while the new content is primarily the implementation audit, exhaustive finite-range coverage calculation, and strict-null demonstration. It should also identify exactly what prior implementation or artifact collection is being audited. The key assumptions—a fixed classifier and score, iid calibration, a family frozen before calibration, and unconditional rather than conditional-on-deployment risk control—should appear in the first-page statement of scope. The practical Holm language should be qualified as applying to the studied fixed grid and mechanisms.",
+    "related_work": "The discussion of binomial intervals is competent, but the closest adaptive-calibration literature is treated too briefly. The paper should compare its hypothesis, p-value, multiplicity budget, threshold selection, and guarantee directly with learn-then-test and with guaranteed-risk threshold-selection algorithms in the cited selective-classification work. This comparison is needed to establish what is new beyond choosing an exact binomial p-value and applying Holm. The selection of the seven endpoints also needs a stronger rationale tied to actual published or deployed practice. Relevant exact, randomized, mid-p, likelihood-based, weighted, or closed-testing alternatives should at least be discussed even if they are not all evaluated.",
+    "preliminaries": "The definitions and empty-count convention are strong. Use m consistently for calibration size and n for accepted count; the strict-null sensitivity table currently labels total calibration size as n. Define the operational behavior when Q(t)=0, not only when the observed accepted count is zero. A compact table should distinguish each endpoint's inferential status, source of randomness, boundary rule, and whether it receives selection correction. The exact-law and finite-B BCa procedures should be presented as distinct methods throughout. The deduplicated tied-family experiment should clarify that population-distinct sets are known from the simulator and that obtaining the same family in an application may require a predeclared support or an independent unlabeled construction.",
+    "proof": "I did not find a fatal error in the finite-sample certification proofs. Conditional binomiality, Bonferroni control, pilot-conditioned fixed-sequence control, Holm strong FWER control, and rejection-set inclusion are used correctly under the stated assumptions. The paper should nevertheless add an explicit lemma proving super-uniformity of the lower-tail p-value after averaging over random N_t, including the open composite null R(t)>r and N_t=0 convention. The pilot-order result should explicitly condition on all pilot information and reiterate that the classifier, score direction, and validation distribution remain fixed. In the continuum proposition, replace the claim that the supremum is attained at a right-hand limit with the precise statement that it equals the corresponding right-hand limit. The positive-count monotonicity of exact-law BCa must either be proved or clearly identified as a finite machine-verified property over the declared range.",
+    "formalization": "The conventional mathematical proofs are readable, but the machine-checkable numerical certificate is not currently independently checkable. A digest authenticates a file only after that file is available. The submission should include the endpoint vectors, candidate witnesses, full result manifests, source code, dependency versions, complete random-stream construction, and exact probability vectors for every strict-null sensitivity geometry. Numerical beta-quantile inversions and the reported 10^-13 Clopper–Pearson discrepancy should be cross-checked with higher-precision arithmetic or an independent implementation. The certificate should fail explicitly if monotonicity or stationary-point assumptions are violated.",
+    "sharpness": "The limitations section is unusually candid, but the empirical summaries still obscure how narrow the nonvacuous evidence is. The paper should report, for every adaptive cell, the number and coverage range of unsafe thresholds and separately summarize the 16 cells containing at least one unsafe threshold. The low-risk boundary mechanism currently assesses deployment and utility but cannot assess unsafe certification. Add a rare-error mechanism whose threshold risks straddle the target, ideally near the binomial boundary. The structural statement that Holm never loses to Bonferroni is sharp and general; the numerical utility improvement is not, because it depends on the candidate grid, duplicated hypotheses, cell weighting, and mechanism family. Generic BCa claims should likewise be restricted to the exact implementation audited."
+  },
+  "required_changes": [
+    "Clarify the audit target and position the contribution explicitly relative to learn-then-test and existing guaranteed-risk selective-classification procedures.",
+    "Release a complete immutable artifact containing code, endpoint vectors, full manifests, environment information, and all mechanism and random-stream specifications.",
+    "Identify structurally safe adaptive cells and report risk-control results separately for cells containing unsafe candidates.",
+    "Add a nonvacuous rare-error adaptive mechanism in which safe and unsafe threshold risks straddle the target.",
+    "Include direct baselines representing the closest existing adaptive risk-control algorithms and at least both natural prespecified fixed-sequence directions.",
+    "Provide a proof or complete finite verification of exact-law BCa endpoint monotonicity and independently validate the numerical continuum certificate.",
+    "Either add evidence across independent datasets, models, seeds, and non-rank-equivalent confidence families or narrow all practical utility claims to the three synthetic mechanisms."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the title-page framing and first-page contribution statement to foreground the fixed-family iid assumptions, the classical status of Holm and fixed-sequence testing, and the implementation-specific nature of the BCa conclusions.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current numerical density can make the work appear to introduce a generally new adaptive certification method, whereas its main novelty is a careful audit and instantiation over a fixed finite family.",
+      "text_only": true
+    },
+    {
+      "request": "Add a direct, procedure-level comparison with learn-then-test and existing guaranteed-risk threshold-selection algorithms, explaining differences in hypotheses, multiplicity correction, ordering, boundary conventions, and deployment rules.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "method"
+      ],
+      "rationale": "Without this comparison, the incremental novelty over the closest prior work cannot be assessed.",
+      "text_only": true
+    },
+    {
+      "request": "Compute and report the number of unsafe thresholds in each adaptive cell, flag structurally zero-failure cells, and provide separate failure and utility summaries over the nonvacuous cells.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Twenty of the 36 cells appear unable to produce target-risk failure, so the current 36-cell summaries overstate the breadth of the empirical risk-control audit.",
+      "text_only": false
+    },
+    {
+      "request": "Add an adaptive rare-error mechanism with both safe and unsafe candidate thresholds close to a small target risk, and evaluate all certification procedures on it.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The existing low-risk boundary mechanism has all risks below the smallest target and therefore cannot test whether boundary behavior causes unsafe adaptive deployment.",
+      "text_only": false
+    },
+    {
+      "request": "Add direct baselines for the closest published learn-then-test or guaranteed-risk threshold procedure, both broad-to-narrow and narrow-to-broad fixed sequences, and a justified prespecified weighted allocation if practical.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "Bonferroni and one deliberately sparse-first sequence are insufficient to support the claim that Holm is the most useful practical repair among established valid strategies.",
+      "text_only": false
+    },
+    {
+      "request": "Release the claimed evidence package under an immutable identifier and include complete source code, dependency locks, endpoint caches or vectors, strict-null mass specifications, seeds, and regeneration checks.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's strongest quantitative claims are computer-assisted; inaccessible local files and hashes alone do not permit independent verification.",
+      "text_only": false
+    },
+    {
+      "request": "Verify exact-law BCa positive-count monotonicity over every audited vector, cross-check endpoint inversions with higher-precision arithmetic, and correct the continuum proposition's statement about right-hand suprema.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These properties are prerequisites for the finite candidate search and for describing the reported audit as exhaustive.",
+      "text_only": false
+    },
+    {
+      "request": "Add evaluation across multiple independent dataset, model, checkpoint, seed, and non-rank-equivalent score families if retaining claims about practical utility beyond the synthetic grid.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The deterministic Holm dominance theorem generalizes, but the observed magnitude and frequency of its utility advantage currently do not.",
+      "text_only": false
+    },
+    {
+      "request": "Condense the abstract and introduction, remove repeated numerical recitations, and simplify the adaptive table by eliminating duplicated utility columns and clearly labeling oracle or structurally safe rows.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "experiments"
+      ],
+      "rationale": "The manuscript is generally clear but currently makes the central conceptual result harder to see than necessary.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "confidence": "medium",
+        "rationale": "The central mathematical claims appear sound and the strict-null demonstration is valuable, but the incremental novelty over learn-then-test and classical multiple testing is limited. The adaptive evidence is also narrower than the 36-cell framing suggests, lacks the closest baselines, and is not independently reproducible from a public artifact. These issues prevent an accept recommendation at a top-tier conference, although the work could become a useful focused audit after revision."
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "confidence": "high",
+      "rationale": "The paper has a viable and potentially useful core: careful boundary auditing, a clean selection counterexample, and correct finite-sample repairs. A journal revision could address the contribution positioning, nonvacuous adaptive evaluation, missing baselines, computational verification, and artifact release without replacing the central research question."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main blocker is the gap between a careful but largely classical audit and the evidence needed for a top-tier contribution: most adaptive cells are structurally safe, close baselines and public artifacts are missing, and practical utility claims lack broader support."
+  }
+}

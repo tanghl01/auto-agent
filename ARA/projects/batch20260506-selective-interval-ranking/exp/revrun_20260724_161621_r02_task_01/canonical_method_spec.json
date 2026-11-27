@@ -1,0 +1,175 @@
+{
+  "authority_policy": "The equations in manuscript Method equations eq:classical-bounds, eq:conditional-bootstrap, eq:ordinary-bootstrap-bounds, eq:bca-bound, and eq:smoothed-percentile are authoritative over cached outputs.",
+  "common_conventions": {
+    "abstain_all_sentinel": "The designated abstain-all action is distinct from n=0 and has risk and bound zero; it is not a fixed-risk audit cell.",
+    "acceptance_tie_rule": "accept score >= threshold",
+    "bca_bias_tie_rule": "strict: bootstrap estimates equal to p_hat are not counted below",
+    "candidate_tie_rule": "Candidates are nested. Select the first (lowest) threshold among eligible thresholds, which maximizes empirical retained coverage; this also predeclares the tie break when accepted counts tie.",
+    "clipping": "All operational risk endpoints are clipped to [0,1].",
+    "coverage_endpoint_tie_rule": "inclusive: p <= U",
+    "discrete_quantile": "Q_q(Z)=inf{x:Pr(Z<=x)>=q}; no interpolation",
+    "finite_resample_quantile": "nearest-rank order statistic ceil(qB), ranks clamped to 1..B",
+    "finite_threshold_empty_sample": "For n=0,k=0, U=1 because an empty finite-threshold calibration subset contains no risk information.",
+    "score_direction": "larger score means more confident",
+    "transformation": "Accuracy bounds are never independently estimated; use 1-U."
+  },
+  "complement_tests": {
+    "accuracy_coverage_event": "1-p >= 1-U_alpha(k,n)",
+    "coverage_event_equivalence_checks": 7070,
+    "maximum_round_trip_absolute_error": 5.551115123125783e-17,
+    "passed": true,
+    "risk_coverage_event": "p <= U_alpha(k,n)"
+  },
+  "fixed_risk_manifest": {
+    "alphas": [
+      0.01,
+      0.05
+    ],
+    "calibration_sizes": [
+      50,
+      250
+    ],
+    "candidate_tie_break": "Candidates are nested. Select the first (lowest) threshold among eligible thresholds, which maximizes empirical retained coverage; this also predeclares the tie break when accepted counts tie.",
+    "cell_count": 36,
+    "cell_interpretation": "For the fixed-risk audit, each preserved manifest cell is evaluated as K~Binomial(calibration_size,risk_target). Scenario labels preserve the original 36-cell identity but do not alter this conditional law.",
+    "master_seed": 20260725,
+    "risk_targets": [
+      0.01,
+      0.05,
+      0.1
+    ],
+    "scenarios": [
+      "smooth_monotone_risk",
+      "heavily_tied_scores",
+      "low_risk_boundary_slice"
+    ],
+    "source_schema_version": "task02_protocol_v1",
+    "threshold_tie_rule": "accept score >= threshold"
+  },
+  "generated_at": "2026-07-24T19:44:07.140523+00:00",
+  "inferential_target": {
+    "canonical_endpoint": "one-sided upper error-risk bound U_alpha(k,n)",
+    "coverage_event": "p <= U_alpha(K,n), K~Binomial(n,p)",
+    "endpoint_direction": "larger U is more conservative for error risk",
+    "lower_accuracy_bound": "L_accuracy(k,n)=1-U_alpha(k,n), derived only by complementation",
+    "nominal_coverage": "1-alpha",
+    "parameter": "Population accepted-set error risk p for a threshold fixed independently of the calibration errors."
+  },
+  "methods": {
+    "bootstrap_basic": {
+      "boundary": "k=0 gives U=0; k=n gives U=1",
+      "equation": "K_star~Binomial(n,k/n); U=clip(2k/n-Q_alpha(K_star/n),0,1)",
+      "finite_sample_guarantee_asserted": false,
+      "quantile": "exact conditional discrete quantile"
+    },
+    "bootstrap_bca": {
+      "continuity_correction": "Add 1/2 to the strict-less count and divide by B+1.",
+      "degeneracy_policy": "A one-point bootstrap law, a zero jackknife denominator, a singular transformation, or a nonfinite transformation sets raw_U to missing, records a reason flag, and uses the manuscript-declared conservative operational endpoint U=1. No other interval is substituted.",
+      "equations": {
+        "acceleration": "a=sum_i(theta_dot-theta_(i))^3/[6{sum_i(theta_dot-theta_(i))^2}^{3/2}]",
+        "adjusted_probability": "gamma=Phi[z0+(z0+z_(1-alpha))/{1-a(z0+z_(1-alpha))}]",
+        "bias_correction": "z0=Phi^-1((#{theta_star<k/n}+1/2)/(B+1))",
+        "endpoint": "U=nearest_rank_Q_gamma(theta_star)",
+        "resampling": "B=10000 draws K_star~Binomial(n,k/n), theta_star=K_star/n"
+      },
+      "finite_sample_guarantee_asserted": false,
+      "master_seed": 20260725,
+      "stochastic_endpoint": true,
+      "stream_components": [
+        20260725,
+        1001,
+        "n",
+        "k",
+        10000
+      ],
+      "stream_reuse": "The same (n,k)-indexed bootstrap draws are used for every alpha and population-risk value."
+    },
+    "bootstrap_percentile": {
+      "boundary": "k=0 gives U=0; k=n gives U=1",
+      "equation": "K_star~Binomial(n,k/n); U=Q_(1-alpha)(K_star/n)",
+      "finite_sample_guarantee_asserted": false,
+      "quantile": "exact conditional discrete quantile"
+    },
+    "clopper_pearson": {
+      "boundary": "U(n,n)=1",
+      "endpoint": "exact one-sided frequentist upper bound",
+      "equation": "BetaPPF(1-alpha;k+1,n-k) for k<n; 1 for k=n",
+      "finite_sample_guarantee_asserted": true
+    },
+    "jeffreys": {
+      "boundary": "manuscript endpoint adjustment U(n,n)=1",
+      "endpoint": "modified one-sided Jeffreys posterior endpoint",
+      "equation": "BetaPPF(1-alpha;k+1/2,n-k+1/2) for k<n; 1 for k=n",
+      "finite_sample_guarantee_asserted": false
+    },
+    "smoothed_percentile": {
+      "equations": {
+        "endpoint": "U=Q_(1-alpha)(K_sm_star/n)",
+        "resampling": "K_sm_star~Binomial(n,p_tilde)",
+        "smoothing": "p_tilde=(k+1/2)/(n+1)"
+      },
+      "finite_sample_guarantee_asserted": false,
+      "not_equivalent_to": [
+        "Beta posterior quantile",
+        "beta-binomial posterior-predictive quantile"
+      ],
+      "quantile": "exact conditional discrete quantile",
+      "smoothing_parameters": {
+        "failure_pseudocount": 0.5,
+        "success_pseudocount": 0.5
+      }
+    },
+    "wilson": {
+      "boundary": "formula retained; k=n evaluates to 1",
+      "endpoint": "upper error-risk endpoint",
+      "equation": "(p_hat+z^2/(2n)+z*sqrt(p_hat(1-p_hat)/n+z^2/(4n^2)))/(1+z^2/n), z=Phi^-1(1-alpha)",
+      "finite_sample_guarantee_asserted": false
+    }
+  },
+  "outer_monte_carlo": {
+    "common_random_numbers_across_methods": true,
+    "interval": "Two-sided Clopper-Pearson with Bonferroni local error 0.05/36 within each method; exact Binomial coverage is also reported.",
+    "replications_per_cell": 200000
+  },
+  "registry": {
+    "method_count": 7,
+    "method_order": [
+      "wilson",
+      "jeffreys",
+      "clopper_pearson",
+      "bootstrap_percentile",
+      "bootstrap_basic",
+      "bootstrap_bca",
+      "smoothed_percentile"
+    ]
+  },
+  "runtime": {
+    "api_signatures": {
+      "numpy.load": "(file, mmap_mode=None, allow_pickle=False, fix_imports=True, encoding='ASCII', *, max_header_size=10000)",
+      "numpy.packbits": "signature unavailable for installed build",
+      "numpy.savez_compressed": "(file, *args, allow_pickle=True, **kwds)",
+      "numpy.unpackbits": "signature unavailable for installed build"
+    },
+    "packages": {
+      "numpy": {
+        "installed": true,
+        "version": "2.3.4"
+      }
+    },
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]"
+  },
+  "schema_version": "ara.fixed_risk.reference.v2.0.0",
+  "source_hashes": {
+    "exp/revrun_20260724_161621_r01_task_01/run.py": "f03e950a2d6e7d6a7de59f38facb62c8322f7e630444ee011b8a4a5f689664fe",
+    "exp/revrun_20260724_161621_r01_task_02/paired_fixed_threshold.npz": "044a4f223d1a0af7f69e48047bbc51be8e46a800e59d854c1bd7f6bba93aba6a",
+    "exp/revrun_20260724_161621_r01_task_02/protocol.json": "448a28d267298be29a3fdc6a0b53386a362e3afec61871061eb8ea8eabf5150a",
+    "exp/revrun_20260724_161621_r01_task_02/run.py": "b96675fc7177518b9032165747dacf5e573cca79242601fb38ec2d40c0809e61",
+    "exp/revrun_20260724_161621_r02_task_01/run.py": "80779eecbe7d851638533ad48945222a888a3529df12e83327b1997416c6af27",
+    "exp/revrun_20260724_161621_round_2_task_plan.json": "c08080e64ff764818406bea11d2988ba9d09779a6aa5f84e063142a87e065a74",
+    "exp/task_02/run.py": "21ef762ee98fb56ff266828e314a0896cae332ecb78376a4a1cbbc5837a4714b",
+    "writing/paper/sections/experiments.tex": "60ac491a76f152babe6245e744ded48fe99d2f27c42cb81394e14c3ad538e67b",
+    "writing/paper/sections/method.tex": "85fb775abfeb2d293f65c51d986da7fc2c6319bb693251d1685f7f99a3adaa0d"
+  },
+  "specification_fingerprint": "94984a5239624e8a24ccbb1695ece90f0cbfe6d143ef408c6840f0ce32b1942f"
+}

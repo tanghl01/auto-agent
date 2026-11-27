@@ -1,0 +1,102 @@
+{
+  "project_title": "Targeted Revision Remediation for Temperature-Task Interaction Effects on LLM Output Quality and Diversity",
+  "research_question": "Can the paper's main qualitative claims about task-dependent temperature effects be made scientifically credible by fully specifying the simulator, adding inferentially appropriate robustness analyses, and anchoring the conclusions with one compact real-model baseline comparison?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Simulator Sensitivity and Mixed-Effects Reanalysis",
+      "type": "experiment",
+      "description": "Recompute the existing simulator results with an explicitly specified output-generation process and variance model sigma(T,c), then run sensitivity analyses over logistic thresholds/steepness, alternative structured-generation quality aggregations (multiplicative, min, harmonic mean), alternative noise magnitudes, and alternative utility definitions. Fit repeated-measures or mixed-effects models that account for prompts observed across multiple temperatures and nested samples within prompts, and produce uncertainty intervals for all core curves.",
+      "dependencies": [],
+      "inputs": [
+        "Existing simulator code and prior result artifacts from the ARA experiment framework",
+        "Prompt/task-family definitions and prompt-complexity labels already used in the paper",
+        "Temperature grid used in the current manuscript",
+        "Current quality, diversity, and utility metric implementations"
+      ],
+      "outputs": [
+        "Recomputed per-prompt, per-temperature result table with explicit simulator parameters and sigma(T,c)",
+        "Sensitivity result table covering alternative steepness/threshold/noise/aggregation settings",
+        "Mixed-effects model summaries with confidence intervals for quality, diversity, and utility",
+        "Prompt-complexity interaction table quantifying whether complexity shifts temperature response curves"
+      ],
+      "success_criteria": "The script runs end-to-end locally, reproduces the main task-family rankings under most plausible parameter settings, reports uncertainty intervals from a repeated-measures or mixed-effects model, and explicitly quantifies whether prompt complexity materially changes the response curves.",
+      "estimated_compute": "medium",
+      "code_hint": "Single Python script that loads existing simulator outputs or reruns the simulator on the current prompt set, defines sigma(T,c), enumerates a compact sensitivity grid, computes per-prompt metrics, fits mixed-effects models with statsmodels or linearmodels, and writes tidy CSV/JSON outputs for downstream plotting."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Real-Model Temperature Sweep Baseline",
+      "type": "baseline",
+      "description": "Run one practical empirical anchor using small open models and a narrow prompt subset spanning math, structured JSON, and creative writing. Compare standard temperature sampling against one simple decoding control (e.g., low-temperature or top-p/min-p setting) across a compact temperature sweep, and evaluate with lightweight task-appropriate metrics so the paper can distinguish simulator-supported claims from externally grounded descriptive trends.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "A small public prompt set or paper prompts for three task families: math, JSON/structured generation, and creative writing",
+        "One or two small HuggingFace causal LMs that fit on 12GB VRAM (for example Qwen2.5-0.5B-Instruct and TinyLlama-1.1B-Chat or equivalent)",
+        "Task-specific automatic evaluators reused from the paper where possible",
+        "Sampling settings: current temperature grid plus one decoding baseline/control"
+      ],
+      "outputs": [
+        "Model-generation artifact files for each prompt, model, and decoding condition",
+        "Compact benchmark table with quality and diversity metrics by task family and temperature",
+        "Simulator-versus-real directional agreement summary for the main qualitative claims",
+        "A note identifying which conclusions are confirmatory versus descriptive based on the real-model evidence"
+      ],
+      "success_criteria": "At least one small open model completes the sweep on the selected prompt subset within the runtime budget, produces usable quality/diversity measurements, and yields a quantitative comparison that either supports or narrows the simulator-driven claims.",
+      "estimated_compute": "medium",
+      "code_hint": "Single Python script using transformers with 4-bit or 8-bit loading where needed, batched local generation over a small prompt subset, simple scoring functions per task family, and CSV export of per-sample outputs and aggregate metrics. Keep the sweep intentionally narrow to stay within budget."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Figure/Table Assembly and Claim Audit",
+      "type": "analysis",
+      "description": "Aggregate the outputs from the reanalysis and baseline tasks into publication-ready figures and tables: full quality/diversity curves with uncertainty, prompt-complexity interaction plots, sensitivity robustness summaries, and a concise real-model sanity-check table. Generate a structured claim audit that marks each major manuscript claim as supported, descriptive-only, or removed, so the revised paper can downgrade unsupported positives and present benchmark-conditional conclusions.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Tidy result tables and model summaries from task_01",
+        "Empirical baseline metrics and generations from task_02",
+        "Current paper claim list or section-level result statements"
+      ],
+      "outputs": [
+        "Publication-ready PNG/PDF figures for all-task temperature curves with confidence intervals",
+        "Table for sensitivity robustness across alternative simulator parameterizations and utility aggregations",
+        "Table comparing simulator and real-model trends on the compact benchmark",
+        "JSON or CSV claim-audit file mapping claims to evidence status"
+      ],
+      "success_criteria": "The script produces the exact figures and tables needed to revise the manuscript, clearly separates confirmatory from descriptive findings, and gives the authors enough evidence to either defend or narrow the main claims without additional experiments.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that reads the task_01 and task_02 outputs, builds seaborn/matplotlib figures with confidence intervals, emits compact LaTeX/CSV tables, and writes a machine-readable claim-status summary keyed to reviewer blockers."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "statsmodels",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "transformers",
+      "torch",
+      "accelerate",
+      "bitsandbytes",
+      "datasets",
+      "sentencepiece",
+      "tqdm"
+    ],
+    "data_sources": [
+      "Existing simulator artifacts and prompt sets already present in the ARA experiment framework",
+      "Small public prompt/evaluation subsets for math, structured JSON generation, and creative writing if paper prompts are not already packaged locally",
+      "HuggingFace model weights for one or two small open instruction-tuned causal LMs"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 85
+  }
+}

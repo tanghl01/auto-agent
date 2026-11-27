@@ -1,0 +1,118 @@
+{
+  "generated_at": "2026-05-14T23:30:59.398745+00:00",
+  "project_root": "/home/biostar/work/projects/auto-research-agent/projects",
+  "task_dir": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-replay-verification-20260514/exp/task_03",
+  "input_files": {
+    "normalized_cases_csv": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-replay-verification-20260514/exp/task_01/normalized_cases.csv",
+    "parsed_logs_json": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-replay-verification-20260514/exp/task_01/parsed_logs.json"
+  },
+  "taxonomy_labels": [
+    "verified_replay",
+    "archive_state_failure",
+    "fork_backend_failure",
+    "post_fork_execution_revert",
+    "assertion_or_harness_gap",
+    "replay_not_implemented",
+    "non_evm_or_harness_out_of_scope"
+  ],
+  "precedence_rules": [
+    {
+      "precedence": 1,
+      "label": "verified_replay",
+      "description": "Successful replay is the strongest outcome and overrides stale blocker metadata.",
+      "match_if_any": [
+        "verified == True",
+        "current_replay_status == 'verified'",
+        "latest_log_status == 'verified'",
+        "latest_log_signatures contains 'verified_replay'"
+      ]
+    },
+    {
+      "precedence": 2,
+      "label": "non_evm_or_harness_out_of_scope",
+      "description": "Cases explicitly outside the EVM replay harness or requiring a non-EVM harness are separated from ordinary implementation gaps.",
+      "match_if_any": [
+        "needs_non_evm_harness == True",
+        "replay_scope == 'non_evm_out_of_scope'",
+        "chain in {'eos','sui','terra','solana','bitcoin'}"
+      ]
+    },
+    {
+      "precedence": 3,
+      "label": "archive_state_failure",
+      "description": "Archive-state availability issues apply when the active evidence points to missing historical state and there is no stronger current-run execution-revert signature.",
+      "match_if_any": [
+        "primary_blocker_label == 'archive_state_unavailable'",
+        "needs_archive_rpc == True",
+        "blocker_labels contains 'archive_state_unavailable'",
+        "latest_log_signatures contains 'archive_state_unavailable'",
+        "current log text matches archive-state regex",
+        "AND latest evidence does not already show a post-fork execution revert"
+      ]
+    },
+    {
+      "precedence": 4,
+      "label": "fork_backend_failure",
+      "description": "Fork initialization and backend/RPC plumbing failures are distinguished from archive-state gaps and post-fork execution bugs.",
+      "match_if_any": [
+        "latest_log_signatures contains backend/fork signature such as 'fork_not_initialized'",
+        "current log text matches fork/backend regex"
+      ]
+    },
+    {
+      "precedence": 5,
+      "label": "post_fork_execution_revert",
+      "description": "The fork was created and the replay reached contract execution, but execution reverted or overflowed.",
+      "match_if_any": [
+        "latest_log_signatures contains execution-revert signature",
+        "latest log fail reasons match revert/overflow/panic regex"
+      ]
+    },
+    {
+      "precedence": 6,
+      "label": "assertion_or_harness_gap",
+      "description": "Residual implemented failures not explained by archive, backend, or execution revert are treated as harness/assertion gaps.",
+      "match_if_any": [
+        "primary_blocker_label == 'replay_assertion_or_execution_failure'",
+        "implemented test exists and replay failed without a stronger rule",
+        "metadata test failed or provenance indicates assertion/harness mismatch"
+      ]
+    },
+    {
+      "precedence": 7,
+      "label": "replay_not_implemented",
+      "description": "Replay coverage is missing because the test logic was not implemented yet.",
+      "match_if_any": [
+        "primary_blocker_label == 'replay_test_not_implemented'",
+        "implementation_status == 'not_implemented'",
+        "current_replay_status == 'no_test'",
+        "needs_replay_logic == True",
+        "has_replay_test == False"
+      ]
+    },
+    {
+      "precedence": 8,
+      "label": "assertion_or_harness_gap",
+      "description": "Fallback catch-all to guarantee a single label when the case is implemented but evidence is incomplete.",
+      "match_if_any": [
+        "fallback when no earlier rule matches"
+      ]
+    }
+  ],
+  "log_signature_notes": {
+    "archive_signatures": [
+      "archive_state_unavailable"
+    ],
+    "fork_backend_signatures": [
+      "backend_transport_failure",
+      "fork_not_initialized",
+      "rpc_transport_failure"
+    ],
+    "execution_revert_signatures": [
+      "assertion_or_execution_failure",
+      "overflow",
+      "revert",
+      "panic"
+    ]
+  }
+}

@@ -1,0 +1,191 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+This section reports an artifact study of one repository-implemented compute-normalization rule, not a general benchmark on LoRA rank in few-shot classification. The project plan and task manifests describe a broader multi-dataset sweep, but the completed original LoRA evidence is much narrower. The direct empirical basis for the recovered rank comparison is eight completed LoRA runs on \texttt{sst\_2}, spanning two few-shot settings (\texttt{examples\_per\_class} $=8$ and $32$), one slice identifier (\texttt{draw\_id} $=0$), one backbone (\texttt{roberta-base}), and four target ranks ($r \in \{2,8,16,64\}$). There is one completed original run per recovered condition. The revised evidence then adds 58 fresh local reruns: 24 on the original eight-example-per-class slice to test seed coupling and budget sensitivity, 24 on two additional SST-2 slice draws plus one AG News diagnostic draw to test whether the budget effect is visible outside the original slice, and 10 budget-response runs for ranks 2 and 64.
+
+The central protocol is the repository-defined matched-compute proxy. In the budget generator, each condition table row first computes
+\[
+\begin{aligned}
+\texttt{epoch\_steps}
+&=\left\lceil \frac{\texttt{slice\_num\_examples}}{\texttt{effective\_batch\_size}} \right\rceil,\\
+\texttt{max\_steps}(r)
+&=\max\!\left(1,\mathrm{round}\!\left(\frac{\texttt{DESIRED\_UPDATE\_BUDGET}}{r}\right)\right),
+\end{aligned}
+\]
+and then stores
+\[
+\begin{aligned}
+\texttt{approx\_compute\_units}(r)
+&=\texttt{max\_steps}(r)\times \texttt{slice\_num\_examples}\\
+&\quad\times \texttt{hidden\_size}\times \texttt{target\_module\_count}.
+\end{aligned}
+\]
+In words, the matched quantity is not wall-clock time, token exposure, or an exact FLOP count. It is an implementation-level proxy proportional to the number of update steps, the number of training examples in the slice, the backbone hidden width, and the number of targeted projection modules. For the completed \texttt{roberta-base} runs, the target modules are the attention \texttt{query} and \texttt{value} projections, which the metrics record as 24 targeted modules in total across the encoder stack. Because \texttt{max\_steps}(r)$\propto 1/r$ in the manifest construction, the proxy already builds an inverse rank--step schedule into the design before any outcomes are observed.
+
+The completed artifacts then record two related fields: the inherited budget proxy \texttt{matched\_compute\_units} and the realized cap \texttt{resolved\_matched\_max\_steps}. The manifest first applies \(\texttt{max\_steps}(r)=\max(1,\mathrm{round}(65536/r))\), while the final analysis relies on the post-launcher fields recorded in the metrics table. What matters scientifically is the resulting severity of the schedule. In the completed \texttt{sst\_2} runs, backbone, slice, effective batch size, learning rate, weight decay, and target-module pattern are held fixed while rank varies together with the matched step cap. The effective batch size remains $64$ throughout. At \texttt{examples\_per\_class} $=8$, ranks $2$, $8$, $16$, and $64$ realize $682$, $42$, $10$, and $1$ update steps, respectively; at \texttt{examples\_per\_class} $=32$, they realize $2730$, $170$, $42$, and $2$. Since the \texttt{sst\_2} training slices contain $16$ and $64$ examples in those two settings, and the effective batch size is $64$, each update step is also one full pass over the slice. The extreme disparity is therefore literal: in the completed pilot subset, the highest-rank condition sometimes receives only one or two passes over the entire training slice. This makes severe undertraining of higher-rank adapters a directly testable explanation for the observed ordering, not a nuisance detail.
+
+Several additional protocol details matter for interpretation. First, the available metrics report \texttt{completed\_schedule=true} and \texttt{stop\_reason=matched\_max\_steps}, which supports reading these budgets as fixed caps rather than outcome-adaptive stopping decisions. Second, the accessible artifacts do not show early stopping, best-checkpoint selection, or rank-specific budget adjustment based on validation outcomes; validation predictions and validation accuracies are recorded, but the available logs support treating them as post-training evaluations rather than as a model-selection device. Third, the completed design couples seed to rank: the training runner sets \texttt{run\_seed = draw\_id + rank}, and the only completed LoRA draw is \texttt{draw\_id}=0. Rank is therefore not orthogonal to initialization in the available artifacts. Fourth, trainable-parameter counts rise sharply with rank, from $665{,}858$ at $r{=}2$ to $2{,}951{,}426$ at $r{=}64$, but the checkout does not separately itemize how classifier-head updates enter the proxy. For that reason, the protocol is described here in the implementation-level terms the repository exposes, rather than as a stronger claim that all relevant notions of training opportunity have been equalized.
+
+Within this narrow evidential frame, LoRA is examined as one member of a broader parameter-efficient tuning literature that includes adapters \citep{houlsby2019adapters}, prefix tuning \citep{li2021prefix}, prompt tuning \citep{lester2021prompttuning}, P-tuning \citep{liu2022ptuning}, and BitFit \citep{benzaken2022bitfit}, with later LoRA variants such as AdaLoRA and rsLoRA explicitly motivated by concerns about rank allocation and scaling \citep{hu2021lora, zhang2023adalora, kalajdzievski2023rslora}. The empirical question answered here is therefore limited by construction: within the completed artifacts and targeted reruns produced under this one matched-compute proxy, what accuracy ordering is observed as fixed LoRA rank increases, and does that ordering survive an equal-step budget control? The section does not answer that question for other backbones, other PEFT methods, or other compute-matching rules.
+
+The broader inventory also contains 30 non-LoRA baseline artifacts, all of them head-only fine-tuning runs across \texttt{ag\_news} and \texttt{sst\_2}. They are retained as contextual controls for training difficulty, not as direct evidence in the LoRA rank analysis below. On \texttt{sst\_2}, the five-draw head-only baseline averages 0.540 test accuracy at 8 examples per class and 0.575 at 32 examples per class, with substantial run-to-run variation. The best completed LoRA rank-2 runs exceed those contextual means, but this comparison cannot isolate the effect of rank because the LoRA subset lacks repeated seeds and shares neither the same mode nor the same seed schedule as the head-only baseline.
+
+The revised audit adds targeted reruns rather than expanding the claim to a broad benchmark. The first block completes 24 fresh LoRA runs on the same \texttt{sst\_2} eight-example-per-class slice: three rank-decoupled seeds, four ranks, and two budget regimes. The second block completes 24 more runs on two additional \texttt{sst\_2} draws and one \texttt{ag\_news} draw, all at eight examples per class with one shared seed. In both blocks, the first regime reproduces the original inverse-rank step counts, while the second assigns 42 optimizer updates to every rank. The third block completes a 10-run budget-response curve for ranks 2 and 64 on the original eight-example-per-class slice. These reruns are used as repair audits for the original evidence, not as a replacement for a full multi-dataset replication.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Pipeline for the completed artifact subset and repair audits analyzed here. A broader planned sweep contracts, in the available checkout, to a small set of completed \texttt{sst\_2} LoRA runs; targeted local reruns then stress-test the recorded inverse-rank budget rule. Within each slice, the repository's matched-compute procedure defines a proxy budget and then realizes sharply smaller step caps for higher ranks before paired comparisons are computed on shared test records.}
+    \label{fig:experiment_setup}
+\end{figure}
+
+Figure~\ref{fig:experiment_setup} summarizes this pipeline. The motivation for controlling training opportunity is consistent with the known instability of few-shot fine-tuning on pretrained encoders \citep{mosbach2021stability, zhang2021fewsamplebert, liu2022tfew}. Even so, the evidential status of this section remains deliberately limited. It analyzes completed artifacts and targeted local reruns, does not pool across unexecuted conditions, and treats the gap between the planned study and the completed subset as a substantive limitation rather than a recoverable omission. The question answered below is therefore specific: what happened when LoRA rank increased under the implemented matched-compute normalization, and how did the observed ordering change under an equal-step repair control?
+
+\subsection{Main Results}
+
+Table~\ref{tab:lora_conditions} reports every completed LoRA condition in the analyzable subset. The limitation is immediate: there is one completed run per LoRA condition, all on \texttt{sst\_2}, so the section contains no independent within-condition replication and no direct estimate of LoRA training variance. The exact test accuracies nevertheless make the realized ordering transparent. At \texttt{examples\_per\_class} $=8$, the completed runs are ordered $r{=}2$ $(0.7408)$ $>$ $r{=}8$ $(0.5734)$ $>$ $r{=}64$ $(0.5092)$ $>$ $r{=}16$ $(0.4908)$. At \texttt{examples\_per\_class} $=32$, the ordering is $r{=}2$ $(0.9060)$ $>$ $r{=}8$ $(0.8922)$ $>$ $r{=}16$ $(0.7844)$ $>$ $r{=}64$ $(0.5149)$. On the completed slice, the best-performing condition is the lowest rank in both shot settings, and the highest rank is never competitive. That pattern is descriptive rather than confirmatory: it combines rank, a severe inverse rank--step schedule, and rank-coupled seed assignment in one realized pilot subset.
+
+\begin{table*}[t]
+    \centering
+    \small
+    \caption{All completed LoRA runs in the analyzed checkout. Each row is one completed condition; no LoRA setting has repeated runs, so no within-condition standard deviation is available.}
+    \label{tab:lora_conditions}
+    \begin{tabular}{llrrrrrr}
+        \hline
+        Dataset & EPC & Draw & Rank & Update steps & Trainable params. & Test acc. & Val. acc. \\
+        \hline
+        \texttt{sst\_2} & 8  & 0 & 2  & 682  & 665,858   & 0.7408 & 0.7361 \\
+        \texttt{sst\_2} & 8  & 0 & 8  & 42   & 887,042   & 0.5734 & 0.5459 \\
+        \texttt{sst\_2} & 8  & 0 & 16 & 10   & 1,181,954 & 0.4908 & 0.4422 \\
+        \texttt{sst\_2} & 8  & 0 & 64 & 1    & 2,951,426 & 0.5092 & 0.5578 \\
+        \texttt{sst\_2} & 32 & 0 & 2  & 2730 & 665,858   & 0.9060 & 0.8840 \\
+        \texttt{sst\_2} & 32 & 0 & 8  & 170  & 887,042   & 0.8922 & 0.8744 \\
+        \texttt{sst\_2} & 32 & 0 & 16 & 42   & 1,181,954 & 0.7844 & 0.8016 \\
+        \texttt{sst\_2} & 32 & 0 & 64 & 2    & 2,951,426 & 0.5149 & 0.5563 \\
+        \hline
+    \end{tabular}
+\end{table*}
+
+Table~\ref{tab:budget_response} reports the budget-response curve on the original SST-2 eight-example-per-class slice. It confirms that the one-update cap is not a benign implementation detail for rank 64: accuracy rises from 0.4908 at one update to 0.6411 at 42 updates. It also prevents overinterpretation of the equal-step result. Rank 64 does not continue improving substantially after 42 updates in this seed, while rank 2 improves most at longer budgets and reaches 0.7397 at 682 updates. Thus the repair evidence supports a specific mechanism claim, severe undertraining under the original rank-64 cap, without establishing that equal update count is the definitive fair-compute target.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Budget-response audit on SST-2 epc=8, draw 0, seed 505. Both ranks use the same fixed training recipe while only the update budget changes.}
+    \label{tab:budget_response}
+    \begin{adjustbox}{max width=\linewidth}
+    \begin{tabular}{rrrrr}
+        \hline
+        Rank & Steps & Test acc. & Macro F1 & Train loss \\
+        \hline
+        2  & 1   & 0.4908 & 0.3292 & 1.3859 \\
+        2  & 10  & 0.5310 & 0.4203 & 1.3838 \\
+        2  & 42  & 0.5092 & 0.3374 & 1.3379 \\
+        2  & 170 & 0.6755 & 0.6451 & 0.3948 \\
+        2  & 682 & 0.7397 & 0.7305 & 0.1116 \\
+        64 & 1   & 0.4908 & 0.3292 & 1.3859 \\
+        64 & 10  & 0.5573 & 0.5014 & 1.3762 \\
+        64 & 42  & 0.6411 & 0.6092 & 0.6776 \\
+        64 & 170 & 0.6388 & 0.6014 & 0.1752 \\
+        64 & 682 & 0.6628 & 0.6299 & 0.0659 \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table}
+
+To summarize that ordering without multiplying the evidential unit, the analysis constructs all pairwise rank comparisons within each completed shot setting. This produces 12 contrasts in total, but they should be read only as a descriptive decomposition of the two shot-specific orderings in Table~\ref{tab:lora_conditions}, not as 12 quasi-independent pieces of evidence. The bootstrap is paired on shared test records, so the resampling unit is the individual \texttt{sst\_2} test example, with $n=872$ paired records in every comparison. That design is appropriate for estimating conditional performance differences between two fixed trained models on a fixed evaluation set. It is not an estimate of training-process uncertainty. The resulting confidence intervals quantify how the observed test-set gap would vary under record-level resampling of the same two completed models; they do not quantify seed sensitivity, slice-to-slice variation, or the uncertainty that would arise under retraining.
+
+\begin{table*}[t]
+    \centering
+    \small
+    \caption{Paired bootstrap decomposition of the completed LoRA ordering. $\Delta$ accuracy is defined as lower-rank minus higher-rank accuracy on shared test records. The intervals are conditional on fixed trained model pairs and should not be interpreted as independent training-run evidence.}
+    \label{tab:pairwise_bootstrap}
+    \begin{tabular}{rrrrrr}
+        \hline
+        EPC & Low rank & High rank & $\Delta$ acc. & 95\% CI & $P(\text{low}>\text{high})$ \\
+        \hline
+        8  & 2  & 8  & 0.1674 & [0.1365, 0.1972] & 1.0000 \\
+        8  & 2  & 16 & 0.2500 & [0.1995, 0.2993] & 1.0000 \\
+        8  & 2  & 64 & 0.2317 & [0.1961, 0.2661] & 1.0000 \\
+        8  & 8  & 16 & 0.0826 & [0.0218, 0.1445] & 0.9955 \\
+        8  & 8  & 64 & 0.0642 & [0.0470, 0.0837] & 1.0000 \\
+        8  & 16 & 64 & -0.0183 & [-0.0872, 0.0505] & 0.2840 \\
+        32 & 2  & 8  & 0.0138 & [0.0011, 0.0275] & 0.9785 \\
+        32 & 2  & 16 & 0.1216 & [0.0940, 0.1480] & 1.0000 \\
+        32 & 2  & 64 & 0.3911 & [0.3521, 0.4289] & 1.0000 \\
+        32 & 8  & 16 & 0.1078 & [0.0814, 0.1330] & 1.0000 \\
+        32 & 8  & 64 & 0.3773 & [0.3406, 0.4140] & 1.0000 \\
+        32 & 16 & 64 & 0.2695 & [0.2351, 0.3050] & 1.0000 \\
+        \hline
+    \end{tabular}
+\end{table*}
+
+Read in that restricted way, Table~\ref{tab:pairwise_bootstrap} sharpens two condition-level observations. First, at both shot settings, the lower-rank end of the grid dominates the higher-rank end on the realized slice: $r{=}2$ beats $r{=}16$ and $r{=}64$ in both settings, and $r{=}8$ also beats $r{=}16$ and $r{=}64$ in both settings. Second, the only near-tie occurs at the low-rank end of the \texttt{examples\_per\_class} $=32$ setting, where $r{=}2$ exceeds $r{=}8$ by only $0.0138$ accuracy points. Stated differently, the paired bootstrap does not add a new layer of evidence beyond the eight completed models; it simply decomposes the already observed ordering into shared-test-set gaps. The fact that 11 of the 12 contrasts favor the lower-rank condition is therefore best read as a compact summary of the same two shot-level orderings, not as 11 independent replications.
+
+Table~\ref{tab:repair_audit} reports the seed-decoupled repair audit. Under the original inverse-rank update counts, the qualitative low-rank pattern persists across the three new seeds: rank 2 averages 0.7729 test accuracy, while ranks 8, 16, and 64 average 0.5631, 0.5031, and 0.4969. The within-seed pair summaries show rank 2 beating ranks 8, 16, and 64 in all three seeds. This result rules out the simplest explanation that the original rank-2 advantage was only a consequence of setting \texttt{seed=draw\_id+rank}. However, the equal-step control changes the interpretation sharply. When all ranks receive 42 updates, rank 64 averages 0.7836 test accuracy and beats ranks 2, 8, and 16 in all three seeds. The repair audit therefore supports a stronger and more diagnostic claim than the original artifact table alone: the original rank reversal is reproducible under the original budget rule, but it is not stable to an equal-update budget control.
+
+\begin{table}[t]
+    \centering
+    \small
+    \caption{Seed-decoupled repair audit on the \texttt{sst\_2} eight-example-per-class slice. Means and standard deviations are over seeds 101, 202, and 303.}
+    \label{tab:repair_audit}
+    \begin{tabular}{llrrr}
+        \hline
+        Budget regime & Rank & Steps & Test acc. & Macro F1 \\
+        \hline
+        Inverse-rank & 2  & 682 & 0.7729 $\pm$ 0.0169 & 0.7644 $\pm$ 0.0188 \\
+        Inverse-rank & 8  & 42  & 0.5631 $\pm$ 0.0458 & 0.4576 $\pm$ 0.1020 \\
+        Inverse-rank & 16 & 10  & 0.5031 $\pm$ 0.0106 & 0.3347 $\pm$ 0.0047 \\
+        Inverse-rank & 64 & 1   & 0.4969 $\pm$ 0.0106 & 0.3319 $\pm$ 0.0047 \\
+        Equal-step   & 2  & 42  & 0.5852 $\pm$ 0.0682 & 0.5094 $\pm$ 0.1529 \\
+        Equal-step   & 8  & 42  & 0.5631 $\pm$ 0.0458 & 0.4576 $\pm$ 0.1020 \\
+        Equal-step   & 16 & 42  & 0.5814 $\pm$ 0.0350 & 0.4908 $\pm$ 0.0674 \\
+        Equal-step   & 64 & 42  & 0.7836 $\pm$ 0.0766 & 0.7736 $\pm$ 0.0907 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Table~\ref{tab:cross_slice_audit} adds the cross-slice repair diagnostic. These runs are not a replacement for a full multi-dataset benchmark because each condition uses one shared seed. They are nevertheless useful as a mechanism check because they ask the same simple question in three new conditions: what happens to rank 64 when it receives 42 updates instead of the one update assigned by the original eight-example inverse-rank schedule? The answer is consistent across all three conditions. Rank 64 improves from 0.5092 to 0.6514 on SST-2 draw 1, from 0.5092 to 0.7362 on SST-2 draw 2, and from chance-level 0.2500 to 0.8661 on AG News draw 0. The associated training losses also fall sharply, giving direct optimization evidence that the one-step rank-64 conditions are undertrained rather than merely low-capacity.
+
+\begin{table*}[t]
+    \centering
+    \small
+    \caption{Cross-slice repair audit using seed 404. The inverse schedule gives rank 64 one update; the equal-step control gives every rank 42 updates. The table reports the direct rank-64 gain from changing only that budget regime.}
+    \label{tab:cross_slice_audit}
+    \begin{adjustbox}{max width=\textwidth}
+    \begin{tabular}{lrrrrr}
+        \hline
+        Condition & Inverse r2 acc. & Inverse r64 acc. & Equal r64 acc. & r64 acc. gain & r64 train loss: 1 step $\rightarrow$ 42 steps \\
+        \hline
+        SST-2 epc=8 draw 1 & 0.6571 & 0.5092 & 0.6514 & 0.1422 & 1.3641 $\rightarrow$ 0.6824 \\
+        SST-2 epc=8 draw 2 & 0.7225 & 0.5092 & 0.7362 & 0.2271 & 1.3946 $\rightarrow$ 0.5876 \\
+        AG News epc=8 draw 0 & 0.8661 & 0.2500 & 0.8661 & 0.6161 & 5.6196 $\rightarrow$ 2.5296 \\
+        \hline
+    \end{tabular}
+    \end{adjustbox}
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Visualization of the available artifact table. The decisive LoRA comparisons come only from the completed \texttt{sst\_2} conditions, while the broader inventory includes contextual head-only baselines for \texttt{ag\_news} and \texttt{sst\_2}. The figure should therefore be read as an audit display of what was completed, not as evidence of broad task coverage.}
+    \label{fig:quality_by_task}
+\end{figure}
+
+Figure~\ref{fig:quality_by_task} is most informative when read alongside Tables~\ref{tab:lora_conditions}, \ref{tab:pairwise_bootstrap}, \ref{tab:repair_audit}, \ref{tab:cross_slice_audit}, and \ref{tab:budget_response}. Its role is to make the original non-monotone ordering visually legible, not to introduce a separate inferential layer. That visual pattern is compatible with prior work showing that few-shot transfer can be highly sensitive to procedural details \citep{mosbach2021stability, zhang2021fewsamplebert} and that low-data gains can arise from tightly constrained adaptation interfaces rather than from larger trainable subspaces alone \citep{schick2021pet, gao2021lmbff, liu2022tfew}. In the present section, however, those connections remain contextual. The direct empirical record supports an artifact audit of this matched-compute rule, strengthened by targeted reruns but still far short of a broad rank benchmark.
+
+\subsection{Mechanism Hypotheses and Limits}
+
+The completed results and repair audits motivate one stronger mechanism interpretation. The original inverse-rank schedule can make lower rank appear better because it gives high-rank adapters too little optimization opportunity. The equal-step reruns do not prove that rank 64 is generally best, but they do show that the original low-rank ordering is budget-rule dependent: once rank 64 receives 42 updates instead of one, it becomes the strongest condition in the three-seed original-slice repair audit and in each of the three cross-slice diagnostics. This finding is still compatible with implicit-regularization accounts in which smaller adapters can help under severe label scarcity, and with optimization-efficiency accounts in which the relevant correction may lie in a small effective subspace \citep{aghajanyan2021intrinsic}. The new evidence, however, makes the undertraining explanation more concrete than before: the observed reversal cannot be interpreted without the step schedule that produced it.
+
+These interpretations should remain explicitly tentative. The repair audits add repeated seeds, two additional SST-2 slice draws, and one AG News diagnostic draw, but they still contain no second backbone, no rsLoRA or AdaLoRA implementation, no broad dataset sweep, and no direct representation-level mechanism measurements. The paired bootstrap described above adds precision only over resampled test records for fixed realized models; the reruns add training-process information, but only for small few-shot slices and two budget regimes. No regression fit is used in the main evidentiary chain here, since the relevant question is the budget-rule contrast rather than a parametric trend fit. Likewise, because no completed rsLoRA or AdaLoRA artifacts are available in the checkout, the present evidence cannot distinguish between a limitation of standard fixed-rank LoRA specifically and a broader interaction between rank and constrained optimization \citep{zhang2023adalora, kalajdzievski2023rslora}. The most defensible reading is therefore narrow: lower rank often coincides with better accuracy under the implemented inverse-rank schedule, but the targeted reruns show that this ordering is not stable to an equal-step control.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Interpretive schematic for the completed subset. The figure summarizes hypotheses suggested by the observed ordering under matched compute, but it should not be read as direct causal evidence or as a substitute for independent training replications.}
+    \label{fig:mechanism_diagnostics}
+\end{figure}
+
+Figure~\ref{fig:mechanism_diagnostics} should be read in that narrow sense. It organizes why rank reversal is plausible in low-data adaptation, while the repair audits clarify that the most immediate driver in this checkout is the inverse-rank step schedule. The contribution of this section is therefore deliberately bounded: it documents a concrete reversal pattern in a small completed artifact subset, makes the operational compute-normalization rule auditable at the implementation level, and shows through equal-step controls that the resulting rank ordering should not be generalized beyond the recorded budget regime.

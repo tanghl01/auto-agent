@@ -1,0 +1,87 @@
+\documentclass[11pt]{ctexart}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[numbers]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{remark}[theorem]{注}
+
+\crefname{theorem}{定理}{定理}
+\Crefname{theorem}{定理}{定理}
+\crefname{lemma}{引理}{引理}
+\Crefname{lemma}{引理}{引理}
+\crefname{corollary}{推论}{推论}
+\Crefname{corollary}{推论}{推论}
+\crefname{proposition}{命题}{命题}
+\Crefname{proposition}{命题}{命题}
+\crefname{remark}{注}{注}
+\Crefname{remark}{注}{注}
+
+\newcommand{\tree}{\operatorname{tree}}
+\newcommand{\girth}{\operatorname{girth}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\ind}{\operatorname{ind}}
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+\newcommand{\N}{\operatorname{N}}
+\newcommand{\V}{\operatorname{V}}
+\newcommand{\DeltaG}{\Delta(G)}
+
+\title{良全控制的一个 Lean 验证悬挂点核心判据}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+本文证明有限连通简单图中良全控制的一个充分条件：若图的独立数等于悬挂点数量，则所有按包含极小的全控制集具有相同基数。证明识别出由悬挂点强制的支撑核心：两个参数相等会迫使每个非悬挂点成为某个悬挂点的支撑点，从而极小全控制集由该支撑核心控制。最终陈述已在 Lean 中验证为 \(\texttt{SimpleGraph.conjecture315}\)。
+\end{abstract}
+
+\section{引言}
+全控制要求集合 \(D\subseteq V(G)\) 使图中每个顶点，包括 \(D\) 自身的顶点，都有一个邻点属于 \(D\)。若所有按包含极小的全控制集大小相同，则称图为良全控制图。本文用独立数和悬挂点数量这两个初等参数给出一个紧凑判据。
+
+设 \(P\) 为悬挂点集合，即度为一的顶点集合。定理断言：若有限连通图满足 \(\alpha(G)=|P|\)，则 \(G\) 是良全控制图。这个条件较强，但结构信息明确。悬挂点天然给出一个独立障碍，而等号说明图中没有更大的独立集。证明利用该等号得到支撑核心图像：每个非悬挂点都必须支撑某个悬挂点，因此全控制由支配叶子的必要邻点控制。
+
+\section{相关工作}
+图论背景采用有限简单图的标准语言，可参见 \citet{diestel2017graph,bondy2008graph}。控制与全控制理论可参见 \citet{haynes1998domination,henning2013total}。本文属于 well-domination 型问题，即研究某类极小见证何时具有相同大小。
+
+形式化方面，本文遵循 Lean 支撑数学证明的可复现实践 \citep{deMoura2021lean,mathlib2020}。该陈述同时涉及悬挂点、独立数、全控制、极小性、连通性以及所有极小全控制集等势，因此机器检查有助于固定边界定义。
+
+\section{方法}
+我们使用如下定义。悬挂点是度为一的顶点；支撑点是与悬挂点相邻的顶点。全控制集若没有真子集仍为全控制集，则称为按包含极小。若任意两个极小全控制集基数相等，则图为良全控制图。
+
+\begin{theorem}\label{thm:main}
+设 \(G\) 是有限连通简单图，\(P\) 为其悬挂点集合。若 \(\alpha(G)=|P|\)，则 \(G\) 是良全控制图。
+\end{theorem}
+
+证明路线分为五步：等号使悬挂点集成为最大独立集；每个非悬挂点必须有悬挂邻点；每个全控制集必须包含支配悬挂点的支撑邻点；当支撑核心大小至少为二时它是唯一极小全控制集；当支撑核心大小至多为一时，所有极小全控制集大小为二。
+
+\section{证明}
+设 \(P\) 为悬挂点集合，\(S=V(G)\setminus P\) 为非悬挂核心。连通图中除二点边的退化情形外，每个悬挂点的唯一邻点在 \(S\) 中。等式 \(\alpha(G)=|P|\) 首先排除比悬挂点集更大的独立见证。因此，每个非悬挂点都被迫与某个悬挂点相邻；否则可对悬挂点集做局部替换并得到更大的独立集。
+
+令 \(D\) 为全控制集。对每个悬挂点 \(p\in P\)，其唯一邻点必须属于 \(D\)，因为没有其他顶点能支配 \(p\)。所以 \(D\) 包含由叶子强制的支撑点。若支撑核心至少含两个顶点，这些强制点也相互支配并支配所有悬挂点；删去任一强制支撑点都会留下某个悬挂点未被支配。因此支撑核心是按包含极小的，并且每个全控制集都包含它，所以它是唯一极小全控制集。
+
+当强制支撑核心至多含一个顶点时，连通性把图限制在小的全控制构型中：极小全控制集必须恰好含两个相邻顶点。单点集不能全控制自身，而更大的全控制集可删去额外选点后仍保持全控制。因此该情形下所有极小全控制集也大小相同。
+
+这就证明了\Cref{thm:main}。
+
+\section{实验}
+该结果是确定性数学定理，统计实验不是证据。相关可复现标准是目标 Lean 声明能够成功构建，并且占位符扫描显示定理已闭合。AMRA bundle 中的可引用数学声明是 Lean 验证声明；自然语言证明草图仅作为撰写证据。
+
+\section{讨论}
+该定理是充分条件而非良全控制图的分类。假设 \(\alpha(G)=|P|\) 较强，许多良全控制图未必满足它。本文也不声称每个支撑核心子引理本身都是新的；贡献在于把等号条件连接到良全控制结论的 theorem-level Lean 验证包。
+
+论文随附的冻结 Lean 源码包、校验和、构建报告与公理审计共同固定了本文的形式化证据；未来公开发布时仍需补充 DOI 等长期归档元数据。本文中的确定性预检仅为内部就绪检查，不等同于外部同行评审。
+
+\section{结论}
+本文证明：独立数等于悬挂点数量的有限连通图是良全控制图。证明机制是支撑核心归约：悬挂叶子迫使其支撑邻点进入每个全控制集，而等号假设阻止非悬挂核心逃离该结构。最终定理已在 Lean 中验证为 \(\texttt{SimpleGraph.conjecture315}\)。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

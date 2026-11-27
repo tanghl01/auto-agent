@@ -1,0 +1,201 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript adopts an appropriately cautious pilot-study framing and repeatedly acknowledges limited annotation coverage, wide uncertainty intervals, poor calibration, and the failure mode of confidently consistent false answers.",
+    "The emphasis on retaining generations, extracted claims, exclusion logs, grouped tables, and manifests is valuable; if released with complete specifications, these artifacts could support unusually transparent error analysis.",
+    "Evaluating exact, embedding-based, and NLI-based agreement across two models and two temperatures provides a useful initial mechanism comparison.",
+    "Question-cluster bootstrap intervals are more appropriate than treating claims or completions from the same question as independent observations.",
+    "The discussion distinguishes ranking performance from calibrated risk estimation and does not present SCP as a replacement for evidence-grounded verification."
+  ],
+  "weaknesses": [
+    "The central method is not reproducible. The paper does not specify the claim extractor, extraction prompt, embedding model, similarity transformation or threshold, NLI model, entailment/neutral/contradiction mapping, normalization, empty-claim handling, self-confidence computation, fusion normalization, exact prompt, stopping rules, or other decoding parameters.",
+    "The annotation protocol is too vague to establish construct validity. It is unclear who annotated the data, how truth was verified, whether annotators were blinded to model and SCP scores, how claim labels become a grouped hallucination label, what 'dominant factual status' means, and whether inter-annotator agreement or adjudication was performed.",
+    "Selection into the 180 labeled rows is unexplained. If labeling depends on extraction success, uncertainty, model behavior, or score availability, AUROC estimates may suffer selection bias and cannot be interpreted as performance on the 150-question sampling frame.",
+    "Reported results are internally inconsistent. The abstract identifies 0.489 as the strongest non-SCP baseline, whereas the experiments report a weighted self-confidence AUROC of 0.530. The supplied pooled table instead gives self-confidence 0.460 and SelfCheck-Agreement 0.489. The manuscript must identify exactly which aggregation and comparison each headline number uses.",
+    "Thresholded results are also difficult to reconcile. The pooled evidence reports F1 of 0.056 for SCP-Embedding, while slice-level discussion reports very high F1 for selected SCP methods. The threshold-selection protocol uses the same labeled slice for optimization and evaluation, producing optimistically biased in-sample F1; bootstrap refitting does not correct this bias.",
+    "The task-coverage paragraph appears arithmetically inconsistent with the experimental design: it states that within each model-temperature slice, categories contribute 210, 205, 130, and 205 grouped rows, although each slice contains only 150 question groups. If categories overlap or counts are pooled across another dimension, that must be stated and visualized correctly.",
+    "The formal score averages compatibility against every claim from other responses. This treats unrelated claims as negative or intermediate evidence, makes scores sensitive to answer verbosity and claim-extraction granularity, and can penalize correct claims merely because other answers omit them. No matching, clustering, or normalization analysis addresses this confound.",
+    "NLI is described as symmetric after normalization, but entailment is directional. The symmetrization rule and its semantic justification are absent, as is any validation that the NLI or embedding comparator works on these claims.",
+    "Only 180 grouped observations with approximately 77% positives are evaluated, with 41–49 observations per slice. Confidence intervals overlap extensively, yet no paired comparison, bootstrap interval for method differences, or multiplicity-aware analysis establishes that SCP improves over a baseline.",
+    "The comparison set is not adequate for the claimed methodological contribution. Closely related sampling-based baselines such as semantic entropy and SelfCheck-style agreement appear in supplied artifacts but are omitted or inconsistently represented in the main slice table. There is also no basic answer-level semantic clustering baseline.",
+    "The two small models are not representative of the instruction-tuned systems for which hallucination detection is most practically consequential. With only two temperatures and K fixed at five, the paper cannot characterize robustness, sample efficiency, or whether gains persist under stronger models.",
+    "Novelty is limited relative to SelfCheckGPT and semantic-uncertainty work. Auditability is primarily an implementation and reporting contribution, but the claimed artifacts are not described sufficiently to make that contribution independently assessable."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction generally scopes the work responsibly, but it repeats dataset and decoding limitations several times and devotes substantial space to artifact bookkeeping before clearly isolating the research question. State a precise hypothesis and estimand: whether a specified SCP score improves paired question-level discrimination over named baselines on a prespecified labeled sample. Explain how the 150 questions and 180 labeled groups were selected. The claim that claim-level decomposition handles mixed responses is unsupported until the aggregation and annotation rules are fully defined. The contribution statement should explicitly distinguish the method from SelfCheckGPT and semantic entropy rather than relying mainly on auditability.",
+    "related_work": "The positioning is directionally appropriate but incomplete and occasionally too vague. The text mentions CSS and embedding-kernel dispersion without citations or definitions, while the references most directly relevant to sample-based factuality detection need a concrete comparison of inferential unit, matching rule, sample count, and external-evidence assumptions. Clarify whether SCP is a new algorithm, a claim-level adaptation of SelfCheckGPT, or an evaluation workflow. Include and experimentally compare the sampling-based baselines already discussed, using identical generations and labels.",
+    "preliminaries": "There is no separate preliminaries section; the relevant setup is split across method and experiments. Add a compact definitions-and-protocol subsection specifying the prediction target, positive-label semantics, inferential unit, sampling frame, labeled-set selection, and the distinction among claim-, response-, question-, and grouped-row quantities. Resolve whether one grouped label summarizes all five responses or a particular target response. State how empty claim sets and variable claim counts are handled.",
+    "proof": "No theorem or main proof is claimed, so a formal proof is not required. However, empirical claims of improvement require statistical evidence analogous to a paired hypothesis assessment: report question-paired AUROC differences with cluster-bootstrap confidence intervals or permutation tests. Current overlapping marginal confidence intervals do not establish superiority.",
+    "formalization": "The equations are readable but underspecified and may encode an important validity problem. Comparing every claim to every claim in other responses conflates lack of topical correspondence with contradiction and weights verbose responses more heavily. Define all three compatibility functions mathematically, including exact matching, embedding scaling, NLI directionality and symmetrization, contradiction treatment, and neutral treatment. Explain the target polarity: SCP is introduced as truthfulness, while tables report hallucination scores. Provide matching or semantic-clustering alternatives and analyze sensitivity to claim count, response length, and extraction errors.",
+    "sharpness": "The paper is commendably cautious in prose, but the empirical scope remains too weak for a selective conference contribution. The headline aggregate, slice-wise table, thresholded F1 values, and supplied evidence do not form a single coherent evaluation record. The strongest defensible claim is presently that the pipeline was executed and sometimes produced above-chance rankings, not that SCP supplies a reliably useful signal. The discussion should distinguish exploratory from prespecified analyses, quantify uncertainty in method differences, and avoid interpreting tiny low-risk coverage regions without uncertainty bands and adequate sample counts.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Provide a complete, executable-level specification of generation, claim extraction, compatibility scoring, aggregation, score polarity, self-confidence, fusion, exclusions, and empty-case handling.",
+    "Fully document and validate the annotation protocol, including annotators, evidence sources, blinding, claim-to-group aggregation, agreement, adjudication, and the selection mechanism for the 180 labeled rows.",
+    "Reconcile every headline and table value against one canonical evaluation table, especially the conflicting non-SCP AUROCs, pooled versus slice-wise F1 results, sample counts, and task-coverage counts.",
+    "Replace in-sample threshold optimization and evaluation with nested cross-validation, held-out threshold selection, or clearly label thresholded metrics as resubstitution estimates and remove performance claims based on them.",
+    "Report paired uncertainty for differences between SCP and each baseline, rather than drawing comparative conclusions from separate confidence intervals.",
+    "Include consistent comparisons with SelfCheck-style agreement, semantic entropy or semantic clustering, majority vote, and the single-pass baseline using identical questions, generations, labels, and aggregation.",
+    "Analyze sensitivity to K, temperature, claim count, answer length, claim extraction choices, and the treatment of missing, neutral, contradictory, and unrelated claims.",
+    "Expand the evaluation to stronger and more diverse models and either label the full selected sampling frame or justify and correct for the labeled-subset selection process.",
+    "Correct or explain the task-stratified counts and provide exact denominators, category overlap rules, positive prevalence, and uncertainty for every subgroup.",
+    "Release or include sufficient persisted artifacts and manifests to substantiate the paper's auditability contribution while respecting any licensing constraints."
+  ],
+  "change_requests": [
+    {
+      "request": "Specify the complete SCP implementation, including the claim-extraction prompt and model, exact/embedding/NLI compatibility formulas and models, NLI symmetrization, aggregation, score polarity, empty cases, decoding configuration, self-confidence baseline, and fusion normalization.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These choices define the proposed detector and currently prevent reproduction or assessment of whether the measured signal comes from SCP rather than undocumented components.",
+      "text_only": true
+    },
+    {
+      "request": "Document the annotation and labeled-row selection protocols, including annotator qualifications, evidence sources, blinding, agreement, adjudication, exclusion rules, and the exact claim-to-group label mapping.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without this information, the target variable and the representativeness of the evaluation subset are unknown.",
+      "text_only": false
+    },
+    {
+      "request": "Create one canonical results table and reconcile the abstract's 0.489 non-SCP AUROC, the experiments' 0.530 weighted self-confidence AUROC, the pooled baseline values, the divergent F1 values, and all sample-count denominators.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current numerical contradictions make the principal empirical conclusion unverifiable.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate thresholded metrics with held-out or nested threshold selection and report paired cluster-bootstrap confidence intervals for AUROC, PR-AUC, and risk-coverage differences between methods.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Maximizing and evaluating F1 on the same small slice is optimistic, and marginal confidence intervals do not support method-comparison claims.",
+      "text_only": false
+    },
+    {
+      "request": "Add SelfCheck-style agreement, semantic entropy or answer-level semantic clustering, majority vote, and other declared dispersion baselines to the main evaluation under an identical protocol.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "These are the closest alternatives and are necessary to determine whether claim-level SCP adds value beyond established multi-sample uncertainty signals.",
+      "text_only": false
+    },
+    {
+      "request": "Measure performance as K varies and analyze sensitivity to temperature, response length, number of extracted claims, extractor failures, and alternative claim-matching or clustering rules.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The proposed all-pairs average is potentially confounded by verbosity and omitted claims, while K=5 at only two temperatures cannot establish robustness or cost-effectiveness.",
+      "text_only": false
+    },
+    {
+      "request": "Expand evaluation to at least several stronger, contemporary instruction-tuned models and increase or complete annotation coverage over the prespecified question set.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Results from two very small models and a selectively labeled subset are insufficient to establish practical relevance or cross-model generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the task-coverage paragraph and figure so that counts, denominators, overlapping category membership, label prevalence, and the dimension over which rows are pooled are explicit.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The stated per-slice counts exceed the total number of grouped rows per slice and currently make the coverage analysis uninterpretable.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title and abstract to emphasize an exploratory workflow evaluation unless the expanded experiments establish reliable improvement, and remove any implication that the present study validates TruthfulQA-wide effectiveness.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports operational feasibility more strongly than detector effectiveness or general usefulness.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper has a constructive auditability goal and cautious presentation, but the method and labels are under-specified, reported results conflict across summaries, thresholded evaluation is optimistically in-sample, comparisons omit or inconsistently report the closest baselines, and the small selectively labeled study does not support a statistically reliable advantage. Novelty beyond existing self-checking and semantic-uncertainty methods is also limited. These are central scientific issues rather than presentation defects.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially expanded and internally consistent study could become publishable, particularly if the artifact-level auditability contribution is realized. However, repairing annotation validity, evaluation design, baseline coverage, model breadth, sensitivity analysis, and numerical consistency requires a new experimental cycle and full re-review rather than an ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central empirical comparison is not presently reproducible or trustworthy because the method and labels are under-specified, headline metrics conflict, and the small evaluation uses biased threshold selection and inadequate baselines."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

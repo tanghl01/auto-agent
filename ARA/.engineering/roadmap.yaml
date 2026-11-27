@@ -1,0 +1,1502 @@
+decision_log_path: .engineering/state/decision-log.jsonl
+default_timeout_seconds: 300
+milestones:
+- id: baseline
+  objective: Verify the project can run its baseline checks under the shared engineering harness.
+  status: completed
+  tasks:
+  - acceptance:
+    - command: python3 -m pytest -q
+      name: Run Python test suite
+      required: true
+      timeout_seconds: 600
+    file_scope:
+    - '**'
+    id: tests
+    max_attempts: 2
+    status: completed
+    title: Run Python test suite
+  title: Project Baseline
+- id: unattended-night-run
+  objective: Make ARA safe to run overnight for target-score paper improvement with bounded repair experiments.
+  status: completed
+  tasks:
+  - acceptance:
+    - command: python3 -m pytest tests/test_night_run.py -q
+      name: Run night-run controller tests
+      required: true
+      timeout_seconds: 120
+    - command: python3 scripts/run_unattended_night.py --projects blockchain-security-pilot --dry-run --max-hours 0.1 --json
+      name: Dry-run unattended night batch
+      required: false
+      timeout_seconds: 120
+    file_scope:
+    - ara/night_run.py
+    - scripts/run_unattended_night.py
+    - tests/test_night_run.py
+    - README.md
+    - .gitignore
+    id: night-run-controller
+    max_attempts: 2
+    status: completed
+    title: Add unattended night-run controller and CLI
+    implementation:
+    - name: codex implements unattended night-run controller
+      executor: codex
+      timeout_seconds: 3600
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Implement the active ARA roadmap task `night-run-controller`. Add a local-only unattended night-run controller in `ara/night_run.py`, a CLI wrapper in `scripts/run_unattended_night.py`, and focused tests in `tests/test_night_run.py`. The controller should run bounded dry-run project batches, preserve per-project evidence, avoid live external calls by default, and expose JSON output suitable for operator review. Keep changes inside the declared file_scope.
+    repair:
+    - name: codex repairs unattended night-run controller
+      executor: codex
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 600
+      requested_capabilities:
+      - agent
+      prompt: Repair the `night-run-controller` task using failing acceptance evidence. Keep changes scoped to `ara/night_run.py`, `scripts/run_unattended_night.py`, `tests/test_night_run.py`, README notes, and `.gitignore`.
+  - acceptance:
+    - command: python3 -m pytest tests/test_night_run.py tests/test_experiment_agent.py::test_experiment_agent_isolates_external_command_setup_failure -q
+      name: Run night-run hardening tests
+      required: true
+      timeout_seconds: 180
+    - command: python3 -m pytest -q
+      name: Run full Python test suite
+      required: true
+      timeout_seconds: 600
+    file_scope:
+    - ara/agents/revision.py
+    - ara/agents/experiment.py
+    - ara/agents/writing.py
+    - ara/night_run.py
+    id: night-run-hardening
+    max_attempts: 3
+    status: completed
+    title: Harden failure isolation, evidence gates, and best-artifact promotion
+  title: Unattended Overnight Operation
+- id: ara-ecosystem-refactor
+  objective: Implement the ARA ecosystem refactor from platform/lab contracts toward AMRA, ABRA, and AIRA integration.
+  status: completed
+  tasks:
+  - id: ara-ecosystem-lab-registry-contract
+    title: Harden ARA lab registry, manifest inspection, and bundle validation contracts
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 2
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/labs/**
+    - ara/literature/**
+    - ara/reproduction/**
+    - tests/test_lab_interfaces.py
+    - tests/test_cli.py
+    - docs/ara_ecosystem_refactor_spec.zh.md
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex hardens ARA ecosystem platform contracts
+      executor: codex
+      prompt: 'Implement task package 1 from docs/engineering_harness_development_plan.zh.md. Harden the current ARA ecosystem interface layer without changing the architecture boundary: ARA must discover domain labs through research_lab.yaml, validate result bundles and claims, expose stable CLI commands, and keep old pipeline CLI behavior compatible. Keep changes scoped to ara/cli.py, ara/labs, ara/literature, ara/reproduction, and focused tests. Do not import AMRA, ABRA, or AIRA internals. Preserve existing tests. If the current implementation already satisfies part of the task, refine validation, CLI output, docs, and tests rather than rewriting.'
+      timeout_seconds: 900
+      no_progress_timeout_seconds: 300
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: ARA lab interface tests pass
+      command: python3 -m pytest -q tests/test_lab_interfaces.py tests/test_cli.py
+      required: true
+      timeout_seconds: 180
+    - name: ARA can inspect AMRA and ABRA manifests
+      command: python3 -m ara labs inspect amra --json >/tmp/ara_harness_amra.json && python3 -m ara labs inspect abra --json >/tmp/ara_harness_abra.json
+      required: true
+      timeout_seconds: 120
+    - name: ARA literature gate CLI smoke passes
+      command: python3 -m ara literature scout --topic 'agentic theorem proving' --json >/tmp/ara_harness_literature.json
+      required: true
+      timeout_seconds: 60
+  - id: ara-ecosystem-result-bundle-schema
+    title: Solidify ARA result bundle schema and fixture validation
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - ara/cli.py
+    - ara/labs/**
+    - tests/fixtures/bundles/**
+    - tests/test_lab_interfaces.py
+    - tests/test_cli.py
+    - docs/engineering_harness_development_plan.zh.md
+    - ects/**
+    - projects/**
+    - '*-20260514/**'
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex solidifies ARA result bundle schema
+      executor: codex
+      prompt: Implement task package 2 from docs/engineering_harness_development_plan.zh.md. Make result bundle validation stable and machine-readable for amra_result_bundle, abra_result_bundle, and aira_result_bundle. Add focused valid and invalid fixtures under tests/fixtures/bundles. Strengthen claims/artifact/manifest validation without importing AMRA, ABRA, or AIRA internals. Keep old CLI behavior compatible. Preserve existing tests and keep changes scoped to ara/labs, ara/cli.py if needed, fixture data, focused tests, and the development-plan notes.
+      timeout_seconds: 1200
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: AMRA valid bundle fixture validates
+      command: python3 -m ara bundles validate tests/fixtures/bundles/amra_valid --json >/tmp/ara_harness_amra_bundle.json
+      required: true
+      timeout_seconds: 60
+    - name: ABRA valid bundle fixture validates
+      command: python3 -m ara bundles validate tests/fixtures/bundles/abra_valid --json >/tmp/ara_harness_abra_bundle.json
+      required: true
+      timeout_seconds: 60
+    - name: AIRA valid bundle fixture validates
+      command: python3 -m ara bundles validate tests/fixtures/bundles/aira_valid --json >/tmp/ara_harness_aira_bundle.json
+      required: true
+      timeout_seconds: 60
+    - name: Bundle schema tests pass
+      command: python3 -m pytest -q tests/test_lab_interfaces.py tests/test_cli.py
+      required: true
+      timeout_seconds: 240
+  - id: ara-ecosystem-literature-gate-mvp
+    title: Add ARA literature scouting and novelty gate MVP
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - ara/cli.py
+    - ara/literature/**
+    - examples/**
+    - tests/test_literature_gate.py
+    - tests/test_cli.py
+    - docs/engineering_harness_development_plan.zh.md
+    - ects/**
+    - projects/**
+    - '*-20260514/**'
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA literature gate MVP
+      executor: codex
+      prompt: 'Implement task package 3 from docs/engineering_harness_development_plan.zh.md. Build a deterministic local Literature Gate MVP: topic to query seeds, optional imported paper metadata JSON, prior-art table generation, paper-claims JSONL, idea seed bank, and novelty assessment with reject/revise/accept. The MVP may use local/offline fixtures and deterministic heuristics; do not add network dependency. Ensure reject ideas do not advance to a study-plan-ready decision. Keep CLI commands stable and add a stable idea fixture under tests/fixtures/ideas plus focused tests.'
+      timeout_seconds: 1200
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Literature scout CLI writes machine-readable output
+      command: python3 -m ara literature scout --topic 'DeFi replay reproducibility' --json >/tmp/ara_harness_literature_gate.json
+      required: true
+      timeout_seconds: 90
+    - name: Idea novelty CLI evaluates example idea
+      command: python3 -m ara ideas evaluate tests/fixtures/ideas/defi_replay_reproducibility_boundary_audits.md --json >/tmp/ara_harness_idea_gate.json
+      required: true
+      timeout_seconds: 90
+    - name: Literature gate tests pass
+      command: python3 -m pytest -q tests/test_literature_gate.py tests/test_cli.py
+      required: true
+      timeout_seconds: 240
+  - id: ara-ecosystem-reproduction-gate-mvp
+    title: Add independent reproduction gate MVP
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/reproduction/**
+    - ara/labs/**
+    - tests/fixtures/reproduction_bundle/**
+    - tests/test_reproduction_gate.py
+    - tests/test_cli.py
+    - docs/engineering_harness_development_plan.zh.md
+    - ects/**
+    - projects/**
+    - '*-20260514/**'
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA independent reproduction gate MVP
+      executor: codex
+      prompt: 'Implement task package 4 from docs/engineering_harness_development_plan.zh.md. Make the independent reproduction gate a real local pipeline gate shape: validate required release bundle files, create an isolated reproduction workspace, ensure the reproduction runner only consumes the supplied reproduction bundle, support pass/conditional_pass/fail statuses, write independent_reproduction_report.md and reproduction_status.json, and add deterministic fixtures/tests. Avoid executing arbitrary untrusted commands by default; if command support is added, keep it manifest-declared and read-only. Preserve existing CLI behavior.'
+      timeout_seconds: 1200
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Reproduction bundle fixture validates
+      command: python3 -m ara reproduce validate tests/fixtures/reproduction_bundle --json >/tmp/ara_harness_repro_validate.json
+      required: true
+      timeout_seconds: 60
+    - name: Reproduction gate runs on fixture
+      command: python3 -m ara reproduce run tests/fixtures/reproduction_bundle --json >/tmp/ara_harness_repro_run.json
+      required: true
+      timeout_seconds: 120
+    - name: Reproduction gate tests pass
+      command: python3 -m pytest -q tests/test_reproduction_gate.py tests/test_cli.py
+      required: true
+      timeout_seconds: 240
+  - id: ara-legacy-artifact-compatibility
+    title: Index and preserve legacy ARA project artifacts
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 2
+    file_scope:
+    - ara/cli.py
+    - ara/labs/**
+    - tests/test_legacy_projects.py
+    - docs/legacy_artifact_compatibility_report.zh.md
+    - docs/ara_ecosystem_refactor_spec.zh.md
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: Inventory legacy artifacts without mutation
+      command: python3 -m ara legacy list --json >/tmp/ara_legacy_projects.json && python3 -m ara legacy inspect projects/blockchain-static-alert-grouping-20260514 --json >/tmp/ara_legacy_blockchain.json
+      required: true
+      timeout_seconds: 120
+    acceptance:
+    - name: Legacy artifact list CLI works
+      command: python3 -m ara legacy list --json >/tmp/ara_harness_legacy_list.json
+      required: true
+      timeout_seconds: 120
+    - name: Legacy artifact inspect CLI maps blockchain project to ABRA
+      command: 'python3 -m ara legacy inspect projects/blockchain-static-alert-grouping-20260514 --json >/tmp/ara_harness_legacy_inspect.json && python3 - <<''PY''
+
+        import json
+
+        p=json.load(open(''/tmp/ara_harness_legacy_inspect.json''))
+
+        assert p[''canonical_lab_id''] == ''abra''
+
+        assert p[''compatibility_status''] == ''read_only_compatible''
+
+        assert p[''migration_action''] == ''preserve_in_place''
+
+        PY'
+      required: true
+      timeout_seconds: 120
+    - name: Legacy artifact tests pass
+      command: python3 -m pytest -q tests/test_legacy_projects.py
+      required: true
+      timeout_seconds: 180
+  - id: ara-harness-local-runner
+    title: Add a local Engineering Harness runner for ARA
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 2
+    file_scope:
+    - '**'
+    - scripts/**
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/policies/command-allowlist.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex adds a local harness invocation helper
+      executor: codex
+      prompt: Implement task package 11 from docs/engineering_harness_development_plan.zh.md. Add a small ARA-local helper for invoking the sibling engineering-harness repository without requiring global installation. Use /home/biostar/work/projects/engineering-harness as the default root, support ENGINEERING_HARNESS_ROOT override, forward arguments to engineering_harness.cli, default --project-root to the current ARA repo when the caller does not provide one, and document validate, run, and drive usage. Keep this scoped to scripts and docs. Do not modify or delete projects/* artifacts.
+      timeout_seconds: 900
+      no_progress_timeout_seconds: 300
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Local harness helper validates ARA roadmap
+      command: bash scripts/run_engineering_harness.sh validate --json >/tmp/ara_harness_helper_validate.json
+      required: true
+      timeout_seconds: 120
+    - name: Direct sibling harness invocation validates ARA roadmap
+      command: PYTHONPATH=/home/biostar/work/projects/engineering-harness/src python3 -m engineering_harness.cli validate --project-root . --json >/tmp/ara_harness_direct_validate.json
+      required: true
+      timeout_seconds: 120
+  - id: ara-release-bundle-layer
+    title: Add release bundle build and validation layer
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/release/**
+    - ara/reproduction/**
+    - ara/labs/**
+    - tests/fixtures/release_bundle/**
+    - tests/test_release_bundle.py
+    - tests/test_cli.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA release bundle layer
+      executor: codex
+      prompt: Implement task package 12 from docs/engineering_harness_development_plan.zh.md. Add ara/release primitives and CLI commands python3 -m ara release build and python3 -m ara release validate. A release bundle must bind a paper, one validated domain result bundle, one validated reproduction bundle, independent_reproduction_report.md, reproduction_status.json, and release_manifest.json. Build may copy or materialize a deterministic fixture release into --out, but it must not mutate the source bundle directories. Validate must fail when required files are missing or reproduction_status does not allow completion. Add deterministic fixtures and focused tests. Preserve existing CLI behavior.
+      timeout_seconds: 1500
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Release bundle fixture validates
+      command: python3 -m ara release validate tests/fixtures/release_bundle --json >/tmp/ara_harness_release_validate.json
+      required: true
+      timeout_seconds: 120
+    - name: Release bundle build output validates
+      command: 'python3 - <<''PY''
+
+        import shutil, subprocess
+
+        out=''/tmp/ara_release_bundle''
+
+        shutil.rmtree(out, ignore_errors=True)
+
+        subprocess.run([''python3'',''-m'',''ara'',''release'',''build'',''--paper'',''tests/fixtures/reproduction_bundle/paper.tex'',''--result-bundle'',''tests/fixtures/bundles/aira_valid'',''--reproduction-bundle'',''tests/fixtures/reproduction_bundle'',''--out'',out,''--json''], check=True, stdout=open(''/tmp/ara_harness_release_build.json'',''w''))
+
+        subprocess.run([''python3'',''-m'',''ara'',''release'',''validate'',out,''--json''], check=True, stdout=open(''/tmp/ara_harness_release_built_validate.json'',''w''))
+
+        PY'
+      required: true
+      timeout_seconds: 180
+    - name: Release bundle tests pass
+      command: python3 -m pytest -q tests/test_release_bundle.py tests/test_cli.py
+      required: true
+      timeout_seconds: 240
+  - id: ara-bundle-backed-pipeline-mvp
+    title: Add a feature-flagged bundle-backed pipeline contract
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/orchestrator.py
+    - ara/pipeline_contract.py
+    - ara/labs/**
+    - ara/literature/**
+    - ara/reproduction/**
+    - ara/release/**
+    - tests/test_pipeline_contract.py
+    - tests/test_lab_interfaces.py
+    - tests/test_reproduction_gate.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements bundle-backed pipeline MVP
+      executor: codex
+      prompt: Implement task package 13 from docs/engineering_harness_development_plan.zh.md. Add a conservative feature-flagged bundle-backed pipeline contract while preserving the old ideation to planning to experiment to analysis_report to writing to revision path. The MVP can be a deterministic planning/validation layer rather than a full orchestrator rewrite, but it must express literature scout, novelty gate, lab dispatch, result bundle ingest, claim-backed writing, release bundle, and independent reproduction gates. Novelty reject must block lab dispatch, invalid result bundle must block writing, and failed reproduction must block release completion. Add tests and CLI visibility if useful. Do not import AMRA, ABRA, or AIRA internals.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Bundle-backed pipeline contract tests pass
+      command: python3 -m pytest -q tests/test_pipeline_contract.py tests/test_lab_interfaces.py tests/test_reproduction_gate.py
+      required: true
+      timeout_seconds: 300
+    - name: Existing bundle and idea gates still work
+      command: python3 -m ara bundles validate tests/fixtures/bundles/aira_valid --json >/tmp/ara_harness_pipeline_bundle.json && python3 -m ara ideas evaluate tests/fixtures/ideas/defi_replay_reproducibility_boundary_audits.md --json >/tmp/ara_harness_pipeline_idea.json
+      required: true
+      timeout_seconds: 180
+  - id: ara-domain-lab-onboarding-plan
+    title: Add ARA-side onboarding plan for ABRA, AMRA, and AIRA
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/labs/**
+    - tests/test_lab_onboarding.py
+    - tests/test_lab_interfaces.py
+    - docs/engineering_harness_development_plan.zh.md
+    - docs/ara_ecosystem_refactor_spec.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA domain lab onboarding plan
+      executor: codex
+      prompt: Implement task package 14 from docs/engineering_harness_development_plan.zh.md. Add an ARA-side onboarding plan for ABRA, AMRA, and AIRA. It should expose each lab id, old repo names, path candidates, expected manifest path, produced result bundle type, smoke commands, and current registry status. The fixed order is ABRA, then AMRA, then AIRA. Missing repositories or manifests should be reported as missing or blocked, not as crashes. Add CLI command python3 -m ara labs onboarding-plan --json and focused tests. Do not edit the external domain repositories.
+      timeout_seconds: 1500
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Domain onboarding CLI emits plan
+      command: python3 -m ara labs onboarding-plan --json >/tmp/ara_harness_onboarding.json
+      required: true
+      timeout_seconds: 120
+    - name: Domain lab inspection remains compatible
+      command: python3 -m ara labs inspect abra --json >/tmp/ara_harness_onboarding_abra.json; python3 -m ara labs inspect amra --json >/tmp/ara_harness_onboarding_amra.json; python3 -m ara labs inspect aira --json >/tmp/ara_harness_onboarding_aira.json; true
+      required: true
+      timeout_seconds: 180
+    - name: Domain onboarding tests pass
+      command: python3 -m pytest -q tests/test_lab_onboarding.py tests/test_lab_interfaces.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-claim-backed-writing-mvp
+    title: Add claim-backed writing context MVP
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/writing/**
+    - ara/labs/**
+    - ara/pipeline_contract.py
+    - tests/test_claim_backed_writing.py
+    - tests/test_pipeline_contract.py
+    - tests/test_cli.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements claim-backed writing context
+      executor: codex
+      prompt: Implement task package 15 from docs/engineering_harness_development_plan.zh.md. Add a conservative claim-backed writing context layer that reads a validated domain result bundle and emits allowed_claims, blocked_claims, citation_map, artifact_dependencies, limitations, and writing_brief. Only supported, verified, reproduced, and confirmed-with-reproduction claims may enter allowed_claims. Keep existing writing behavior compatible by adding a safe input layer rather than rewriting the writing agent. Add CLI command python3 -m ara writing context <bundle> --json and focused tests. Do not mutate projects/* or external domain repositories.
+      timeout_seconds: 1500
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Claim-backed writing context accepts valid AIRA bundle
+      command: python3 -m ara writing context tests/fixtures/bundles/aira_valid --json >/tmp/ara_harness_writing_context_valid.json
+      required: true
+      timeout_seconds: 120
+    - name: Claim-backed writing context reports blocked claims
+      command: python3 -m ara writing context tests/fixtures/bundles/aira_invalid_unreproduced --json >/tmp/ara_harness_writing_context_blocked.json
+      required: true
+      timeout_seconds: 120
+    - name: Claim-backed writing tests pass
+      command: python3 -m pytest -q tests/test_claim_backed_writing.py tests/test_pipeline_contract.py tests/test_cli.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-release-completion-enforcement
+    title: Enforce release completion through reproduction-backed status
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/release/**
+    - ara/reproduction/**
+    - ara/pipeline_contract.py
+    - tests/test_release_completion.py
+    - tests/test_release_bundle.py
+    - tests/test_pipeline_contract.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex enforces release completion status
+      executor: codex
+      prompt: Implement task package 16 from docs/engineering_harness_development_plan.zh.md. Add a release completion status evaluator and CLI command python3 -m ara release status <release_bundle> --json. release validate should remain structural; release status should decide completed, blocked, failed, or needs_reproduction with concrete reasons. A project cannot be completed without a valid release bundle and passing independent reproduction state. Expose release completion reasons in the bundle-backed pipeline contract. Preserve existing release build/validate behavior and tests.
+      timeout_seconds: 1500
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Release status CLI evaluates fixture
+      command: python3 -m ara release status tests/fixtures/release_bundle --json >/tmp/ara_harness_release_status.json
+      required: true
+      timeout_seconds: 120
+    - name: Bundle-backed pipeline exposes release completion
+      command: python3 -m ara pipeline contract --enable-bundle-backed --idea tests/fixtures/ideas/defi_replay_reproducibility_boundary_audits.md --result-bundle tests/fixtures/bundles/aira_valid --release-bundle tests/fixtures/release_bundle --json >/tmp/ara_harness_pipeline_release_status.json
+      required: true
+      timeout_seconds: 180
+    - name: Release completion tests pass
+      command: python3 -m pytest -q tests/test_release_completion.py tests/test_release_bundle.py tests/test_pipeline_contract.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-legacy-sidecar-bundle-export
+    title: Export read-only legacy projects as sidecar result bundles
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/labs/**
+    - tests/test_legacy_sidecar_export.py
+    - tests/test_legacy_projects.py
+    - tests/test_lab_interfaces.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements legacy sidecar bundle export
+      executor: codex
+      prompt: Implement task package 17 from docs/engineering_harness_development_plan.zh.md. Add python3 -m ara legacy export-sidecar <project_dir> --out <bundle_dir> --json. The command must read old projects/* artifacts without mutating, moving, deleting, or normalizing the source directory. It should write a sidecar bundle with bundle_manifest.json, claims.json, artifact_manifest.json, writing_brief.md, and limitations.md when possible, marking partial compatibility and missing evidence explicitly. Sidecar output should validate through the ARA bundle validator in an appropriate compatibility mode. Add focused tests.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Legacy sidecar export works for blockchain project
+      command: python3 -m ara legacy export-sidecar projects/blockchain-static-alert-grouping-20260514 --out /tmp/ara_legacy_sidecar_blockchain --json >/tmp/ara_harness_legacy_sidecar_export.json
+      required: true
+      timeout_seconds: 180
+    - name: Legacy sidecar bundle validates
+      command: python3 -m ara bundles validate /tmp/ara_legacy_sidecar_blockchain --json >/tmp/ara_harness_legacy_sidecar_validate.json
+      required: true
+      timeout_seconds: 120
+    - name: Legacy sidecar tests pass
+      command: python3 -m pytest -q tests/test_legacy_sidecar_export.py tests/test_legacy_projects.py tests/test_lab_interfaces.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-domain-smoke-contract-runner
+    title: Add ARA domain smoke contract runner
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/labs/**
+    - tests/test_domain_smoke_contracts.py
+    - tests/test_lab_onboarding.py
+    - tests/test_lab_interfaces.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements domain smoke contract runner
+      executor: codex
+      prompt: Implement task package 18 from docs/engineering_harness_development_plan.zh.md. Add an ARA-side domain smoke contract runner that derives ABRA, AMRA, and AIRA smoke checks from the onboarding plan. Add CLI commands python3 -m ara labs smoke --json and python3 -m ara labs smoke <lab_id> --json. Missing repos should report missing, absent manifests blocked, command failures failed, and successful checks passed. Default checks must be short and side-effect-free; do not edit external domain repos.
+      timeout_seconds: 1500
+      no_progress_timeout_seconds: 360
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: All domain smoke contracts report status
+      command: python3 -m ara labs smoke --json >/tmp/ara_harness_domain_smoke_all.json
+      required: true
+      timeout_seconds: 180
+    - name: ABRA and AMRA smoke commands report status
+      command: python3 -m ara labs smoke abra --json >/tmp/ara_harness_domain_smoke_abra.json && python3 -m ara labs smoke amra --json >/tmp/ara_harness_domain_smoke_amra.json
+      required: true
+      timeout_seconds: 240
+    - name: Domain smoke tests pass
+      command: python3 -m pytest -q tests/test_domain_smoke_contracts.py tests/test_lab_onboarding.py tests/test_lab_interfaces.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-project-status-catalog
+    title: Build a machine-readable ARA project status catalog
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/catalog/**
+    - ara/labs/**
+    - ara/release/**
+    - ara/pipeline_contract.py
+    - tests/test_project_status_catalog.py
+    - tests/test_legacy_projects.py
+    - tests/test_lab_onboarding.py
+    - docs/engineering_harness_development_plan.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements project status catalog
+      executor: codex
+      prompt: Implement task package 19 from docs/engineering_harness_development_plan.zh.md. Add a machine-readable project status catalog builder and CLI command python3 -m ara catalog build --json with optional --out. The catalog should summarize legacy projects, known result bundles, release bundles, domain lab onboarding state, smoke state when available, pipeline readiness, and next_recommended_action. It must index paths and statuses only; do not copy large artifacts, PDFs, or experiment datasets. Preserve existing CLI behavior and add focused tests.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Project catalog emits JSON
+      command: python3 -m ara catalog build --json >/tmp/ara_harness_project_catalog.json
+      required: true
+      timeout_seconds: 180
+    - name: Project catalog writes output file
+      command: python3 -m ara catalog build --json --out /tmp/ara_project_catalog.json >/tmp/ara_harness_project_catalog_out.json
+      required: true
+      timeout_seconds: 180
+    - name: Project catalog tests pass
+      command: python3 -m pytest -q tests/test_project_status_catalog.py tests/test_legacy_projects.py tests/test_lab_onboarding.py
+      required: true
+      timeout_seconds: 300
+  title: ARA Ecosystem Refactor
+- id: ara-initial-spec-completion
+  title: ARA Initial Spec Completion
+  status: completed
+  objective: Finish the ARA-side pieces needed for the initial ARA ecosystem refactor spec.
+  tasks:
+  - id: ara-roadmap-state-reconciliation
+    title: Reconcile harness report state with roadmap status
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 2
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/catalog/**
+    - tests/test_harness_status_reconciliation.py
+    - docs/initial_spec_remaining_harness_packages.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA harness status reconciliation
+      executor: codex
+      prompt: Implement task package 1 from docs/initial_spec_remaining_harness_packages.zh.md. Add a deterministic way to reconcile engineering-harness task reports with .engineering/roadmap.yaml task statuses, or a tested status audit command if direct mutation is too risky. Ensure the five already-passed continuation tasks remain completed and future duplicate reruns are easy to detect. Keep changes scoped to ARA platform code, tests, docs, and roadmap. Do not touch projects/* artifacts.
+      timeout_seconds: 1200
+      no_progress_timeout_seconds: 300
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Harness status audit passes
+      command: python3 -m ara catalog harness-status --json >/tmp/ara_harness_status_audit.json
+      required: true
+      timeout_seconds: 120
+    - name: Harness roadmap validates
+      command: bash scripts/run_engineering_harness.sh validate --json >/tmp/ara_harness_reconcile_validate.json
+      required: true
+      timeout_seconds: 120
+    - name: Status reconciliation tests pass
+      command: python3 -m pytest -q tests/test_harness_status_reconciliation.py tests/test_project_status_catalog.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-bundle-backed-orchestrator-path
+    title: Wire bundle-backed pipeline into an orchestrator dry-run path
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/orchestrator.py
+    - ara/pipeline_contract.py
+    - ara/labs/**
+    - ara/writing/**
+    - ara/release/**
+    - ara/reproduction/**
+    - tests/test_orchestrator_bundle_path.py
+    - tests/test_pipeline_contract.py
+    - docs/initial_spec_remaining_harness_packages.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements bundle-backed orchestrator path
+      executor: codex
+      prompt: Implement task package 2 from docs/initial_spec_remaining_harness_packages.zh.md. Convert the current deterministic pipeline_contract into a real orchestrator dry-run entrypoint while preserving the existing legacy pipeline by default. The feature-flagged path must express literature, novelty, lab dispatch, result bundle ingest, claim-backed writing, reproduction, and release stages with structured state. Add CLI visibility such as python3 -m ara pipeline run --bundle-backed ... --dry-run --json. Keep external lab calls dry-run/fixture-only.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Bundle-backed orchestrator dry-run works
+      command: python3 -m ara pipeline run --bundle-backed --idea tests/fixtures/ideas/defi_replay_reproducibility_boundary_audits.md --result-bundle tests/fixtures/bundles/aira_valid --release-bundle tests/fixtures/release_bundle --dry-run --json >/tmp/ara_orchestrator_bundle_path.json
+      required: true
+      timeout_seconds: 180
+    - name: Orchestrator bundle path tests pass
+      command: python3 -m pytest -q tests/test_orchestrator_bundle_path.py tests/test_pipeline_contract.py
+      required: true
+      timeout_seconds: 360
+  - id: ara-manifest-driven-lab-dispatch
+    title: Dispatch external labs through research_lab.yaml manifests
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/labs/**
+    - tests/test_manifest_dispatch.py
+    - tests/test_lab_onboarding.py
+    - tests/test_domain_smoke_contracts.py
+    - docs/initial_spec_remaining_harness_packages.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements manifest-driven lab dispatch
+      executor: codex
+      prompt: Implement task package 3 from docs/initial_spec_remaining_harness_packages.zh.md. Add a manifest-driven lab dispatch adapter that reads research_lab.yaml, resolves safe commands, supports dry-run dispatch for abra/amra/aira, and returns structured missing/blocked/failed/passed statuses. Do not import external domain internals and do not start long experiments by default.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: AIRA dry-run dispatch works
+      command: python3 -m ara labs dispatch --lab aira --command smoke --dry-run --json >/tmp/ara_dispatch_aira.json
+      required: true
+      timeout_seconds: 120
+    - name: ABRA and AMRA dry-run dispatch work
+      command: python3 -m ara labs dispatch --lab abra --command smoke --dry-run --json >/tmp/ara_dispatch_abra.json && python3 -m ara labs dispatch --lab amra --command smoke --dry-run --json >/tmp/ara_dispatch_amra.json
+      required: true
+      timeout_seconds: 180
+    - name: Manifest dispatch tests pass
+      command: python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_lab_onboarding.py tests/test_domain_smoke_contracts.py
+      required: true
+      timeout_seconds: 360
+  - id: ara-production-reproduction-gate
+    title: Integrate independent reproduction gate into project completion status
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/reproduction/**
+    - ara/release/**
+    - ara/pipeline_contract.py
+    - ara/catalog/**
+    - tests/test_project_completion_gate.py
+    - tests/test_reproduction_gate.py
+    - tests/test_release_completion.py
+    - docs/initial_spec_remaining_harness_packages.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex integrates production reproduction gate
+      executor: codex
+      prompt: Implement task package 4 from docs/initial_spec_remaining_harness_packages.zh.md. Promote the independent reproduction MVP into the project completion status path. A release or project cannot be completed if reproduction is missing, failed, stale, or inconsistent with supported claims. Add CLI such as python3 -m ara projects complete-status --release-bundle ... --json and focused tests.
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Project completion status evaluates release bundle
+      command: python3 -m ara projects complete-status --release-bundle tests/fixtures/release_bundle --json >/tmp/ara_project_complete_status.json
+      required: true
+      timeout_seconds: 120
+    - name: Project completion gate tests pass
+      command: python3 -m pytest -q tests/test_project_completion_gate.py tests/test_reproduction_gate.py tests/test_release_completion.py
+      required: true
+      timeout_seconds: 360
+  - id: ara-physical-rename-compatibility-pack
+    title: Add physical rename compatibility checks for ara repository rename
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 2
+    file_scope:
+    - '**'
+    - README.md
+    - docs/**
+    - scripts/**
+    - ara/**
+    - tests/test_rename_compatibility.py
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements ARA rename compatibility pack
+      executor: codex
+      prompt: Implement task package 5 from docs/initial_spec_remaining_harness_packages.zh.md. Prepare compatibility checks and migration docs for physically renaming ara repository rename. Do not rename the remote repository in this task. Keep the Python package as ara, update path references where safe, add a migration/check command such as python3 -m ara migration check-rename --json, and preserve existing scripts.
+      timeout_seconds: 1200
+      no_progress_timeout_seconds: 300
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Rename compatibility check passes
+      command: python3 -m ara migration check-rename --json >/tmp/ara_rename_check.json
+      required: true
+      timeout_seconds: 120
+    - name: Rename compatibility tests pass
+      command: python3 -m pytest -q tests/test_rename_compatibility.py tests/test_cli.py
+      required: true
+      timeout_seconds: 300
+  - id: ara-unified-dashboard-operator-view
+    title: Build unified ARA ecosystem dashboard and operator view
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    file_scope:
+    - '**'
+    - ara/cli.py
+    - ara/catalog/**
+    - ara/labs/**
+    - ara/dashboard/**
+    - tests/test_unified_dashboard.py
+    - tests/test_project_status_catalog.py
+    - docs/initial_spec_remaining_harness_packages.zh.md
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements unified dashboard operator view
+      executor: codex
+      prompt: Implement task package 6 from docs/initial_spec_remaining_harness_packages.zh.md. Build a unified dashboard/operator view over ARA projects, legacy artifacts, ABRA/AMRA/AIRA lab states, result bundles, claims, release status, and reproduction status. It should emit JSON and Markdown, copy no large artifacts, and provide next recommended actions. Add CLI such as python3 -m ara dashboard build --json --out ...
+      timeout_seconds: 1800
+      no_progress_timeout_seconds: 420
+      requested_capabilities:
+      - agent
+    acceptance:
+    - name: Unified dashboard emits markdown and json
+      command: python3 -m ara dashboard build --json --out /tmp/ara_unified_dashboard.md >/tmp/ara_unified_dashboard.json
+      required: true
+      timeout_seconds: 180
+    - name: Unified dashboard tests pass
+      command: python3 -m pytest -q tests/test_unified_dashboard.py tests/test_project_status_catalog.py
+      required: true
+      timeout_seconds: 360
+- id: ara-next-spec-development
+  title: ARA Next Spec Development
+  status: completed
+  objective: Drain the next ARA-owned dynamic spec task without writing into domain repositories that may be under separate harness development.
+  tasks:
+  - id: LIT-MEM-001
+    title: Add persistent literature memory and richer prior-art extraction
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/cli.py
+    - ara/literature/**
+    - tests/test_literature_gate.py
+    - tests/test_cli.py
+    - docs/**
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements persistent literature memory
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: 'Implement ARA dynamic spec task LIT-MEM-001.
+
+
+        Add persistent literature memory and richer prior-art extraction for the
+
+        public ARA platform. Keep the implementation entirely inside the ARA
+
+        repository; do not edit or write into ABRA, AIRA, or AMRA worktrees because
+
+        those repositories may be under independent harness development.
+
+
+        The feature should remain deterministic and local by default. Extend the
+
+        literature scout and idea/novelty support so paper metadata, summaries,
+
+        claims, methods, limitations, and open questions can be stored and reused
+
+        across runs. Add or update CLI output, docs, tests, and the dynamic spec
+
+        task ledger/status so LIT-MEM-001 records the new evidence and remaining
+
+        limits. Do not introduce a required network dependency.
+
+        '
+    repair:
+    - name: codex repairs persistent literature memory
+      executor: codex
+      timeout_seconds: 2400
+      no_progress_timeout_seconds: 600
+      requested_capabilities:
+      - agent
+      prompt: 'Repair LIT-MEM-001 using the failing acceptance evidence. Keep changes
+
+        scoped to ARA-owned literature memory, CLI/tests/docs, and dynamic spec
+
+        tracking. Do not write into ABRA, AIRA, or AMRA repositories.
+
+        '
+    acceptance:
+    - name: ARA literature scout emits reusable memory
+      command: python3 -m ara literature scout --topic "agentic theorem proving" --json >/tmp/ara_lit_mem_scout.json
+      required: true
+      timeout_seconds: 120
+    - name: ARA literature memory tests pass
+      command: python3 -m pytest -q tests/test_literature_gate.py tests/test_cli.py
+      required: true
+      timeout_seconds: 360
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+    evidence:
+    - ara/literature/memory.py
+    - ara/literature/literature_memory.json
+    - tests/test_literature_gate.py::test_literature_memory_persists_and_reuses_imported_papers
+    limits:
+    - Memory remains deterministic and local; live retrieval and ranking are intentionally out of scope.
+    - Memory quality depends on imported metadata completeness or the bundled offline fixtures.
+- id: ara-remaining-spec-completion
+  title: ARA Remaining Spec Completion
+  status: completed
+  objective: Drain the remaining ARA-owned ecosystem spec tasks without editing domain repositories directly.
+  tasks:
+  - id: PIPE-DRAFT-001
+    title: Connect claim-backed drafting context to DraftingAgent artifacts
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/agents/drafting.py
+    - ara/orchestrator.py
+    - ara/pipeline_contract.py
+    - ara/labs/**
+    - ara/drafting/**
+    - tests/test_pipeline_status.py
+    - tests/test_claim_backed_drafting.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements claim-backed drafting artifacts
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task PIPE-DRAFT-001. Connect the bundle-backed pipeline's claim-backed context to public DraftingAgent artifacts so a successful bundle-backed run can emit a manuscript_scaffold.md or equivalent draft package plus companion files under a deterministic draft output path. Keep the public output clearly draft-only and human-editable. Do not call private manuscript writing code and do not edit domain repositories. Update focused tests, docs, and spec tracking.
+    repair:
+    - name: codex repairs claim-backed drafting artifacts
+      executor: codex
+      timeout_seconds: 3000
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Repair PIPE-DRAFT-001 using failing acceptance evidence. Keep changes scoped to public drafting artifacts, bundle-backed pipeline wiring, tests, docs, and spec tracking.
+    acceptance:
+    - name: ARA claim-backed drafting tests pass
+      command: python3 -m pytest -q tests/test_pipeline_status.py tests/test_claim_backed_drafting.py
+      required: true
+      timeout_seconds: 600
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+  - id: BUNDLE-DRAFTING-BRIEF-001
+    title: Migrate domain bundles from writing_brief.md to drafting_brief.md
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/labs/**
+    - tests/fixtures/bundles/**
+    - tests/test_lab_interfaces.py
+    - tests/test_claim_backed_drafting.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements canonical drafting brief support
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task BUNDLE-DRAFTING-BRIEF-001. Make drafting_brief.md the canonical public bundle field while preserving writing_brief.md as a legacy alias. Update bundle validation, claim-backed drafting context, fixtures, docs, and spec tracking. Do not edit ABRA, AIRA, or AMRA repositories in this task.
+    repair:
+    - name: codex repairs canonical drafting brief support
+      executor: codex
+      timeout_seconds: 2400
+      no_progress_timeout_seconds: 600
+      requested_capabilities:
+      - agent
+      prompt: Repair BUNDLE-DRAFTING-BRIEF-001 using failing acceptance evidence. Keep changes scoped to ARA bundle ingestion, fixtures, tests, docs, and spec tracking.
+    acceptance:
+    - name: ARA validates AIRA fixture bundle
+      command: python3 -m ara bundles validate tests/fixtures/bundles/aira_valid --json >/tmp/ara_aira_bundle_validate.json
+      required: true
+      timeout_seconds: 120
+    - name: ARA drafting brief tests pass
+      command: python3 -m pytest -q tests/test_lab_interfaces.py tests/test_claim_backed_drafting.py
+      required: true
+      timeout_seconds: 600
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+  - id: AMRA-ARA-DISPATCH-001
+    title: Add production ARA-to-AMRA campaign dispatch and bundle handoff
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/cli.py
+    - ara/orchestrator.py
+    - ara/labs/**
+    - tests/test_manifest_dispatch.py
+    - tests/test_orchestrator_bundle_path.py
+    - tests/test_lab_interfaces.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    - projects/amra-bundle-backed-dispatch/**
+    - projects/bundle-backed-execution/**
+    implementation:
+    - name: codex implements ARA AMRA dispatch
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task AMRA-ARA-DISPATCH-001. Add a production local bundle-backed dispatch path for AMRA through research_lab.yaml so ARA can launch a bounded deterministic AMRA known-problem proof smoke, wait for the AMRA result bundle, validate/ingest it, and record pipeline state without importing AMRA internals. Keep the default local and deterministic; update tests, docs, and spec tracking.
+    repair:
+    - name: codex repairs ARA AMRA dispatch
+      executor: codex
+      timeout_seconds: 3000
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Repair AMRA-ARA-DISPATCH-001 using failing acceptance evidence. Keep changes scoped to ARA manifest dispatch/orchestrator wiring, tests, docs, and spec tracking.
+    acceptance:
+    - name: ARA bundle-backed pipeline executes local AMRA smoke path
+      command: python3 -m ara pipeline run --bundle-backed --lab amra --dispatch-mode known-problem-smoke --json >/tmp/ara_amra_bundle_exec.json
+      required: true
+      timeout_seconds: 420
+    - name: ARA AMRA dispatch tests pass
+      command: python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_orchestrator_bundle_path.py tests/test_lab_interfaces.py
+      required: true
+      timeout_seconds: 900
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+  - id: REPRO-DOMAIN-001
+    title: Extend reproduction gate with domain-specific replay, Lean, and benchmark templates
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/reproduction/**
+    - ara/release/**
+    - ara/labs/**
+    - tests/fixtures/reproduction_bundle/**
+    - tests/test_reproduction_gate.py
+    - tests/test_release_completion.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements domain reproduction templates
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task REPRO-DOMAIN-001. Extend the public reproduction gate with local deterministic domain-specific templates for ABRA replay/evidence bundles, AMRA Lean/proof bundles, and AIRA benchmark bundles. Keep execution isolated and local; do not run live RPC, live model APIs, or long Lean campaigns. Update fixtures, tests, docs, and spec tracking.
+    repair:
+    - name: codex repairs domain reproduction templates
+      executor: codex
+      timeout_seconds: 3000
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Repair REPRO-DOMAIN-001 using failing acceptance evidence. Keep changes scoped to reproduction/release gates, fixtures, tests, docs, and spec tracking.
+    acceptance:
+    - name: ARA reproduction fixture runs
+      command: python3 -m ara reproduce run tests/fixtures/reproduction_bundle --out /tmp/ara_repro_gate --json >/tmp/ara_repro_gate.json
+      required: true
+      timeout_seconds: 240
+    - name: ARA reproduction tests pass
+      command: python3 -m pytest -q tests/test_reproduction_gate.py tests/test_release_completion.py
+      required: true
+      timeout_seconds: 900
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+    notes: Local deterministic domain reproduction templates now cover ABRA replay/evidence bundles, AMRA Lean/proof bundles, and AIRA benchmark bundles through static artifact checks inside the isolated reproduction workspace.
+  - id: DASHBOARD-RUNS-001
+    title: Surface live domain run status in unified dashboard
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/dashboard/**
+    - ara/catalog/**
+    - ara/cli.py
+    - tests/test_unified_dashboard.py
+    - tests/test_project_status_catalog.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements domain run status dashboard
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement ARA dynamic spec task DASHBOARD-RUNS-001. Surface richer
+        live/local domain run status in the unified dashboard/catalog: AMRA
+        proof status, ABRA evidence/replay status, and AIRA
+        experiment/benchmark status. Use local reports, bundles, manifests,
+        and fixtures only. Update CLI output, tests, docs, and spec tracking.
+    repair:
+    - name: codex repairs domain run dashboard
+      executor: codex
+      timeout_seconds: 2400
+      no_progress_timeout_seconds: 600
+      requested_capabilities:
+      - agent
+      prompt: Repair DASHBOARD-RUNS-001 using failing acceptance evidence. Keep changes scoped to ARA dashboard/catalog/CLI, tests, docs, and spec tracking.
+    acceptance:
+    - name: ARA dashboard build runs
+      command: python3 -m ara dashboard build --json --out /tmp/ara_dashboard.md >/tmp/ara_dashboard_build.json
+      required: true
+      timeout_seconds: 180
+    - name: ARA dashboard tests pass
+      command: python3 -m pytest -q tests/test_unified_dashboard.py tests/test_project_status_catalog.py
+      required: true
+      timeout_seconds: 600
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+    notes: Unified dashboard/catalog now expose local AMRA proof, ABRA replay/evidence, and AIRA benchmark/experiment status from indexed result bundles and reproduction-template fixtures without live external execution.
+- id: ara-bundle-backed-production-execution
+  title: ARA Bundle-Backed Production Execution
+  status: completed
+  objective: Turn the bundle-backed pipeline from contract/dry-run into a real local execution path that dispatches a domain lab, waits for its bundle, and records durable pipeline state without editing domain repositories.
+  tasks:
+  - id: PIPE-EXEC-001
+    title: Implement non-dry-run bundle-backed pipeline execution
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/cli.py
+    - ara/orchestrator.py
+    - ara/pipeline_contract.py
+    - ara/labs/**
+    - tests/test_orchestrator_bundle_path.py
+    - tests/test_manifest_dispatch.py
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - projects/bundle-backed-execution/**
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements bundle-backed production execution
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task PIPE-EXEC-001. Convert the current bundle-backed pipeline from contract/dry-run only into a real local execution path. Keep all changes inside the ARA repository; do not edit ABRA, AIRA, or AMRA worktrees. Reuse the manifest-dispatch contract so ARA can select a lab (starting with AIRA smoke mode), launch the allowed local command, wait for bundle artifacts, ingest the resulting bundle, and write durable pipeline state/events/results. Preserve novelty/reproduction/release gates and keep the default path deterministic and local. Update tests, docs, and dynamic spec tracking so PIPE-EXEC-001 records evidence and remaining limits.
+    repair:
+    - name: codex repairs bundle-backed production execution
+      executor: codex
+      timeout_seconds: 3600
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Repair PIPE-EXEC-001 using failing acceptance evidence. Keep changes scoped to ARA bundle-backed execution, orchestrator/dispatch wiring, tests, docs, and dynamic spec tracking. Do not edit domain repositories or introduce live network/model dependencies.
+    acceptance:
+    - name: ARA bundle-backed pipeline executes local AIRA smoke path
+      command: python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode smoke --json >/tmp/ara_bundle_exec.json
+      required: true
+      timeout_seconds: 300
+    - name: ARA bundle-backed execution tests pass
+      command: python3 -m pytest -q tests/test_orchestrator_bundle_path.py tests/test_manifest_dispatch.py
+      required: true
+      timeout_seconds: 480
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+- id: ecosystem-remaining-spec-harness-plan
+  title: Ecosystem Remaining Spec Harness Plan
+  status: completed
+  objective: Route the remaining ARA ecosystem spec work to engineering-harness as explicit task packages, while keeping production AI experiment implementation in AIRA and ARA limited to manifest/bundle consumption.
+  tasks:
+  - id: AIRA-PROD-HANDOFF-001
+    title: Consume AIRA production experiment bundles through ARA only by manifest and bundle contract
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    depends_on:
+    - /home/biostar/work/projects/aira:AIRA-PROD-RUNNER-001
+    - /home/biostar/work/projects/aira:AIRA-PROD-REGISTRY-001
+    - /home/biostar/work/projects/aira:AIRA-PROD-EVAL-001
+    - /home/biostar/work/projects/aira:AIRA-PROD-MEMORY-001
+    - /home/biostar/work/projects/aira:AIRA-PROD-ARA-001
+    file_scope:
+    - ara/labs/**
+    - ara/orchestrator.py
+    - ara/pipeline_contract.py
+    - ara/reproduction/**
+    - tests/test_manifest_dispatch.py
+    - tests/test_orchestrator_bundle_path.py
+    - tests/test_lab_interfaces.py
+    - tests/test_reproduction_gate.py
+    - projects/bundle-backed-execution/**
+    - _*/aira/result_bundle/**
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex wires AIRA production handoff into ARA
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Implement ARA dynamic spec task AIRA-PROD-HANDOFF-001 after AIRA exposes its production-local and production-open profiles. Keep changes inside ARA. Use only research_lab.yaml manifest dispatch, bundle validation, reproduction gate inputs and durable pipeline state; do not import AIRA internals or resurrect old ARA AI/ML runner code. Add tests and update spec tracking.
+    acceptance:
+    - name: ARA executes AIRA production-local handoff through manifest
+      command: python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode production-local --json >/tmp/ara_aira_prod_handoff.json
+      required: true
+      timeout_seconds: 600
+    - name: ARA executes AIRA production-open handoff through manifest
+      command: python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode production-open --json >/tmp/ara_aira_prod_open_handoff.json
+      required: true
+      timeout_seconds: 900
+    - name: ARA production handoff tests pass
+      command: python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_orchestrator_bundle_path.py tests/test_lab_interfaces.py tests/test_reproduction_gate.py
+      required: true
+      timeout_seconds: 900
+    notes: ARA now consumes AIRA production-local and production-open handoff bundles strictly through research_lab.yaml handoff profile dispatch, manifest command policy, ARA result bundle validation, ara-production/ara-production-open gate metadata, and durable bundle-backed pipeline state. The pipeline state remains pending until release paper/reproduction/release-output inputs are supplied.
+  - id: ABRA-AGENT-001
+    title: Add multi-round ABRA research agent loop and memory
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - /home/biostar/work/projects/abra/abra/**
+    - /home/biostar/work/projects/abra/tests/**
+    - /home/biostar/work/projects/abra/docs/**
+    - /home/biostar/work/projects/abra/research_lab.yaml
+    implementation:
+    - name: codex implements ABRA research agent loop
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: ABRA-AGENT-001 is already completed in the ABRA repository. Do not rerun from ARA; remaining ABRA work is tracked in ABRA-ARCHIVE-REPLAY-001, ABRA-INCIDENT-MEMORY-001, and ABRA-ARA-PRODUCTION-CONTRACT-001.
+    acceptance:
+    - name: ABRA labs smoke passes
+      command: python3 -m abra labs smoke --json
+      required: true
+      timeout_seconds: 300
+    - name: ABRA tests pass
+      command: python3 -m pytest -q
+      required: true
+      timeout_seconds: 900
+  - id: MANUSCRIPT-PLUGIN-PACKAGING
+    title: Package private manuscript writer as installable plugin
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - /home/biostar/work/projects/ara-manuscript-private/**
+    implementation:
+    - name: codex packages private manuscript plugin
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: Implement MANUSCRIPT-PLUGIN-PACKAGING in ara-manuscript-private. Package the private manuscript writer as an installable internal plugin with clear permissions, entrypoints, tests and operator documentation. Do not move private writing logic back into public ARA.
+    acceptance:
+    - name: Private manuscript plugin tests pass
+      command: python3 -m pytest -q
+      required: true
+      timeout_seconds: 900
+  - id: ARA-TOPVENUE-PROFILES-001
+    title: Add cross-domain venue and contribution profile schemas
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - ara/**
+    - tests/test_top_venue_profiles.py
+    - tests/test_cli.py
+    - docs/top_venue_private_manuscript_pipeline_spec.zh.md
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - docs/spec_update_log.jsonl
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements top-venue profile schemas
+      executor: codex
+      timeout_seconds: 5400
+      no_progress_timeout_seconds: 900
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement ARA-TOPVENUE-PROFILES-001. Add cross-domain domain profile,
+        venue profile, contribution type, desk-reject risk, and required
+        submission item schemas for top-tier formal paper targets. Keep ARA
+        as the platform/control layer; do not import private manuscript code
+        or domain lab internals. Add focused tests and update spec tracking.
+    acceptance:
+    - name: ARA top-venue profile tests pass
+      command: python3 -m pytest -q tests/test_top_venue_profiles.py tests/test_cli.py
+      required: true
+      timeout_seconds: 600
+    - name: ARA dynamic spec audit passes
+      command: python3 -c "import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))" >/tmp/ara_spec_sync_audit.json
+      required: true
+      timeout_seconds: 120
+    notes: ARA now exposes data-only top-venue domain profiles, venue profiles, contribution type schemas, desk-reject risk schemas, required submission item schemas, validation, and public handoff seed export. Later tasks own contribution modeling, deepening, evidence scoring, and private manuscript workspace integration.
+  - id: ARA-CONTRIBUTION-MODEL-001
+    title: Implement ContributionModelAgent and venue-fit alignment
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    depends_on:
+    - ARA-TOPVENUE-PROFILES-001
+    file_scope:
+    - ara/**
+    - tests/test_contribution_model.py
+    - tests/test_literature_gate.py
+    - docs/top_venue_private_manuscript_pipeline_spec.zh.md
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - docs/spec_update_log.jsonl
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements contribution modeling
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement ARA-CONTRIBUTION-MODEL-001. Build ContributionModelAgent and
+        venue-fit alignment from literature/prior-art data and validated result
+        bundles. Output contribution alignment, evidence gaps, venue mismatch
+        risks, desk-reject risk report, and required submission items without
+        generating a formal manuscript inside public ARA.
+    acceptance:
+    - name: ARA contribution model tests pass
+      command: python3 -m pytest -q tests/test_contribution_model.py tests/test_literature_gate.py
+      required: true
+      timeout_seconds: 600
+    notes: ARA now implements ContributionModelAgent and deterministic contribution modeling from literature/prior-art data plus validated result bundles. Public outputs include contribution alignment, evidence gaps, venue mismatch risks, desk-reject risk report, and required submission items; formal manuscript generation remains outside public ARA.
+  - id: ARA-DEEPENING-PLANNER-001
+    title: Route contribution gaps into domain lab deepening tasks
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    depends_on:
+    - ARA-CONTRIBUTION-MODEL-001
+    file_scope:
+    - ara/**
+    - tests/test_research_deepening_planner.py
+    - tests/test_manifest_dispatch.py
+    - docs/top_venue_private_manuscript_pipeline_spec.zh.md
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - docs/spec_update_log.jsonl
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements research deepening planner
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement ARA-DEEPENING-PLANNER-001. Convert weak contribution/evidence
+        signals into executable AIRA, AMRA, ABRA, or future-lab task packages.
+        The planner should block or retarget formal writing when main claims
+        are too weak instead of allowing writing-layer inflation.
+    acceptance:
+    - name: ARA deepening planner tests pass
+      command: python3 -m pytest -q tests/test_research_deepening_planner.py tests/test_manifest_dispatch.py
+      required: true
+      timeout_seconds: 600
+    notes: ARA now converts weak contribution/evidence signals into AIRA, AMRA, ABRA, or future-lab task packages and emits a writing gate that blocks or retargets formal writing when main claims are below venue threshold.
+  - id: ARA-EVIDENCE-SCORING-001
+    title: Score claim evidence and produce private manuscript handoff bundles
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    depends_on:
+    - ARA-DEEPENING-PLANNER-001
+    file_scope:
+    - ara/**
+    - tests/test_claim_evidence_scoring.py
+    - tests/test_private_manuscript_handoff.py
+    - docs/top_venue_private_manuscript_pipeline_spec.zh.md
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements claim evidence scoring and private handoff
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement ARA-EVIDENCE-SCORING-001. Score main claims against
+        field-specific evidence, target venue sufficiency, reference audit,
+        prior-art risk, and release/reproduction readiness. Emit a private
+        manuscript handoff bundle and pointer-only metadata for
+        ara-manuscript-private; do not copy formal manuscript content into
+        public ARA.
+    acceptance:
+    - name: ARA claim evidence and handoff tests pass
+      command: python3 -m pytest -q tests/test_claim_evidence_scoring.py tests/test_private_manuscript_handoff.py
+      required: true
+      timeout_seconds: 600
+    notes: ARA now scores citable claims against venue thresholds, field evidence, prior-art risk, reference audit status, and release/reproduction readiness, then writes pointer-only private manuscript handoff bundles for ara-manuscript-private without copying formal manuscript content into public ARA.
+  - id: MANUSCRIPT-TOPVENUE-WORKSPACE-001
+    title: Create private top-tier manuscript workspace manager
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    file_scope:
+    - /home/biostar/work/projects/ara-manuscript-private/**
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - docs/spec_update_log.jsonl
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements private top-venue manuscript workspace
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement MANUSCRIPT-TOPVENUE-WORKSPACE-001 in ara-manuscript-private.
+        Add workspace management, manifest/hash/version records, pointer-only
+        ARA return metadata, and default storage under
+        ara-manuscript-private/workspaces/<project> for formal manuscripts,
+        reviews, revisions, and submission packages.
+    acceptance:
+    - name: Private top-venue workspace tests pass
+      command: python3 -m pytest -q tests/test_topvenue_workspace.py tests/test_orchestrator.py
+      required: true
+      timeout_seconds: 900
+      workdir: /home/biostar/work/projects/ara-manuscript-private
+    notes: Completed in ara-manuscript-private commit 156bb4c; workspace manager, private manifest/hash/version records, pointer-only ARA return metadata, and default private workspace storage are implemented.
+  - id: MANUSCRIPT-TOPVENUE-REVIEW-001
+    title: Add top-tier reviewer simulation and revision strategy
+    status: completed
+    max_attempts: 2
+    max_task_iterations: 3
+    manual_approval_required: false
+    depends_on:
+    - MANUSCRIPT-TOPVENUE-WORKSPACE-001
+    - ARA-EVIDENCE-SCORING-001
+    file_scope:
+    - /home/biostar/work/projects/ara-manuscript-private/**
+    - docs/ara_ecosystem_implementation_status.zh.md
+    - docs/spec_update_log.jsonl
+    - .engineering/spec_tasks.yaml
+    - .engineering/roadmap.yaml
+    implementation:
+    - name: codex implements top-venue review and submission package
+      executor: codex
+      timeout_seconds: 7200
+      no_progress_timeout_seconds: 1200
+      requested_capabilities:
+      - agent
+      prompt: >-
+        Implement MANUSCRIPT-TOPVENUE-REVIEW-001 in ara-manuscript-private.
+        Add top-tier reviewer simulation, external feedback ingestion,
+        revision/rebuttal strategy, submission checklist generation, required
+        forms support, and submission package builder. Keep formal manuscript
+        artifacts private by default and return only pointer/status metadata
+        to public ARA.
+    acceptance:
+    - name: Private top-venue review tests pass
+      command: python3 -m pytest -q tests/test_topvenue_review.py tests/test_external_feedback.py
+      required: true
+      timeout_seconds: 900
+      workdir: /home/biostar/work/projects/ara-manuscript-private
+    notes: Completed in ara-manuscript-private commit 6d8788c; top-venue reviewer simulation, external feedback ingestion, revision/rebuttal strategy, required forms, and submission package builder are implemented.
+profile: python-agent
+project: ara
+report_dir: .engineering/reports/tasks
+state_path: .engineering/state/harness-state.json
+version: 1

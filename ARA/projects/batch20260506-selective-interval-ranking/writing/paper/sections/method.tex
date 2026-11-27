@@ -1,0 +1,329 @@
+\section{Method}
+
+\subsection{Selective risk and calibration conventions}
+
+Let \(\widehat Y(X)\) be a fixed classifier, let \(S(X)\) be a confidence score for which larger values are more confident, and write \(E=\mathbf 1\{\widehat Y(X)\ne Y\}\). A threshold \(t\) accepts inclusively when \(S(X)\ge t\). Its population accepted coverage and selective risk are
+\begin{equation}
+Q(t)=\Pr\{S(X)\ge t\},\qquad
+R(t)=\Pr\{E=1\mid S(X)\ge t\}.
+\label{eq:selective-risk}
+\end{equation}
+For an iid calibration sample of size \(m\),
+\begin{equation}
+N_t=\sum_{i=1}^{m}\mathbf 1\{S_i\ge t\},\qquad
+K_t=\sum_{i=1}^{m}E_i\mathbf 1\{S_i\ge t\}.
+\label{eq:calibration-statistics}
+\end{equation}
+At a threshold fixed independently of the calibration sample,
+\(K_t\mid N_t=n\sim\operatorname{Binomial}\{n,R(t)\}\). We set every finite-threshold endpoint with \(N_t=0\) to one, because an empty accepted calibration subset contains no risk information. A distinct abstain-all action has coverage and risk zero. Candidate thresholds are ordered from low to high, and the first eligible candidate is selected; because accepted sets are nested, this maximizes accepted coverage and fixes all ties before simulation.
+
+For target risk \(r\), nominal error \(\alpha\), and a fixed threshold family \(\mathcal T\), an uncorrected pointwise rule selects
+\begin{equation}
+\widehat t_U
+=\min\left\{t\in\mathcal T:
+N_t>0,\ U(K_t,N_t;\alpha)\le r\right\},
+\label{eq:adaptive-selection}
+\end{equation}
+and abstains when the set is empty. Although a particular \(U\) may be valid for a fixed \(t\), Equation~\eqref{eq:adaptive-selection} inspects all calibration labels and need not retain that guarantee after selection.
+
+\subsection{Seven one-sided endpoints}
+
+For \(K\sim\operatorname{Binomial}(n,p)\), \(\widehat p=K/n\), and \(z_{1-\alpha}=\Phi^{-1}(1-\alpha)\), the Wilson, modified Jeffreys, and one-sided Clopper--Pearson endpoints are
+\begin{equation}
+\begin{aligned}
+U_{\mathrm W}(k,n;\alpha)
+&=
+\frac{
+\widehat p+\dfrac{z_{1-\alpha}^{2}}{2n}
++z_{1-\alpha}
+\sqrt{\dfrac{\widehat p(1-\widehat p)}{n}
++\dfrac{z_{1-\alpha}^{2}}{4n^{2}}}
+}{
+1+\dfrac{z_{1-\alpha}^{2}}{n}
+},\\
+U_{\mathrm J}(k,n;\alpha)
+&=
+\begin{cases}
+B_{1-\alpha}^{-1}(k+\tfrac12,n-k+\tfrac12),&k<n,\\
+1,&k=n,
+\end{cases}\\
+U_{\mathrm{CP}}(k,n;\alpha)
+&=
+\begin{cases}
+B_{1-\alpha}^{-1}(k+1,n-k),&k<n,\\
+1,&k=n,
+\end{cases}
+\end{aligned}
+\label{eq:classical-bounds}
+\end{equation}
+where \(B_q^{-1}(a,b)\) is the beta quantile \citep{wilson1927probable, jeffreys1946invariant, clopper1934confidence}. The endpoint adjustments at \(k=n\) are part of the canonical specification.
+
+For the empirical bootstrap,
+\[
+K^\star\mid(k,n)\sim\operatorname{Binomial}(n,k/n),
+\qquad \widehat p^\star=K^\star/n.
+\]
+With the discrete quantile \(Q_q(Z)=\inf\{z:\Pr(Z\le z)\ge q\}\), the percentile and basic endpoints are enumerated exactly:
+\begin{equation}
+U_{\mathrm{Pct}}=Q_{1-\alpha}(\widehat p^\star),\qquad
+U_{\mathrm{Basic}}
+=\left[2\widehat p-Q_{\alpha}(\widehat p^\star)\right]_{0}^{1}.
+\label{eq:ordinary-bootstrap-bounds}
+\end{equation}
+Exact enumeration removes resampling Monte Carlo error but preserves empirical-law degeneracy at \(k=0\) and \(k=n\) \citep{efron1979bootstrap, brown2001interval}.
+
+For finite-\(B\) BCa, let
+\(\widehat\theta=k/n\), let
+\(\widehat\theta^\star_b=K^\star_b/n\), and let
+\(\widehat\theta_{(i)}\) be the proportion after deleting observation \(i\).
+Writing
+\(\overline\theta_{(\cdot)}=n^{-1}\sum_i\widehat\theta_{(i)}\), the implemented
+bias and acceleration terms are
+\begin{equation}
+z_0=
+\Phi^{-1}\!\left\{
+\frac{\#\{\widehat\theta^\star_b<\widehat\theta\}+1/2}{B+1}
+\right\},
+\qquad
+a=
+\frac{\sum_i(\overline\theta_{(\cdot)}-\widehat\theta_{(i)})^3}
+{6\left\{\sum_i(\overline\theta_{(\cdot)}
+-\widehat\theta_{(i)})^2\right\}^{3/2}} .
+\label{eq:bca-components}
+\end{equation}
+Ties at \(\widehat\theta\) are not counted below it. For ordered bootstrap
+values, the finite-resample quantile is the nearest-rank value at
+\(\min\{B,\max(1,\lceil qB\rceil)\}\). With \(B=10{,}000\),
+\begin{equation}
+\gamma_{\mathrm{BCa}}
+=
+\Phi\!\left[
+z_0+\frac{z_0+z_{1-\alpha}}
+{1-a(z_0+z_{1-\alpha})}
+\right],
+\qquad
+U_{\mathrm{BCa}}=Q_{\gamma_{\mathrm{BCa}}}(\widehat p^\star).
+\label{eq:bca-bound}
+\end{equation}
+The canonical stream is
+\(\operatorname{SeedSequence}(20260725,1001,n,k,B)\), shared across
+\(\alpha\) values for each \((n,k)\). If the bootstrap law is a point mass,
+the jackknife denominator vanishes, or the transformation is singular or
+nonfinite, the implementation records the reason and returns the
+conservative operational endpoint \(U=1\); it does not substitute another
+interval.
+
+The exact-law BCa diagnostic replaces the empirical resample frequencies by
+the full conditional \(\operatorname{Binomial}(n,k/n)\) mass:
+\[
+z_0^{\infty}
+=\Phi^{-1}\Pr(K^\star<k),\qquad
+U_{\mathrm{BCa}}^\infty
+=\frac1n\inf\{j:\Pr(K^\star\le j)\ge
+\gamma_{\mathrm{BCa}}^\infty\}.
+\]
+It retains the same acceleration and conservative degeneracy rule, but has
+no seed or half-count correction. Neither BCa object is claimed to be an
+exact confidence bound; the superscript only records exact enumeration of
+its conditional bootstrap law. The smoothed percentile endpoint instead uses
+\begin{equation}
+\widetilde p=\frac{k+\tfrac12}{n+1},\qquad
+K_{\mathrm{Sm}}^\star\sim\operatorname{Binomial}(n,\widetilde p),\qquad
+U_{\mathrm{SmPct}}=Q_{1-\alpha}(K_{\mathrm{Sm}}^\star/n).
+\label{eq:smoothed-percentile}
+\end{equation}
+This is a Jeffreys-regularized plug-in binomial bootstrap, not a beta posterior quantile or beta-binomial posterior predictive endpoint \citep{efron1987better, diciccio1996bootstrap, hall1988theoretical}.
+
+\subsection{Repaired fixed-risk audit}
+
+For every endpoint, exact coverage and excess miscoverage are
+\begin{equation}
+C_U(n,p,\alpha)
+=
+\sum_{k=0}^{n}\binom nkp^k(1-p)^{n-k}
+\mathbf 1\{p\le U(k,n;\alpha)\},\qquad
+\Delta_U=[1-\alpha-C_U]_{+}.
+\label{eq:coverage-audit}
+\end{equation}
+The primary fixed-risk audit evaluates Equation~\eqref{eq:coverage-audit} for
+every accepted count \(n=1,\ldots,250\), both
+\(\alpha\in\{.01,.05\}\), and \(p\in[10^{-4},.20]\).  This interval covers
+the risk targets used in the selective experiment and a wider neighborhood;
+only the Clopper--Pearson proposition is claimed over all \(p\in[0,1]\).
+For each endpoint sequence monotone in \(k\), the noncoverage event is a
+lower binomial tail.  Within an interval between adjacent endpoint values,
+that tail is largest immediately to the right of the lower endpoint, so the
+audit evaluates every such right limit rather than relying on a sparse risk
+grid.
+
+The conservative BCa degeneracy rule makes \(U(0,n)=1\), while its
+positive-count endpoints are monotone when the conditional bootstrap law is
+enumerated exactly.  Its noncoverage event is consequently
+\(1\le K\le j\).  In each endpoint interval we evaluate both boundaries and
+the unique stationary point of \(\Pr_p(1\le K\le j)\).  This defines an
+infinite-resample, exact-bootstrap-law BCa comparator and removes arbitrary
+Monte Carlo conditioning from the primary coverage calculation.  We
+separately preserve the operational \(B=10{,}000\) algorithm: 20
+prespecified independent endpoint seeds are evaluated at
+\[
+n\in\{1,2,5,10,20,50,100,150,200,250\},
+\]
+with exact binomial coverage conditional on each cache and coverage averaged
+over seeds on a \(10^{-4}\)-spaced risk grid.  Thus ``exact'' refers only to
+the binomial summation or enumerated conditional bootstrap law, never to the
+unconditional coverage of a one-seed randomized algorithm.
+
+The archived 36-row manifest crosses three scenario identities, two
+calibration sizes, three risks, and two levels.  Because scenario identity
+does not change \(K\sim\operatorname{Binomial}(n,p)\), it contains 12 unique
+inferential configurations.  We retain its 200,000 common-random-number
+replications per row solely as an implementation and lineage check; its
+duplicate labels are not counted as fixed-risk breadth.  Before
+recomputation, a conformance audit compared manuscript equations, the paired
+study executable, legacy interval code, and prior lookup tables.  It found
+implementation discrepancies affecting five methods, invalidated 49
+downstream artifacts, and required every repaired result to consume only the
+canonical endpoint specification.
+
+\subsection{Strict-null selection experiment}
+
+To distinguish multiplicity from endpoint undercoverage, we construct a
+mechanism in which the endpoint is exact at every fixed threshold. Let the
+score be uniform over 21 ordered bins and independent of
+\(E\sim\operatorname{Bernoulli}(0.1005)\). The 21 thresholds accept nested
+upper tails of the score distribution, but independence gives
+\[
+R(t)=0.1005>r=0.10
+\]
+for every threshold. Thus every hypothesis is a strict true null. We draw
+two million iid calibration samples of size \(m=250\) using one prespecified
+multinomial stream. Each full-sample rule applies the exact lower-tail
+binomial test at \(\alpha=.05\); uncorrected search deploys if any nominal
+test rejects, while Bonferroni, Holm, and the predeclared high-to-low sequence
+operate on the same \(p\)-value vector. A fifth procedure splits each sample
+into independent pilot and validation halves, orders thresholds by ascending
+pilot \(p\)-value with a fixed threshold tie-break, freezes the order, and
+performs fixed-sequence testing on validation. This design measures
+repeated-search inflation without combining it with an approximate endpoint
+or a safe alternative threshold.
+
+A one-factor sensitivity repeats the construction in 12 configurations,
+using \(M\in\{5,11,21,41\}\), \(m\in\{100,250,500\}\), strict-null gaps
+in \(\{.0005,.001,.002,.005\}\), and uniform, high-score-heavy,
+low-score-heavy, or two-tail score mass. All nonprimary settings change
+exactly one factor. Each receives 500,000 independently seeded trials.
+Clopper--Pearson intervals divide total error \(0.05\) over all 306
+procedure and fixed-threshold records.
+
+\subsection{Paired adaptive mechanisms}
+
+The adaptive experiment uses three fixed discrete score--error mechanisms. Each has score support \(\{0,0.05,\ldots,1\}\), rational probability masses, and fixed conditional error probabilities. The smooth mechanism spreads mass across the score grid and decreases error with confidence; the tied mechanism concentrates mass at five score values, creating broad threshold plateaus; the boundary mechanism gives equal score-bin mass and error probabilities between \(0.003\) and \(0.0002\). For mechanism \(j\), the exact population quantities are
+\begin{equation}
+Q_j(t)=\sum_b w_{jb}\mathbf 1\{s_{jb}\ge t\},\qquad
+R_j(t)=
+\frac{\sum_b w_{jb}e_{jb}\mathbf 1\{s_{jb}\ge t\}}
+{\sum_b w_{jb}\mathbf 1\{s_{jb}\ge t\}}.
+\label{eq:discrete-truth}
+\end{equation}
+Calibration samples are generated by multinomial score-bin counts followed by binomial errors within bins. This makes evaluation truth independent of calibration noise.
+
+We cross three mechanisms, calibration sizes \(50\) and \(250\), targets
+\(r\in\{0.01,0.05,0.10\}\), and \(\alpha\in\{0.01,0.05\}\), giving 36
+reporting cells. There are 50,000 paired trials per mechanism--size cell:
+5,000 archived draws plus 45,000 deterministic extensions. The same 300,000
+base calibration draws are reused across targets, levels, and all methods;
+the resulting method-by-cell records are paired outcomes, not independent
+evidence. Search and validation halves use the first \(\lfloor m/2\rfloor\)
+and remaining observations; iid generation makes them independent.
+
+\subsection{Adaptive controls, fixed sequence, and Holm step-down}
+
+The seven uncorrected methods apply Equation~\eqref{eq:adaptive-selection}. Four exact comparators have prespecified finite-sample guarantees:
+
+\begin{enumerate}
+\item Bonferroni Clopper--Pearson evaluates all \(M=21\) thresholds at local error \(\alpha/M\).
+\item Split double-certificate Clopper--Pearson nominates a threshold using a nominal search-half certificate and applies one nominal certificate on the independent validation half.
+\item The predeclared fixed-threshold reference uses simulator truth, before calibration sampling, to choose the maximum-coverage threshold satisfying \(R(t)\le r\), then applies one nominal full-sample certificate. It is an oracle reference, not a deployable data-driven method.
+\item Split single-certificate Clopper--Pearson nominates the lowest nonempty threshold whose empirical search-half error is at most \(r\), then inspects only that candidate with one nominal validation certificate.
+\end{enumerate}
+
+Appendix~\ref{app:finite-sample-certification} proves fixed-threshold, fixed-family Bonferroni, and independently certified guarantees. The two split procedures differ at nomination: the double-certificate baseline spends conservatism during search, whereas the single-certificate procedure reserves the only inferential certificate for validation.
+
+We also test the exact composite null
+\[
+H_t:R(t)>r
+\]
+at every fixed threshold using
+\begin{equation}
+p_t=\Pr_{Z\sim\operatorname{Binomial}(N_t,r)}(Z\le K_t),
+\qquad p_t=1\ \text{when }N_t=0.
+\label{eq:holm-pvalue}
+\end{equation}
+The lower-tail probability is maximized at the boundary
+\(R(t)\downarrow r\), so \(p_t\) is super-uniform under \(H_t\).
+
+The first fixed-sequence comparator predeclares the narrow-to-broad order
+\(1.00,0.95,\ldots,0.00\), tests each \(p_t\) at level \(\alpha\), and stops
+at the first non-rejection. The pilot-ordered comparator instead uses the
+independent search half to sort thresholds by ascending exact-binomial
+\(p\)-value, with a stable threshold tie-break, then freezes that order and
+applies the same stopping rule to validation-half \(p\)-values. Each
+procedure deploys the lowest threshold in its rejected prefix. Familywise
+validity does not require monotone \(R(t)\): for the pilot-ordered rule,
+conditioning on the pilot makes the order fixed independently of validation;
+if any true null is rejected, the first true null in that order was tested at
+level \(\alpha\) after all preceding false nulls were rejected. Power can
+nevertheless change sharply with the order and with the loss of half the
+observations to pilot nomination.
+Proposition~\ref{prop:fixed-sequence-family} states this argument formally.
+
+Holm's step-down procedure instead orders the observed \(M\) values and
+rejects successively while
+\(p_{(j)}\le\alpha/(M-j+1)\) \citep{holm1979multiple}. We deploy the lowest
+rejected threshold and abstain if none is rejected.
+Proposition~\ref{prop:holm-family} proves strong familywise control under
+arbitrary dependence. It also proves a pointwise utility result: Holm rejects
+every hypothesis rejected by Bonferroni, so nested accepted coverage can
+never be lower than under the corresponding Bonferroni rule.
+
+In the heavily tied mechanism, only five score values have positive mass.
+We therefore repeat Bonferroni and Holm after predeclaring the five
+population-distinct accepted sets represented by thresholds
+\(\{0,.05,.25,.55,.85\}\). This sensitivity separates step-down behavior
+from an unnecessarily duplicated 21-column grid.
+
+\subsection{Evaluation and empirical scope}
+
+For method \(a\), target-risk failure in a reporting cell is
+\[
+\widehat F_a=\frac1{50{,}000}\sum_{\ell=1}^{50{,}000}
+\mathbf 1\{\text{method \(a\) deploys and }R(\widehat t_{a\ell})>r\}.
+\]
+Abstention is not counted as failure and contributes zero utility. Utility is
+population accepted coverage \(Q(\widehat t)\). We report deployment,
+abstention, conditional accepted coverage, unconditional utility, exact cell
+identities, and 36-cell simultaneous Monte Carlo intervals.  Holm--Bonferroni
+utility differences use common draws. For the proved nonnegative
+Holm-minus-Bonferroni gain, cells with no positive paired event receive an
+exact binomial upper bound on that event probability; all other per-cell
+mean-gain intervals use simultaneous Hoeffding bounds for variables in
+\([0,1]\). Thus zero observed gains are not reported as point intervals. The
+pooled estimate first averages the six target--level differences within each
+base-draw stream. If \(s_c^2\) is the sample variance of those trial-level
+means for mechanism--size stream \(c\), its standard error is
+\[
+\left\{\frac1{6^2}\sum_{c=1}^{6}\frac{s_c^2}{50{,}000}\right\}^{1/2},
+\]
+and its interval uses the standard normal .975 quantile. Failure
+probabilities use two-sided Clopper--Pearson intervals with total error
+\(.05/36\) per cell and one-sided Clopper--Pearson upper limits with error
+\(.05/36\); at zero failures the exact beta boundary is used rather than a
+Wald approximation.
+
+For the strict-null experiment, one 26-member simultaneous family covers the
+five procedures and all 21 fixed-threshold checks. Each two-sided
+Clopper--Pearson tail receives probability \(.05/(2\times26)\). These
+intervals quantify Monte Carlo magnitude; the rejection-set inclusion and
+nonnegative paired Holm utility difference are deterministic.
+
+The archived SST-2 component contains one dataset/model cluster and three confidence constructions that form one empirical rank family. It is therefore excluded from confirmatory breadth claims and retained only as an illustration of the calibration pipeline \citep{socher2013sst, wang2019glue}. No population-level comparison across datasets, model checkpoints, seeds, or non-rank-equivalent uncertainty families is inferred from it.

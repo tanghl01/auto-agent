@@ -1,0 +1,99 @@
+{
+  "project_title": "Targeted Revision Remediation for LoRA Rank Benchmark Audit",
+  "research_question": "Can the paper be repaired to a defensible benchmark-conditional claim by auditing the canonical grid, validating one reconciled comparative control slice from existing artifacts, and aggregating seed-level uncertainty and provenance into publishable tables/figures without new fine-tuning?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Canonical Grid Audit And Environment Pinning",
+      "type": "setup",
+      "description": "Build the formal canonical benchmark spec from the saved split generator and experiment configs, enumerate the full expected grid, and produce a run-level manifest with statuses, artifact IDs, backbone tags, split hashes, config hashes, and error modes. In the same script, emit a minimal pinned environment file and identify the earliest local commit where the audit script can execute the intended 1-dataset/1-shot/2-rank/3-seed slice without Trainer or PEFT config mismatches.",
+      "dependencies": [],
+      "inputs": [
+        "Saved split-generation artifacts designated as canonical source",
+        "Existing experiment configs defining datasets, shots, seeds, methods, ranks, and backbone",
+        "Local run directories, logs, checkpoints, and metric JSON/CSV files",
+        "Git history and lock/requirements files already present in the repository"
+      ],
+      "outputs": [
+        "canonical_grid_manifest.csv with one row per expected run and status in {completed, failed, mismatched, missing}",
+        "canonical_grid_summary.json with the counting formula, expected-total calculation, missing-run calculation, and recoverability counts",
+        "error_modes.csv summarizing failure signatures such as Trainer API mismatch, prefix config mismatch, or backbone contamination",
+        "pinned_environment.txt or requirements_reconciled.txt capturing the minimal runnable environment",
+        "earliest_working_commit.json with commit SHA, validation command, and pass/fail notes"
+      ],
+      "success_criteria": "The script deterministically reproduces the expected-run count, explains the previously estimated missing-run total with an explicit formula, lists every expected run with status and provenance fields, and emits a minimal environment specification plus earliest working commit evidence.",
+      "estimated_compute": "low",
+      "code_hint": "Parse canonical split manifests and experiment configs to form the Cartesian product of dataset x shot x seed x method/rank x backbone; scan artifact folders and logs to match realized runs; classify each expected run; compute missing-run counts; extract recurring stack traces; query git history and dependency files to emit a pinned environment and earliest commit metadata."
+    },
+    {
+      "id": "task_02",
+      "name": "Reconciled SST-2 Control Slice From Existing Artifacts",
+      "type": "baseline",
+      "description": "Construct the minimal comparative control demanded by review using only existing local artifacts under the reconciled protocol: SST-2, canonical backbone only, and the methods full fine-tuning, LoRA rank 4, adapters, and prefix tuning. Validate row completeness at seed level, enforce provenance checks, compute uncertainty summaries, and explicitly separate gold-tier rows (full provenance) from diagnostic-only rows. If any requested method lacks recoverable canonical artifacts, the script must output a machine-readable omission report that supports removing the comparative framing.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "canonical_grid_manifest.csv from task_01",
+        "Metric files and checkpoint metadata for SST-2 under the canonical backbone",
+        "Run logs needed to verify seed identity, split hash, config hash, and metric completeness"
+      ],
+      "outputs": [
+        "sst2_control_slice.csv with seed-level rows for full FT, LoRA r4, adapters, and prefix tuning",
+        "sst2_control_summary.json with mean, standard deviation, 95% confidence intervals, and pairwise deltas versus LoRA r4",
+        "gold_tier_rows.csv listing rows that satisfy full provenance requirements",
+        "comparative_omission_report.json if any control method is unrecoverable under the canonical protocol"
+      ],
+      "success_criteria": "At least one canonical comparative slice is assembled with seed-level metrics and uncertainty for the requested methods, or the script produces a clear omission report demonstrating that the paper must drop comparative PEFT claims under the reconciled setup.",
+      "estimated_compute": "minimal",
+      "code_hint": "Filter the manifest to SST-2 and the canonical backbone, join metric files for the four control methods, require consistent split/config hashes, compute seed-level aggregates and confidence intervals, and assign gold-tier status only when all provenance fields are present and consistent."
+    },
+    {
+      "id": "task_03",
+      "name": "Benchmark Synthesis Tables Figures And Claim Guardrails",
+      "type": "analysis",
+      "description": "Aggregate the audit and control-slice outputs into paper-ready evidence: a benchmark accounting table, a recoverability/provenance table, a seed-level uncertainty figure for the SST-2 control slice, and a rewritten claims ledger that marks each statement as confirmatory, descriptive, or unsupported. This task should also generate a figure/caption package that removes or relabels non-canonical mechanistic/task-wise figures and resolves the DistilBERT versus RoBERTa figure inconsistency.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "canonical_grid_manifest.csv and canonical_grid_summary.json from task_01",
+        "sst2_control_slice.csv and sst2_control_summary.json from task_02",
+        "Current manuscript figure metadata or caption text stored in the repo"
+      ],
+      "outputs": [
+        "table_benchmark_accounting.csv",
+        "table_provenance_tiers.csv",
+        "figure_sst2_control_uncertainty.png",
+        "figure_audit_status_breakdown.png",
+        "claims_ledger.json mapping manuscript claims to supporting evidence strength",
+        "revision_notes.md with exact table/figure insertion points and caption guidance"
+      ],
+      "success_criteria": "The script produces quantitative tables and figures directly answering the blocker items, distinguishes gold-tier versus diagnostic evidence, and yields a claims ledger that narrows the paper to benchmark-conditional conclusions where evidence is only descriptive.",
+      "estimated_compute": "low",
+      "code_hint": "Load the task_01 and task_02 outputs, generate concise accounting and provenance tables, plot method-wise seed distributions with confidence intervals, summarize failure-mode frequencies, and emit a structured claims ledger plus caption text that reclassifies unsupported figures and fixes backbone labeling."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "pyyaml",
+      "jsonschema",
+      "packaging",
+      "gitpython"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, logs, configs, and split manifests",
+      "Repository git history and existing dependency files",
+      "No new dataset collection; optionally verify SST-2 identifiers against Hugging Face datasets metadata already referenced by the repo"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper studies a practically relevant and underexamined choice in selective classification: whether raw top-2 margins or temperature-scaled maximum softmax scores better rank multiclass tabular predictions for abstention.",
+    "The matched-prediction design is appropriate in principle because it holds the trained classifier fixed and isolates differences induced by the abstention score.",
+    "The study covers 15 public datasets, three substantially different model families, and three seeds, and reports all 135 training runs as successful.",
+    "The manuscript appropriately moderates its headline conclusion: the pooled effect is small, the confidence interval includes zero, and the sign test provides no evidence of consistent dominance.",
+    "The discussion correctly distinguishes probability calibration from selective ranking and recognizes that monotone scalar mappings cannot create new ordinal information.",
+    "Validation-only fitting of calibration mappings and test-only final evaluation, if implemented as described, is a sound safeguard against leakage."
+  ],
+  "weaknesses": [
+    "The experimental setup is not reproducible from the manuscript. It omits dataset sizes and class counts, split construction, preprocessing, missing-value handling, categorical encoding, model implementations, hyperparameters, optimization procedures, early stopping, training-size caps, and calibration fitting details.",
+    "The inferential units and sample counts are inconsistent or unexplained. There are 135 trained runs, but the primary sign test contains only 90 matched comparisons. The manuscript also repeatedly cites 1,345,140 example rows, 1,485 method-metric rows, and 3,510 cells without defining how these counts arise or which observations enter each statistical analysis.",
+    "The primary outcome is called delta EAURC, but EAURC is never formally defined. The method instead defines AURC and an unconventional AAURC based on an unspecified non-informative ordering. The direction of the reported difference is also ambiguous: the table says margin minus MSP, whereas the evidence packet labels method A as MSP and method B as margin.",
+    "The calibration audit raises a possible implementation-validity problem. The manuscript reports zero empirically rank-preserving rows across 270 audits even though 135 logistic mappings are described as theoretically equivalent monotone maps. A strictly increasing logistic transform should preserve ordering exactly apart from numerical pathologies; deterministic tie-breaking should not generate widespread reversals when the original ordering and secondary key are fixed.",
+    "The reported audit statistics are internally difficult to reconcile: 264 of 270 rows contain ties, mean calibrated tie rate is approximately 0.552, empirical rank preservation is zero, and the supplied evidence reports mean pairwise disagreement of 1.0. These values require explicit definitions and validation against a simple synthetic monotonicity test.",
+    "The GBDT comparison is insufficiently specified. Native multiclass tree scores, logits, probabilities, and log-odds are not interchangeable, and applying softmax or a top-2 difference to model-native outputs is meaningful only after identifying the exact estimator and output semantics.",
+    "The bootstrap description is ambiguous. It says runs are resampled, while the reported interval is called dataset-level and an additional random-effects analysis appears only in the evidence packet. Resampling 135 correlated runs as independent would underestimate uncertainty because seeds and model families are nested within only 15 datasets.",
+    "The sign test does not clearly identify what the 90 observations represent. If multiple metrics, coverage levels, seeds, or models from a dataset are treated as independent, its p-value is invalid. If ties were excluded, their number and exclusion rule must be reported.",
+    "The paper provides almost no substantive result table. Aggregate accuracy and corpus-size counts do not allow readers to inspect per-dataset effects, model-family interactions, seed variability, base error rates, or practical effect sizes.",
+    "The baseline set is too narrow for a top-tier empirical contribution. At minimum, uncalibrated MSP, probability top-2 margin, predictive entropy, and a standard logit-based alternative such as energy should be included. Comparing only two closely related scores cannot support broad conclusions about abstention-score design.",
+    "The claim that score choice materially affects outcomes is stronger than the presented evidence. The pooled effect is small and inconclusive, wins and losses are nearly balanced, and the manuscript does not quantify whether observed differences are practically meaningful at relevant coverage levels.",
+    "The use of average validation and test accuracy across heterogeneous datasets is not informative and may overweight large or easy datasets depending on the averaging scheme. Per-dataset and macro-averaged results are needed.",
+    "The paper does not report calibration quality, despite repeatedly discussing calibration. NLL, Brier score, and a carefully specified calibration error would help establish that temperature scaling worked and separate calibration effects from ranking effects.",
+    "The claimed benchmark scale is inflated rhetorically by counting per-example rows and comparison cells. Scientific evidence is governed mainly by the number and diversity of independent datasets and repeated fits, not by the number of derived rows.",
+    "Code, processed splits, exact OpenML versions, and the full result matrix are not supplied, leaving central protocol and reproducibility questions unresolved."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, and the distinction between within-example class ranking and across-example confidence ranking is useful. However, the contribution is modest and should be framed more narrowly from the outset. Statements that score choice materially affects performance are not established by a pooled interval crossing zero and a nearly balanced sign test. The introduction should identify the precise estimand, define EAURC, state why only 90 of 135 runs enter the primary comparison, and avoid presenting derived row counts as evidence strength. It should also distinguish a benchmark study from a methodological contribution and state that no new scoring rule or selective-learning algorithm is proposed.",
+    "method": "",
+    "related_work": "The section covers foundational selective classification and calibration but is incomplete for the empirical claim. It should discuss prior comparisons of confidence scores for failure prediction and selective classification, including entropy, logit margin, probability margin, energy scores, and risk-coverage evaluation. The claim that this question has received little benchmark-scale study needs a more systematic and verifiable literature comparison. Several citations are only loosely connected to the specific proposition that top-two separation improves abstention ranking. Bibliographic metadata should also be corrected, including inconsistent venue types and years."
+  },
+  "required_changes": [
+    "Resolve the monotonicity-audit contradiction. Recompute and validate rankings for logistic and isotonic mappings, report exact definitions of disagreement and tie rates, and demonstrate on synthetic and real examples that the evaluation implementation behaves correctly.",
+    "Define EAURC and every reported delta unambiguously, including reference curve, sign convention, integration procedure, coverage grid, and whether lower or higher values favor each method.",
+    "Explain why the primary comparison has 90 matched pairs rather than 135 runs and provide a complete accounting from datasets, models, seeds, metrics, and exclusions to every reported sample count.",
+    "Redo uncertainty estimation with datasets as the top-level independent units, using a hierarchical bootstrap or mixed-effects/meta-analytic model that respects models and seeds nested within datasets.",
+    "Provide per-dataset and per-model-family effect estimates with uncertainty, base error rates, seed variability, wins, losses, ties, and practical differences at several prespecified coverage levels.",
+    "Add essential confidence-score baselines, including uncalibrated MSP, probability top-2 margin, predictive entropy, and an appropriate logit-based score such as energy.",
+    "Fully document datasets, OpenML identifiers and versions, splits, preprocessing, training-size restrictions, model implementations, hyperparameters, optimization, early stopping, calibration objectives, and GBDT output semantics.",
+    "Report calibration metrics before and after temperature scaling so that successful calibration can be separated empirically from selective-ranking performance.",
+    "Revise the title, abstract, introduction, experiments, discussion, and conclusion to remove claims of material consequence unless supported by practically meaningful, protocol-robust effects.",
+    "Release or include sufficient code, split metadata, prediction artifacts, and complete result tables to reproduce all primary and audit analyses."
+  ],
+  "change_requests": [
+    {
+      "request": "Define EAURC, delta EAURC, AAURC, the baseline or oracle curve, numerical integration, coverage grid, and score-difference direction consistently throughout the manuscript.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The primary endpoint is currently undefined and its sign appears inconsistent across the manuscript and supplied evidence, preventing interpretation of the central result.",
+      "text_only": true
+    },
+    {
+      "request": "Audit and rerun the monotone-calibration analysis, including exact rank correlations, pairwise inversions excluding ties, tie-aware equivalence, and synthetic unit tests for strictly increasing logistic mappings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Zero empirical rank preservation for theoretically order-equivalent logistic mappings suggests either a metric-definition error or an implementation defect that could undermine the mechanism analysis.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute pooled uncertainty using a hierarchical procedure with dataset-level resampling and models and seeds treated as repeated measurements; report sensitivity to alternative aggregation choices.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current bootstrap and sign-test units are unclear and may treat correlated observations as independent, producing invalid uncertainty estimates.",
+      "text_only": false
+    },
+    {
+      "request": "Add a complete table mapping the 15 datasets to sample sizes, feature types, number of classes, imbalance statistics, split sizes, preprocessing, and effective training sizes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Readers cannot assess benchmark diversity, difficulty, class imbalance, or whether the reported high average accuracy is representative without dataset-level information.",
+      "text_only": false
+    },
+    {
+      "request": "Add uncalibrated MSP, probability top-2 margin, predictive entropy, and energy or another standard logit-based failure-prediction score to the matched evaluation.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "related_work"
+      ],
+      "rationale": "A comparison of only raw logit margin and temperature-scaled MSP does not establish how either performs relative to standard alternatives or isolate the effects of representation, normalization, and calibration.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-dataset and per-model-family effects, confidence intervals, seed dispersion, and risk differences at prespecified operational coverages such as 50%, 80%, 90%, and 95%.",
+      "category": "new_figure",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The aggregate null result and vague heterogeneity figures are insufficient to assess effect magnitude, robustness, or practical relevance.",
+      "text_only": false
+    },
+    {
+      "request": "Specify the exact GBDT package, objective, native output API, link function, score representation, and transformation used for margin and MSP.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Top-2 differences and softmax probabilities have different meanings depending on whether tree outputs are logits, log-odds, coupled class scores, or probabilities.",
+      "text_only": true
+    },
+    {
+      "request": "Report NLL, Brier score, and a clearly specified multiclass calibration metric before and after temperature scaling.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The argument hinges on distinguishing calibration from ranking, but the manuscript does not show that temperature scaling actually improves calibration on these runs.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the central contribution and conclusion as a careful benchmark-specific null or mixed result unless protocol-robust, practically meaningful effects emerge after reanalysis.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Current statements that score choice is material or consequential overstate an effect whose pooled interval includes zero and whose wins and losses are nearly balanced.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to compare prior empirical evaluations of margin, entropy, MSP, energy, trust, and learned confidence scores, and state precisely what is new about the tabular benchmark.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The novelty claim cannot be evaluated from the present selective citation set, and several standard score families are mentioned without substantive comparison.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a reproducibility appendix with exact splits, preprocessing, hyperparameters, software versions, randomization controls, calibration fitting objectives, and links or hashes for code and result artifacts.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to reproduce either model training or the selective-evaluation pipeline.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question is useful and the matched benchmark design has promise, but the present paper lacks the methodological detail and baseline breadth expected at a top-tier conference. More importantly, the unexplained 90-versus-135 comparison count, undefined primary metric, ambiguous inferential hierarchy, and contradictory monotonicity audit prevent confidence in the central empirical record. These are scientific-validity issues requiring reanalysis, not merely presentation fixes.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The work could become a useful benchmark paper if the authors validate the ranking implementation, repair the statistical analysis, add essential baselines, report granular results, and provide full reproducibility details. These changes are substantial but remain aligned with the existing research question and dataset collection, so major revision is more appropriate than outright rejection.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The undefined primary metric, unclear statistical units, missing baselines and reproducibility details, and apparent contradiction in the monotone-ranking audit prevent validation of the central empirical conclusion."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The question is useful and the matched benchmark design has promise, but the present paper lacks the methodological detail and baseline breadth expected at a top-tier conference. More importantly, the unexplained 90-versus-135 comparison count, undefined primary metric, ambiguous inferential hierarchy, and contradictory monotonicity audit prevent confidence in the central empirical record. These are scientific-validity issues requiring reanalysis, not merely presentation fixes.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "high",
+        "rationale": "The work could become a useful benchmark paper if the authors validate the ranking implementation, repair the statistical analysis, add essential baselines, report granular results, and provide full reproducibility details. These changes are substantial but remain aligned with the existing research question and dataset collection, so major revision is more appropriate than outright rejection.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

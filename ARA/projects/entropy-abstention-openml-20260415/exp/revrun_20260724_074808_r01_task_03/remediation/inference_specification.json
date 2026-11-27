@@ -1,0 +1,121 @@
+{
+  "specification_version": "1.0",
+  "generated_from_prespecified_task": "task_03",
+  "primary_estimand": {
+    "name": "unweighted_mean_source_cluster_level_paired_change",
+    "contrast": "calibrated entropy E-AURC minus raw entropy E-AURC",
+    "interpretation": "negative values favor calibration",
+    "hierarchy": [
+      "pair calibrated and raw outcomes within run_id",
+      "average repeated runs within model and dataset view",
+      "average model means within dataset view",
+      "combine the three mfeat views by an unweighted mean",
+      "average the resulting source-cluster changes with equal source-cluster weight"
+    ],
+    "mfeat_cluster_id": "mfeat_source_cluster",
+    "mfeat_views": [
+      "12_mfeat_factors",
+      "14_mfeat_fourier",
+      "16_mfeat_karhunen"
+    ],
+    "source_cluster_count": 13
+  },
+  "primary_comparisons": [
+    {
+      "calibration_method": "temperature",
+      "calibration_regime": "full",
+      "reference": "raw/full",
+      "score_name": "entropy",
+      "outcome": "eaurc"
+    },
+    {
+      "calibration_method": "vector_scaling",
+      "calibration_regime": "full",
+      "reference": "raw/full",
+      "score_name": "entropy",
+      "outcome": "eaurc"
+    },
+    {
+      "calibration_method": "isotonic_ovr",
+      "calibration_regime": "full",
+      "reference": "raw/full",
+      "score_name": "entropy",
+      "outcome": "eaurc"
+    },
+    {
+      "calibration_method": "dirichlet_odir",
+      "calibration_regime": "full",
+      "reference": "raw/full",
+      "score_name": "entropy",
+      "outcome": "eaurc"
+    }
+  ],
+  "hypothesis_tests": {
+    "primary": {
+      "test": "paired Wilcoxon signed-rank",
+      "alternative": "less",
+      "alternative_statement": "calibrated entropy E-AURC is lower than raw entropy E-AURC",
+      "zero_method": "Pratt",
+      "continuity_correction": false,
+      "scipy_method": "auto"
+    },
+    "accuracy_and_safety_diagnostics": {
+      "test": "paired Wilcoxon signed-rank",
+      "alternative": "two-sided",
+      "zero_method": "Pratt",
+      "multiplicity_role": "descriptive; outside the primary Holm family"
+    }
+  },
+  "confidence_intervals": {
+    "confidence_level": 0.95,
+    "construction": "percentile cluster bootstrap of the paired source-cluster changes",
+    "replicates": 10000,
+    "seed": 20260724,
+    "resampling_unit": "source_cluster",
+    "sample_size_per_replicate": 13,
+    "pairing": "each sampled cluster index carries calibrated and raw outcomes together",
+    "mfeat_handling": "the combined mfeat source cluster is resampled once, never as three views",
+    "common_resamples": "the same deterministic index schedule is used for every complete comparison"
+  },
+  "multiplicity": {
+    "procedure": "Holm step-down family-wise error correction",
+    "family": [
+      "temperature_vs_raw",
+      "vector_scaling_vs_raw",
+      "isotonic_ovr_vs_raw",
+      "dirichlet_odir_vs_raw"
+    ],
+    "family_size": 4,
+    "alpha": 0.05,
+    "applies_to": "prespecified one-sided primary entropy E-AURC tests"
+  },
+  "tie_policy": {
+    "headline": "exact-score ties retain input order through stable mergesort",
+    "sensitivity": "within a tie group of size g containing w errors after E prior errors, expected risk at within-group offset t is (E + t*w/g)/(k0+t); this is analytic, not Monte Carlo",
+    "inference_use": "stable-order audited E-AURC is primary; analytic tie expectation is a sensitivity diagnostic"
+  },
+  "moderators": {
+    "class_count": "post-hoc descriptive bands only; no inferential p-value",
+    "calibration_set_size": "prespecified reduced ODIR sensitivity summarized descriptively; no moderator test"
+  },
+  "baseline_separation": {
+    "fixed_scores": "unsupervised scores computed from fixed raw probabilities",
+    "supervised_rejectors": "learned logistic rejectors trained from calibration labels and reported in a separate family"
+  },
+  "software": {
+    "python": "3.12.3",
+    "packages": {
+      "numpy": "2.3.4",
+      "pandas": "2.3.3",
+      "scipy": "1.16.3",
+      "matplotlib": "3.10.7",
+      "pyarrow": "23.0.1"
+    },
+    "signatures": {
+      "scipy.stats.wilcoxon": "(x, y=None, zero_method='wilcox', correction=False, alternative='two-sided', method='auto', *, axis=0, nan_policy='propagate', keepdims=False)",
+      "numpy.quantile": "(a, q, axis=None, out=None, overwrite_input=False, method='linear', keepdims=False, *, weights=None, interpolation=None)",
+      "pandas.DataFrame.merge": "(self, right: 'DataFrame | Series', how: 'MergeHow' = 'inner', on: 'IndexLabel | AnyArrayLike | None' = None, left_on: 'IndexLabel | AnyArrayLike | None' = None, right_on: 'IndexLabel | AnyArrayLike | None' = None, left_index: 'bool' = False, right_index: 'bool' = False, sort: 'bool' = False, suffixes: 'Suffixes' = ('_x', '_y'), copy: 'bool | None' = None, indicator: 'str | bool' = False, validate: 'MergeValidate | None' = None) -> 'DataFrame'",
+      "matplotlib.figure.Figure.savefig": "(self, fname, *, transparent=None, **kwargs)"
+    }
+  }
+}

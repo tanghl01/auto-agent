@@ -1,0 +1,37 @@
+{
+  "schema_version": "ara.missingness-calibration-repair.v2",
+  "created_after": "calibration_pilot_v1_no_go",
+  "status": "frozen_for_exploratory_repair",
+  "evidence_mode": "exploratory_repair",
+  "retained_negative_result": "Unshrunk pattern-specific temperature scaling did not improve mean worst-pattern ECE over global temperature scaling on any of the three pilot datasets.",
+  "repair_hypothesis": "Partial pooling of group temperatures toward the global temperature reduces small-group variance and can improve worst-pattern ECE without degrading global ECE.",
+  "unchanged_components": {
+    "datasets": [181, 30, 40670],
+    "missingness_regimes": ["mcar", "mar", "structured"],
+    "missingness_rates": [0.1, 0.2, 0.4],
+    "models": ["logistic_regression", "hist_gradient_boosting"],
+    "splits": "reuse_v1_frozen_train_calibration_test_indices",
+    "minimum_pattern_support": 30
+  },
+  "new_methods": [
+    {
+      "name": "shrunk_pattern_temperature_30",
+      "prior_effective_sample_size": 30
+    },
+    {
+      "name": "shrunk_pattern_temperature_100",
+      "prior_effective_sample_size": 100
+    },
+    {
+      "name": "shrunk_pattern_temperature_300",
+      "prior_effective_sample_size": 300
+    }
+  ],
+  "selection_rule": "Select at most one shrinkage strength using mean development-cell worst-pattern ECE; any selected strength must then be frozen before new datasets or confirmatory seeds are opened.",
+  "repair_gate": {
+    "worst_pattern_requirement": "Mean worst-pattern ECE improves over global temperature scaling on at least two of three pilot datasets.",
+    "global_noninferiority_tolerance": 0.01,
+    "nll_safety_requirement": "Mean NLL degradation versus global temperature scaling is no greater than 0.02 on every pilot dataset."
+  },
+  "confirmatory_unlocked": false
+}

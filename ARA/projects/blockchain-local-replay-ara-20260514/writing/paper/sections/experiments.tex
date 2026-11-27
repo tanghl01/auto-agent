@@ -1,0 +1,73 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments are designed as a small audited case study of historical replay evidence rather than as a population-level estimate of replay feasibility across DeFi incidents. The corpus contains 12 disclosed incident units drawn from Ethereum, Polygon, EOS, Sui, Terra, and multi-EVM settings. Each unit is normalized into a fixed evidence record with chain attribution, protocol or incident identity, disclosed narrative, and any locally available replay artifacts such as contract references, transaction anchors, or executable harnesses. This design follows prior smart-contract security work showing that vulnerability claims depend on the quality of code-level, transaction-level, and environment-level evidence rather than on labels alone \citep{atzei2017survey, luu2016making, tsankov2018securify, feist2019slither, zhang2020txspector}. The unit of analysis is therefore the incident case itself, not a scanner finding, code location, or blocker subtype count.
+
+We evaluate each case against a three-level evidence ladder with operational semantics. Level~1 denotes narrative or inventory support: the incident is historically disclosed and has enough attribution and artifact metadata to remain in the audited corpus. Level~2 denotes executable-harness support: a case-specific local replay test exists and is concrete enough to be run against a historical fork configuration. Level~3 denotes archive-backed replay verification: the targeted historical replay test executes against the specified fork block and terminates with a passing outcome under the configured environment. A case does not move to Level~3 merely because a harness exists, a transaction is known, or execution starts. Conversely, failure to reach Level~3 does not negate that an incident historically occurred; it limits the evidentiary strength that can be claimed from the available artifacts.
+
+Figure~\ref{fig:experiment_setup} summarizes the pipeline. We first audit the corpus inventory, then determine which cases have executable harnesses, and finally attempt historical replay only for that implemented subset. To keep the accounting auditable, all quantitative statements in this section are derived from fixed per-incident statuses that reconcile to the 12-case corpus. We do not aggregate auxiliary blocker tallies that use other denominator conventions into corpus-level frequencies. This separation is deliberate: prior work on exploit synthesis, fuzzing, and runtime monitoring suggests that executable behavior often turns on environmental details that remain invisible in narrative summaries or partial code excerpts \citep{kalra2018zeus, torres2021confuzzius, rodler2019sereum, so2020verismart, so2021smartest}. The setup is therefore intentionally conservative. Replay is treated as a confirmatory test only when historical state, harness behavior, and case-specific pass criteria all align within the same reconstructed execution context.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for the audited case study. The workflow starts from a fixed 12-incident corpus, separates narrative support from harness-backed executability, and applies archive-backed replay only to the implemented subset so that confirmatory claims are reserved for historically passing executions.}
+\label{fig:experiment_setup}
+\end{figure}
+
+\subsection{Main Results}
+
+Table~\ref{tab:experiment-results} provides the incident-resolved accounting used throughout this section. All 12 cases satisfy Level~1 because each remains a normalized disclosed incident with sufficient attribution metadata. Only three cases satisfy Level~2 and can be replay-attempted under the current artifact set: Euler Finance on Ethereum, BonqDAO \& AllianceBlock on Polygon, and Lendf.Me on Ethereum. The remaining nine cases stay at Level~1 because no replayable harness is available in the current corpus, including three non-EVM cases for which the first missing component is a compatible harness rather than an absence of historical reporting.
+
+Only one of the three replay-attempted cases reaches Level~3. Euler Finance verifies at fork block 16{,}817{,}995 through the case-specific \texttt{test\_EulerReplay} target and is therefore the single confirmatory replay in the corpus. BonqDAO \& AllianceBlock is executable at the harness level but fails during archive-backed replay at fork block 38{,}792{,}977 because the configured provider reports that the required historical state is unavailable. Lendf.Me likewise has an executable harness, anchored at fork block 9{,}899{,}725 through \texttt{test\_LendfMeReplay}, but diverges during execution with a \texttt{SafeMath: subtraction overflow}. The reconciled corpus counts are thus 9 narrative-only cases, 2 executable-but-unverified cases, and 1 replay-verified case. Within the implemented subset, requiring Level~3 evidence downgrades two of the three Level~2 cases.
+
+The inferential scope of this result is deliberately narrow. The evidence shows that, in this audited 12-case corpus, harness availability would overstate confirmatory support relative to historically passing replay. It does not establish a general replay success rate for DeFi incident corpora, because only three cases are currently implemented and only one passes end-to-end historical verification. Figure~\ref{fig:quality_by_task} should therefore be read as a case-study evidence ladder: it visualizes how evidentiary status contracts under stricter execution requirements, not a benchmark-wide law of exploit reproducibility. This distinction aligns with prior analyses of DeFi attacks showing that exploit narratives, transaction traces, and code-level hypotheses frequently diverge unless execution context is reconstructed explicitly \citep{daian2020flashboys, qin2021flashloans, werner2021sokdefi, zhou2023sokdefiattacks}.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Incident-level evidence accounting for the fixed 12-case corpus. Every quantitative claim in this section is computed from these per-incident statuses rather than from auxiliary blocker tallies with different denominator conventions.}
+\label{tab:experiment-results}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{p{3.2cm}p{1.1cm}p{0.8cm}p{2.2cm}p{6.0cm}p{1.7cm}}
+\hline
+Incident unit & Chain & Harness & Fork block / test & Replay outcome or first blocker & Evidence tier \\
+\hline
+flash.sx & EOS & No & --- & Not attempted: non-EVM harness missing & L1 narrative-only \\
+Beanstalk & Ethereum & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+Cream Finance & Ethereum & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+Euler Finance & Ethereum & Yes & 16{,}817{,}995 / \texttt{test\_EulerReplay} & Verified historical replay & L3 replay-verified \\
+Fei Protocol \& Rari Capital & Ethereum & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+Lendf.Me & Ethereum & Yes & 9{,}899{,}725 / \texttt{test\_LendfMeReplay} & Failed: \texttt{SafeMath: subtraction overflow} & L2 executable, unverified \\
+UwU Lend & Ethereum & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+xToken & Ethereum & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+Balancer V2 & Multi-EVM & No & --- & Not attempted: replay harness missing & L1 narrative-only \\
+BonqDAO \& AllianceBlock & Polygon & Yes & 38{,}792{,}977 / \texttt{test\_BonqReplayTx1} & Failed: provider reported historical state unavailable & L2 executable, unverified \\
+Cetus & Sui & No & --- & Not attempted: non-EVM harness missing & L1 narrative-only \\
+Mirror Protocol & Terra & No & --- & Not attempted: non-EVM harness missing & L1 narrative-only \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quality_by_task.png}
+\caption{Distribution of the 12 audited incident units across the evidence ladder. The contraction from three executable cases to one replay-verified case occurs entirely at the transition from harness availability to historically passing replay.}
+\label{fig:quality_by_task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The three implemented cases separate two distinct nonverification mechanisms from one confirmatory success. BonqDAO \& AllianceBlock is blocked before semantic validation can begin: under the configured Polygon archive source, the replay harness requests historical state that the provider does not return. This outcome is informative about the current replay environment, but it is not evidence that the incident itself is intrinsically unreplayable. The appropriate claim is therefore provider-sensitive and descriptive. The case shows that a concrete harness can still fail to support Level~3 evidence when archive-state recovery is contingent on infrastructure choices outside the incident logic itself.
+
+Lendf.Me fails at a different stage. Its replay attempt progresses to execution and then terminates with a \texttt{SafeMath: subtraction overflow}. That signature localizes the nonverification to the replay logic, assertion, or environment-assumption layer rather than to missing archive access. At the same time, the observed symptom does not by itself identify a unique root cause. On the present evidence, the divergence could reflect a harness defect, an anchoring mismatch in reconstructed state, or a historically meaningful semantic discrepancy between the replayed environment and the disclosed incident narrative. For that reason, Lendf.Me remains a descriptive execution-divergence case rather than a confirmatory negative result. Historical executability and replay-faithful semantics are related but analytically distinct properties \citep{feist2019slither, zhang2020txspector, rodler2019sereum, so2021smartest}.
+
+Euler Finance is the only case that satisfies both prerequisites for Level~3 evidence in the current study: the required archive state is obtainable, the case-specific replay target executes under the reconstructed environment, and the test outcome is recorded as a pass. Even here, the evidentiary claim is intentionally narrow. The verified status establishes one end-to-end historical replay under the present artifacts and provider configuration; it is not used to imply exhaustive robustness to nearby perturbations or cross-provider equivalence. Figure~\ref{fig:mechanism-diagnostics} therefore functions as a calibration diagram rather than a binary scorecard on exploit historicity. Across the implemented subset, replay changes not only how many cases remain in the strongest tier, but also why cases are excluded from that tier, making the final corpus more explicit about which statements are confirmatory and which remain descriptive \citep{luu2016making, tsankov2018securify, nikolic2018greedy, kalra2018zeus, so2020verismart}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for the three replay-attempted cases. One case remains confirmatorily supported, one is blocked by provider-side archive-state unavailability, and one diverges during execution, showing that nonverification does not collapse into a single negative bucket.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

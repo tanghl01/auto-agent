@@ -1,0 +1,196 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually careful about distinguishing observed traces, reconstructed summaries, and missing evidence, and it correctly avoids interpreting undefined downstream metrics as behavioral zeros.",
+    "The stage-wise framing—dispatch, load, render, decode, and score—is a useful reporting discipline for preventing infrastructure failures from being mistaken for model reasoning failures.",
+    "The central empirical statement is appropriately narrow: one execution trace fails during dataset loading when a GSM8K-labeled route resolves to ybisk/piqa.",
+    "The limitations and conclusion explicitly state that the evidence does not establish the efficacy or failure of compressed chain-of-thought prompting.",
+    "The manuscript identifies important missing reproducibility artifacts, including prompts, compression rules, parsers, dataset revisions, model revisions, decoding parameters, seeds, and invocation commands."
+  ],
+  "weaknesses": [
+    "The evidence base is too limited for a top-tier research contribution: the only directly observed execution is a single pre-generation loader failure, while the remaining 42-condition discussion is based on summaries whose construction and fidelity cannot be independently verified.",
+    "The paper does not establish whether the ybisk/piqa resolution is caused by the audited stack, an incorrect rerun command, stale configuration, mislabeled metadata, or an artifact-recovery error. Without the invocation and dispatch configuration, even the claimed routing problem is only suggestive.",
+    "The manuscript inconsistently reports 14,000 primary per-example rows in the method and 14,400 in the experiments and recovered summary. This undermines confidence in the reconstruction ledger.",
+    "The provenance accounting is ambiguous: the abstract describes seven run records marked as replay attempts, whereas the evidence summary describes seven confirmed rerun artifacts. Runs, files, traces, summaries, and conditions are different units but are sometimes compared as though they formed one ledger.",
+    "The original failure artifact labels the event a schema failure, while the manuscript calls it a loader/dispatch incompatibility. The latter is more plausible, but the taxonomy needs a documented mapping and should distinguish direct observations from inferred causes.",
+    "The reported error is consistent with a known compatibility boundary in the dataset-loading library, but the paper does not record the exact library version, dataset revision, cache state, or minimal reproducer needed to make the observation independently reproducible.",
+    "The 18-condition table lists nominal examples and seeds for reconstructed cells without reporting where each value came from, whether example identifiers exist, or whether any row-level outputs are authentic. The table risks conveying substantially more experimental coverage than was observed.",
+    "The main-results table reports zero observed conditions even though one observed execution trace exists. Although the note explains that the trace cannot be keyed to the grid, the terminology remains confusing: observed attempted conditions, observed generation conditions, and scored conditions should be separate columns.",
+    "Several figures are described as quality or mechanism diagnostics despite the absence of observed behavioral measurements. Without the figure data and explicit visual encoding of observed versus reconstructed versus missing states, these figures may inadvertently imply quantitative results.",
+    "The statistical protocol is largely hypothetical. No confidence intervals, paired tests, effect sizes, or uncertainty estimates are scientifically interpretable when there are no observed matched generations, so the budget-parity formalism does not produce a result.",
+    "The related-work section is generic and does not adequately engage with benchmark auditing, data provenance, evaluation-harness validation, artifact reconstruction, or dataset-versioning literature—the areas most directly relevant to the actual contribution.",
+    "The paper provides neither a repaired rerun nor a negative control showing that the intended GSM8K route loads successfully in a known-good environment. Consequently, it does not localize the failure beyond one stack trace.",
+    "Most methodological definitions describe the intended evaluation rather than the audit actually performed. This creates a mismatch between the paper's formal detail and its very small body of direct evidence.",
+    "The archive and reconstruction procedure are not sufficiently specified for independent verification: inclusion criteria, file discovery rules, deduplication, artifact hashing, reconstruction transformations, and handling of conflicts are absent.",
+    "As written, the contribution is primarily a case report and reporting recommendation, rather than a sufficiently broad or validated scientific result for NeurIPS, ICML, or ACL."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly narrows the claim and avoids presenting the archive as evidence about compressed CoT efficacy. However, it should state more directly that the study has one observed failed execution and no observed generation-level comparison. The phrase \"18-condition primary audit and 24-condition budget-parity extension\" overstates empirical coverage unless immediately qualified as an audit of reconstructed records. The introduction should also distinguish the directly observed facts—GSM8K-oriented label, ybisk/piqa dataset name, loader exception—from the inference that a dispatch mismatch occurred. A precise research question and explicit audit acceptance criteria would sharpen the contribution.",
+    "related_work": "The section emphasizes CoT and scaling literature, but those topics are secondary to the paper's actual contribution. It needs a substantive comparison with prior work on computational reproducibility, ML artifact auditing, benchmark contamination and versioning, evaluation-harness discrepancies, data provenance, and failure taxonomy design. The authors should explain what is new relative to established reproducibility checklists and stage-aware logging practices. Claims about reproducibility studies of LLM evaluation currently lack direct citations.",
+    "preliminaries": "There is no dedicated preliminaries section; the relevant setup appears in method and experiments. The manuscript should define its units unambiguously: run record, artifact, trace, condition, seed row, example row, reconstructed summary, missing record, and observed condition. It should also define whether \"observed\" requires decode output or merely an execution trace. The counts 7, 205, and 22 need a mutually exclusive accounting universe and derivation. The discrepancy between 14,000 and 14,400 primary rows must be corrected.",
+    "proof": "There is no mathematical proof, and none is required for this empirical audit. Nevertheless, the main causal inference functions like an argument that needs explicit premises. The traceback proves that a specific call to the dataset loader encountered ybisk/piqa and failed on piqa.py; it does not by itself prove that the intended GSM8K dispatch logic was defective. The paper should provide the command, configuration resolution, and dispatch mapping—or weaken the conclusion to a label/source inconsistency observed in the recovered record.",
+    "formalization": "The equations for exact match, infrastructure metrics, budget parity, and executability are reasonable definitions but are not instantiated with observed data. V and V_obs also collapse condition- and instance-level events and omit seed indices despite the surrounding discussion emphasizing seeds. The authors should either simplify these definitions to match the audit evidence or provide a machine-readable cell-level ledger that instantiates every predicate. The reconstruction procedure itself requires formalization more urgently than standard metric definitions: source priority, conflict resolution, deduplication, transformations, and uncertainty labels should be specified.",
+    "sharpness": "The scope limitations are candid and constitute the strongest aspect of the paper. Even so, the title's phrase \"Audit of a Reproduced ... Evaluation Stack\" can suggest broader reproduction than one failed trace supports. A title emphasizing an archived-stack provenance case study would be more accurate. The manuscript should remove or redesign behavioral-quality figures unless they exclusively visualize provenance and execution-stage coverage. For top-tier publication, the work needs broader validation across multiple archived stacks or a repaired end-to-end rerun demonstrating how provenance-aware conclusions differ from naive aggregate interpretation."
+  },
+  "required_changes": [
+    "Provide a complete, machine-readable provenance ledger linking every reported count and condition to source artifacts, hashes, discovery rules, reconstruction operations, and evidence status.",
+    "Resolve the 14,000 versus 14,400 row inconsistency and audit all counts for agreement across the abstract, method, experiments, tables, and archive summaries.",
+    "Separate directly observed facts from causal inferences about dispatch. Either supply the invocation and configuration chain proving that GSM8K was incorrectly routed to ybisk/piqa or describe the finding only as a recovered label/source inconsistency.",
+    "Reproduce the loader failure with exact package versions, dataset revision, command, environment metadata, and a minimal executable example.",
+    "Run a repaired end-to-end evaluation on at least a small, preregistered subset of intended conditions, including matched direct, verbose CoT, and compressed CoT prompts on identical examples and seeds.",
+    "Report attempted, loaded, rendered, decoded, and scored coverage separately rather than using a single ambiguous observed-condition count.",
+    "Document the prompts, compression transformations, answer extractors, schema validators, decoding budgets, seed list, and model/tokenizer revisions required to interpret the intended comparison.",
+    "Replace behavior-oriented result figures with provenance and stage-coverage visualizations unless genuine decoded outputs are obtained.",
+    "Expand related work to cover benchmark and evaluation-harness auditing, artifact provenance, dataset versioning, and reproducibility studies, and state the incremental methodological contribution over existing practices.",
+    "Clarify and consistently apply the failure taxonomy, especially the distinction among dispatch mismatch, loader compatibility failure, input-schema failure, and inferred routing error."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title and abstract to state explicitly that this is a provenance case study based on one observed failed execution and reconstructed archive summaries, with no observed behavioral comparison.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing can be read as an audit of a reproduced 42-condition stack, although only one unkeyed pre-generation failure is directly observed.",
+      "text_only": true
+    },
+    {
+      "request": "Add a precise definition and mutually exclusive accounting of runs, artifacts, traces, condition records, seed rows, example rows, reconstructed summaries, and missing files.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The provenance counts currently mix units and cannot be independently reconciled.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the primary-row count discrepancy between 14,000 and 14,400 and verify every reported total against the provenance ledger.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Internal numerical inconsistency is particularly damaging in a paper whose central contribution is provenance discipline.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a minimal reproducible loader test with the exact datasets-library version, dataset revision, cache settings, invocation, and resolved dataset identifier.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The single central empirical observation must be independently reproducible and localized beyond a copied traceback.",
+      "text_only": false
+    },
+    {
+      "request": "Recover or reconstruct the configuration-resolution chain and test whether the GSM8K-labeled command actually dispatches to ybisk/piqa.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without this evidence, a routing defect is plausible but not established; metadata mislabeling or an incorrect rerun command remain alternative explanations.",
+      "text_only": false
+    },
+    {
+      "request": "After repairing dataset loading, run an end-to-end smoke test on identical examples for direct, verbose CoT, and compressed CoT, recording stage-level outcomes and raw decoded outputs.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "At least one successful path is necessary to validate that the proposed audit framework can distinguish loader, rendering, decoding, parsing, and scoring failures.",
+      "text_only": false
+    },
+    {
+      "request": "Create and release a cell-level provenance and execution-stage matrix with separate columns for attempted, dispatched, loaded, rendered, decoded, parsed, and scored status.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "This artifact is the natural empirical product of the paper's stated contribution and would eliminate ambiguity around \"zero observed conditions.\"",
+      "text_only": false
+    },
+    {
+      "request": "Replace quality-by-task and mechanism figures with a provenance-flow diagram and a stage-coverage matrix unless actual generation-level observations become available.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Behavior-oriented figures are not supported by the available evidence, whereas provenance visualizations would directly communicate the audit result.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the literature review with direct comparisons to evaluation-harness reproducibility, benchmark versioning, dataset-loader deprecation, and artifact-provenance work.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty of stage-aware provenance reporting cannot be assessed against the current CoT-heavy bibliography.",
+      "text_only": true
+    },
+    {
+      "request": "If the paper retains any claim about compressed CoT evaluation, add a conventional end-to-end baseline using a maintained evaluation harness and the same model, examples, prompts, seeds, and token budgets.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A known-good baseline is needed to determine whether the failure belongs to the archived stack, the contemporary environment, or the experimental specification.",
+      "text_only": false
+    },
+    {
+      "request": "Rewrite the failure taxonomy so the recorded library error is classified as an observed loader compatibility failure, while dispatch mismatch and schema mismatch are separately marked as hypotheses unless directly evidenced.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Conflating observations with inferred causes weakens the otherwise careful provenance discipline.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is commendably honest and presents a useful reporting principle, but its scientific evidence consists of one unkeyed loader failure and unverifiable reconstructed summaries. It neither evaluates compressed CoT nor demonstrates a sufficiently broad or novel infrastructure-audit result. The missing invocation, provenance ledger, successful control path, and repaired rerun prevent validation of the central causal interpretation. These are substantive empirical gaps that cannot be fixed through exposition alone."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "A substantially expanded provenance study could become publishable, particularly if it releases a rigorous artifact ledger, reproduces and localizes the routing failure, validates the audit framework on successful and failed controls, and includes repaired matched-condition reruns. Those additions would materially change the evidence base and require a new review cycle rather than ordinary revision."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "Only one pre-generation failure is directly observed, with insufficient metadata to establish its cause or support a broader audit contribution."
+  }
+}

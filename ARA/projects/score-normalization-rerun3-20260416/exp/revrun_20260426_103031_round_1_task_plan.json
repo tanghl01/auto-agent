@@ -1,0 +1,91 @@
+{
+  "project_title": "Targeted Revision Remediation for Multiclass Selective Classification on Public Tabular Benchmarks",
+  "research_question": "Can class-conditional score normalization be defended as a useful post-hoc abstention rule on public multiclass tabular benchmarks once AURC is defined precisely, uncertainty is reported, and strong class-heterogeneity and conformal baselines are added?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Audit existing artifacts and recompute inferential selective metrics",
+      "type": "analysis",
+      "description": "Load the existing per-dataset prediction and selective-metric artifacts already present in the workspace, then recompute AURC with an explicit protocol, selective risk at fixed coverage, coverage deviation at target coverages, and uncertainty estimates using dataset-level bootstrap or repeated-split resampling. This task locks down the statistical unit of inference and quantifies whether the observed gains are stable or just descriptive.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment outputs under the relevant project artifact directories",
+        "Per-dataset prediction files, risk-coverage curves, and metric tables already saved locally",
+        "Target coverage grid and evaluation protocol settings"
+      ],
+      "outputs": [
+        "AURC definition and computation manifest with integration limits and discretization rules",
+        "Per-dataset metric table with means, standard errors, and confidence intervals",
+        "Coverage-deviation summary at target coverages such as 0.90, 0.95, and 0.99",
+        "Bootstrap or repeated-split uncertainty report for main selective metrics"
+      ],
+      "success_criteria": "The script produces a reproducible metric bundle that explicitly defines AURC, reports uncertainty for all key selective metrics, and can be traced back to the existing local artifacts without retraining.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that scans the existing results directories, standardizes curve formats, computes AURC from the discrete risk-coverage curve, adds bootstrap CIs over dataset-split units, and exports CSV/JSON summaries plus a compact audit log."
+    },
+    {
+      "id": "task_02",
+      "name": "Add one strong heterogeneity-aware baseline",
+      "type": "baseline",
+      "description": "Using the existing saved predictions, evaluate one baseline that directly addresses class heterogeneity and one ablation that tests the conditioning choice. The baseline should be conformal or rejector-based rather than another cosmetic score variant, and the ablation should compare predicted-class conditioning against a true-class or hybrid conditioning rule on the same fixed outputs.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing validation/test score outputs from prior runs",
+        "Class-frequency summaries and per-class score distributions",
+        "Implementation settings for a selective conformal or learned-rejector control"
+      ],
+      "outputs": [
+        "Baseline comparison table for the heterogeneity-aware control versus class-conditional normalization",
+        "Ablation table for predicted-class conditioning versus true-class or hybrid conditioning",
+        "Per-class acceptance-rate and dispersion metrics at fixed global coverage"
+      ],
+      "success_criteria": "The script yields a directly comparable strong baseline and conditioning ablation on the same held-out outputs, with no model retraining, and produces metrics that speak to class comparability and practical coverage alignment.",
+      "estimated_compute": "low",
+      "code_hint": "Implement a lightweight conformal selective baseline or threshold-per-class rule on saved scores, then compute acceptance dispersion across classes, per-class coverage, and paired deltas versus the proposed normalization using only stored predictions and labels."
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate revision tables and figures for the paper",
+      "type": "analysis",
+      "description": "Merge the recomputed inferential metrics and the new baseline results into final tables and figures suitable for the revision. This task should make the claim narrower if needed, separate confirmatory from descriptive findings, and produce the exact artifacts needed to update the manuscript.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Metric tables and uncertainty estimates from task_01",
+        "Baseline and ablation tables from task_02",
+        "Existing figure/table conventions from the project"
+      ],
+      "outputs": [
+        "Final summary CSV/JSON with overall and per-dataset results",
+        "Publication-ready tables for AURC, coverage deviation, and per-class acceptance dispersion",
+        "Figures for risk-coverage curves, uncertainty bars, and classwise acceptance balance",
+        "A short machine-readable claim reconciliation file marking confirmatory versus descriptive findings"
+      ],
+      "success_criteria": "The script generates a self-contained analysis bundle that resolves the AURC/coverage ambiguity, shows uncertainty, and makes the remaining claim limits explicit enough for revision text updates.",
+      "estimated_compute": "low",
+      "code_hint": "Load the outputs from the first two scripts, compute aggregate statistics and paired tests, generate seaborn/matplotlib figures, and export final tables plus a compact claim-audit JSON for manuscript revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts and prediction outputs already present in the workspace",
+      "Optional public OpenML artifacts only if a missing metadata field must be reconstructed"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

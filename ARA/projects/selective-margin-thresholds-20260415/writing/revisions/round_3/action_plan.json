@@ -1,0 +1,223 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Add a reproducibility table listing datasets, sample sizes, class counts, task type, split sizes, preprocessing, base learner, hyperparameters, calibration algorithm, seeds, and the exact records included in each aggregate.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current descriptions such as lightweight tabular classifier and fixed post-hoc map do not define a reproducible method or experiment.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the target-coverage fallback and give executable pseudocode covering grid boundaries, ties, empty acceptance, and AURC endpoints.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Under the stated unique-score grid, the minimum score normally gives full coverage, making target coverages up to 0.95 feasible; the current fallback is therefore unclear or erroneous.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify that ECE evaluates the probability predictor rather than the margin selection rule, state the number and construction of bins, and relabel aggregate tables accordingly.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current labels imply separate ECE values for selection scores even though the formal definition uses maximum-class confidence and some values are identical.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title and abstract to state that calibration improves pooled ECE only modestly and does not improve aggregate AURC over raw margin or maximum probability in the reported evidence.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "Foregrounding calibrated margin without its null ranking result can imply an empirical advantage that the reported numbers do not support.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title and abstract to state that calibration improves pooled ECE only modestly and does not improve aggregate AURC over raw margin or maximum probability in the reported evidence.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "Foregrounding calibrated margin without its null ranking result can imply an empirical advantage that the reported numbers do not support.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Report a dataset-level paired results table and risk–coverage curves for all central methods, including target attainment, accepted counts, and infeasibility rates.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Aggregate means hide dataset weighting, heterogeneity, failures, and whether validation-selected thresholds generalize to test data.",
+      "text_only": false
+    },
+    {
+      "request": "Specify and test the data-reuse policy for fitting the calibration map and selecting the threshold, using a separate split or cross-fitting as a sensitivity analysis.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Using the same finite sample for calibration fitting and operating-point optimization may overfit threshold selection and affects the interpretation of untouched-test performance.",
+      "text_only": false
+    },
+    {
+      "request": "Measure training time, inference latency, memory, parameter count, and stochastic forward-pass count for lightweight and heavy methods.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The practical justification relies on computational lightness, but no compute evidence is currently reported.",
+      "text_only": false
+    },
+    {
+      "request": "Add gradient-boosted tree and other strong lightweight tabular predictors, each evaluated with maximum probability, raw margin, and calibrated margin under the same protocol.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A tabular baseline paper cannot substantiate practical relevance using underspecified lightweight models while omitting the dominant non-neural model family discussed in its own motivation.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate a conformal or finite-sample risk-controlling comparator appropriate to the paper's target-risk and target-coverage setting.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The central operational framing concerns target risk and coverage, but the current procedure offers only empirical validation feasibility and is not compared with methods designed for control guarantees.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the central comparisons across multiple matched seeds or data splits and analyze paired task-level differences with repeat-aware uncertainty.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Irregular single-run records and pooled record-level means cannot establish stability or method differences.",
+      "text_only": false
+    },
+    {
+      "request": "Add per-dataset paired heavy-baseline results and rerun failed or incomplete configurations under matched seeds, splits, architecture capacity, and tuning budgets.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Four aggregate means, including a recorded failed MC-dropout run, are insufficient for a scientifically interpretable comparison.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The submission presents a sensible baseline protocol and is unusually candid about limitations, but it does not currently meet top-tier standards for novelty, reproducibility, or empirical support. The proposed method is a straightforward combination of established calibration and thresholding, the main AURC result shows no advantage over simpler scores, and the experimental account omits essential model, calibration, dataset, per-task, and repeated-run details. Repair requires substantial new experiments and analysis rather than editorial revision.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The baseline-centered direction could become a useful empirical resource, but doing so requires a new review cycle: complete protocol disclosure, repeated matched experiments, dataset-level paired inference, strong tree-based and risk-controlling baselines, and quantitative compute comparisons. These changes would materially redefine the evidentiary foundation of the paper.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central baseline is underspecified and supported mainly by non-independent pooled records without strong tabular baselines, repeated paired evaluation, or evidence that calibrated margin improves selective performance."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

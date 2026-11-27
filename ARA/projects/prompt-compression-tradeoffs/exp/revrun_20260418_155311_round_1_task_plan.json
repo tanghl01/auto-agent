@@ -1,0 +1,97 @@
+{
+  "project_title": "Targeted Revision Remediation for Prompt Compression Auditability and Baseline Strength",
+  "research_question": "Under the existing artifact constraints, can the paper make a defensible, auditable, benchmark-conditional claim about prompt compression by adding complete per-cell quantitative reporting, one strong matched-budget baseline, and a reconciled provenance trail from released artifacts to manuscript numbers?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit and Quantitative Reconciliation",
+      "type": "experiment",
+      "description": "Recompute all reported main-condition statistics directly from the existing run artifacts, build a provenance table that maps each manuscript/Table 1 number to source file, field, and computation, and generate a reconciled per-cell results table with n, absolute scores, retained-performance ratios, descriptive bootstrap confidence intervals, and flags for cells where compression exceeds the uncompressed baseline. This task also identifies and documents any mismatch between the manuscript scope and the released results_summary artifact.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment outputs in the local ARA artifact directory",
+        "Current manuscript headline numbers and Table 1 values",
+        "exp/results_summary.json and any per-example prediction/metric files already produced by the project"
+      ],
+      "outputs": [
+        "provenance_table.csv with manuscript number -> artifact path -> field -> computation mapping",
+        "reconciled_main_results.csv with one row per task x density x method x retain-ratio cell",
+        "scope_mismatch_report.json describing out-of-scope tasks/statistics and missing links",
+        "audit_log.json containing counts of recoverable vs unrecoverable manuscript values"
+      ],
+      "success_criteria": "At least 95% of manuscript and table values are either exactly reproduced or explicitly marked unrecoverable with reason; every main condition has per-cell n, absolute score, retained-performance ratio, and descriptive CI; all compressed-better-than-baseline cells are surfaced in the output.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that recursively scans artifact folders, loads JSON/CSV metrics, normalizes schema differences, recomputes metrics from raw per-example results when possible, bootstraps descriptive CIs with a fixed seed, and emits machine-readable provenance plus reconciled tables."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Strong-Baseline Matched-Budget Evaluation",
+      "type": "baseline",
+      "description": "Add one modern prompt-compression baseline and one explicit lightweight non-generative control under matched realized token budgets on a compact subset of the existing evaluation conditions. Recommended scope: reuse the released two tasks, keep the same model, evaluate only the most decision-relevant retain levels, and compare the paper's current extractive/abstractive/hybrid methods against (a) one established compressor such as LLMLingua-style budgeted compression if implementation is already feasible in the framework, or otherwise a public lightweight token/sentence saliency compressor, and (b) a clearly specified score-based baseline with full implementation details. Measure realized input tokens, output tokens, task score, retained-performance ratio, and total token cost.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing evaluation prompts/examples from the released artifact",
+        "Current model and inference pipeline already used in the paper",
+        "Public baseline implementation or reproducible local reimplementation compatible with the ARA framework",
+        "Condition list selected from the reconciled artifact audit"
+      ],
+      "outputs": [
+        "baseline_eval_results.jsonl with per-example predictions and token accounting",
+        "baseline_summary.csv with matched-budget comparisons across methods",
+        "baseline_spec.json documenting scoring function, chunking unit, model usage, hyperparameters, and realized budget enforcement"
+      ],
+      "success_criteria": "A strong baseline and a non-generative control are both executed successfully on the compact evaluation slice; realized token budgets are comparable across methods; outputs include input and output token counts plus task scores; the score-based baseline is fully specified and reproducible from the emitted config.",
+      "estimated_compute": "medium",
+      "code_hint": "Write one Python script that loads the existing examples, applies each compressor to hit target realized budgets, runs the same local model for inference, logs input/output token counts, computes task metrics, and saves per-example plus aggregated comparisons. Keep the slice small enough to finish within budget."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Synthesis Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate the reconciled artifact audit and compact baseline results into paper-ready tables and figures. Produce a final results table with absolute scores, retained-performance ratios, n, descriptive CIs, realized input/output/total token budgets, and baseline comparisons; generate one figure showing cost-performance tradeoffs and one figure or table marking confirmatory versus descriptive findings. The script should also emit a short machine-readable claim ledger that narrows unsupported claims and labels remaining results as descriptive where needed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "provenance_table.csv from task_01",
+        "reconciled_main_results.csv from task_01",
+        "baseline_summary.csv and baseline_eval_results.jsonl from task_02"
+      ],
+      "outputs": [
+        "final_table_main.csv",
+        "figure_cost_performance.png",
+        "figure_auditability_or_claim_status.png",
+        "claim_ledger.json with confirmatory vs descriptive claim labels",
+        "paper_ready_stats.json containing all values used in tables/figures"
+      ],
+      "success_criteria": "The final analysis produces at least one paper-ready table and one cost-performance figure directly tied to the blocking review items; every plotted or tabulated number can be traced back through the provenance outputs; the claim ledger explicitly narrows the paper to benchmark-conditional conclusions when evidence remains limited.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single analysis script that merges task_01 and task_02 outputs, computes final aggregated summaries, renders compact matplotlib/seaborn figures, and emits a JSON claim ledger that tags each main conclusion as confirmatory, descriptive, or unsupported."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "jsonschema",
+      "tqdm",
+      "transformers",
+      "datasets",
+      "torch"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts and evaluation outputs from the paper",
+      "Existing public datasets already referenced by the released artifact",
+      "One public prompt-compression baseline implementation or reproducible local reimplementation compatible with the current pipeline"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 80
+  }
+}

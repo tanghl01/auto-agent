@@ -1,0 +1,141 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually transparent about the artifact limitations, especially the gap between the earlier simulation narrative and the much narrower auditable real-output pilot.",
+    "The manuscript clearly separates agreement operators (exact match, embedding similarity, NLI-style agreement) and shows that they are not interchangeable even within the same pipeline.",
+    "The discussion of metric behavior under severe class imbalance and threshold sensitivity is careful and pedagogically useful.",
+    "The paper makes a commendable effort to avoid overclaiming in the current draft and reframes the contribution as an audit/pilot rather than a validated detector."
+  ],
+  "weaknesses": [
+    "The empirical foundation is too weak for a top-tier conference paper: only 180 automatically labeled rows are evaluated out of 600 scored rows, with 420 excluded from the main metrics.",
+    "The labels are heuristic and partially observed, yet the paper still reports detector-style ranking metrics without sufficiently validating whether the labeled subset is representative or whether the heuristic labels are reliable.",
+    "The main quantitative results are near chance to weak (best pooled AUROC 0.576 with wide confidence intervals), so the paper does not establish practically meaningful hallucination-screening performance.",
+    "The paper does not provide strong external baselines; lightweight internal comparators are insufficient for evaluating a hallucination-detection method against the state of the art.",
+    "The role of the simulation results is scientifically awkward: they motivate the work, but the real audited evidence contradicts them, leaving the paper with limited positive findings beyond 'the artifact is not sufficient.'",
+    "There is little analysis of failure modes, per-stratum behavior on the real labeled subset, calibration, threshold selection, or dependence across rows sharing the same question."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately cautious, and I appreciate that it distinguishes agreement from truth. However, it still spends substantial space motivating a detector-style problem while the actual contribution is closer to a negative pilot/audit. The introduction should more sharply foreground the core scientific question: whether agreement operators induce meaningfully different rankings under a severely constrained, partially labeled setup, and what can still be learned despite that limitation. It would also help to state earlier that the central empirical result is weak absolute performance and that the contribution is mainly methodological transparency.",
+    "related_work": "The related work is broad and generally accurate, but it over-emphasizes simulation-framed novelty relative to what the present paper actually delivers. Given the current scope, this section should more directly position the paper against reference-free hallucination detection, semantic entropy, self-consistency decoding, and claim-level factuality verification under partial labeling. It would benefit from a clearer statement of what is missing from the current evaluation compared with stronger factuality-verification work: manually validated labels, claim decomposition, retrieval-backed checking, and larger held-out evaluations. Right now, the literature review is somewhat more ambitious than the evidence in the paper.",
+    "method": "The method section is readable, but several key details remain underspecified for scientific evaluation. The automatic labeling heuristic needs a much more precise definition: what exact alias matching is used, how ambiguous generations are handled, what causes 420 rows to remain unlabeled, and whether unlabeled status correlates with model, temperature, answer length, or question type. The aggregation rule A_m is also left abstract; for reproducibility, the paper should explicitly define the score computation for each SCP variant. In addition, the treatment of rows as evaluation units is questionable because rows are not independent when multiple rows come from the same underlying question. The paper should clarify the statistical unit and discuss clustered dependence explicitly.",
+    "experiments": "This is the most problematic section scientifically. On the positive side, it is honest and the tables are easy to follow. However, the evaluation remains too narrow and too fragile to support more than a pilot note. The most important missing analyses are: representativeness of the 180 labeled rows relative to the 600 scored rows, per-model and per-temperature breakdowns on the real subset, per-stratum real-output results, uncertainty from repeated seeds/runs, and stronger baselines. The comparison between simulation and real-output evidence is useful, but it currently functions more as evidence that the original experimental framing was unreliable than as positive support for the method. The operational cost section is interesting but secondary given the weak performance; cost/performance tradeoffs are not very meaningful when all methods are close to chance in AUROC.",
+    "discussion": "The discussion is the strongest section of the paper because it is self-critical and largely aligned with the evidence. Still, it could go further in articulating what concrete scientific insight remains after the negative result. For example, are the observed operator differences stable enough to matter, or are they likely noise given the confidence intervals and partial labeling? The discussion should also more clearly separate lessons about metric behavior under skew from lessons about hallucination detection. At present, the paper may be more convincing as an evaluation-audit case study than as an SCP study, and the discussion should explicitly embrace or reject that identity.",
+    "conclusion": "The conclusion is appropriately modest and consistent with the paper's strongest claims. It correctly states that the work is methodological and diagnostic rather than benchmark-level. However, for a conference paper, the conclusion underscores the main issue: the present manuscript mostly argues that stronger validation is needed. That is a reasonable conclusion, but it also highlights that the current submission is not yet scientifically mature enough. The conclusion would be stronger if it tied the next-step requirements to specific experimental deficiencies demonstrated in the paper."
+  },
+  "required_changes": [
+    "Validate the labeling pipeline and quantify attrition bias: explain exactly why only 180 of 600 rows are labeled, compare labeled versus unlabeled rows across models/temperatures/strata, and assess whether the evaluated subset is representative.",
+    "Add stronger factuality and uncertainty baselines on the same evaluated subset; lightweight internal comparators are not enough for a hallucination-detection paper.",
+    "Report repeated-run uncertainty beyond bootstrap CIs over the same fixed sample, including multiple random seeds for generation and, if applicable, question selection.",
+    "Clarify the exact scoring and aggregation formulas for SCP-Exact, SCP-Embed, and SCP-NLI so the method is reproducible.",
+    "Revise the title, abstract, and framing so the paper is explicitly presented as an audit/pilot with weak real-output evidence, not as a detector study.",
+    "Analyze dependence and grouping effects arising from multiple rows per question, rather than treating all 180 rows as effectively independent evaluation points."
+  ],
+  "change_requests": [
+    {
+      "request": "Retitle and rewrite the title/abstract/front-matter framing so the contribution is explicitly an artifact audit and partially labeled pilot, with no residual implication of validated hallucination detection performance.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The paper's current evidence only supports a narrow pilot/audit claim, and any detector-style framing would overstate the findings.",
+      "text_only": true
+    },
+    {
+      "request": "Define the automatic labeling pipeline in full detail, including alias matching rules, failure cases, the precise cause of unlabeled rows, and the exact aggregation formulas used for each SCP variant.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current method is not reproducible enough, and the reliability of the labels is central to interpreting every reported metric.",
+      "text_only": true
+    },
+    {
+      "request": "Add an attrition analysis comparing the 180 labeled rows and 420 unlabeled rows by model, temperature, question stratum, answer characteristics, and any other available metadata.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without showing that the labeled subset is not severely biased, the reported AUROC/PR-AUC/F1 numbers may not reflect the broader scored pool at all.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger external baselines for factuality/hallucination screening on the same subset, preferably including at least one retrieval- or claim-verification-style baseline and one stronger uncertainty baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current baselines are too weak to support comparative claims in a hallucination-detection setting.",
+      "text_only": false
+    },
+    {
+      "request": "Report repeated-seed experiments for generation and scoring, and quantify variance across runs rather than relying only on bootstrap intervals over a single realized artifact.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "With such a small dataset and weak effect sizes, stability across random seeds is necessary to assess whether operator differences are real.",
+      "text_only": false
+    },
+    {
+      "request": "Provide per-stratum, per-model, and per-temperature real-output results for the labeled subset, not just pooled results.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Pooling may obscure whether the apparent operator differences are driven by one model, one temperature, or one question type.",
+      "text_only": false
+    },
+    {
+      "request": "Add a grouped or clustered statistical treatment that accounts for repeated rows from the same question, or otherwise justify the independence assumptions behind the reported metrics and confidence intervals.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Multiple rows derived from the same question are related observations, and ignoring this dependence can overstate certainty.",
+      "text_only": false
+    },
+    {
+      "request": "Include a concise real-output failure analysis showing representative cases where exact agreement, embedding agreement, and NLI agreement succeed or fail differently.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Because quantitative gains are small, qualitative failure cases are important for understanding whether operator differences are meaningful.",
+      "text_only": false
+    },
+    {
+      "request": "Tighten the related work to focus less on broad simulation-based novelty claims and more on how this paper differs from existing reference-free and retrieval-backed hallucination detection methods under partial labeling.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The present literature discussion is broader than the actual contribution and should be aligned with the final scope of the paper.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core empirical evidence is too limited and weakly validated: only 180 automatically labeled rows, heavy attrition, weak absolute performance, and no strong baselines or stability analysis."
+  }
+}

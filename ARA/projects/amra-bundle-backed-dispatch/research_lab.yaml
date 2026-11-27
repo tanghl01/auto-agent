@@ -1,0 +1,52 @@
+lab_id: amra
+system_name: AMRA
+full_name: AMRA Local Bundle-Backed Dispatch Fixture
+domain: formal_math
+
+legacy:
+  repo_names:
+    - ara-math
+  lab_ids:
+    - ara_math
+
+entrypoints:
+  agent_cli:
+    - python3 run_known_problem_smoke.py
+  direct_tools:
+    - python3 run_known_problem_smoke.py run-known-problem-smoke
+
+commands:
+  allow_prefixes:
+    - python3 run_known_problem_smoke.py
+  deny_patterns:
+    - rm -rf
+    - git reset --hard
+    - curl | sh
+    - wget | sh
+
+environment:
+  required: []
+  optional: []
+
+artifacts:
+  include:
+    - amra_result_bundle/**
+  exclude: []
+
+bundles:
+  produced:
+    - amra_result_bundle
+
+interfaces:
+  smoke_commands:
+    known_problem:
+      command: python3 run_known_problem_smoke.py run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out amra_known_problem_bundle --json
+      output_bundle: amra_result_bundle
+      deterministic: true
+      llm_calls: 0
+
+safety:
+  max_wall_time_minutes: 5
+  network_policy: none
+  destructive_commands: false
+  live_model_calls: false

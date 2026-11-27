@@ -1,0 +1,208 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper addresses an important reliability problem and usefully distinguishes fabricated citations, unsupported-but-real citations, support, coverage, and conditional accuracy.",
+    "The comparison among intrinsic, metadata-aware, and passage-aware verification is intuitively motivated, and the paired prompt-level analysis is preferable to treating 300 dependent citation slots as independent observations.",
+    "The manuscript generally acknowledges its bounded, author-constructed benchmark and reports coverage alongside citation quality, reducing the risk of presenting abstention as unqualified improvement.",
+    "The harder-pool evaluation and support-enforced reranking control reveal relevant operating-point behavior that would be hidden by the main four-regime table alone.",
+    "The exposition is organized and readable, with an appropriately cautious discussion of open-world generalization and annotation limitations."
+  ],
+  "weaknesses": [
+    "The experimental system is not specified sufficiently to reproduce or scientifically interpret the results. The manuscript does not identify the generator and verifier models, prompts, decoding settings, retrieval corpus and algorithm, passage construction, canonicalization procedure, relevance scorer, coefficients, thresholds, tuning split, or exact role of the five seeds.",
+    "The central numerical claims are internally inconsistent. The abstract reports a 36.7-point support increase and a 16.7-point fabrication decrease for evidence-aware verification, whereas the experiments and introduction report 36.3 and 22.7 points, respectively. The supplied artifacts also distinguish support rate from strict support rate, but the manuscript does not preserve that distinction consistently.",
+    "The design does not isolate evidence grounding as a causal mechanism. Evidence-aware verification receives additional information and likely additional context or computation, while no compute-matched or context-matched control is reported. The paper itself acknowledges this confound, but the title and central framing still imply that evidence access caused the improvement.",
+    "The support-enforced reranking control substantially dominates evidence-aware verification, reaching 86.7% support and 0% fabrication at similar coverage. Describing it primarily as an upper-bound reference is insufficient without a precise algorithm, fairness analysis, and direct paired comparison; it weakens the claimed methodological contribution.",
+    "Annotation validity is a major unresolved issue. There is no annotator count, expertise description, blinded protocol, adjudication process, inter-annotator agreement, label guide, or evidence showing that subtle claim-passage support judgments are reliable.",
+    "The benchmark construction is under-described and potentially vulnerable to author-selection bias, leakage, and threshold overfitting. There is no clear prompt-generation protocol, sampling frame, train/development/test separation, candidate-pool construction procedure, or account of whether thresholds were selected on the reported 60 prompts.",
+    "The equations appear to be post hoc abstractions rather than complete implementations. The paper gives two partly overlapping scoring formulations but does not define how intrinsic coherence, metadata compatibility, passage relevance, logistic weights, evidence-score weights, revision candidates, and thresholds are operationalized or related.",
+    "The evaluation aggregates labels in a confusing way. The artifact table contains supported and partial counts as well as both support and strict-support rates, while the paper presents a three-label formulation and calls the reported 33.0% quantity support. This obscures the actual outcome definition.",
+    "Cross-domain and mechanism claims are asserted largely through figure descriptions without numerical subgroup tables, uncertainty estimates, paired tests, or a defined diagnostic analysis. Statements such as improvements occurring broadly across domains and fabrication reduction moving together with support are not adequately substantiated by the supplied results.",
+    "The benchmark is very small, bounded, and apparently evaluated with one unspecified model pipeline. Consequently, it cannot establish whether the result generalizes across models, retrieval systems, open-corpus settings, or realistic scholarly-writing workflows.",
+    "The related-work discussion mentions GHOSTCITE, CITEVERIFIER, SciFact, and FEVER without bibliographic entries or direct experimental comparisons, leaving both the positioning and baseline coverage incomplete."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and taxonomy of citation failures are strong, but the contribution is framed too causally. Because the regimes differ in available context and potentially computation, the evidence supports an association under one implementation rather than isolation of evidence access. The introduction should reconcile all reported deltas, distinguish partial from strict support, and foreground that the support-enforced reranking control dominates the proposed regime. Claims of paired statistical significance should include the exact metric, effect, interval, test, and multiplicity policy.",
+    "related_work": "The organization is sensible, but positioning is incomplete. GHOSTCITE, CITEVERIFIER, SciFact, and FEVER are discussed without citations, and no operational comparison explains how the proposed task differs from citation entailment, bibliographic validation, attributed QA, or scientific claim verification. The paper should identify the closest citation-verification baselines and either evaluate them or explain concretely why they cannot be applied.",
+    "preliminaries": "The benchmark and label space require a precise data specification. Define how prompts, five target slots per prompt, candidate documents, passages, distractors, and gold labels were created. Clarify whether a suppressed slot retains a target claim, how revised citations are scored, what counts as bibliographically invalid, and how partial support maps to the stated three-label taxonomy. Include annotation instructions, examples of boundary cases, annotator qualifications, blinding, adjudication, and reliability statistics.",
+    "proof": "There is no mathematical proof, and none is required for this empirical contribution. However, the manuscript currently treats the observed regime contrast as evidence for a mechanism without an identifying experiment. The closest analogue to a proof obligation is a controlled ablation showing that the effect follows from evidence content rather than extra tokens, computation, verifier capacity, retrieval leakage, or threshold selection.",
+    "formalization": "Equations 1 and 2 are not reproducible formal artifacts in their current form. Rel, u, v, q, alpha, beta, gamma, lambda, and all thresholds must be defined operationally, with their values and tuning procedure. The manuscript should explain whether these quantities are model scores, prompted judgments, learned predictors, or hand-coded features, and how Equation 1 interacts with Equation 2 during retain, revise, and suppress decisions. If the equations are only conceptual summaries, they should be labeled as such and replaced by executable pseudocode for the actual pipeline.",
+    "sharpness": "The manuscript commendably notes several limitations, but its title and main causal language remain sharper than the evidence permits. The result is benchmark- and implementation-specific, and the strongest reported method is the rerank-enforced control rather than evidence-aware self-verification. The paper should narrow its claim to an empirical comparison on this benchmark unless it adds matched controls, rigorous annotation validation, and broader model or retrieval evaluations.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconcile every headline number across the abstract, introduction, experiments, conclusion, tables, and released artifacts, especially the 36.7 versus 36.3 support gain, the 16.7 versus 22.7 fabrication reduction, and support versus strict-support definitions.",
+    "Provide a complete, reproducible description of the generator, verifier, prompts, retrieval system, corpus, candidate construction, passage extraction, scoring functions, coefficients, thresholds, decoding, random seeds, and tuning procedure.",
+    "Fully document benchmark construction and annotation, including sampling, leakage controls, annotator qualifications, independent double annotation, adjudication, agreement statistics, and representative examples.",
+    "Add a context- and compute-matched ablation that distinguishes substantive evidence access from additional tokens, metadata, verifier calls, and general computation.",
+    "Present the support-enforced reranking control as a full baseline in the main results, with direct paired statistical comparisons, equivalent resource accounting, and an explanation of why evidence-aware verification remains scientifically useful if it is dominated.",
+    "Report complete outcome decompositions for supported, partially supported, unsupported-but-real, fabricated, and abstained slots, and define the denominator of every metric unambiguously.",
+    "Substantiate cross-domain and mechanism claims with per-domain quantitative results, uncertainty intervals, paired analyses, and explicit diagnostic definitions rather than figure-level narrative alone.",
+    "Correct and complete the related-work citations and compare against at least one strong external citation- or claim-verification baseline.",
+    "Release or include the prompts, candidate pools, evidence passages or stable identifiers, slot-level labels, annotation guide, and analysis code needed to reproduce all tables and tests."
+  ],
+  "change_requests": [
+    {
+      "request": "Audit and correct all effect sizes and metric names throughout the manuscript, explicitly separating partial support, strict support, fabrication, unsupported-but-real, abstention, and coverage.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current headline values conflict with one another and with the supplied artifact schema, preventing readers from knowing which primary result is being claimed.",
+      "text_only": false
+    },
+    {
+      "request": "Specify the complete implemented pipeline, including models, prompts, retrieval corpus and ranking, passage extraction, canonicalization, all score definitions, parameter values, threshold selection, decoding settings, and seed handling.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without these details, neither the comparison nor the claimed mechanism can be reproduced or evaluated for leakage and tuning bias.",
+      "text_only": true
+    },
+    {
+      "request": "Run a matched ablation in which verifier model, token budget, number of calls, candidate access, and decision policy are held constant while genuine evidence is replaced by irrelevant, shuffled, or masked passages.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "This is needed to support the central interpretation that documentary evidence, rather than extra context or computation, produces the improvement.",
+      "text_only": false
+    },
+    {
+      "request": "Move the support-enforced reranking system into the main comparison and report paired differences, confidence intervals, resource costs, and threshold-matched support-coverage or risk-coverage curves for it and evidence-aware verification.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The stronger control dominates the proposed regime on the reported outcomes and therefore materially changes the paper's comparative conclusion.",
+      "text_only": false
+    },
+    {
+      "request": "Conduct independent double annotation on the evaluation set, report inter-annotator reliability by label and domain, document adjudication, and include representative disputed claim-evidence pairs.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Support judgments are subjective, and the central measurements are not scientifically secure without evidence that labels are reproducible.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-domain and per-prompt-style effects, including paired intervals and tests, and analyze whether gains are explained by abstention, initial difficulty, candidate-pool quality, or threshold behavior.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current text claims broad cross-domain behavior without sufficient quantitative support and may conceal subgroup reversals or operating-point differences.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate at least one established external citation-validation or scientific claim-verification pipeline, or construct a faithful modular baseline combining bibliographic resolution with claim-evidence verification.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Comparisons among variants of one architecture do not establish competitiveness against the closest existing approaches.",
+      "text_only": false
+    },
+    {
+      "request": "Add complete references and sharper task comparisons for GHOSTCITE, CITEVERIFIER, SciFact, and FEVER.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "These systems and datasets are used to position the contribution but are currently uncited and insufficiently distinguished from the proposed benchmark.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title, abstract, and contribution statements to an implementation- and benchmark-specific empirical finding unless the causal ablations and broader evaluations are added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The present evidence does not establish a general causal design principle for scientific-writing systems.",
+      "text_only": true
+    },
+    {
+      "request": "Evaluate robustness across multiple generator or verifier model families and, ideally, a substantially larger or open-corpus scholarly retrieval setting.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single unspecified pipeline on 60 author-constructed prompts cannot establish that the reported pattern is model- or retrieval-system-independent.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is important and the descriptive pattern is potentially useful, but the submission lacks the implementation, annotation, baseline, and matched-control evidence needed to support its central claim. Internal numerical inconsistencies and the dominance of the rerank-enforced control further undermine the current result. The required repairs involve substantial new experiments and validation rather than ordinary clarification.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially revised study could become publishable, but it requires a new review cycle: rigorous annotation validation, matched causal ablations, full treatment of the stronger control, external baselines, reconciled metrics, and complete reproducibility documentation. These changes go beyond a normal major revision of presentation.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central evidence-grounding claim is not isolated by the experimental design, and the reported results are numerically inconsistent, under-specified, and based on unvalidated annotations."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

@@ -1,0 +1,81 @@
+\section{Artifact availability and regeneration}
+\label{app:artifact-availability}
+
+The submission supplement is organized around stable row-level prediction and
+covariate Parquet files, validated analysis CSV/Parquet outputs, and JSON
+manifests.  At manuscript generation time no external archival DOI or public
+repository URL has been assigned; accordingly, this appendix documents the
+local supplement and does not claim public availability.  A public URL and
+immutable archive identifier should be inserted only after deposition.
+
+The principal local manifests and their full SHA-256 digests are:
+\begin{description}
+\item[Row-level input manifest]
+\texttt{12d156daec794466\allowbreak{}a313b4bfd6324d1b\allowbreak{}fe9cbb42d9f9998a\allowbreak{}71984f5d2dc603b8}.
+\item[Authoritative validation manifest]
+\texttt{e96649b62c9209ec\allowbreak{}b145f9ff4394eba7\allowbreak{}ae42ec4ca16821d4\allowbreak{}15b16fb9667d5835}.
+\item[Outcome-blind and hybrid result]
+\texttt{21850f366752e874\allowbreak{}3bafa0b5c9a3526c\allowbreak{}5a038b702aebe618\allowbreak{}629aeb81c2ed66ad}.
+\item[Nonlinear-backbone result]
+\texttt{67b5d1007c4df1c6\allowbreak{}b050358e63c1bda8\allowbreak{}b2cbcd9fd26332f1\allowbreak{}53e8883e6abc5d2f}.
+\item[Overlap-gate sensitivity]
+\texttt{7b9c41c9b3dc5fa5\allowbreak{}8d8fe56893d67add\allowbreak{}caee23b9251d16e8\allowbreak{}6af42c998a9eb52c}.
+\item[Blind-role randomization result]
+\texttt{2ae3bf4f9dade6bf\allowbreak{}055eb396aa8af108\allowbreak{}15c646d5dee681b0\allowbreak{}5540315080b81bef}.
+\item[Outcome-blind coarsened-weighting result]
+\texttt{4bfc3015f363154d\allowbreak{}d78b7ceb705a4f9c\allowbreak{}d03068eba6fa8546\allowbreak{}7ccc6dc28a72f71b}.
+\item[Fully outcome-blind source/target generation]
+\texttt{62ef2cd4a5010226\allowbreak{}5b5822ef03796c59\allowbreak{}204bb8ac74d89efd\allowbreak{}b35296e9fc2773f1}.
+\item[Fully outcome-blind weighting result]
+\texttt{067f9fc55d665fe4\allowbreak{}f7825c7b663c0d7f\allowbreak{}6db886571ccb9ca9\allowbreak{}efcd60d4ff9ed5bb}.
+\item[In-domain and multi-\(\alpha\) controls]
+\texttt{69518a6a2fdcce44\allowbreak{}712a5a4a20a8ba88\allowbreak{}1e913f187a7f96f8\allowbreak{}811d85e5c4d29584}.
+\end{description}
+The authoritative manifest records hashes for all three remediation results,
+every status layer, both outcome-blind extensions, the in-domain controls,
+and the 60 fully blind prediction/covariate input pairs.
+
+The principal regeneration sequence from the project root is:
+\begin{verbatim}
+R=exp/row_level_remediation_20260725
+T=exp/revrun_20260725_001827_r01
+O=exp/outcome_blind_hybrid_20260725
+A=exp/authoritative_validation_20260725
+N=exp/nonlinear_backbone_20260725
+G=exp/overlap_gate_sensitivity_20260725
+H=exp/role_randomization_sensitivity_20260725
+W=exp/outcome_blind_weighting_20260725
+S=exp/source_role_outcome_blind_20260725
+python "$R/generate_row_level_predictions.py" --resume
+python "${T}_task_01/run.py" \
+  --manifest "$R/remediation_inputs.json"
+python "$R/consolidate_task02_inputs.py"
+python "${T}_task_02/run.py"
+python "${T}_task_03/run.py"
+python "$O/run.py"
+python "$N/run.py"
+python "$G/run.py"
+python "$H/run.py"
+python "$W/run.py"
+python "$S/generate.py"
+python "$S/run_weighting.py"
+python "$S/run_controls.py"
+python "$A/build_manifest.py"
+\end{verbatim}
+The validation results record Python 3.12.3, NumPy 2.3.4, pandas 2.3.3,
+and Matplotlib 3.10.7 for the table-reconciliation stage.  Model-generation
+provenance records the exact source workflow, five seeds, feature columns,
+dataset caps, shift identities, role counts, and whether the outcome model
+changed (it did not).  The outcome-blind manifest additionally records its
+Python, NumPy, and pandas versions, script and upstream hashes, all role and
+draw namespaces, and hashes for every selected-row-ID family.
+The fully outcome-blind source/target extension additionally records all 60
+model refits, 120 disjoint role assignments, role namespaces, per-file input
+hashes, the three nominal levels, the in-domain control, and every candidate
+considered by the nested source-borrowing diagnostic.
+
+Raw public datasets remain subject to their original providers' distribution
+terms.  The evidence package contains derivation code and hashes rather than
+claiming ownership of those source data.  Every headline table in the paper
+is generated from a named validated output, and no table depends on a
+manually edited numerical intermediate.

@@ -1,0 +1,148 @@
+{
+  "project_title": "Realized Token Retention as a Predictor of Prompt Compression Regressions in Retrieval-Style QA",
+  "research_question": "In retrieval-augmented or retrieval-style QA with a fixed reader and shared tokenizer, does exact realized token retention predict downstream QA regression more reliably than nominal compression ratio, and does it remain competitive with compressor-native saliency summaries across extractive and abstractive compression methods?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Setup and Cached QA Benchmark Build",
+      "type": "setup",
+      "description": "Prepare the local environment, download public QA datasets, construct a compact retrieval-style benchmark, and cache all artifacts needed by later scripts. Use TriviaQA RC for single-hop and HotpotQA distractor for multi-hop. For each example, store question, gold answer(s), context paragraphs, sentence splits, and fixed reader-tokenizer outputs. Limit the benchmark to a stratified subset that fits local compute.",
+      "dependencies": [],
+      "inputs": [
+        "Public HuggingFace datasets: trivia_qa (rc split) and hotpot_qa (distractor split)",
+        "Chosen reader tokenizer identifier, e.g. google/flan-t5-base tokenizer",
+        "Sampling configuration: 800-1000 TriviaQA examples and 600-800 HotpotQA examples"
+      ],
+      "outputs": [
+        "Local cache of sampled benchmark examples in JSONL or Parquet",
+        "Sentence-segmented context bundles per example",
+        "Reader-tokenized uncompressed context lengths per example",
+        "Manifest file with train/validation/test splits and dataset metadata"
+      ],
+      "success_criteria": "A reproducible cached benchmark of 1,400-1,800 total examples exists locally, with valid question-answer-context records and reader-tokenizer token counts for at least 99% of examples.",
+      "estimated_compute": "low",
+      "code_hint": "Use datasets, pandas, and a lightweight sentence splitter to load public datasets, normalize fields into a common schema, stratify by dataset, tokenize contexts with the fixed reader tokenizer, and write cached splits plus a manifest to disk."
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline Reader and Nominal-Ratio Controls",
+      "type": "baseline",
+      "description": "Run the fixed QA reader on uncompressed contexts and on simple nominal-ratio controls to establish a stable regression target before testing learned compressors. Include at least three controls: no compression, head truncation to budget, and random sentence retention to budget. Measure EM and token-F1 per example, plus latency and realized retained tokens under the shared tokenizer.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Cached benchmark splits from task_01",
+        "Fixed reader model, e.g. google/flan-t5-base or a compact QA-capable instruct model quantized to 4-bit if needed",
+        "Nominal retention budgets, e.g. 0.25, 0.4, 0.55, 0.7, 0.85"
+      ],
+      "outputs": [
+        "Per-example baseline predictions and metrics for uncompressed, truncation, and random-retention controls",
+        "Aggregated EM/F1 tables by dataset and ratio",
+        "Reference file of QA score deltas relative to uncompressed context"
+      ],
+      "success_criteria": "The reader produces valid outputs for at least 95% of examples, uncompressed performance is materially above random on both datasets, and baseline control outputs are cached with realized retention and QA deltas.",
+      "estimated_compute": "medium",
+      "code_hint": "Load cached examples, generate simple compressed variants at fixed token budgets, run the reader in deterministic inference mode, compute EM/F1 against gold answers, and save both per-example records and summary metrics."
+    },
+    {
+      "id": "task_03",
+      "name": "Train a Small Abstractive Query-Focused Compressor",
+      "type": "training",
+      "description": "Fine-tune a real small seq2seq model to compress retrieved context into a shorter query-focused passage while preserving answer-relevant evidence. Use FLAN-T5-small or FLAN-T5-base with LoRA. Build silver training targets from answer-containing and supporting sentences: for TriviaQA keep answer-bearing sentences and nearest neighboring evidence; for HotpotQA use supporting facts and linked evidence sentences. Train on at most 5,000 examples and validate on 500 examples so the run stays within local GPU limits.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Training and validation splits from task_01",
+        "Base model checkpoint, e.g. google/flan-t5-small",
+        "Silver compression targets derived from answer/supporting sentences",
+        "Training cap: <=5,000 train and <=500 validation examples"
+      ],
+      "outputs": [
+        "Fine-tuned LoRA adapter weights for the compressor",
+        "Training logs with loss curves and validation generation samples",
+        "Saved inference config and tokenizer for the trained compressor"
+      ],
+      "success_criteria": "Training completes within 30 minutes on the RTX 5070, the final validation loss improves over the first epoch, and generated compressions are non-empty and shorter than source contexts for at least 95% of sampled validation cases.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers, peft, bitsandbytes if needed, and a seq2seq Trainer or custom loop. Format inputs as 'question + context -> compressed context', generate heuristic silver targets from supporting evidence, train with LoRA, and save the adapter plus sample generations."
+    },
+    {
+      "id": "task_04",
+      "name": "Compressor Sweep and Retention Logging",
+      "type": "experiment",
+      "description": "Run the full compressor comparison across fixed nominal budgets using one shared reader and tokenizer. Include at least four compression families: head truncation control, BM25 sentence-ranking extractive compression, embedding-based MMR sentence selection as a stronger extractive baseline, and the trained abstractive compressor from task_03. For each compressed example, log nominal target ratio, realized retained token count, realized retention fraction, latency, QA prediction, QA score delta versus uncompressed, and compressor-native saliency summaries where available.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Cached benchmark examples from task_01",
+        "Baseline reference results from task_02",
+        "Trained abstractive compressor adapter from task_03",
+        "Sentence embeddings model for extractive ranking, e.g. sentence-transformers/all-MiniLM-L6-v2",
+        "Nominal retention budgets shared across methods"
+      ],
+      "outputs": [
+        "Unified per-example experiment table across all methods and budgets",
+        "Compressed contexts for every method-budget-example combination",
+        "Latency logs and realized-retention logs",
+        "Method-specific saliency summary fields where defined"
+      ],
+      "success_criteria": "At least 90% of planned method-budget-example runs complete successfully, all rows contain nominal ratio and realized retention fields, and the output table is sufficient to compare regression predictors across methods and datasets.",
+      "estimated_compute": "high",
+      "code_hint": "Implement each compressor as a callable module inside one script, generate compressed text at target budgets, tokenize with the shared reader tokenizer to measure realized retention, run the fixed reader, and append structured records to a single results file."
+    },
+    {
+      "id": "task_05",
+      "name": "Predictor Comparison, Statistics, and Figures",
+      "type": "analysis",
+      "description": "Fit the final predictive models and generate the paper-style analysis. Compare models that use only nominal ratio, only realized retention, only saliency summaries, and combined predictors. Use mixed-effects or dataset-stratified regressions for continuous QA delta and logistic models for regression events beyond a threshold. Produce figures showing realized retention versus QA drop, matched-nominal-ratio disagreement cases, and method-stratified slopes for extractive versus abstractive compressors.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Unified experiment table from task_04",
+        "Threshold definition for a regression event, e.g. EM drop > 0 or F1 drop >= 0.2",
+        "Dataset and method metadata"
+      ],
+      "outputs": [
+        "Model comparison table with adjusted R-squared, AIC, BIC, MAE or RMSE, and AUROC where applicable",
+        "Publication-ready figures in PNG/PDF format",
+        "CSV of coefficient estimates and bootstrap confidence intervals",
+        "Short machine-readable summary of whether the hypothesis is supported"
+      ],
+      "success_criteria": "The script produces reproducible summary tables and figures, identifies whether realized retention outperforms nominal ratio on held-out prediction, and writes a final hypothesis verdict with dataset-level and method-level breakdowns.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas, statsmodels or scikit-learn, and seaborn/matplotlib to fit regression and classification models, evaluate held-out predictive performance, bootstrap confidence intervals, and export figures plus a concise JSON summary."
+    }
+  ],
+  "expected_total_tasks": 5,
+  "resource_requirements": {
+    "python_packages": [
+      "datasets",
+      "transformers",
+      "torch",
+      "peft",
+      "bitsandbytes",
+      "accelerate",
+      "sentence-transformers",
+      "rank-bm25",
+      "scikit-learn",
+      "statsmodels",
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "tqdm"
+    ],
+    "data_sources": [
+      "HuggingFace dataset: trivia_qa with rc configuration",
+      "HuggingFace dataset: hotpot_qa with distractor configuration",
+      "Public pretrained models from HuggingFace: google/flan-t5-small or google/flan-t5-base for compression and reading, plus sentence-transformers/all-MiniLM-L6-v2 for extractive ranking"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 260
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "project_title": "Two-Axis Replay-Readiness for DeFi Incident Corpora",
+  "research_question": "Can replay-readiness for DeFi incidents be modeled more faithfully as a two-axis construct, separating implementation completeness from environment executability, rather than as a single scalar score?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Setup Case Linkage and Canonical Dataset",
+      "type": "setup",
+      "description": "Load the local replay, readiness, robustness, evidence-ladder, and linkage-audit artifacts; normalize case identifiers; reconcile naming mismatches; and emit a canonical 12-case analysis table with provenance columns and missingness flags.",
+      "dependencies": [],
+      "inputs": [
+        "results_summary.json",
+        "replay_cases.csv",
+        "core_metrics.csv",
+        "27_replay_verification_results.md",
+        "28_deeper_replay_experiment_plan.md",
+        "final_comparison_table.csv",
+        "robustness_summary.csv",
+        "counterfactual_threshold_coverage_summary.csv",
+        "linkage_audit.json",
+        "final_case_evidence_table.csv",
+        "evidence_ladder_transition_table.csv"
+      ],
+      "outputs": [
+        "canonical_cases.csv with one row per shortlisted case",
+        "case_linkage_report.json documenting identifier mappings and unresolved ambiguities",
+        "data_dictionary.json listing normalized fields and source provenance"
+      ],
+      "success_criteria": "All 12 shortlisted cases are present exactly once in the canonical table, every derived field has recorded provenance, and any unresolved linkage issues are explicitly flagged in the linkage report.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas/json/regex to parse structured files and markdown tables, standardize case names with a deterministic mapping table, merge records across sources, and write a canonical dataset plus provenance metadata.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/*.csv",
+          "outputs/task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Reconstruct Scalar Baseline and Controls",
+      "type": "baseline",
+      "description": "Reproduce the existing scalar replay-readiness baseline and attack-family control representation from the canonical dataset, including benchmark labels and any previously reported thresholds or bucket assignments needed for downstream comparison.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "canonical_cases.csv from task_01",
+        "final_comparison_table.csv",
+        "robustness_summary.csv",
+        "core_metrics.csv",
+        "results_summary.json"
+      ],
+      "outputs": [
+        "scalar_baseline_scores.csv with per-case scalar readiness and bucket labels",
+        "attack_family_baseline.csv with per-case family/control grouping",
+        "baseline_reproduction_report.json comparing reconstructed values to local pilot values"
+      ],
+      "success_criteria": "The reconstructed scalar baseline matches the locally reported case-level labels and reproduces the main benchmark summary values closely enough to support direct comparison, with any discrepancies quantified in the report.",
+      "estimated_compute": "minimal",
+      "code_hint": "Parse or reconstruct scalar readiness from local pilot fields, join attack-family labels, and compute sanity-check summaries against the proposal's reported purity and AUC references.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/*.csv",
+          "outputs/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Define and Score Two-Axis Readiness",
+      "type": "experiment",
+      "description": "Implement the pre-registered two-axis measurement model by assigning deterministic implementation-completeness and environment-executability scores to each case using only local artifact-derived fields and documented scoring rules.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "canonical_cases.csv from task_01",
+        "linkage_audit.json",
+        "final_case_evidence_table.csv",
+        "27_replay_verification_results.md",
+        "28_deeper_replay_experiment_plan.md"
+      ],
+      "outputs": [
+        "two_axis_scores.csv with implementation and executability scores per case",
+        "scoring_rules.json defining features, weights, and necessity conditions",
+        "score_audit.csv showing raw source fields used for each case/axis"
+      ],
+      "success_criteria": "Every case receives both axis scores on [0,1], the rules are fully documented and deterministic, and the audit table shows traceable feature-to-score derivation for all cases.",
+      "estimated_compute": "minimal",
+      "code_hint": "Create explicit feature extractors for metadata_passed, replay test presence, harness/scaffold/logic evidence, chain support, archive availability, fork-block availability, blocker class, and L2->L3 downgrade evidence; then aggregate via equal or necessity-weighted rules stored in JSON.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/*.csv",
+          "outputs/task_03/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "Counterfactual and Ladder Consistency Evaluation",
+      "type": "ablation",
+      "description": "Evaluate how staged counterfactual improvements move cases through the two-axis space and test whether evidence-ladder transitions align with the intended interpretation of low/low, high/low, and high/high readiness regions.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "two_axis_scores.csv from task_03",
+        "counterfactual_threshold_coverage_summary.csv",
+        "final_case_evidence_table.csv",
+        "evidence_ladder_transition_table.csv"
+      ],
+      "outputs": [
+        "counterfactual_axis_movements.csv with per-stage delta by case",
+        "ladder_alignment_report.json summarizing consistency between axis quadrants and evidence levels",
+        "stage_sensitivity_summary.csv comparing axis movement patterns under alternative scoring choices"
+      ],
+      "success_criteria": "Counterfactual stages are mapped for all relevant cases, movement patterns are quantified separately for implementation and executability, and evidence-ladder alignment is computed with explicit consistency counts or rates.",
+      "estimated_compute": "minimal",
+      "code_hint": "Project counterfactual stage states onto the two-axis scoring rules, compute per-case deltas, test whether stage changes predominantly affect implementation rather than executability, and summarize consistency with ladder levels/transitions.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_04/*.csv",
+          "outputs/task_04/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Compare Baselines and Robustness",
+      "type": "analysis",
+      "description": "Compare attack-family, scalar readiness, and two-axis representations using deterministic outcome-separation and robustness metrics, including partition purity, macro purity, mixed-group count, ordinal monotonicity to evidence levels, leave-one-out separability, and blocker-stratified confusion analysis.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "canonical_cases.csv from task_01",
+        "scalar_baseline_scores.csv from task_02",
+        "attack_family_baseline.csv from task_02",
+        "two_axis_scores.csv from task_03",
+        "counterfactual_axis_movements.csv from task_04",
+        "robustness_summary.csv",
+        "final_case_evidence_table.csv"
+      ],
+      "outputs": [
+        "comparison_metrics.csv with all primary metrics by representation",
+        "leave_one_out_results.csv with per-case perturbation outcomes",
+        "blocker_confusion_table.csv",
+        "method_comparison_summary.json"
+      ],
+      "success_criteria": "All three representations are evaluated on the same case set, the main comparison metrics are produced without missing cases, and leave-one-out results explicitly show whether the two-axis model is more stable or interpretable than the scalar baseline.",
+      "estimated_compute": "low",
+      "code_hint": "Implement deterministic grouping and thresholding for each representation, compute purity and monotonicity metrics, run leave-one-out recalculations across 12 cases, and stratify errors or ambiguities by blocker class.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_05/*.csv",
+          "outputs/task_05/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_06",
+      "name": "Generate Final Figures and Interpretation Pack",
+      "type": "analysis",
+      "description": "Create publication-ready figures and a compact result pack that reconciles all outputs into the final experiment deliverables, including the 2D readiness plane, baseline comparison tables, blocker-stratified views, and a machine-readable summary of hypothesis support and threats to validity.",
+      "dependencies": [
+        "task_05"
+      ],
+      "inputs": [
+        "comparison_metrics.csv from task_05",
+        "leave_one_out_results.csv from task_05",
+        "blocker_confusion_table.csv from task_05",
+        "two_axis_scores.csv from task_03",
+        "ladder_alignment_report.json from task_04",
+        "case_linkage_report.json from task_01"
+      ],
+      "outputs": [
+        "readiness_plane.png",
+        "baseline_comparison.png",
+        "leave_one_out_stability.png",
+        "blocker_confusion_heatmap.png",
+        "final_results_bundle.json"
+      ],
+      "success_criteria": "All required figures are generated from upstream outputs, the final bundle states whether each hypothesis expectation is supported or weakened, and the bundle includes explicit threats-to-validity notes on small sample size, linkage reproducibility, and single verified L3 case dependence.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use matplotlib/seaborn to generate figures, annotate key cases such as Euler, BonqDAO, and Lendf.Me, and compile a final JSON summary with metrics, figure paths, interpretation flags, and validity caveats.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_06/*.png",
+          "outputs/task_06/*.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "scikit-learn"
+    ],
+    "data_sources": [
+      "Local project artifacts listed in the proposal: CSV, JSON, and Markdown files already present in the workspace",
+      "No external downloads required; analysis is fully local and deterministic"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 25
+  }
+}

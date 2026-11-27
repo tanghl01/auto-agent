@@ -1,0 +1,225 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its narrow evidential scope, failed sweep stages, missing rsLoRA runs, seed confounding, classifier-head cost, scaling differences, and the distinction between record-level and training-run uncertainty.",
+    "The equal-42-step repairs provide useful evidence that the original high-rank results are dominated by insufficient optimization: rank 64 improves consistently when moved from one update to 42 updates.",
+    "The budget-response experiment is more informative than a single equal-step comparison because it shows different learning-curve behavior for ranks 2 and 64.",
+    "The paired evaluation on shared records is appropriate for comparing the predictions of fixed fitted models, and the paper generally avoids presenting the resulting bootstrap intervals as estimates of retraining variability.",
+    "The paper distinguishes recovered artifacts from newly conducted diagnostic reruns and reports individual original conditions rather than hiding the limited replication behind aggregate statistics.",
+    "The practical topic is relevant: loosely specified notions of matched compute can invalidate PEFT hyperparameter comparisons."
+  ],
+  "weaknesses": [
+    "The relationship between the stated manifest rule and the executed caps is not reconstructed. The manifest formula 65536/r gives 32768, 8192, 4096, and 1024 steps, whereas the analyzed epc=8 caps are 682, 42, 10, and 1. These executed values decrease much faster than 1/r over much of the grid; for example, 682/42 is approximately 16 although ranks differ by a factor of four. Calling the executed schedule an inverse-rank schedule is therefore potentially incorrect.",
+    "The central causal contrast is not rank alone. Rank changes jointly with update count in the original schedule, rank 2 has a different alpha/r multiplier, and the classifier head constitutes a large rank-invariant trainable component. The repairs identify severe undertraining but do not establish a fair-compute rank comparison.",
+    "Equalizing optimizer steps is a useful diagnostic but not a matched-compute control: rank 64 has more adapter parameters and likely higher per-step cost. Conversely, the original proxy ignores the substantial classifier-head cost. No actual FLOPs, tokens processed, runtime, memory, or energy measurements are supplied.",
+    "The evidential coverage remains too limited for a top-tier empirical paper: one backbone, one principal dataset, only three seeds for one slice, one seed for each cross-slice condition, and a budget curve for only two ranks on one slice.",
+    "The evaluation split provenance is insufficiently clear. SST-2 has 872 labeled validation examples in GLUE, matching the reported n=872, while the paper calls these records a held-out test set and separately reports validation accuracy. The exact source and construction of both validation and test sets, including any reuse for development, must be documented.",
+    "The repair analyses lack inferential treatment of training variability. Reporting mean plus or minus standard deviation over three seeds is fragile, and no seed-paired differences, uncertainty intervals, hierarchical analysis, or full per-seed table is given.",
+    "The cross-slice table selectively emphasizes the rank-64 budget gain while omitting the complete four-rank results under both regimes. This prevents readers from evaluating whether equal-step rank 64 is actually strongest in every new condition and whether other ranks exhibit similar budget responses.",
+    "The original pairwise bootstrap table is overemphasized despite being downstream of only eight confounded fitted models. Its precise probabilities and 12 dependent contrasts risk lending an appearance of stronger replication than exists.",
+    "The paper does not compare the audited heuristic against plausible alternatives such as equal steps, equal examples or tokens, equal wall-clock time, parameter-update matching that includes the head, or empirical FLOP matching in a balanced experimental design.",
+    "The novelty is primarily an audit of a repository-specific failure mode. Without a generalizable audit methodology, broader repository survey, or stronger controlled study, the contribution is closer to a well-documented case study than a top-tier research result.",
+    "Several statements are imprecise. An optimizer update is not necessarily a full pass over a slice merely because effective batch size exceeds the slice size; this depends on sampler, batching, accumulation, replacement, and epoch-handling semantics.",
+    "Reproducibility is incomplete because the paper relies on recorded post-launcher fields that it explicitly cannot derive from preserved configuration. This unresolved provenance concerns the central independent variable."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction appropriately narrows the contribution, but it should state the strongest finding more directly: the recovered execution caps are not derivable from the advertised manifest formula, and the repairs demonstrate undertraining under those recorded caps rather than a rank effect. The sentence saying uncertainty is driven by both test resampling and the small number of runs is misleading because the reported bootstrap does not quantify the latter. The introduction should also explain what is novel beyond the familiar recommendation to report and control training budgets.",
+    "related_work": "The discussion of LoRA, AdaLoRA, and rsLoRA is relevant but should engage more directly with empirical-compute comparison methodology, learning-curve comparison, multifidelity hyperparameter evaluation, and training-budget fairness. The characterization of standard LoRA scaling as a known pathology should be carefully sourced and distinguished from the paper's separate rank-2 alpha/r exception. Related work should clarify whether prior rank studies compare equal steps, equal tokens, or measured compute and explain exactly what gap this audit fills.",
+    "preliminaries": "The LoRA parameterization and trainable-component accounting are useful. However, the paper needs an explicit table tracing each budget field through manifest generation, launcher resolution, dataloader behavior, and observed optimizer steps. The current explanation jumps from 65536/r manifest values to radically different executed caps and admits that the transformation cannot be reconstructed. Define an optimizer update, epoch, effective batch, example exposure, target-module count, and compute unit consistently; the manuscript currently mentions a planning count of four target modules and artifact count of 24 without fully reconciling their roles.",
+    "proof": "There is no formal proof, nor is one required for this empirical audit. The corresponding empirical argument establishes that one-update rank-64 models are undertrained and that the original ordering is budget-dependent. It does not establish that the heuristic itself matches compute, that equal 42 steps is fair, or that rank 64 generally dominates after adequate training. The claims and causal language should be limited accordingly.",
+    "formalization": "The formal proxy C(r,c) proportional to updates times rank times S(c) is only a motivating approximation and is not connected rigorously to the executed schedule. It omits the classifier head, forward-pass cost through the frozen backbone, optimizer state, sequence length, and hardware effects. Most importantly, the recorded caps do not visibly follow the displayed 1/r rule. The formalization should either derive the exact launcher transformation from code and artifacts or stop labeling the executed schedule as inverse-rank and describe it strictly as a recovered cap table.",
+    "sharpness": "The limitation discussion is strong, but the title and main framing still grant the rule more coherence than the evidence supports. The sharpest defensible result is that extremely unequal recorded caps, including one update for rank 64, create an undertraining artifact that disappears under one alternative update budget. A stronger submission would evaluate several explicit normalization targets with complete learning curves, matched seeds, multiple slices, and at least one additional backbone. All repair outcomes, not only selected rank-64 contrasts, should be exposed.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconstruct and document the exact transformation from the 65536/r manifest values to every executed cap, including code path, units, rounding, epoch logic, and dataloader behavior. If this cannot be recovered, remove the claim that the executed caps implement an inverse-rank rule.",
+    "Clarify the exact provenance of the 872-example SST-2 evaluation set and the separate validation set, including split construction, label availability, and whether either split influenced code development, budget selection, or reporting decisions.",
+    "Report the complete per-run repair results for every rank, seed, slice, dataset, and budget regime rather than only aggregate or rank-64-selected summaries.",
+    "Analyze the repair experiments using seed-paired rank and budget differences with uncertainty that reflects training-run variation. Three seeds may be reported descriptively, but stronger inferential claims require substantially more replication.",
+    "Add a controlled comparison of multiple budget definitions, at minimum equal updates and a measured-compute or equal-example-exposure condition, with actual runtime or FLOP-related measurements and identical seeds.",
+    "Extend the main controlled study beyond one backbone and one principal dataset, with multiple shared seeds and slice draws per condition.",
+    "Control or factorially vary LoRA scaling so that the rank-2 alpha/r exception is not confounded with rank; explicitly include or freeze the classifier head when defining and measuring compute.",
+    "Correct the claim that each optimizer update is a full pass over the slice unless demonstrated from the actual sampler and accumulation implementation.",
+    "Reduce emphasis on the 12 original bootstrap contrasts and move the controlled rerun evidence to the center of the paper.",
+    "Provide a reproducibility package or sufficiently detailed pseudocode and configuration tables for slice construction, budget resolution, training, evaluation, and all 58 repair runs."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the description of the executed caps as an inverse-rank schedule with a neutral recovered-cap description unless the exact launcher transformation can be derived and verified.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The advertised 1/r manifest formula does not produce the executed caps, and their ratios suggest a materially different dependence on rank.",
+      "text_only": false
+    },
+    {
+      "request": "Document the exact SST-2 validation and test split construction and explain why the purported test set has 872 records.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported size matches the labeled GLUE validation set, so the current terminology leaves possible split reuse or leakage unresolved.",
+      "text_only": true
+    },
+    {
+      "request": "Run a balanced factorial experiment with shared seeds across ranks and multiple budget definitions, including equal updates and at least one measured-compute condition.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current experiments diagnose undertraining but cannot compare ranks fairly or validate the proposed compute-normalization interpretation.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one additional backbone and replicate both SST-2 and AG News over multiple seeds and slice draws.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "One backbone and single-seed cross-slice diagnostics are insufficient to establish that the failure mode is broader than one implementation and model configuration.",
+      "text_only": false
+    },
+    {
+      "request": "Report seed-paired budget and rank effects, uncertainty intervals over training replications, and all individual repair-run results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Record-level bootstrapping does not address the dominant few-shot uncertainty, while three-seed means and standard deviations obscure pairing and individual outcomes.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the controlled comparison with a constant alpha/r scaling rule across ranks, or factorially evaluate scaling and rank.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Rank 2 currently differs in both rank and effective LoRA scaling, preventing clean attribution.",
+      "text_only": false
+    },
+    {
+      "request": "Measure and report wall-clock time, processed examples or tokens, and an explicit FLOP estimate for each rank-budget condition, accounting separately for the frozen backbone, LoRA factors, and trainable classifier head.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Neither the original proxy nor equal steps establishes matched compute, which is the methodological subject of the paper.",
+      "text_only": false
+    },
+    {
+      "request": "Add complete learning curves for all four ranks over a common budget grid rather than restricting the response curve to ranks 2 and 64.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Full curves would distinguish undertraining, saturation, instability, and rank-specific sample efficiency more clearly than endpoint tables.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title and abstract to state that the study audits unexplained recovered update caps and diagnoses high-rank undertraining under those caps.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present phrase 'inverse-rank-style' risks implying a validated rule-to-execution mapping that the paper cannot currently provide.",
+      "text_only": true
+    },
+    {
+      "request": "Remove or qualify the assertion that every update is a full pass over the training slice and report the actual sampler, batch, and gradient-accumulation semantics.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Effective batch size alone does not determine whether an update constitutes exactly one epoch.",
+      "text_only": true
+    },
+    {
+      "request": "Reframe the original 12 bootstrap comparisons as a secondary fixed-model evaluation and foreground the controlled reruns.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The original contrasts are heavily confounded and statistically dependent, whereas the repairs more directly support the paper's useful diagnostic conclusion.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper identifies a credible and practically important undertraining failure mode, reports it transparently, and includes useful repair experiments. However, the central schedule cannot be derived from the stated rule, the fair-compute interpretation remains unsupported, and the controlled evidence is too narrow for a selective conference. The current contribution is a repository-specific diagnostic case study rather than a sufficiently validated methodological result.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The core observation is potentially publishable as an artifact-audit study, but substantial scientific repair is needed: budget provenance must be resolved, evaluation splits clarified, complete repair results analyzed with training-level uncertainty, and the budget comparison broadened to measured compute, additional seeds, slices, and models.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The executed update caps cannot be derived from the stated inverse-rank rule, and the limited controls diagnose undertraining without establishing a valid or generalizable compute-normalized rank comparison."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 3,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

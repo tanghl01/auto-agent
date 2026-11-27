@@ -1,0 +1,87 @@
+[
+  {
+    "title": "Calibration helps NLL on average while worsening AURC",
+    "summary": "Both calibrators improve mean NLL relative to raw, but at least one worsens mean AURC, indicating a metric-tradeoff regime rather than monotone improvement.",
+    "seed_type": "metric_tradeoff",
+    "trigger": {
+      "dirichlet_mean_delta_nll_vs_raw": -0.03365726844234752,
+      "dirichlet_mean_delta_aurc_vs_raw": 0.0008828499368779559,
+      "temperature_mean_delta_nll_vs_raw": -0.044980820021403134,
+      "temperature_mean_delta_aurc_vs_raw": 0.00039586564765151593
+    },
+    "follow_up_questions": [
+      "Can selective calibration target NLL gains without sacrificing ranking-sensitive uncertainty metrics?",
+      "Which dataset properties predict NLL/AURC disagreement?"
+    ],
+    "tags": [
+      "calibration",
+      "aurc",
+      "nll",
+      "tradeoff"
+    ],
+    "confidence": 0.93,
+    "evidence_paths": [
+      "../task_03/calibrator_summary.csv",
+      "strategy_summary.csv"
+    ]
+  },
+  {
+    "title": "Skip policy lowers harm but leaves substantial oracle gap",
+    "summary": "The rule-based skip policy reduces harm relative to always-calibrate baselines, but its mean NLL improvement is much smaller than unconditional temperature scaling.",
+    "seed_type": "policy_tradeoff",
+    "trigger": {
+      "rule_based_skip_mean_delta_nll_vs_raw": -0.013566285999371812,
+      "rule_based_skip_harm_rate_nll": 0.19631901840490798
+    },
+    "follow_up_questions": [
+      "Can a learned gate recover unconditional gains while preserving lower harm?",
+      "Should the policy optimize regret directly instead of binary help/harm labels?"
+    ],
+    "tags": [
+      "policy",
+      "skip",
+      "oracle_regret",
+      "harm"
+    ],
+    "confidence": 0.88,
+    "evidence_paths": [
+      "../task_04/policy_evaluation.csv",
+      "strategy_summary.csv"
+    ]
+  },
+  {
+    "title": "Low-sample subgroup reversal against average calibration gains",
+    "summary": "At least one samples-per-class subgroup shows mean NLL harm despite overall average gains from calibration.",
+    "seed_type": "subgroup_reversal",
+    "trigger": {
+      "ablation_dimension": "samples_per_class_bin",
+      "ablation_value": "1_to_lt2",
+      "entity": "temperature_scaling",
+      "source": "calibrator",
+      "n_cases": 27,
+      "mean_delta_nll": 0.059826738852244495,
+      "ci95_low_delta_nll": -0.07412729058572942,
+      "ci95_high_delta_nll": 0.1937807682902184,
+      "mean_delta_aurc": 0.0010880335414973875,
+      "ci95_low_delta_aurc": -0.0010810543436447272,
+      "ci95_high_delta_aurc": 0.0032571214266395023,
+      "harm_prob_nll": 0.4074074074074074,
+      "harm_prob_aurc": 0.5925925925925926
+    },
+    "follow_up_questions": [
+      "Is there a sharper skip frontier based on samples per class or class imbalance?",
+      "Do subgroup reversals differ by model family?"
+    ],
+    "tags": [
+      "subgroup",
+      "samples_per_class",
+      "reversal",
+      "calibration"
+    ],
+    "confidence": 0.8,
+    "evidence_paths": [
+      "ablation_summary.csv",
+      "../task_03/calibration_sweep_results.csv"
+    ]
+  }
+]

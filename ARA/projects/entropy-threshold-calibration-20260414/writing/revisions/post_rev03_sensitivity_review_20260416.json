@@ -1,0 +1,108 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is unusually clear about its narrow intended claim and does a good job separating entropy-specific language from the more defensible statement that target-coverage thresholding is a finite-sample quantile estimation problem.",
+    "The fixed-model nested audit is the strongest part of the submission: holding the model, calibrator, and test set fixed while resampling only the threshold-selection subset isolates the phenomenon of interest cleanly.",
+    "The comparison between empirical coverage intervals and the Beta order-statistic prediction is compelling, and the beta-LCB baseline gives a concrete, practically useful illustration of the undercoverage versus overcoverage trade-off."
+  ],
+  "weaknesses": [
+    "The core insight is mathematically quite close to a standard order-statistic fact, so the novelty is limited unless the paper either develops a stronger theory contribution or demonstrates broader empirical consequences than the current case study.",
+    "The main factorial experiments appear confounded: the provided results summary suggests that changing the target prevalence also changes the total usable dataset size and hence train/test sizes, so some reported prevalence effects may reflect altered model quality or altered deployment distribution rather than threshold-estimation noise alone.",
+    "Experimental scope is narrow for a top-tier venue: most evidence is tabular, the main narrative is heavily Adult-centric, only one lightweight text extension is included, and there is no serious comparison to alternative finite-sample threshold-control procedures beyond a very simple beta-LCB rule.",
+    "Several methodological details are underspecified, including the exact training/calibration protocol, hyperparameters, data partitioning, and the accounting of failed or excluded configurations, which makes it hard to judge how robust the reported aggregates really are."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is well written and motivates the problem clearly, but it still frames the contribution a bit too broadly relative to the evidence. In particular, the title and opening paragraphs suggest a statement about binary selective prediction in general, whereas the empirical support is mainly for entropy-threshold target-coverage fitting in a narrow tabular setting. I would tighten the framing earlier and distinguish more sharply between the trivial quantile fact and the paper's claimed practical contribution.",
+    "related_work": "The classical reject-option and calibration coverage is solid, but the positioning against adjacent finite-sample literatures is incomplete. The paper should engage more directly with conformal prediction, finite-sample coverage calibration, and selective risk/control methods that also calibrate thresholds from held-out scores. Right now the manuscript overemphasizes classical foundations and underexplains what is new relative to existing finite-sample calibration viewpoints.",
+    "method": "The quantile formulation is the clearest and strongest methodological element. However, the section needs more concrete detail: exact base models, calibration procedure, data split sizes, how prevalence-controlled subsets are constructed, whether the whole dataset is subsampled before splitting, and how ties/discrete scores are handled in practice. The Beta-law discussion also needs a more careful treatment of the gap between population coverage of an order statistic and the fixed-test empirical coverage actually plotted in the experiments.",
+    "experiments": "This section contains the paper's best evidence, especially the fixed-model audit and the cross-setting Beta comparison. The main weakness is identification: the broader factorial study uses only three seeds per condition, and the prevalence manipulation appears to affect more than the threshold-selection subset, which undermines causal claims about prevalence-driven threshold instability. The experimental section also needs stronger baselines, clearer reporting of successful versus failed runs, and either broader modality coverage or a narrower stated scope.",
+    "discussion": "The discussion is thoughtful and mostly cautious, but it occasionally overinterprets what the experiments establish. In the target-coverage setup, labels do not directly enter threshold selection, so some statements about minority positives driving threshold instability should be stated more carefully unless supported by a cleaner analysis. I would also separate observed findings from broader deployment speculation more explicitly.",
+    "conclusion": "The conclusion summarizes the main message effectively and does not wildly overclaim, which I appreciate. Still, the final deployment-oriented takeaway is somewhat stronger than the evidence warrants given the narrow experimental scope and limited baseline set. The conclusion should either narrow the claim further or be backed by additional evidence showing the same phenomenon beyond the current tabular audits."
+  },
+  "required_changes": [
+    "Disentangle threshold-estimation noise from changes in model quality and test distribution by redesigning or extending the prevalence experiments so that the trained model, calibrator, and deployment test set are held fixed while only the threshold-selection subset varies.",
+    "Add stronger finite-sample baselines beyond beta-LCB, ideally including at least one method from conformal or exact finite-sample coverage-control traditions and one practical resampling-based alternative such as bootstrap or cross-fitting.",
+    "Clarify the full experimental protocol in reproducible detail, including model classes, hyperparameters, calibration data usage, subset construction, tie handling, and the accounting of failed or excluded configurations.",
+    "Either narrow the title/abstract and repeated claims to match the actual evidence or broaden the experiments to support the current scope.",
+    "Strengthen the theoretical and empirical discussion of when the Beta order-statistic approximation should or should not match realized fixed-test coverage, including the role of finite test-set noise and discrete score ties."
+  ],
+  "change_requests": [
+    {
+      "request": "Narrow the title, abstract, and repeated framing claims so that the paper is explicitly presented as an empirical case study of target-coverage threshold fitting for entropy-based binary selective prediction, unless broader evidence is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current wording sometimes reads like a general statement about binary selective prediction, but the evidence is much narrower. Tightening scope would make the paper more accurate and easier to evaluate fairly.",
+      "text_only": true
+    },
+    {
+      "request": "Add a clean experiment that holds the model, calibrator, and test set fixed while varying only the size and prevalence of the threshold-selection subset, so the claimed prevalence effect is not confounded by changes in training-set size or deployment distribution.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "As currently described and evidenced by the provided run summary, prevalence manipulation may alter more than the calibration subset. This makes it hard to attribute the observed instability specifically to threshold estimation.",
+      "text_only": false
+    },
+    {
+      "request": "Compare beta-LCB to at least one stronger finite-sample threshold-control baseline, such as an exact binomial confidence-bound method, a conformal/selective-risk-control style method, or a bootstrap/cross-fitted threshold estimator.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current mitigation baseline is intentionally simple but also quite blunt. Without stronger baselines, it is hard to assess whether the practical recommendation is compelling or merely illustrative.",
+      "text_only": false
+    },
+    {
+      "request": "Provide full methodological details and an exact accounting of datasets, successful runs, failed configurations, model hyperparameters, calibration protocol, and candidate-threshold construction.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Important implementation details are missing, and the supplied results summary shows at least one dataset failure. Readers need enough detail to understand what was actually run and reproduced.",
+      "text_only": true
+    },
+    {
+      "request": "Augment the quantile-theory audit with an analysis that explicitly separates order-statistic uncertainty from finite test-set measurement noise and discusses how ties or discrete score distributions affect the Beta-law comparison.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current theory-versus-empirics comparison is promising, but it is not fully clear which deviations should be expected from evaluation noise rather than from failures of the quantile model itself.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work to position the paper more precisely against conformal prediction, finite-sample coverage calibration, and recent selective risk/control literature that also calibrates thresholds on held-out scores.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "This would clarify what is actually novel here and prevent the contribution from seeming like a restatement of well-known finite-sample quantile behavior.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is well written, but the current empirical evidence is too narrow and part of the main prevalence analysis appears confounded, so the broader scientific claim is not yet adequately supported for a top-tier venue."
+  }
+}

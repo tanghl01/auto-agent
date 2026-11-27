@@ -1,0 +1,47 @@
+\section{Formal Verification}
+The threshold theorem is formalized in Lean~4 with mathlib
+\citep{deMoura2021lean,mathlib2020}.  The manuscript-specific immutable
+reproduction package is archived on Zenodo as version 1.0.0
+\citep{chen2026a357513software}.  The archive contains a checksummed snapshot
+of the complete Lean source, its Lake configuration and dependency lock, the
+Lean toolchain, and the FormalConjectures source.  The accompanying
+\path{ARTIFACT_MANIFEST.json} and \path{SHA256SUMS} identify every archived
+file.  A byte-identical paper-local copy is provided under
+\path{supplement/lean_artifact/}.
+
+The formal development includes a declaration whose type directly exposes
+the threshold in \Cref{thm:a357513}:
+\begin{quote}\footnotesize
+\begin{verbatim}
+lemma zmod_u_vanish_mod_p4_of_large
+    (p m : Nat) (hp : p.Prime) (hlarge : 2 * m + 6 < p) :
+    ((OeisA357513.u m (p - 1) : Nat) : ZMod (p ^ 4)) = 0
+\end{verbatim}
+\end{quote}
+The declaration \path{general_supercongruence_eventual} packages this
+threshold theorem with the witness
+\texttt{Finset.Icc 0 (2 * m + 6)}.  The later
+\path{general_supercongruence_source_statement} supplies the existential
+interface used by FormalConjectures.  Thus the explicit inequality is visible
+in a theorem type rather than only inside an existential proof term.
+
+After extracting the archive into a directory without a \path{.lake} cache,
+the recorded verification uses:
+\begin{quote}\footnotesize
+\begin{verbatim}
+lake exe cache get
+target='AmraLibrary.OpenProblemBatches.TrueOpenNextRound20260606.'
+target="${target}«04_general_supercongruence_zmod_cast»"
+lake build "$target"
+lake env lean ../AxiomAudit.lean
+\end{verbatim}
+\end{quote}
+The clean build completed all \(1248\) jobs.  The unabridged
+\path{build_reports/CLEAN_BUILD_LOG.txt} records the fresh extraction,
+dependency retrieval, exact commands, timestamps, terminal output, and zero
+exit status for each step; \path{build_reports/run_clean_build.sh} reproduces
+the workflow.  The
+\path{AxiomAudit.lean} run reports only
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} for the
+four paper-facing declarations.  The hashes, dependency revisions, theorem
+manifest, and audit output remain in the supplementary package.

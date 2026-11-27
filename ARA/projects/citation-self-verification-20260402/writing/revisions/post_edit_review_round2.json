@@ -1,0 +1,156 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper asks a focused and practically relevant question: whether passage-level evidence access improves citation self-verification beyond draft-only or metadata-only checking.",
+    "The framing is generally careful about scope, and several sections explicitly acknowledge that the study is a small benchmark-specific ablation rather than a definitive evaluation.",
+    "The comparison between retrieval-only, intrinsic verification, metadata-aware verification, and evidence-aware verification is intuitively structured and easy to follow.",
+    "The emphasis on claim-to-source support, rather than citation plausibility alone, is a useful evaluation perspective for AI-assisted scientific writing."
+  ],
+  "weaknesses": [
+    "The paper is not scientifically mature enough for a top-tier venue because core methodological details are missing: model identity, prompts, verifier implementation, retrieval procedure, passage selection, annotation protocol, and adjudication workflow are not specified with sufficient precision.",
+    "There appears to be a serious artifact-to-paper mismatch: the numerical results in the manuscript differ materially from the provided experimental JSON, which undermines confidence in the reported tables, figures, and conclusions.",
+    "The benchmark is small, author-constructed, and not validated for annotation reliability; the paper explicitly states that usable annotator-level agreement data are unavailable, which is a major weakness for a judgment-heavy evaluation.",
+    "The empirical evidence is narrow and lacks stronger baselines, statistical testing beyond bootstrap intervals, and robustness checks that would support the broader mechanism claims made in the discussion."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately motivates why fabricated citations matter. It does a good job separating citation existence, metadata correctness, and claim-to-source support. However, it still sets up a stronger empirical expectation than the paper can currently support, because the reader is primed for a controlled ablation while the later sections do not fully specify the system or annotation pipeline. I recommend tightening the claimed contribution even further and explicitly flagging, already in the introduction, that implementation and reliability details are incomplete and that the paper should be interpreted primarily as an artifact report plus preliminary benchmark observation.",
+    "related_work": "The related work is reasonably organized and connects the paper to retrieval grounding, self-critique, factuality evaluation, and citation integrity. That said, some citations feel broad or slightly mis-positioned, and the section would benefit from a sharper distinction between work on generic factuality and work specifically on citation grounding/support. The paper should also more clearly explain what is genuinely new relative to prior retrieval-plus-verification literature: is the novelty the benchmark, the ablation axis, the metric framing, or the implementation artifact? As written, novelty remains somewhat diffuse.",
+    "method": "This is the paper's weakest section. It is unusually explicit that the implementation is not fully specified, but that honesty does not substitute for scientific adequacy. For a conference paper, the method needs precise operational detail: which models were used in each stage, exact prompts or prompt templates, retrieval source and ranking method, how passages were selected, whether the verifier can add/drop citations, what counts as a claim, how support and fabrication were operationalized, and how adjudication proceeded. The formulas for support and fabrication are also underspecified because they depend on claim segmentation and label definitions that are not fully described. In addition, the method should reconcile the discrepancy between the manuscript metrics and the provided JSON artifact.",
+    "experiments": "The experiments section presents an appealing four-condition comparison, and the metrics are sensible at a high level. However, the experimental evidence is not yet trustworthy enough. First, the paper reports one set of support/fabrication values, while the provided JSON includes materially different values for at least task_03/task_04, suggesting a reproducibility or reporting problem that must be resolved. Second, the paper relies on a 60-prompt author-constructed benchmark without demonstrating annotation reliability. Third, there is no clear description of variance sources beyond bootstrap CIs, no significance testing for pairwise differences, and no ablation on retrieval quality or verifier sensitivity. The task-wise figures are described, but without underlying numeric tables or stronger per-domain analysis. Overall, this section currently reads more like a preliminary benchmark note than a conference-ready experimental evaluation.",
+    "discussion": "The discussion does a good job interpreting the intended mechanism, especially the distinction between plausibility checking and actual support checking. However, some claims are still stronger than warranted. Statements about what 'deployment-oriented writing systems should' do are premature given the benchmark's size, author construction, missing reliability evidence, and unclear system specification. The limitations paragraph is one of the better parts of the paper, but it also implicitly reveals why the current submission is not yet ready: the paper itself concedes the absence of key methodological and annotation disclosures. I would encourage the authors to keep the practical implications much more tentative until the empirical foundation is stronger.",
+    "conclusion": "The conclusion is appropriately cautious and mostly aligned with the actual evidence. It correctly positions the work as a small benchmark study and an implementation-backed ablation. However, it should explicitly acknowledge the artifact-paper inconsistency if that mismatch is indeed part of the submitted materials, because this is not a minor presentational issue but a core trustworthiness problem. The conclusion would also be stronger if it closed with a concrete checklist of what is needed for scientific readiness: implementation release, annotation protocol, reliability evidence, and exact reproduction of all reported tables."
+  },
+  "required_changes": [
+    "Resolve and document the discrepancy between the manuscript's reported numbers and the provided experimental artifact; all tables, figures, abstract claims, and conclusions must be traceable to a single reproducible source of truth.",
+    "Provide a complete method description covering models, prompts, retrieval setup, passage selection, verifier inputs/outputs, revision policy, and evaluation protocol at a level sufficient for reproduction.",
+    "Add annotation methodology and reliability analysis, including annotator instructions, double-coding design, adjudication process, and inter-annotator agreement or an equivalent reliability assessment.",
+    "Strengthen the empirical evaluation with clearer statistical comparisons, more transparent per-domain/per-condition reporting, and stronger evidence that the observed effect is not an artifact of this single benchmark construction.",
+    "Further narrow the title/abstract and any practical claims so they do not suggest broader validity than the current evidence supports."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the manuscript with the provided artifact by auditing every reported metric in the abstract, tables, figures, and discussion, then regenerate the paper from the final artifact and explain any differences from earlier runs.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "abstract",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A numerical mismatch between the paper and artifact is a core validity problem. Until the source of truth is fixed, the empirical claims are not reliable.",
+      "text_only": false
+    },
+    {
+      "request": "Add a full reproducibility subsection specifying the exact models, prompting templates, retrieval corpus/source, ranking method, passage extraction policy, verifier inputs, and revision/output rules for all four conditions.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current method description is too incomplete for a conference paper, preventing both replication and proper scientific evaluation.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a detailed annotation protocol with claim segmentation rules, label definitions for support/fabrication, annotator training, adjudication procedure, and inter-annotator agreement or another direct reliability analysis.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Support and fabrication are human-judged labels. Without reliability evidence, it is difficult to assess whether the benchmark supports robust conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Include stronger quantitative comparisons across conditions, such as pairwise significance tests or bootstrap difference intervals, rather than only reporting per-condition confidence intervals.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The paper's key claim is comparative. Comparative uncertainty should therefore be reported directly.",
+      "text_only": false
+    },
+    {
+      "request": "Add a numeric per-domain breakdown table for biomedical NLP, machine learning, and software engineering, alongside the existing figure, and discuss any heterogeneity across domains.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The manuscript claims the effect is not domain-specific, but the evidence is currently mostly descriptive and figure-based.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify whether fabricated citation rate counts only nonexistent references, or also existing-but-unsupported and mismatched citations, and align this definition consistently across the abstract, method, and experiments.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "abstract",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The distinction between fabrication, mismatch, and lack of support is central to the paper's contribution, but the operational definition is currently blurry.",
+      "text_only": true
+    },
+    {
+      "request": "Tighten the title, abstract, and practical-implications language so the paper is framed strictly as a preliminary benchmark-specific ablation rather than evidence for deployment recommendations.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "title",
+        "abstract",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Some framing remains broader than the evidence warrants, especially given the small benchmark and missing reliability validation.",
+      "text_only": true
+    },
+    {
+      "request": "Add at least one stronger baseline or comparison that tests whether the gains come from evidence access specifically rather than simply from adding another model pass or extra context length.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current interpretation attributes the effect to passage-level evidence, but alternative explanations such as additional computation or prompt complexity are not ruled out.",
+      "text_only": false
+    },
+    {
+      "request": "Provide examples of success and failure cases showing the draft claim, cited paper, retrieved passage, verifier action, and final adjudication.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Concrete examples would make the mechanism claim more credible and help readers understand what kinds of citation errors each regime can and cannot fix.",
+      "text_only": false
+    },
+    {
+      "request": "Sharpen the novelty claim in related work and introduction by explicitly stating whether the main contribution is the benchmark, the evidence-access ablation, the metric framing, or the released artifact.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "related_work"
+      ],
+      "rationale": "The paper is currently clear about scope but less clear about what is substantively new relative to adjacent factuality and verification work.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main blocker is scientific trustworthiness: key implementation details and annotation reliability are missing, and the provided artifact appears inconsistent with the paper's reported results."
+  }
+}

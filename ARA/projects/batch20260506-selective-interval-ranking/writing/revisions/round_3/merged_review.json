@@ -1,0 +1,249 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper targets an important and practically relevant failure regime: selective prediction with very small accepted calibration sets and boundary observations such as 0/5 and 1/8.",
+    "The distinction among deployment probability, unconditional accepted coverage, selected-threshold failure, and simultaneous noncoverage is conceptually useful. The pointwise relation F <= S is also a helpful diagnostic observation.",
+    "The discussion correctly explains why ordinary nonparametric bootstrap bounds degenerate at zero observed errors and why exact Bonferroni-adjusted bounds can be highly conservative.",
+    "The manuscript appropriately warns that higher accepted coverage does not establish risk control when the corresponding failure statistics are unavailable."
+  ],
+  "weaknesses": [
+    "The central empirical comparison is incomplete. Only Bonferroni Clopper-Pearson has reported safety statistics, basic bootstrap has only accepted coverage, the other nine methods have essentially no quantitative results, and fixed-risk cell values are declared unavailable. Consequently, the paper does not actually establish a safety-utility comparison among its 11 methods.",
+    "The design confounds interval construction with multiplicity correction. Bonferroni Clopper-Pearson uses alpha/M, while the bootstrap and most classical alternatives use pointwise alpha. The large deployment and coverage difference therefore cannot be attributed specifically to bootstrap versus classical inference.",
+    "The claimed exact guarantee is not justified for the stated candidate-threshold construction. Saying that thresholds are formed without calibration losses is insufficient if their values are derived from the same calibration scores. Conditional on such score-dependent thresholds, accepted losses need not satisfy the stated iid binomial model for the population risk of the random threshold.",
+    "Critical experimental details are absent: the data-generating mechanisms or datasets, confidence-score and risk functions, all 36 configurations, target risks, alpha values, threshold grids, M, pooling weights, repetition counts, evaluation of population risk, bootstrap replication count, quantile conventions, and random seeds.",
+    "Simulation estimates are repeatedly described as failure probabilities without sufficient uncertainty reporting. The confidence level gamma and replication count for the Monte Carlo upper limit are missing, and taking the maximum of cellwise confidence limits does not itself provide simultaneous Monte Carlo confidence across cells unless gamma is adjusted.",
+    "No uncertainty is reported for deployment, accepted coverage, utility, or the 0.543945 method contrast. Because trials appear paired across methods, paired cell-level intervals are needed. Pooled point estimates also obscure the subgroup reversals mentioned in the supplied evidence packet.",
+    "The reported utility is mathematically identical to unconditional accepted coverage. Presenting both as separate dimensions overstates the breadth of the evaluation.",
+    "There is a serious evidence-provenance discrepancy. The supplied evidence packet refers to fixed-p validity tables, severe ordinary-bootstrap boundary undercoverage, adaptive paired trials, and a split-sample control, whereas the manuscript says fixed-risk values and the relevant bootstrap safety information are unavailable and does not analyze the split-sample baseline.",
+    "The contribution is currently limited in novelty: the bounds and their boundary behavior are classical, and the manuscript offers neither a new method nor a fully validated benchmark or theoretical result."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the contribution statement substantially exceeds the evidence. A comparison of 11 methods is claimed even though complete safety and utility results are shown for no common set of methods. The introduction should state precise research questions and hypotheses, distinguish a methodological contribution from an empirical audit, and avoid calling the reported framework validated until the missing risk statistics and matched comparisons are supplied.",
+    "method": "",
+    "related_work": "The section summarizes classical binomial intervals and bootstrap references competently but remains descriptive. It does not explain what is new relative to existing risk-controlling prediction, learn-then-test, independent validation, uniform-bound, or sequential multiple-testing approaches. It should also discuss split-sample certification and methods that control adaptively selected thresholds without applying a naive Bonferroni correction to every grid point."
+  },
+  "required_changes": [
+    "Establish that the binomial and Bonferroni guarantees apply to the actual threshold-generation procedure, or redesign the procedure using a fixed or independent candidate family.",
+    "Compare methods under matched multiplicity allocations and include at least one valid adaptive baseline such as independent split-sample certification.",
+    "Report deployment, accepted coverage, utility, selected-risk failure, and simultaneous-failure statistics for all 11 methods and every experimental cell.",
+    "Provide the complete fixed-risk audit, including endpoint behavior, rather than relying on a qualitative figure.",
+    "Report paired uncertainty intervals and multiplicity-aware Monte Carlo confidence statements, with all replication counts and confidence levels.",
+    "Fully specify the experimental configurations, simulation mechanisms, pooling weights, bootstrap implementation, seeds, and evaluation procedure.",
+    "Reconcile the manuscript with the supplied evidence packet and provide traceable provenance for every headline number.",
+    "Narrow the title, abstract, introduction, discussion, and conclusion unless the missing comparative evidence is added."
+  ],
+  "change_requests": [
+    {
+      "request": "Provide a theorem and proof establishing familywise and selected-threshold validity for the actual candidate construction, including random accepted counts and any score-dependent or random threshold family; otherwise change to a fixed or independently generated family and repeat the evaluation.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The central risk-control claim currently relies on assumptions that are not shown to hold for the implemented adaptive procedure.",
+      "text_only": false
+    },
+    {
+      "request": "Run a matched comparison that separates interval choice from multiplicity correction, for example by evaluating applicable methods both pointwise and under the same familywise allocation.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current contrast between pointwise basic bootstrap and Bonferroni Clopper-Pearson confounds two distinct methodological factors.",
+      "text_only": false
+    },
+    {
+      "request": "Add an independent split-sample or equivalent valid adaptive-certification baseline and compare it using the same total calibration budget and inferential error budget.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "Bonferroni over a threshold grid is not the only valid strategy, and the supplied evidence packet indicates that a split-sample control may already exist.",
+      "text_only": false
+    },
+    {
+      "request": "Report a complete cell-level and method-level table for all 11 procedures containing deployment, unconditional accepted coverage, selected-risk failure, simultaneous failure, and Monte Carlo intervals.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A comparative paper cannot support its central conclusions using safety results for one method and coverage alone for another.",
+      "text_only": false
+    },
+    {
+      "request": "Recover and report the fixed-risk numerical audit over n, p, and alpha, including p=0 and p=1 conventions, and reconcile it with the fixed-p claims and evidence paths in the supplied packet.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The fixed-risk evidence is directly relevant to the claimed bootstrap boundary failure and appears to exist despite being described as unavailable.",
+      "text_only": false
+    },
+    {
+      "request": "Compute paired uncertainty intervals for coverage and utility contrasts and construct simultaneous Monte Carlo confidence statements across cells, explicitly reporting L, gamma, and any multiplicity adjustment.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Point estimates and unadjusted cellwise limits are insufficient for claims about maxima, method differences, or uniform control.",
+      "text_only": false
+    },
+    {
+      "request": "Specify all 36 configurations, data-generating mechanisms or datasets, target risks, alpha values, threshold construction, M, pooling weights, population-risk evaluation, bootstrap replication counts, failure conventions, and random seeds.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details are necessary to interpret the estimands and reproduce the reported results.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the headline two-method table with a risk-deployment-utility frontier for all methods, including uncertainty and stratification by sample size, target risk, alpha, and boundary count.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Pooled values conceal heterogeneous and potentially reversing effects across operating cells.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow claims throughout the title, abstract, introduction, discussion, and conclusion to the evidence actually available; call simulation outputs estimated rates rather than probabilities and remove statements that the study establishes a general comparison.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current wording overclaims validity and comparative superiority relative to the incomplete results.",
+      "text_only": true
+    },
+    {
+      "request": "State explicitly that the reported utility duplicates unconditional accepted coverage, and either remove it as a separate evaluation dimension or introduce and evaluate a genuinely prespecified cost-sensitive utility.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Counting the same variable twice gives a misleading impression of a multidimensional utility analysis.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work comparison to cover adaptive multiple-testing, uniform-bound, confidence-sequence, and independent-validation approaches, and state precisely what the proposed benchmark adds beyond known boundary behavior of binomial intervals.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The novelty and the choice of Bonferroni as the principal valid comparator are not adequately situated.",
+      "text_only": true
+    },
+    {
+      "request": "Release or include the per-repetition trials, complete cell tables, configuration manifest, and code that maps these artifacts to every reported number and figure.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current evidence packet and manuscript are inconsistent, and the reported aggregates cannot be independently audited.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is worthwhile and the boundary intuition is sound, but the submission lacks a validly established adaptive guarantee, confounds multiplicity with interval choice, omits the safety results required for its main comparison, and is not reproducible. These are central scientific deficiencies rather than presentation issues.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable benchmark could emerge from a redesigned, matched, and fully reported evaluation, but establishing the threshold-selection validity and recovering the complete experimental evidence would require a new scientific review cycle.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The adaptive guarantee is not established for the implemented threshold construction, and the central multi-method safety comparison is missing and confounded."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The problem is worthwhile and the boundary intuition is sound, but the submission lacks a validly established adaptive guarantee, confounds multiplicity with interval choice, omits the safety results required for its main comparison, and is not reproducible. These are central scientific deficiencies rather than presentation issues.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A publishable benchmark could emerge from a redesigned, matched, and fully reported evaluation, but establishing the threshold-selection validity and recovering the complete experimental evidence would require a new scientific review cycle.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

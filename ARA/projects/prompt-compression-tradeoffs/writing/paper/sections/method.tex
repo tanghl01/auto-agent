@@ -1,0 +1,92 @@
+\section{Method}
+
+This study is a controlled benchmark of prompt compression within a deliberately narrow experimental scope. The design isolates the effect of compressing the input prompt while holding the downstream generator, decoding environment, and reporting protocol fixed. The executed benchmark covers only question answering and summarization, uses a single instruction-tuned model, and reports results only for the observed run matrix rather than extrapolating to broader long-context reasoning. This framing is appropriate because long-context behavior depends not only on nominal length, but also on information placement, salience, and retrieval noise \citep{vaswani2017attention, liu2024lost, dao2022flashattention}. It also follows the broader compression literature, where extractive selection, abstractive rewriting, and retrieval-style filtering alter the trade-off between token economy and information preservation in distinct ways \citep{li2023llmlingua, jiang2024longllmlingua, lewis2020rag, shi2024replug}. The benchmark therefore compares four primary conditions---uncompressed, extractive, abstractive, and hybrid---and treats truncation, select-first, and score-based controls as diagnostic baselines for budget accounting rather than as separate headline methods.
+
+\subsection{Task Setting and Experimental Design}
+
+The task suite was limited to question answering and summarization because those were the only settings executed end-to-end in the project record. This restriction matters methodologically: it prevents post hoc generalization from an incomplete execution to unobserved settings such as code generation or dialogue. The QA setting is intended to reflect document-grounded factual recovery, whereas the summarization setting reflects long-document content selection and compression. Both task families are standard long-context test beds \citep{rajpurkar2016squad, kwiatkowski2019naturalquestions, wang2023longbench, shaham2023zeroscrolls}, but they reward different properties: QA is sensitive to answer-bearing spans, while summarization depends more on coverage and coherent abstraction \citep{see2017pointergenerator, lewis2020bart, zhang2020pegasus, guo2022longt5}.
+
+The evaluation was run on \texttt{Qwen/Qwen2.5-0.5B-Instruct} on \texttt{cuda}. The executed record contains 48 examples and 624 model runs, which are later collapsed into 78 final result rows for reporting. Those rows are organized by task, method family, and realized budget bin, so the final table reflects the executed ledger rather than the original broader proposal.
+
+Let $x_i$ denote the source prompt for example $i$, and let $y_i$ denote the reference output. Let $m \in \{\textsc{base}, \textsc{ext}, \textsc{abs}, \textsc{hyb}\}$ index the four primary prompt conditions. Each compressed condition is parameterized by a target retention ratio $r \in \{0.35, 0.55\}$, which specifies the intended fraction of prompt content to retain. The core intervention is
+\begin{equation}
+\tilde{x}_{i}^{(m,r)} = C_{m}(x_i; r),
+\end{equation}
+where $C_m$ is the method-specific compression operator and $\tilde{x}_{i}^{(m,r)}$ is the prompt passed to the generator. The uncompressed baseline uses $C_{\textsc{base}}$ as the identity map. All conditions therefore differ only through prompt transformation, not through model identity, task target, or decoding frame.
+
+The nominal ratios of 0.35 and 0.55 were chosen to span a moderate and an aggressive compression regime. In the run ledger, realized retention is audited after tokenization of the full prompt template, so the observed fraction may differ from the nominal target when fixed instructions or formatting tokens are included. For that reason, the retention bins in the results should be read as realized-budget categories, not as exact internal compressor guarantees.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the executed configuration. This table describes the realized benchmark slice, not the broader original proposal.}
+\label{tab:method_setup}
+\begin{tabular}{ll}
+\hline
+Component & Setting \\
+\hline
+Model & \texttt{Qwen/Qwen2.5-0.5B-Instruct} \\
+Hardware target & \texttt{cuda} \\
+Executed task families & Question answering, summarization \\
+Primary reported methods & Uncompressed, extractive, abstractive, hybrid \\
+Diagnostic controls & Truncation, select-first, score-based baselines \\
+Retention ratios & $0.35$, $0.55$ \\
+Examples executed & $48$ \\
+Total runs executed & $624$ \\
+Final aggregated result rows & $78$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Compression Operators and Prompt Construction}
+
+The compression operators are implemented as prompt-level transformations with distinct operational roles. The extractive operator selects a subset of existing prompt units; the abstractive operator rewrites the prompt into a shorter form while preserving task-relevant meaning; and the hybrid operator combines both behaviors by routing units between retention and rewrite. In all three cases, the compressor acts on the prompt before generation, and no separate retrieval or reranking stage is used in the executed pipeline.
+
+The prompt is first segmented into contiguous candidate units using the project prompt parser, which preserves the original order of the source text. Compression is then performed over these units rather than over individual tokens. This unit-based design makes the operators auditable: each retained or rewritten segment can be traced back to a source span, and the realized token budget can be computed after reassembly of the compressed prompt.
+
+For the extractive condition, each candidate unit $u_{ij}$ in prompt $x_i$ receives a salience score $s(u_{ij})$ from the same task-conditioned scoring rule used in the run record. Here $x_i$ is the source prompt, $u_{ij}$ is its $j$th candidate unit, $s(u_{ij})$ is the salience score, $r$ is the target retention ratio, and $L(\cdot)$ denotes token length after reassembly in the full prompt template. The compressor then keeps the highest-scoring units subject to the target budget:
+\begin{equation}
+\tilde{x}_{i}^{(\textsc{ext},r)} = \operatorname{TopK}\!\left(\{u_{ij}\}, s(u_{ij})\right)
+\quad \text{such that} \quad
+\sum_{u \in \tilde{x}_{i}^{(\textsc{ext},r)}} L(u) \leq r \cdot L(x_i).
+\end{equation}
+This operator is therefore a budget-constrained ranking procedure: it preserves the most informative spans under the available token budget, which is especially suitable when the answer is localized. The truncation, select-first, and score-based controls are implemented and scored under the same realized-budget accounting, but they remain diagnostic baselines rather than primary methods.
+
+The abstractive condition replaces the prompt with a shorter rewrite that preserves task-relevant meaning while reducing length:
+\begin{equation}
+\tilde{x}_{i}^{(\textsc{abs},r)} = A(x_i; r),
+\qquad
+L\!\left(A(x_i; r)\right) \leq r \cdot L(x_i).
+\end{equation}
+In the executed pipeline, $A(\cdot)$ is a constrained rewrite operator that produces a compressed prompt rather than a free-form document summary. Its role is to condense redundant phrasing, merge repeated content, and restate dispersed evidence more compactly. The method should therefore be read as prompt rewriting under a length constraint, not as an unconstrained summarization system.
+
+The hybrid condition combines extractive and abstractive behavior through a fixed routing rule. Let $s_E(u)$ denote the extractive salience score for unit $u$, and let $s_A(u)$ denote the rewrite utility assigned to that unit. The hybrid score is
+\begin{equation}
+s_H(u) = \lambda s_E(u) + (1-\lambda) s_A(u),
+\end{equation}
+with $\lambda \in [0,1]$ fixed in the run configuration. Units routed to the extractive side are retained verbatim, while units routed to the abstractive side are rewritten before reassembly. The hybrid operator is thus best understood as a mixed compression policy rather than as a general-purpose summarizer.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall method pipeline. Each source prompt is evaluated either directly or after one of three prompt-compression operators under a target retention ratio of $0.35$ or $0.55$. Truncation, select-first, and score-based controls are included in the same accounting framework. The compressed or uncompressed prompt is then passed to the fixed generator for question answering or summarization, and the 624 executed runs are collapsed into 78 reported rows.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Inference and Evaluation Protocol}
+
+All conditions were evaluated under a common inference protocol so that the downstream model encountered only the transformed prompt and the fixed task instruction. This is the correct unit of comparison for prompt compression: the generator remains constant while the conditioning context changes. Keeping a single small model throughout is intentional, since model scale can mediate the value of compression. Larger models may recover better from noisy contexts, whereas smaller models are typically more sensitive to prompt budget and evidence placement \citep{brown2020language, liu2024lost}. The present benchmark therefore makes no general claim that compression is always beneficial; it only measures the effect of these operators within the observed model-task slice.
+
+Performance is measured relative to the uncompressed baseline on the same example set. Let $M(\hat{y}_i, y_i)$ denote the task metric for prediction $\hat{y}_i$ against reference $y_i$, with the metric interpreted according to the QA or summarization task used in the run record. The compression effect is summarized by
+\begin{equation}
+\Delta_{m,r} =
+\frac{1}{N}\sum_{i=1}^{N}
+\left[
+M\!\left(f(\tilde{x}_{i}^{(m,r)}), y_i\right) -
+M\!\left(f(x_i), y_i\right)
+\right],
+\end{equation}
+where $f(\cdot)$ is the fixed generator and $N=48$ is the number of executed examples. This comparison is intentionally conservative: compression is not judged by token reduction alone, but by whether the shortened prompt preserves enough task-relevant information to maintain downstream performance.
+
+The final analysis reports the realized-budget rows rather than raw execution traces. Truncation, select-first, and score-based controls are retained in the main accounting so that the reported methods can be interpreted against simple deletion heuristics as well as against the uncompressed baseline. Retrieval or reranking is not modeled as a separate stage, and the benchmark should not be interpreted as a retrieval-augmented pipeline. Likewise, because realized retention is computed after the full prompt template is assembled, token-share estimates reflect the end-to-end prompt pipeline rather than a compressor-internal abstraction.
+
+The benchmark is intentionally narrow. It supports comparison among compression strategies only within the observed matrix of two task families, one model, two target ratios, and the executed example slice. The resulting claims are therefore benchmark-conditional: they support cautious interpretation of how extractive, abstractive, and hybrid compression behave against uncompressed prompting and simple controls in this setting, but they do not justify broader deployment claims.

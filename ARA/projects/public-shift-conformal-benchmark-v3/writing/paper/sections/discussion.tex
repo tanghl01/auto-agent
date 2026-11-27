@@ -1,0 +1,119 @@
+\section{Discussion}
+
+The row-level experiment changes the practical interpretation of this
+benchmark. Source calibration is not merely a little noisy after transport:
+equal-dataset coverage is 0.809 at a 0.90 target, and one deployment-style
+shift falls below 0.37. A source Mondrian threshold leaves this pattern
+essentially unchanged. In contrast, replacing the threshold with labeled
+target scores moves all three dataset summaries back to the intended marginal
+operating point. Crucially, repeating the complete target analysis with
+label-independent pool/test roles changes 10\% Mondrian coverage and set size
+by only 0.0005 each. The restoration is therefore not an artifact of fixing
+target role class counts. Because the predictive probabilities are fixed,
+this is evidence about calibration transport rather than a comparison
+confounded by model retraining.
+Ten independently namespaced blind partitions narrow this concern further:
+10\% Mondrian coverage spans 0.8999--0.9020 and its across-partition standard
+deviation is 0.00066.
+The same qualitative pattern survives a nonlinear LightGBM refit: its source
+coverage improves to 0.831 but remains below nominal, while target Mondrian
+coverage is 0.901 with slightly smaller sets.
+The fully blind refit resolves the remaining source-role concern.  Its
+matched in-domain controls reach all three nominal levels, whereas the
+shifted source threshold still does not transport.  This separates an
+implementation failure from a transport failure more directly than the
+target-only role sensitivity.
+
+Coverage alone would give an incomplete account. Ten-percent outcome-blind
+target Mondrian has coverage 0.901, mean set size 1.489, class gap 0.017, and
+full-set rate 0.489, but its minimum eligible-subgroup coverage is only 0.819.
+At 0.5\%, missing-class protection increases the full-set rate to 0.653.
+Marginal restoration is therefore not a claim of subgroup validity or
+high-information singleton prediction. The preferred method depends on the
+absolute number and class composition of target labels, not only on a
+percentage budget. The result supports reporting class counts, rank overflow,
+both class coverages, subgroup minima, and the complete set-size distribution
+alongside nominal coverage.
+
+The hybrid experiment clarifies what the target labels are doing. Simply
+concatenating source and target scores leaves coverage near the failed source
+baseline, and a fixed threshold-shrinkage rule remains below nominal even at
+10\%. These negative comparisons are benchmark-specific and do not rule out
+adaptive or theoretically justified borrowing. They show that ``using both
+domains'' is not automatically safer when the larger source sample comes from
+the wrong score distribution.
+The nested capped-source result supplies the complementary positive control:
+when the source contribution is selected on an internal target split, it
+matches target Mondrian coverage and reduces average set size slightly at all
+three operating points.  The effect is small and the target-only cap is
+selected in 1,685 of 3,600 runs, so this is evidence that adaptive borrowing
+can be competitive, not that it dominates.
+
+The weighting audit supports a narrower statement. After assignment-defining
+variables are removed, test-point-aware weighting improves coverage on the
+24 outcome-blind pairs whose projected-overlap gates pass, albeit with larger
+sets. The result is stable on 23 pairs admitted under both role protocols.
+It is not evidence for full-space covariate transport: all 12 deterministic
+shift assignments have disjoint defining-feature support, so the full ratio
+is not identified by this design. The gates diagnose only the coarsened
+feature projection. A favorable eligible-subset result should not be
+generalized to ineligible shifts or to the omitted assignment dimension.
+The lineage 36-rule grid preserves a positive paired coverage gain but also
+a positive set-size cost; because eligibility changes across grid cells, it
+is a robustness check rather than a gate-selection theorem.
+
+The disjoint threshold diagnostic remains hypothesis-generating. It requires
+labeled target calibration examples, and its apparent ranking ability is
+estimated retrospectively from only 12 overlapping shifts. Disjoint
+calibration and test labels prevent direct leakage but do not provide external
+validation. We therefore remove it from the headline evidence; a prospective
+held-out shift protocol would be required before treating it as a monitoring
+tool.
+
+Several limitations bound the contribution. First, the benchmark contains
+three public, binary, tabular health tasks and one historical hospital
+dataset. It does not establish behavior for current clinical systems,
+imaging, text, waveforms, or multiclass outcomes. The elastic-net and
+LightGBM sensitivities cover only two tabular predictive backbones using the
+same probability score; efficiency, full-set, and subgroup results may differ
+for other model and score families. Second, the shifts are
+deployment-style joint changes rather than controlled pure covariate shifts.
+Target recalibration can respond to the resulting score distribution, while
+the weighted comparator is explicitly a coarsened-feature empirical
+procedure with no full-space identification claim. Third, target
+percentages can correspond to thousands of labels in BRFSS and should not
+automatically be called ``small'' in acquisition cost. The absolute-count
+analysis does not model labeling expense or delay.
+
+The primary outcome-blind sensitivity reassigns target roles while holding
+the lineage source split fixed; the fully blind refit additionally removes
+label dependence from both source and target role assignment.  Neither
+experiment proves iid sampling of the underlying domain rows, retroactively
+gives the transported source threshold a target guarantee, or models drift
+after recalibration. BRFSS and NHANES sampling
+weights, strata, and primary sampling units are also not incorporated. The
+capped analytic rows are useful for a reproducible stress test but do not
+identify US population coverage. Shifts and seeds reuse underlying records,
+so empirical 5th--95th ranges measure algorithmic variation and are not
+population uncertainty intervals. Additional independent datasets would be
+needed for external inference.
+
+Finally, overlap gates and the logistic domain classifier are transparent,
+prespecified choices rather than a complete comparison of weighting
+estimators. More flexible projected-feature models might change both
+eligibility and performance while increasing overfitting risk. The
+classifier excludes the exact shift-defining features, the outcome-blind
+reruns---including the fully blind source refit---preserve the paired
+direction, the 36-rule lineage gate grid does likewise, and refitting the
+outcome model without those features leaves 10\%
+target coverage near nominal on all 12 shifts. These checks do not restore
+full-space support, address unmeasured shift mechanisms, or replace
+sensitivity to alternative weighting estimators. Likewise,
+class-conditional coverage is not fairness or subgroup-conditional validity,
+and marginal validity can coexist with important subgroup failures
+\citep{sadinle2019least,cauchois2020knowing}. Target recalibration maintains a
+fixed predictor; it cannot correct poor discrimination, unsuitable features,
+harmful decision thresholds, or workflow changes requiring model updating.
+The benchmark supports studying threshold recalibration on contemporaneous
+target-domain partitions resembling those used here; it does not establish
+prospective drift performance, clinical readiness, or universal superiority.

@@ -1,0 +1,126 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 6,
+    "novelty": 6,
+    "overall": 6
+  },
+  "strengths": [
+    "The paper asks an important and under-examined evaluation question for verifier-assisted LLM systems: how to assess reliability of released answers rather than raw benchmark accuracy. The accepted-answer-risk framing is operationally meaningful and well motivated for deployment settings.",
+    "The manuscript is unusually transparent about negative results and scope boundaries. The domain-aware analyses, same-selector ablations, item-exchange audit, and independent rerun all push against overclaiming and materially improve the credibility of the central empirical message.",
+    "The experimental writeup is clear and reproducibility-oriented. The locked protocol, artifact ledger description, matched-coverage comparisons, and explicit distinction between confirmatory and exploratory analyses are all well presented.",
+    "The paper’s strongest contribution is methodological: it demonstrates that large global risk reductions can be induced by task reallocation and abstention rather than uniformly improved reasoning, which is a useful caution for the community.",
+    "The domain-matched and routing baselines are insightful. In particular, showing that a domain-matched top-k baseline reproduces the same error count is a strong diagnostic that sharpens the interpretation of the headline result."
+  ],
+  "weaknesses": [
+    "The evidence is too narrow to support strong scientific conclusions beyond a single case study. The main panel is one 540-item mixture built from three task families and three subject models, and the only prospective rerun is extremely small (15 holdout items), making stability claims under fresh sampling weak.",
+    "Several design choices are insufficiently justified or remain too bespoke for a top-tier ML conference paper: the exact policy score, the fixed cost normalization, the locked accepted count, and the reliance on one verifier model are all central to the findings but are not theoretically grounded or systematically stress-tested.",
+    "The paper’s main empirical conclusion is partially tautological once the accepted-set composition is examined: the policy is good globally because it abstains on math. That is a valid audit finding, but it reduces the contribution as an algorithmic or broadly general evaluation result unless the paper better establishes how often such routing-induced gains occur across mixtures, seeds, and verifiers.",
+    "The baseline suite is thoughtful but still incomplete for the claims being made. The study would be stronger with simpler selective-prediction baselines, per-domain calibration baselines under the same information constraints, and comparisons against acceptance rules using only action identity or simple heuristics without verifier scores.",
+    "Uncertainty quantification is uneven. Bootstrap intervals are reported for global differences, but several crucial claims about domain effects, domain-matched equivalence, and independent-rerun failure rely on small supports or descriptive comparisons without equally rigorous inferential treatment.",
+    "The paper is framed partly as a software-systems audit and partly as a methodological contribution to selective prediction/conformal reliability, but the latter connection is scientifically loose. There is no formal guarantee, and the conformal language risks sounding stronger than the actual evidence warrants."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is strong in motivation and scope control. It clearly explains why accepted-answer risk is a more relevant deployment metric than average accuracy and previews the central negative result effectively. However, it should distinguish more sharply between a methodological evaluation contribution and an empirical case-study finding. Right now, the opening may lead some readers to expect a more general result about verifier-assisted systems than the evidence can support. I recommend tightening the problem statement so that the paper’s claim is explicitly about auditing heterogeneous release-gated pipelines rather than about verifier-assisted reliability more broadly.",
+    "related_work": "The related work is competent and generally relevant, but it is somewhat diffuse and could be better organized around the paper’s actual scientific contribution. The discussion of software engineering applications is useful for venue fit, but the more important gap is between selective prediction/conformal risk control and adaptive compute plus release gating. The paper should engage more directly with prior selective QA, abstention, confidence estimation, and calibration work for LLMs, especially work on selective generation, answerability, and confidence-based abstention. It would also help to clarify what is genuinely new here relative to standard risk-coverage auditing with stratified analysis.",
+    "preliminaries": "The setup in the method section is mostly clear, and the definitions of accepted-answer risk, coverage, and cost are appropriate. The main weakness is that several critical modeling choices are presented as fixed protocol ingredients rather than justified design decisions. The paper should explain why the utility takes the specific linear form s-lambda*c+delta, why the action costs are normalized to 2/3/6, how ties affect results in practice, how the locked operating point was selected before final analysis, and whether the same verifier score is comparable across tasks or merely treated ordinally within task. More explicit notation around tuning versus evaluation splits would also help, especially because some later analyses fit per-domain thresholds.",
+    "proof": "There is no main proof, and that is acceptable if the contribution is presented as an empirical audit paper rather than a theory paper. However, the manuscript sometimes borrows the language of conformal validity and risk control in ways that may prime the reader to expect a stronger formal guarantee. The paper should explicitly state earlier and more often that no distribution-free or finite-sample guarantee is being claimed for the adaptive selected-score policy, and that all conclusions are empirical and panel-specific.",
+    "formalization": "The formalization is adequate for an empirical study, but it currently mixes mathematical notation with protocol description in a way that can obscure what is fixed by definition versus what is instantiated ad hoc in this case study. It would help to separate: (i) the generic audit framework, (ii) the concrete instantiated policy, and (iii) the inferential target of each analysis. In particular, the paper should formalize the information constraints of each baseline more consistently and define what counts as confirmatory, descriptive, and sensitivity analysis in a more principled way.",
+    "sharpness": "The paper is commendably honest about limitations, and the discussion section is one of its strengths. The strongest sharpening still needed is to make the central takeaway more precise: the evidence shows that, for this evidence bundle, accepted-risk gains were driven primarily by domain routing away from math, not by robust within-domain verification. The paper should go further and explicitly discuss external validity limits: dependence on task mixture, dependence on one verifier model, possible leakage from using benchmark-family labels as routing variables, and the instability suggested by the tiny independent rerun. It should also better articulate when this audit protocol would be expected to generalize and when it would not."
+  },
+  "required_changes": [
+    "Narrow the title/abstract/contribution framing so the paper is clearly presented as a case-study audit protocol plus one empirical boundary finding, not as broad validation of verifier-assisted reliability.",
+    "Justify and document the key protocol choices more rigorously: how the locked operating point was chosen, why the score-cost utility has this form, how costs were normalized, and what information each baseline is allowed to use.",
+    "Strengthen the baseline story with simpler and more standard selective baselines under matched coverage and per-domain settings, so readers can separate verifier benefit from task-label routing benefit.",
+    "Provide more rigorous uncertainty reporting for the core domain-conditioned conclusions, especially for domain-matched equivalence claims and small-support cells.",
+    "Substantially strengthen the robustness evidence beyond the single small prospective rerun if the paper wants to claim that the audit finding is stable rather than anecdotal."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and introduction to foreground that this is a single-case audit of one verifier-assisted pipeline and evidence bundle, and to avoid any phrasing that could be read as a broader claim about verifier-assisted LLM reliability.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": ["introduction", "conclusion"],
+      "rationale": "The current manuscript is better calibrated than many papers, but the framing still occasionally exceeds the empirical scope. Tightening the framing will make the scientific contribution more defensible.",
+      "text_only": true
+    },
+    {
+      "request": "Add a clearer protocol account of how the locked operating point and accepted count of 226 were determined, including what data were used, what alternatives were considered, and whether any tuning decisions were made after inspecting evaluation outcomes.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": ["method", "experiments"],
+      "rationale": "Because the central comparison is at a single locked operating point, the credibility of the result depends heavily on how that operating point was fixed.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the baseline suite to include simpler selective baselines such as action-only routing, score-only global thresholding on the selected candidate, per-domain score thresholding without the proposed selector, and non-verifier abstention heuristics where feasible.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": ["experiments", "discussion"],
+      "rationale": "The current baselines are useful but do not fully isolate what extra value the verifier and selector provide beyond task routing or simple abstention heuristics.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger uncertainty quantification for the domain-aware and domain-matched analyses, including intervals or hypothesis tests for domain-level risk differences, equivalence of domain-matched top-k to the locked policy, and uncertainty around the leave-one-cell-out and independent-rerun findings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": ["experiments", "discussion"],
+      "rationale": "Several of the most important conclusions rest on descriptive comparisons or small samples. More principled inferential treatment is needed for soundness.",
+      "text_only": false
+    },
+    {
+      "request": "Run additional prospective robustness experiments with more independent panels or repeated resampling/seeds, ideally with pre-registered thresholds, to test whether the no-math-routing and zero-coverage replication behavior persists.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": ["experiments", "conclusion"],
+      "rationale": "A single 15-item holdout replication is too small to support strong claims about instability or generalization failure.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify the role of task-family labels in the routing baselines and discuss whether this gives those baselines privileged side information that may not be available in all deployments, or alternatively add a learned or heuristic task-classification variant if that is closer to deployment reality.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": ["method", "discussion"],
+      "rationale": "The scientific interpretation of the routing results depends on whether domain labels are operationally available and at what cost.",
+      "text_only": true
+    },
+    {
+      "request": "Reorganize related work around selective prediction, abstention, confidence calibration, and verifier-based reranking for LLMs, and clarify more explicitly what is novel relative to prior risk-coverage auditing with stratification.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": ["related_work", "introduction"],
+      "rationale": "The paper’s novelty currently reads as broader than it is. A sharper positioning would help reviewers assess contribution fairly.",
+      "text_only": true
+    },
+    {
+      "request": "Add a compact figure or table that decomposes performance by model-panel cell and domain simultaneously, so readers can see how consistent the routing effect is across the nine cells instead of only in the pooled aggregate.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": ["experiments"],
+      "rationale": "Pooling across all cells may hide whether the observed effect is uniform or driven by a subset of model-panel combinations.",
+      "text_only": false
+    },
+    {
+      "request": "Strengthen the explanation and justification of the cost model, including why action costs are set to 2, 3, and 6, whether results are robust to alternative normalizations, and how these costs map to realistic deployment resources such as latency or tokens.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": ["method", "discussion"],
+      "rationale": "The score-cost tradeoff is central to the selector, but the cost model currently appears somewhat arbitrary.",
+      "text_only": true
+    },
+    {
+      "request": "Reduce reliance on conformal-risk terminology unless directly needed, and explicitly separate empirical risk-coverage auditing from any formal conformal guarantee language throughout the manuscript.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": ["introduction", "method", "discussion"],
+      "rationale": "This will prevent readers from inferring stronger statistical guarantees than the paper actually establishes.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core idea is worthwhile and the paper is well written, but the empirical evidence is too narrow and the robustness/uncertainty analysis too limited to support a strong top-tier conference claim without additional baselines and broader validation."
+  }
+}

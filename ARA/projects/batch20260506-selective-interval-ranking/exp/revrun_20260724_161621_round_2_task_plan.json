@@ -1,0 +1,142 @@
+{
+  "project_title": "Targeted Revision Remediation for Small-Sample Selective Risk Bounds",
+  "research_question": "After resolving endpoint and implementation ambiguity, which of the paper's seven one-sided bounds provides valid and useful fixed-risk and adaptively selected selective-prediction guarantees, and how much utility is lost through multiplicity correction or independent certification?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Audit bounds and rebuild fixed-risk evidence",
+      "type": "experiment",
+      "description": "Implement one versioned reference specification for the seven methods declared by the paper and regenerate the complete 36-cell fixed-risk comparison. Treat the upper bound on error risk as the canonical target and derive any lower accuracy bound only by complementation. Transcribe the manuscript equations for BCa and smoothed bootstrap into the script, make tie, quantile, transformation, and boundary conventions explicit, and treat those equations as authoritative over conflicting cached artifacts. For BCa, expose degenerate bootstrap or jackknife cases rather than silently substituting another interval. Compare the reference endpoints with existing implementations for every relevant observed pair (n, k), hash all inspected artifacts, invalidate conflicting outputs, and recompute only affected results. Use cached endpoint lookup tables and paired outer simulation draws so the audit remains lightweight. For each method and each of the original 36 configurations, report coverage, miscoverage, excess miscoverage over alpha, simultaneous 95% Monte Carlo intervals, boundary versus interior behavior, and the worst attaining configuration. Use at least 200000 outer replications per cell where exact binomial enumeration is unavailable; also report exact binomial coverage when available.",
+      "dependencies": [],
+      "inputs": [
+        "Existing manuscript equations, supplement, method registry, and source implementations for all seven advertised bounds",
+        "Existing ARA fixed-risk configuration manifest defining the original 36 cells, nominal alpha, seeds, and simulation parameters",
+        "Prior CSV, JSON, NPY, NPZ, logs, tables, and figures from the fixed-risk experiments"
+      ],
+      "outputs": [
+        "canonical_method_spec.json documenting the inferential target, equations, endpoint direction, quantile rule, tie rule, smoothing parameters, and boundary conventions",
+        "implementation_conformance.csv covering every method and relevant (n, k) pair, including discrepancies and degeneracy flags",
+        "artifact_invalidation_manifest.json with source hashes and the exact prior outputs that must be replaced",
+        "fixed_risk_cell_results.csv with exactly seven methods by 36 configurations and per-cell simultaneous Monte Carlo intervals",
+        "fixed_risk_strata.csv separating boundary observations from interior observations",
+        "fixed_risk_worst_cells.json containing maximum excess miscoverage and all attaining configurations",
+        "fixed_risk_recomputed.npz containing paired indicators needed by the final analysis"
+      ],
+      "success_criteria": "The script exits successfully only if all seven registered methods and all 36 configurations are present; the canonical target and endpoint conversion pass complement tests; every BCa and smoothed-bootstrap discrepancy is either resolved against the documented equation or explicitly marked as an invalid prior artifact; no result row lacks a coverage estimate or uncertainty interval; and worst-cell identities plus boundary/interior summaries are reproducible from the saved seed and manifest.",
+      "estimated_compute": "medium",
+      "code_hint": "Create a single script such as remediation_fixed_risk_audit.py. Discover existing artifacts without mixing run manifests, encode reference bound functions, precompute each endpoint over possible (n, k), compare reference and repository implementations, then use NumPy/SciPy vectorization and at most three worker processes for paired replications. Compute exact binomial sums where possible. For simulated estimates, use Clopper-Pearson Monte Carlo intervals with family-wise 95% coverage across the 36 cells for each reported method and endpoint.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "canonical_method_spec.json",
+          "implementation_conformance.csv",
+          "artifact_invalidation_manifest.json",
+          "fixed_risk_*.csv",
+          "fixed_risk_*.json",
+          "fixed_risk_*.npz"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Add adaptive controls and paired uncertainty",
+      "type": "baseline",
+      "description": "Re-evaluate the existing adaptive-threshold simulations with common random numbers and add the reviewer-required controls: pointwise uncorrected Clopper-Pearson, a threshold fixed before calibration labels are observed, and a split-sample single-certificate method that uses the search half only to nominate the utility-maximizing threshold and applies one nominal Clopper-Pearson certificate on the independent validation half. Retain the existing Bonferroni, bootstrap, and double-certificate methods for direct paired comparison. Use the original fixed threshold family, deterministic score direction, and explicit inclusive tie rule; abstain when no threshold is certified or the certification subset is empty. Reuse saved scores and simulator definitions, rerunning only calibration sampling rather than model inference. For every original cell and method, estimate risk-control failure, deployment and abstention probabilities, conditional and unconditional accepted coverage, and the paper's prespecified utility. Produce per-cell simultaneous probability intervals and paired utility effect-size intervals relative to the fixed-threshold and split single-certificate controls. Also audit local SST-2 artifacts for rank equivalence and independent checkpoint, seed, or task clusters. If they do not contain at least two non-rank-equivalent score families and multiple independent model clusters, mark SST-2 as illustrative rather than confirmatory instead of downloading models or data.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Canonical Clopper-Pearson implementation and conventions from task_01",
+        "Existing adaptive simulation manifests, threshold grids, saved scores or simulator parameters, utilities, and paired trial outputs",
+        "Existing local SST-2 score arrays and checkpoint, training-seed, or model metadata, if present"
+      ],
+      "outputs": [
+        "adaptive_method_protocols.json specifying threshold construction, data splits, certification levels, tie handling, empty-set behavior, and independence assumptions",
+        "adaptive_cell_results.csv with per-cell failure, deployment, abstention, accepted-coverage, and utility summaries for existing methods and all required controls",
+        "adaptive_worst_cells.json with worst-cell identities and simultaneous upper confidence limits",
+        "paired_utility_effects.csv with raw paired differences, standardized effects, and simultaneous 95% intervals",
+        "adaptive_paired_trials.npz containing compact paired indicators and utility differences",
+        "sst2_scope_audit.json reporting rank-equivalence tests, independent-cluster counts, provenance, and a retain-as-confirmatory versus illustrative-only decision"
+      ],
+      "success_criteria": "Every adaptive cell contains identical trial counts across compared methods and summaries for the uncorrected Clopper-Pearson, predeclared fixed-threshold, and split-search single-certificate controls. The fixed threshold is never selected using calibration labels, the split candidate is chosen without validation data, and only one nominal certificate is applied to its validation half. Every probability has a per-cell interval, any claim spanning 36 cells has a simultaneous interval, every utility comparison has a paired effect-size interval, and the SST-2 scope decision follows the prespecified rank-equivalence and replication criteria.",
+      "estimated_compute": "medium",
+      "code_hint": "Create one script such as remediation_adaptive_controls.py. Load the original cell manifest and saved score/error artifacts, cache bound lookups, and run at least 50000 paired calibration trials per cell unless existing paired trials already meet that precision. Use Clopper-Pearson intervals adjusted across the 36 cells for global probability claims and a trial-paired max-|t| bootstrap for simultaneous utility-difference intervals. Test score equivalence using rank vectors with deterministic tie handling, not correlation alone.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "adaptive_method_protocols.json",
+          "adaptive_*.csv",
+          "adaptive_*.json",
+          "adaptive_*.npz",
+          "paired_utility_effects.csv",
+          "sst2_scope_audit.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate repaired tables, figures, theory, and claims",
+      "type": "analysis",
+      "description": "Validate and aggregate the two repaired result sets into publication-ready artifacts. Generate a complete seven-method fixed-risk table with maximum excess miscoverage, attaining configurations, and boundary/interior strata; prespecified representative coverage curves for the smallest, middle, and largest accepted-set sizes; and an adaptive table and risk-coverage figure containing all required controls, failure intervals, deployment probabilities, accepted coverage, and paired utility effects. Generate a concise LaTeX theory appendix containing finite-sample propositions and proofs for: a threshold fixed independently of calibration data; selection from a finite threshold family fixed before calibration using alpha divided by the family size; and a threshold nominated on independent search data then certified once on validation data. State iid sampling, independence, fixed-family, score direction, deterministic tie handling, conditioning on the accepted count, and zero-acceptance abstention assumptions explicitly. Apply a mechanical claim policy: only family-wise-supported results are confirmatory; mixed effects are descriptive; and SST-2 is excluded from general empirical evidence when task_02 finds rank equivalence or insufficient independent clusters. Produce a reviewer-gap closure matrix and provenance manifest linking every table cell and figure to its repaired input.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All canonical specifications, audited fixed-risk results, adaptive-control results, paired arrays, and scope decisions from task_01 and task_02",
+        "Original paper method labels, target risk, confidence level, and table/figure style settings"
+      ],
+      "outputs": [
+        "table_fixed_risk_complete.csv and table_fixed_risk_complete.tex",
+        "table_adaptive_controls.csv and table_adaptive_controls.tex",
+        "figure_fixed_risk_coverage.png and figure_fixed_risk_coverage.pdf",
+        "figure_adaptive_risk_utility.png and figure_adaptive_risk_utility.pdf",
+        "finite_sample_propositions.tex containing three propositions, proofs, assumptions, and protocol limitations",
+        "claim_status.json labeling each proposed conclusion as confirmatory, descriptive, unsupported, or removed",
+        "reviewer_gap_closure.csv mapping all seven review gaps to quantitative or theoretical outputs",
+        "remediation_provenance.json with hashes, configurations, seeds, row counts, and source-to-figure links"
+      ],
+      "success_criteria": "All table values and plotted points reproduce directly from repaired CSV or NPZ inputs; the fixed-risk table contains 252 method-cell rows before summarization; every global validity statement uses the simultaneous assessment; every adaptive method has failure, deployment, abstention, accepted-coverage, and utility evidence; all three propositions include explicit assumptions and proofs; no invalidated artifact is consumed; and the claim audit prevents narrow or rank-equivalent SST-2 evidence from supporting a broad deployment claim.",
+      "estimated_compute": "low",
+      "code_hint": "Create one script such as remediation_aggregate.py. Validate schemas and expected row counts, recompute summaries rather than copying manuscript numbers, render CSV/LaTeX tables and Matplotlib PNG/PDF figures, emit the proposition appendix from a versioned template, and fail on missing methods, cells, intervals, provenance hashes, or unresolved implementation conflicts.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "table_*.csv",
+          "table_*.tex",
+          "figure_*.png",
+          "figure_*.pdf",
+          "finite_sample_propositions.tex",
+          "claim_status.json",
+          "reviewer_gap_closure.csv",
+          "remediation_provenance.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "scipy",
+      "pandas",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local ARA simulation manifests, score arrays, paired trial outputs, paper tables, logs, and method implementations",
+      "Deterministic synthetic Bernoulli or stored selective-score simulations defined by the paper's original 36-cell configuration",
+      "Existing local SST-2 artifacts only; no model, dataset, or checkpoint download is required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 100
+  }
+}

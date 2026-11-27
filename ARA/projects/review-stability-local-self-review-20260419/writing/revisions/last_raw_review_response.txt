@@ -1,0 +1,181 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its retrospective, in-sample, one-sided design and generally avoids presenting the empirical median as external ground truth.",
+    "The operational motivation is clear: stochastic review scores become consequential when they control whether an automated workflow continues or stops.",
+    "The aggregation rules, threshold convention, macro-averaging choice, and adaptive escalation rule are mostly stated explicitly.",
+    "Project-level reporting reveals that nearly the entire threshold-6 result is driven by one project, which is more informative than reporting only aggregate averages.",
+    "The paper identifies a potentially useful systems hypothesis—allocate repeated reviews selectively near a routing boundary—while acknowledging that the evaluated policy is not proven optimal."
+  ],
+  "weaknesses": [
+    "The empirical support is too narrow for a top-tier conference contribution: there are only 10 projects, only two scores at or above threshold 6, no reference-positive projects, and essentially all nonzero behavior comes from one project.",
+    "The central comparison is self-referential. The reference label is computed from the same finite score multiset used to simulate aggregation, so the results mainly show how estimators drawn from a distribution agree with its own sample median.",
+    "The stated nested-bootstrap estimator appears statistically underspecified or incorrectly implemented for the claimed conditional flip probabilities. The procedure describes only one inner aggregate draw per sampled project per outer replicate; if so, percentile intervals mix Monte Carlo Bernoulli variation with project-sampling uncertainty rather than estimating project-specific flip probabilities accurately.",
+    "The manuscript and supplied artifacts report inconsistent point estimates. Examples include 0.012 versus 0.01235 versus 0.0127 for single-review flips, and 0.004 versus 0.00385 versus 0.0048 for median aggregation. Boundary averages similarly differ between 0.019, 0.024, and values implied by the per-project table.",
+    "The method says that results are reported for thresholds 5 and 6, whereas the experiments section says quantitative outcomes are reported only for threshold 6. The supplied artifacts contain threshold-5 analyses, but the paper does not present or reconcile them.",
+    "There is no meaningful positive-side evaluation: sensitivity, false-reject behavior, or stability for projects whose reference decision is acceptance cannot be estimated.",
+    "Repeated reviews are not demonstrably exchangeable. They may differ in manuscript revision, prompt, model version, batch, timestamp, temperature, or seed, so within-project variation can conflate stochastic reviewer noise with genuine changes in the reviewed object or acquisition protocol.",
+    "Sampling reviews with replacement creates synthetic repeated-review sets that can contain the same historical review multiple times. This does not directly represent deploying multiple independently generated reviews and can materially affect small projects with only three or four observations.",
+    "The adaptive policy is selected and evaluated on the same small corpus, with no held-out projects, no uncertainty-aware sequential baseline, and no analysis of alternative ambiguity bands or review costs.",
+    "The contribution is primarily a small internal workflow audit rather than a novel method, benchmark, theoretical result, or broadly informative empirical study."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear and the introduction responsibly narrows the claims, but it still assigns more evidentiary weight to the adaptive-policy result than the data support. The statement that adaptive escalation can be more efficient should be explicitly qualified as an in-sample observation from a policy evaluated on the same 10 projects. The paper should also explain what ARA is, who or what generates a local review, the score scale, whether reviewer identity/model is fixed, and whether the reviewed manuscript changes between repetitions. Those details are necessary to understand the scientific object being measured.",
+    "related_work": "The discussion covers peer-review reliability and LLM judges at a high level, but it does not position the work sharply against clustered reliability analysis, inter-rater reliability coefficients, measurement-error models, repeated-measures designs, selective prediction, and sequential testing. The sequential-decision paragraph lists several principled methods without actually comparing against any of them. Either add a genuine sequential baseline or reduce this positioning. The paper should also distinguish self-consistency over independent model samples from resampling a small, heterogeneous historical score multiset.",
+    "preliminaries": "The method provides useful notation, but key protocol details are missing. Specify the local score scale and support, exact score counts for each project, review-generation model and prompt, whether reviews assessed identical manuscript revisions, and the metadata distribution. Clarify whether the sample standard deviations compare like-for-like objects. Define the adaptive policy completely, including which k=3 aggregation rule is used, whether the first score is included among the three, and why the escalation band includes score 6 even though 6 is already an accepting observation. Explain whether resampling with replacement permits duplicate historical reviews in a simulated panel and justify that choice against sampling without replacement.",
+    "proof": "There is no theorem or main proof, which is acceptable for an empirical paper. However, several quantities can be calculated exactly from each project's empirical score distribution rather than approximated by a bootstrap simulation. For example, with binary threshold outcomes and odd k, majority/median flip probabilities follow a binomial expression conditional on the empirical acceptance probability. Providing these exact calculations would expose assumptions, eliminate inner Monte Carlo error, and make the central results auditable.",
+    "formalization": "The formal estimand and the described estimator do not align cleanly. Theta_g is written as an agreement probability, but the reported target is its complement; the subscript g is not tied explicitly to each rule. More importantly, one aggregate decision per project per outer replicate is not an adequate inner estimate of the conditional probability unless the intended inferential object is redefined. Separate three sources of uncertainty: finite projects, finite historical reviews within projects, and simulation error. The empirical reference median should also be recomputed or cross-fitted in a leave-one-out analysis if the goal is to reduce circularity. State the median convention for even sample sizes and confirm how non-integer medians are thresholded.",
+    "sharpness": "The limitations are honestly presented, but they are not peripheral—they prevent the current study from supporting a selective-venue scientific contribution. At threshold 6 the result is a nearly degenerate rare-event calculation: eight projects cannot flip, one boundary project also has no score of 6, and one project supplies the positive mass. The title accurately says retrospective and in-sample, but the abstract and conclusion should avoid language suggesting that repeated review has been shown to stabilize routing generally. A sharper paper would present this as an exploratory case report and focus on protocol diagnosis, or obtain prospective controlled evidence with both accepting and rejecting projects."
+  },
+  "required_changes": [
+    "Reconcile every reported number against one canonical analysis and provide deterministic code, random seeds, exact review-level inputs, and a machine-readable mapping from tables and figures to computations.",
+    "Correct or fully specify the nested estimator. Estimate each project's conditional flip probability analytically or with sufficiently many explicitly reported inner simulations, then bootstrap projects using those project-level estimates.",
+    "Add an analysis that reduces reference-label circularity, such as leave-one-review-out or split-sample anchoring, and compare it with the current full-pool empirical-median anchor.",
+    "Demonstrate whether repeated observations are comparable by reporting results stratified by manuscript revision, model/version, prompt, and batch, or restrict the analysis to genuinely matched review conditions.",
+    "Evaluate both sides of the threshold using additional projects or prospectively collected reviews containing reference-positive and reference-negative cases.",
+    "Evaluate the adaptive rule out of sample or through nested policy selection, and compare it with at least one principled uncertainty-aware or sequential baseline.",
+    "Resolve the contradiction about threshold-5 sensitivity and report the promised sensitivity analysis, including project-level results and the dependence of conclusions on threshold and ambiguity-band choice.",
+    "Replace rounded claims such as 0.012 and 0.004 with consistently defined estimates and explain discrepancies among the supplied task outputs."
+  ],
+  "change_requests": [
+    {
+      "request": "Audit and reconcile all numerical results across the manuscript, tables, figures, and supplied analysis artifacts, then document one canonical estimator and run.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current sources give materially different estimates for the central flip rates and boundary averages, making the empirical claims non-reproducible.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the ambiguous one-draw inner bootstrap with exact empirical flip probabilities where possible, or use and report a sufficiently large nested inner simulation for every project and policy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The described estimator conflates inner decision randomness, simulation error, and between-project bootstrap uncertainty.",
+      "text_only": false
+    },
+    {
+      "request": "Add leave-one-out, split-pool, or cross-fitted reference decisions and report how aggregation rankings and flip rates change relative to the current full-pool median anchor.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The central reference is constructed from the same observations used to evaluate agreement, which can favor estimators that reproduce the empirical center.",
+      "text_only": false
+    },
+    {
+      "request": "Collect or identify controlled repeated reviews of fixed manuscript versions under recorded, matched generation conditions, including enough projects on both sides of threshold 6.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The present corpus cannot separate reviewer randomness from changes in prompts, models, batches, or manuscripts and cannot measure stability for accepting projects.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the adaptive band policy with at least one principled sequential baseline and evaluate policy selection on held-out projects or with nested cross-validation.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper invokes sequential decision theory but evaluates only a hand-designed rule selected and assessed on the same small dataset.",
+      "text_only": false
+    },
+    {
+      "request": "Report threshold-5 results and sensitivity to boundary bands, resampling with versus without replacement, and k where supported.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The method promises threshold-5 sensitivity, the experiments omit it, and the observed conclusion may depend strongly on a threshold at which only two reviews are positive.",
+      "text_only": false
+    },
+    {
+      "request": "Add a review-protocol table describing score range, model/version, prompt, temperature, seed availability, batch, manuscript revision, timestamps, and counts for each acquisition regime.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Readers cannot assess exchangeability or determine whether within-project score variation reflects stochasticity or changing experimental conditions.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion to frame the result as an exploratory rare-event case study dominated by one project, unless stronger controlled evidence is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Although limitations are acknowledged, phrases such as 'aggregation reduces boundary flips' and 'adaptive escalation can be more efficient' remain stronger than this degenerate in-sample evaluation warrants.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify the adaptive-policy mechanics, the even-sample median convention, the score support, the inclusion of threshold equality, and the rationale for escalating an initial score equal to 6.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "These choices affect routing outcomes and are needed to reproduce the policy exactly.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on clustered reliability, inter-rater agreement, repeated-measures measurement error, selective prediction, and sequential stopping, and distinguish those settings from finite-pool resampling.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current positioning is broad but does not establish how this analysis differs methodologically from standard reliability and sequential-decision approaches.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is clearly written and responsibly caveated, but the scientific contribution is not strong enough for a selective conference. Its central evidence comes from 10 heterogeneous projects, has no reference-positive cases, and is almost entirely determined by one project with two accepting scores. Circular evaluation, an unclear bootstrap estimator, inconsistent reported numbers, and the absence of controlled or out-of-sample validation are substantive rather than cosmetic problems."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "A publishable workflow-reliability study could emerge from this idea, but it requires a fundamentally stronger empirical cycle: controlled repeated reviews, positive and negative boundary cases, a corrected estimator, cross-fitted anchoring, protocol-stratified analysis, and out-of-sample evaluation of adaptive policies. These changes exceed ordinary major revision of the present dataset."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central result is a circular, statistically underspecified rare-event analysis dominated by one project, with inconsistent estimates and no controlled evidence on the accepting side of the threshold."
+  }
+}

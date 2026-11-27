@@ -1,0 +1,98 @@
+{
+  "project_title": "Targeted Revision Remediation for Compressed CoT in Sub-1B Models",
+  "research_question": "Under a tightly scoped re-evaluation, do compressed chain-of-thought formats show any benefit once standard inference-time baselines, format-adherence diagnostics, and one small instruction-tuned model are included under matched token budgets?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Self-Consistency Baseline Under Matched Budgets",
+      "type": "baseline",
+      "description": "Re-run only the paper's highest-leverage evaluation slice with a standard self-consistency baseline to address the main blocking review item. Use existing prompt templates and datasets, but restrict to one arithmetic set (e.g. GSM8K eval subset already used in the paper) and one logical set (e.g. syllogisms or SAT, whichever already has clean artifacts) for the primary sub-1B models. Compare direct, verbose CoT, and compressed CoT under matched output-token budgets, adding greedy and sampled decoding with majority-vote self-consistency.",
+      "dependencies": [],
+      "inputs": [
+        "Existing evaluation subsets and prompt templates from the original paper",
+        "Existing model list, prioritizing the main reported sub-1B checkpoints",
+        "Sampling configuration for self-consistency (e.g. 5 samples per item, temperature 0.7, top-p 0.9)",
+        "Shared token-budget cap per condition"
+      ],
+      "outputs": [
+        "Per-example prediction records for greedy and self-consistency decoding",
+        "Condition-level accuracy, answer-rate, and decode-cost summaries",
+        "Machine-readable JSON/CSV with model, dataset, format, decoding mode, and token counts"
+      ],
+      "success_criteria": "The script completes on the selected representative subsets within budget, produces comparable greedy vs self-consistency results for all three prompt formats, and yields a clean table showing whether self-consistency materially changes the paper's core conclusion.",
+      "estimated_compute": "medium",
+      "code_hint": "Single script loads existing eval items and prompt templates, runs HuggingFace generation for each model/format with greedy and sampled decoding, extracts final answers with the paper's parser, applies majority vote over samples for self-consistency, and writes long-form results plus a compact summary table."
+    },
+    {
+      "id": "task_02",
+      "name": "Instruction-Tuned Control and Format-Adherence Diagnostics",
+      "type": "baseline",
+      "description": "Add one compact instruction-tuned small-model control to separate prompt-format adherence from raw reasoning limits, and quantify output validity. Reuse the same narrow evaluation slice from task_01, and evaluate one instruction-tuned model that fits locally (e.g. TinyLlama-1.1B-Chat or Qwen2.5-0.5B-Instruct) alongside one original base model from the paper. For each condition, compute exact schema compliance, parseable final-answer rate, truncation rate, and invalid-output categories in addition to accuracy.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Representative evaluation slice and prompt templates from task_01",
+        "One base model from the original study",
+        "One small instruction-tuned public checkpoint that fits in 12GB VRAM with 4-bit or 8-bit loading",
+        "Existing answer parser, extended with adherence/error labels"
+      ],
+      "outputs": [
+        "Per-example adherence annotations including parseable output, valid answer marker, schema compliance, and truncation flags",
+        "Accuracy and adherence comparison table for base vs instruction-tuned model",
+        "Compact JSON/CSV artifact joining reasoning accuracy with format-adherence metrics"
+      ],
+      "success_criteria": "The script shows whether compressed-format failures are primarily adherence-related or competence-related, with quantitative rates for invalid outputs and truncation, and finishes on the same evaluation slice without requiring any training or dataset expansion.",
+      "estimated_compute": "medium",
+      "code_hint": "Single script loads one instruction-tuned checkpoint with quantization, evaluates the same prompts as task_01, runs robust regex/schema checks on generations, assigns failure labels, and exports per-condition adherence metrics plus a small comparison table against one original base model."
+    },
+    {
+      "id": "task_03",
+      "name": "Revision Analysis Package: Significance, Length-Accuracy, and Clean Paper Figures",
+      "type": "analysis",
+      "description": "Aggregate the original paper outputs with tasks_01-02 into publication-ready evidence focused on the reviewers' blockers. Compute bootstrap confidence intervals and paired significance tests for key comparisons, generate length-accuracy scatter/line plots per format and model, report truncation/adherence rates, and emit clean tables plus an appendix artifact listing exact prompt templates used in the remediation runs.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Original paper result artifacts that are being retained",
+        "Task_01 decoding result files",
+        "Task_02 adherence result files",
+        "Exact prompt templates for all compared conditions"
+      ],
+      "outputs": [
+        "Final remediation summary table with accuracy, confidence intervals, and significance markers",
+        "Length-vs-accuracy plots and truncation/adherence plots for the revised manuscript",
+        "Appendix-ready prompt-template dump in JSON or TXT",
+        "A concise machine-readable summary stating which review blockers are now directly addressed"
+      ],
+      "success_criteria": "The script produces clean, reproducible figures and tables that directly answer the blocking criticism about greedy decoding, quantify adherence/truncation effects, and provide inferential support through confidence intervals or paired tests.",
+      "estimated_compute": "low",
+      "code_hint": "Single analysis script reads prior and new result tables, computes bootstrap CIs and paired permutation or McNemar-style tests where applicable, creates matplotlib/seaborn figures for length-accuracy and truncation/adherence, and writes paper-ready CSV/PNG/PDF outputs plus a prompt appendix file."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "torch",
+      "accelerate",
+      "bitsandbytes",
+      "datasets",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "tqdm"
+    ],
+    "data_sources": [
+      "Existing local evaluation subsets and prompt artifacts from the current paper",
+      "Public HuggingFace model checkpoints for the original sub-1B models and one instruction-tuned small model",
+      "No new dataset collection; reuse the paper's already prepared GSM8K/logical subsets"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 85
+  }
+}

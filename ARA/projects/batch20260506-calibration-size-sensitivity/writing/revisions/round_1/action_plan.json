@@ -1,0 +1,227 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Expand the comparison with prior work on validation-based calibrator selection, algorithm-selection meta-learning, cost-sensitive policy learning, risk-controlling selective prediction, and excess-AURC evaluation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The present related-work discussion does not establish novelty relative to treating the three actions as ordinary models selected using held-out validation evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Split the displayed oracle into separate NLL-oracle and AURC-oracle rows and replace phrases such as \"bounded regret\" with explicitly empirical language.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current oracle row combines two metric-specific optima that may not correspond to one realizable action, and the manuscript provides no theoretical regret bound.",
+      "text_only": true
+    },
+    {
+      "request": "Consistently name the second method as a diagonal Dirichlet-style or vector-scaling calibrator, including in the abstract and tables, and narrow claims to the two implemented transforms.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The implemented diagonal map is materially less expressive than full Dirichlet calibration, so terminology and scope should not imply evaluation of the full family.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Consistently name the second method as a diagonal Dirichlet-style or vector-scaling calibrator, including in the abstract and tables, and narrow claims to the two implemented transforms.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The implemented diagonal map is materially less expressive than full Dirichlet calibration, so terminology and scope should not imply evaluation of the full family.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Recompute probe-fit diagnostics using cross-fitting, nested validation, or an out-of-bag bootstrap that refits the calibrator, and compare them with the current in-sample diagnostics.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Diagnostics evaluated on the calibrator's fitting observations are optimistic, while a fixed-prediction bootstrap does not measure calibrator-estimation uncertainty. This issue directly affects the policy's main inputs.",
+      "text_only": false
+    },
+    {
+      "request": "Recover the 23 missing MNIST cases or provide analyses excluding MNIST, restricting every task to the common complete fraction-model-resample grid, and bounding conclusions under adverse missing outcomes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The missingness is concentrated in a specific large-data and later-fraction regime, so complete-case averages may be systematically biased.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-dataset policy effects, equal-weight dataset-macro means, fold-level distributions, and paired cluster-aware confidence intervals for the differences between the logistic policy, tree, raw, and unconditional calibrators.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The effective generalization units are datasets, not transition rows. Without cluster-aware uncertainty, the apparent advantages may be driven by a few tasks and the claimed ordering of policies is unsupported.",
+      "text_only": false
+    },
+    {
+      "request": "Report raw and calibrated top-1 error, excess AURC or an equivalent error-adjusted ranking measure, representative fixed-coverage risks, tie-handling sensitivity, and quantiles of harm magnitude.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "For a calibrator that can alter predictions, raw AURC conflates accuracy and ranking. The very small observed changes could also depend on ties or numerical noise and cannot be interpreted from sign frequencies alone.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the pooled mechanism correlations with within-dataset or multilevel estimates, report uncertainty and LODO stability, and add feature-group ablations that remove resample identifiers and post-fit diagnostics.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current correlations and coefficients are confounded, dependent, and unstable under collinearity, so they do not yet support the proposed explanation of AURC harm.",
+      "text_only": false
+    },
+    {
+      "request": "Add a simple calibration-split action selector, a cross-fitted validation selector, and a direct three-action or regret-regression policy baseline with all thresholds selected inside each training fold.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current binary-gate reduction does not optimize the deployed three-action decision, and the rule baseline does not establish that the 48-feature meta-policy improves over ordinary validation-based model selection.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the experiment over multiple outer train/test splits and evaluate leave-one-dataset-family-out folds that hold all mfeat views out together.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A single shared test split does not quantify sampling variability, and training on sibling views of the held-out Multiple Features data weakens the intended out-of-task evaluation.",
+      "text_only": false
+    },
+    {
+      "request": "Provide executable preprocessing and base-model training specifications, software versions, probability-clipping rules, seeds, and optimization/convergence records for both calibrators.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The downstream artifact analysis may be repeatable, but the scientific experiment is not independently reproducible without the upstream prediction-generation pipeline and evidence that the custom diagonal optimizer reached adequate solutions.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The empirical question is worthwhile, the manuscript is clear, and the cautious framing is appreciated. However, the main policy advantage is currently supported only by dependent point estimates from one outer split, with potentially related datasets crossing LODO folds, in-sample probe diagnostics, an objective-mismatched deployment reduction, missing strong baselines, concentrated missing outcomes, and incomplete reproducibility. These are central scientific issues rather than presentation defects, while the scope and novelty are modest for a selective top-tier venue.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The paper could become a useful benchmark study if the authors add cluster-aware inference, repeated and family-grouped validation, deployment-matched baselines, optimism-corrected probe diagnostics, AURC decomposition, missingness sensitivity, and reproducible model provenance. These repairs are substantial but remain aligned with the existing research question and do not require replacing the core premise.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central selector comparison lacks independent task-level uncertainty and robust outer validation, and it is not yet supported against deployment-matched baselines or reproducible calibration and base-model pipelines."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 4.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

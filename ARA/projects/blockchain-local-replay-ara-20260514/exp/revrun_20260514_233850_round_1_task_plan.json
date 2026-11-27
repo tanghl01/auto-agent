@@ -1,0 +1,128 @@
+{
+  "project_title": "Targeted Revision Remediation: Incremental Evidentiary Value of Archive-Backed DeFi Exploit Replay",
+  "research_question": "What additional scientific evidence does archive-backed replay provide beyond metadata-only validation and harness-only executability in DeFi exploit studies, after repairing corpus accounting, uncertainty reporting, and provider-sensitivity claims using existing local artifacts?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Corpus Audit and Evidence-Level Reconstruction",
+      "type": "baseline",
+      "description": "Build a deterministic per-incident audit table for the full 12-incident corpus by reconciling replay results, blocker matrices, and report narratives into a single evidence-level dataset. This task establishes the baseline accounting needed to resolve internal inconsistencies and produces the complete corpus table requested by review.",
+      "dependencies": [],
+      "inputs": [
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "../blockchain-security/reports/27_replay_verification_results.md",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv",
+        "Relevant locally generated ARA blocker tables, if present"
+      ],
+      "outputs": [
+        "exp/remediation_task_01/corpus_evidence_table.csv",
+        "exp/remediation_task_01/corpus_inconsistency_report.csv",
+        "exp/remediation_task_01/corpus_audit_summary.json"
+      ],
+      "success_criteria": "A 12-row per-incident table is produced with incident, chain, attack family, provenance, source-code availability, replay-harness availability, replay block, final evidence level, first failure locus, and inferred evidentiary ceiling; any cross-artifact inconsistencies are explicitly flagged and counted.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one Python script that loads the CSV and markdown artifacts with pandas and regex, normalizes incident names, maps fields into L1/L2/L3 evidence levels, checks for duplicate or conflicting status assignments, and emits both the final corpus table and an inconsistency report.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/remediation_task_01/*.csv",
+          "exp/remediation_task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Three-Case Robustness and Uncertainty Analysis",
+      "type": "experiment",
+      "description": "Quantify the evidentiary gain and limits of replay using the implemented three-case contrast set. Estimate exact counts and uncertainty intervals, classify failure signatures from logs, and separate historically verified success, provider-side archive-state unavailability, and execution divergence. The output should explicitly narrow claims where the evidence remains provider-sensitive.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "exp/remediation_task_01/corpus_evidence_table.csv",
+        "../blockchain-security/reports/replay_runs/20260513_152704/euler-finance.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/bonqdao-allianceblock.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/lendf-me.replay.log",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "exp/remediation_task_02/three_case_contrast.csv",
+        "exp/remediation_task_02/failure_signature_table.csv",
+        "exp/remediation_task_02/uncertainty_summary.json",
+        "exp/remediation_task_02/claim_scope_notes.json"
+      ],
+      "success_criteria": "The script produces exact counts for implemented and verified cases, small-sample uncertainty summaries for key proportions, deterministic failure-signature labels for Euler, BonqDAO, and Lendf.Me, and a machine-readable distinction between provider-sensitive and execution-divergence failures that supports either a narrowed claim or a limited robustness statement.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that parses replay logs with rule-based signatures, computes exact binomial confidence intervals for proportions derived from the three implemented cases, creates a compact three-case contrast table, and emits structured claim-scope annotations such as descriptive-only versus confirmatory evidence.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/remediation_task_02/*.csv",
+          "exp/remediation_task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate the remediation outputs into paper-ready tables and figures that directly answer the reviewer blockers: a complete per-incident corpus table, a focused three-case evidence progression figure, and a summary table that distinguishes confirmatory findings from descriptive/provider-sensitive findings.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "exp/remediation_task_01/corpus_evidence_table.csv",
+        "exp/remediation_task_01/corpus_inconsistency_report.csv",
+        "exp/remediation_task_02/three_case_contrast.csv",
+        "exp/remediation_task_02/failure_signature_table.csv",
+        "exp/remediation_task_02/uncertainty_summary.json",
+        "exp/remediation_task_02/claim_scope_notes.json"
+      ],
+      "outputs": [
+        "exp/remediation_task_03/table_full_corpus.csv",
+        "exp/remediation_task_03/table_claim_discipline.csv",
+        "exp/remediation_task_03/figure_evidence_ladder.png",
+        "exp/remediation_task_03/figure_failure_locus_breakdown.png",
+        "exp/remediation_task_03/remediation_summary.json"
+      ],
+      "success_criteria": "The task emits at least one complete per-incident corpus table and at least two publication-usable figures, plus a summary JSON that ties each artifact to the corresponding reviewer concern and states the repaired, narrowed claim language supported by the data.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script using pandas and matplotlib/seaborn to generate final tables and compact figures from prior task outputs, and to summarize which claims are confirmatory, which remain descriptive, and how the repaired evidence addresses corpus accounting, uncertainty, and provider-sensitivity concerns.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/remediation_task_03/*.csv",
+          "exp/remediation_task_03/*.png",
+          "exp/remediation_task_03/*.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local replay CSVs, blocker matrices, markdown report, replay logs, and locally generated ARA blocker tables already present in the workspace"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

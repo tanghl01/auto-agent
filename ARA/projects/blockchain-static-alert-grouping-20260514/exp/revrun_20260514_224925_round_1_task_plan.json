@@ -1,0 +1,124 @@
+{
+  "project_title": "Targeted Revision Remediation for Deterministic Evidence-Aware Grouping and False-Positive Boundaries",
+  "research_question": "Can the existing local evidence-aware smart-contract alert grouping pipeline remain effective under leakage-free grouping features, protocol-level robustness evaluation, and comparison against a stronger non-report-backed baseline, while preserving enough evidence quality to support a publishable benchmark-conditional claim?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Leakage-Free Ablation and Structural Fidelity Audit",
+      "type": "ablation",
+      "description": "Recompute grouping performance after removing incident-oriented identifiers, report-backed title-family fields, rationale-derived fields, and any grouping features that are plausibly close to the reference partition. Quantify whether the main result survives under a leakage-free feature set using structural fidelity metrics rather than retention alone.",
+      "dependencies": [],
+      "inputs": [
+        "Local ARA project directory for blockchain-local-alerts-ara-20260514",
+        "Existing normalized alert inventories, grouping inputs, reference partitions, and prior final_metrics.json or equivalent intermediate JSON/CSV artifacts",
+        "Feature manifests or grouping-key definitions used by the current evidence-aware pipeline"
+      ],
+      "outputs": [
+        "leakage_free_ablation_metrics.json with pair-F1, ARI, exact recovery, split rate, merge rate, and retention metrics",
+        "channel_leave_one_out_metrics.json with structural fidelity metrics for each evidence channel ablation",
+        "feature_exclusion_manifest.json documenting exactly which fields were excluded and why"
+      ],
+      "success_criteria": "The script runs only on existing local artifacts, produces a leakage-free metric table without manual intervention, and makes it possible to determine whether the previously reported perfect or near-perfect grouping result depended on label-adjacent features.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that loads prior grouping inputs and reference labels, defines an explicit denylist of label-adjacent features, recomputes grouping keys under leave-one-out and leakage-free settings, then computes pairwise clustering metrics and exact partition recovery statistics from the resulting clusters.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/leakage_free_ablation_metrics.json",
+          "outputs/channel_leave_one_out_metrics.json",
+          "outputs/feature_exclusion_manifest.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Protocol Robustness and Strong Baseline Comparison",
+      "type": "baseline",
+      "description": "Add one stronger non-report-backed baseline and evaluate robustness across protocols using either per-protocol metrics or leave-one-protocol-out analysis with bootstrap uncertainty. The baseline should use only scanner-native text and structural metadata, such as deterministic message-plus-location clustering with simple text normalization and linkage heuristics.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Same local ARA artifacts and reference partitions used in task_01",
+        "Protocol membership metadata for the 18 protocols or equivalent protocol identifiers in the alert inventory",
+        "Scanner-native fields such as file path, line, function, detector label, alert title, and raw message text"
+      ],
+      "outputs": [
+        "baseline_vs_main_by_protocol.json with per-protocol pair-F1, ARI, exact recovery, split rate, and alert-reduction statistics",
+        "lopo_robustness_summary.json with leave-one-protocol-out metrics and bootstrap confidence intervals",
+        "baseline_definition.json documenting deterministic normalization and clustering rules"
+      ],
+      "success_criteria": "The script produces a stronger baseline that does not use report-backed labels, reports protocol-level heterogeneity or leave-one-protocol-out robustness with uncertainty estimates, and enables a direct falsification-oriented comparison against the leakage-free main method.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single Python script that constructs one deterministic baseline from scanner-native title/message plus location features, evaluates both the leakage-free main method and baseline per protocol and in leave-one-protocol-out mode, and computes bootstrap confidence intervals over protocol-level or alert-pair metrics using a fixed random seed for reproducibility.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/baseline_vs_main_by_protocol.json",
+          "outputs/lopo_robustness_summary.json",
+          "outputs/baseline_definition.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Tables and Claim Calibration",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into concise paper-ready tables and figures, and generate a claim-calibration summary that separates confirmatory findings from descriptive ones. This task should reconcile leakage-free ablation results, stronger-baseline comparisons, and protocol robustness evidence into publication-ready artifacts for the revision.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Outputs from task_01 and task_02",
+        "Any prior pooled headline metrics used in the current draft for comparison"
+      ],
+      "outputs": [
+        "revision_tables.csv with main paper tables",
+        "revision_figures.png with compact plots for leakage-free performance and protocol robustness",
+        "claim_calibration_summary.json with benchmark-conditional headline claims, descriptive-only findings, and unsupported claims to downgrade"
+      ],
+      "success_criteria": "The script produces one compact set of tables and figures directly usable in the paper and an explicit claim-discipline summary that resolves the review blocker without overstating generalization.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that loads the JSON outputs from prior tasks, formats comparison tables, renders compact matplotlib figures, computes deltas against the old pooled result where available, and emits a structured summary that labels each conclusion as confirmatory, descriptive, or unsupported.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/revision_tables.csv",
+          "outputs/revision_figures.png",
+          "outputs/claim_calibration_summary.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "json",
+      "pathlib",
+      "collections",
+      "itertools",
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts in /home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514",
+      "Existing local pilot benchmark artifacts in /home/biostar/work/projects/auto-research-agent/projects",
+      "Existing local blockchain-security summaries and audit-derived metadata in /home/biostar/work/projects/blockchain-security"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

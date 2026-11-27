@@ -1,0 +1,96 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experimental study is a local replay-verification audit over 12 historically documented DeFi incidents drawn from publicly reported exploit cases that are frequently reused in empirical discussions of DeFi attacks, transaction ordering, and smart-contract security \citep{qin2021flashloans, daian2020flashboys, werner2021defi, zhou2023defiattacks}. The unit of analysis is the incident, not the raw scanner alert. Each case was reconciled into a single manifest that records chain, attack-family label, replay-test availability, archive-state requirements, latest replay outcome, and source provenance. Where scanner-style pre-analysis existed during triage, it was treated only as a lead for source inspection; all reported quantities below are incident-level counts derived from the reconciled replay artifacts. This design reflects the evidentiary distinction between narrative incident reports, infrastructure checks, and executable replay outcomes \citep{luu2016oyente, tsankov2018securify, kalra2018zeus, krupp2018teether}: fork-verified replay is the strongest evidence, but non-successes remain analytically useful when their blocking mechanism is stated explicitly.
+
+Figure~\ref{fig:experiment-setup} summarizes the audit workflow. Each incident is first assigned to the current EVM Foundry replay boundary or routed outside that boundary. This first split is essential because ``missing replay test'' and ``outside harness boundary'' are not mutually exclusive descriptions at the full-benchmark level: the three non-EVM incidents currently appear as missing tests precisely because no Foundry-compatible harness exists for them. We therefore report two denominator regimes. Over the full 12-incident benchmark, counts such as implemented replay logic, missing replay tests, and non-EVM scope exclusions are descriptive coverage totals and may overlap. For mutually exclusive replay outcomes, we restrict the denominator to the nine EVM-scope incidents, within which each case falls into exactly one of four statuses: replay test not implemented, archive-state blocked, implemented execution failure, or fork-verified success. This accounting prevents scope exclusions from being misread as negative replay evidence and makes clear which conclusions are about benchmark composition and which are about replay behavior inside the current harness boundary \citep{jiang2018contractfuzzer, he2019ilf, torres2021confuzzius, so2021smartest, nguyen2020sfuzz, wustholz2020harvey, choi2021smartian}.
+
+Table~\ref{tab:incident-results} provides the case-level audit trail needed to interpret those counts. When a latest replay log existed, the final replay label was tied to that latest run rather than to a historical union of prior blockers. Earlier contradictory notes were retained only as provenance. This distinction matters for Euler Finance, which is counted as a verified replay in the current evidence pack despite earlier blocker lineage, and for Lendf.Me, whose latest implemented run reaches execution and fails semantically even though an earlier archive-state note documented public-endpoint failures. Cases without an implemented replay test were labeled from the current replay-results inventory and blocker matrix because no execution trace was available to supersede those records.
+
+The next-action analysis was constructed under the same evidence discipline. The reference next-action labels were not independent human annotations and were not assigned through a blinded adjudication exercise. Instead, they were deterministically derived from the reconciled manifest by a fixed precedence rule: verified replay mapped to exploit-anchor rechecking, archive-state blockage to archive-provider acquisition, non-EVM harness need to out-of-scope routing, and implemented or unimplemented EVM non-successes to replay-harness repair. The attack-family taxonomy predictions were generated separately and did not consume the reference label itself, but both systems operate on the same underlying manifest. Because the rule is deterministic, there was no adjudicator-disagreement stage; ambiguous cases were resolved conservatively in favor of the latest replay-side evidence when available, with contradictory historical notes retained only in the provenance column. The resulting routing comparison should therefore be interpreted as an internal consistency audit rather than as an independent human-grounded evaluation of analyst decision support.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experimental pipeline for the 12-case local replay audit. Denominators are staged explicitly: 12 shortlisted incidents, 9 EVM-scope incidents inside the current Foundry boundary, 3 cases with implemented replay logic, and then one case each of archive-state blockage, execution failure, and fork-verified success.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+\subsection{Main Results}
+
+Table~\ref{tab:main-results} reports the main counts with explicit denominators. Over the full 12-incident benchmark, 9 incidents are inside the current EVM replay boundary and 3 are outside it. Implemented replay logic exists for 3 of 12 incidents, corresponding to an implementation-coverage rate of 0.250 with a 95\% Clopper--Pearson interval of [0.055, 0.572]. The full-benchmark verified replay rate is 1 of 12, or 0.083, with a 95\% Clopper--Pearson interval of [0.002, 0.385]. These full-benchmark quantities answer a coverage question rather than a mutually exclusive outcome question, because the 9 incidents lacking replay tests include the 3 non-EVM cases that cannot yet be expressed inside the local Foundry harness.
+
+\begin{table}[t]
+    \centering
+    \caption{Benchmark-level coverage counts and EVM-scope replay outcomes. Panel A reports descriptive counts over all 12 incidents and includes overlapping categories. Panel B restricts the denominator to the 9 EVM-scope incidents and reports mutually exclusive replay outcomes.}
+    \label{tab:main-results}
+    \begin{tabular}{lcc}
+        \hline
+        Quantity & Count & Rate \\
+        \hline
+        \multicolumn{3}{l}{\emph{Panel A: Full benchmark (12 incidents; descriptive, overlapping)}} \\
+        EVM-scope incidents & 9 & 0.750 \\
+        Non-EVM scope exclusions & 3 & 0.250 \\
+        Implemented replay logic & 3 & 0.250 \\
+        Missing replay tests & 9 & 0.750 \\
+        Fork-verified success & 1 & 0.083 \\
+        \multicolumn{3}{l}{\emph{Panel B: EVM-scope subset (9 incidents; mutually exclusive)}} \\
+        Replay test not implemented & 6 & 0.667 \\
+        Archive-state blocked & 1 & 0.111 \\
+        Execution failure after implementation & 1 & 0.111 \\
+        Fork-verified success & 1 & 0.111 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table*}[t]
+    \centering
+    \scriptsize
+    \caption{Per-incident replay audit with scope, status, and provenance. ``Latest run'' indicates that a replay log exists and determines the final replay label; ``current inventory'' indicates that no replay execution was available and the label is inherited from the current replay-results and blocker artifacts.}
+    \label{tab:incident-results}
+    \begin{tabular}{p{2.35cm}p{0.95cm}p{1.55cm}p{0.9cm}p{0.7cm}p{1.05cm}p{1.2cm}p{1.85cm}p{1.7cm}p{1.95cm}}
+        \hline
+        Incident & Chain & Attack family & Scope & Test & Archive & Execution & Final replay label & Evidence source & Provenance basis \\
+        \hline
+        Euler Finance & Ethereum & flash loan & EVM & yes & reached & verified & verified replay & replay log + results + event card & latest run \\
+        BonqDAO \& AllianceBlock & Polygon & oracle manipulation & EVM & yes & unavailable & not run & archive-state blocked & replay log + results + event card & latest run \\
+        Lendf.Me & Ethereum & reentrancy & EVM & yes & reached & failed & implemented execution failure & replay log + results + event card + earlier archive note & latest run; prior archive note retained \\
+        Fei Protocol \& Rari Capital & Ethereum & reentrancy & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        Beanstalk & Ethereum & flash-loan governance & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        UwU Lend & Ethereum & oracle manipulation & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        Cream Finance & Ethereum & flash loan & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        xToken & Ethereum & oracle manipulation & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        flash.sx & EOS & reentrancy & non-EVM & no & not tested & not run & non-EVM harness gap & results + blocker matrix + event card & current inventory \\
+        Mirror Protocol & Terra & contract bug & non-EVM & no & not tested & not run & non-EVM harness gap & results + blocker matrix + event card & current inventory \\
+        Cetus & Sui & contract bug & non-EVM & no & not tested & not run & non-EVM harness gap & results + blocker matrix + event card & current inventory \\
+        Balancer V2 & multi-EVM & logic bug & EVM & no & not tested & not run & missing replay implementation & results + blocker matrix + event card & current inventory \\
+        \hline
+    \end{tabular}
+\end{table*}
+
+Once the denominator is restricted to the 9 EVM-scope incidents, the outcome structure becomes clearer. Six incidents remain at the implementation stage, one incident (BonqDAO \& AllianceBlock) is blocked by archive-state unavailability despite an implemented harness, one incident (Lendf.Me) reaches execution but fails replay assertions or exploit semantics, and one incident (Euler Finance) is fork-verified end to end. On this EVM subset, implementation coverage is therefore 3/9, and the implemented cases divide evenly across verified replay, archive-state blockage, and execution-level failure. The conditional verification rate among implemented cases is 1/3, with a 95\% Clopper--Pearson interval of [0.008, 0.906]. The interval is necessarily wide, but the denominator split still changes the interpretation of the benchmark: under the current local-only setup, the dominant unresolved issue inside EVM scope is missing replay construction, whereas archive access and semantic replay failure each appear in exactly one implemented case.
+
+Figure~\ref{fig:quality-by-task} reflects this staged attrition. The sharpest drop occurs before execution, first when the 12-case benchmark is reduced to the 9 EVM-scope cases and then again when only 3 of those 9 have implemented replay logic. For that reason, the benchmark should not be summarized as 11 undifferentiated failures versus 1 success. The more defensible interpretation is that the current corpus combines scope exclusions, implementation backlog, infrastructure blockage, and semantic replay evidence, and that only the last two categories directly test a runnable local harness.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Stage-wise attrition in the local replay-verification pipeline. The key accounting breaks occur between the 12-case benchmark and the 9-case EVM subset, and then between those 9 in-scope incidents and the 3 cases with implemented replay logic.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+The next-action comparison is materially weaker than a headline utility claim would imply. Against the coarse replay-status baseline, the taxonomy-guided rule set matches the reference action on 9 of 12 incidents, whereas the coarse baseline matches 8 of 12. However, the paired exact sign test on the 7 discordant incidents yields a two-sided $p$-value of 1.0, so the one-case advantage cannot be treated as confirmatory. The evidence bundle also shows that the descriptive gain is concentrated in scope and infrastructure handling: the non-EVM cases are routed to out-of-scope rather than generic harness repair, and the BonqDAO \& AllianceBlock case is routed to archive-provider acquisition rather than to generic replay debugging. Because no stronger external baseline or independent adjudication set is available in the present evidence pack, this comparison is best read as a descriptive indication that explicit scope and infrastructure labels can reduce some category errors, not as evidence that the taxonomy is a generally superior recommender.
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis is most informative when it respects the different evidentiary status of the observed non-successes. The three non-EVM incidents, flash.sx, Mirror Protocol, and Cetus, are scope exclusions rather than replay failures under the present Foundry-only setup. The six EVM incidents without replay tests represent implementation backlog: they are conceptually in scope but do not yet provide execution evidence. BonqDAO \& AllianceBlock is an infrastructure blocker because a replay harness exists but the required historical state is unavailable. Lendf.Me is an execution-level blocker because the implemented harness reaches execution and fails semantically. Euler Finance is the only case that currently yields end-to-end fork verification. Grouping all of these cases under a single ``non-success'' label would therefore collapse four substantively different evidence states into one bucket.
+
+The per-incident provenance table also shows why latest-run precedence matters. The current evidence pack contains label drift across runs and reports, especially for cases with earlier archive-provider failures. Tying the final replay label to the latest replay log when one exists prevents stale infrastructure failures from overriding newer executable evidence, while still preserving earlier notes as provenance. This rule narrows the claims that can be defended. The experiments support an auditable benchmark-conditional account of local replay status on this 12-case corpus; they do not support a broad population-level theory of DeFi replay failure mechanisms. Figure~\ref{fig:mechanism-diagnostics} should therefore be read as a visualization of current evidence states rather than as a claim that these proportions generalize beyond the audited benchmark.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Diagnostic breakdown of the current replay evidence states, using latest-run precedence when a replay log exists. The figure separates scope exclusions, implementation backlog, archive-state blockage, execution-level failure, and fork-verified success rather than compressing them into a single failure label.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}

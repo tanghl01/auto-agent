@@ -1,0 +1,205 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper identifies an important empirical problem: raw smart-contract analyzer alerts are not stable units for estimating vulnerabilities, comparing projects, or measuring analyst workload.",
+    "The proposed evidence ladder—raw alerts, deterministic exclusions, grouped residuals, manual anchors, and replay evidence—is conceptually useful and appropriately distinguishes automated triage from confirmed vulnerabilities.",
+    "The manuscript is unusually candid about several limitations, including the 691-versus-651 provenance discrepancy, weak scanner-to-report alignment, inactive rules, multi-rule overlap, and limited replay validation.",
+    "Reporting per-rule removal counts and precedence-sensitive removals is more informative than presenting only the aggregate 68.9% reduction.",
+    "The local corpus contains multiple practically relevant alert classes, and the focus on auditability could support a useful benchmark or data-curation contribution if the artifacts and validation protocol were strengthened."
+  ],
+  "weaknesses": [
+    "The central scientific claim is not validated: the paper measures how many alerts its rules remove, but does not establish that the removed alerts are false positives or that retained alerts are more review-worthy. Only 6 of 72 manual-report anchors are confidently matched, and just 3 of those are retained.",
+    "The rules were derived from rationales in the same local corpus on which their effectiveness is reported. Without a held-out corpus, cross-validation by protocol, or prospective evaluation, the 68.9% reduction primarily measures in-sample rule coverage rather than generalizable triage quality.",
+    "The executable rule definitions are not reproducible from the manuscript. Phrases such as 'trusted modifier,' 'same semantic call site,' 'disconnected from protocol state,' and 'without introducing new control-flow freedom' require nontrivial semantic judgments, yet no exact algorithms, schemas, matching expressions, precedence order, or complete rule ledger are provided.",
+    "Several exclusion predicates are not sound as general false-positive boundaries. A nonReentrant modifier, access-control modifier, view function, library location, constant denominator, or interface context does not by itself make a reentrancy, authorization, oracle, or arithmetic alert benign.",
+    "The supplied evidence indicates substantial predicate overmatching: 409 alerts match multiple rules, R003 matches 78 alerts against 39 taxonomy candidates, and R004 matches 292 despite a taxonomy candidate count of zero. This directly undermines the claim that the rules faithfully operationalize the motivating audit rationales.",
+    "The paper contains conflicting corpus statistics. The method reports 366 reentrancy and 237 arithmetic alerts, whereas the abstract, introduction, related work, and experiments report 381 and 256. Together with the unresolved 691-versus-651 discrepancy, this prevents reliable reconstruction of the analyzed population.",
+    "It is unclear whether the 205 file-function groups and 26 category groups are computed over all 691 alerts or the 215 retained alerts. Different passages imply different denominators, and the stated grouping keys also vary between 'file-function-category,' project-file-function-category, and a loosely defined semantic anchor.",
+    "The 95% Wald interval is not justified. The 691 alerts appear to constitute a fixed local corpus rather than an independent random sample from a defined population, and alerts are clustered by project, source site, analyzer, and rule overlap. A binomial Wald interval therefore gives a misleading impression of inferential uncertainty.",
+    "No meaningful baselines are evaluated. The paper does not compare against analyzer severity/confidence filters, exact site deduplication, simple declaration removal, random or frequency-matched filtering, existing warning-ranking approaches, or expert triage.",
+    "The rule library is dominated by three predicates, especially R004, while two rules have no unique effect. The evidence therefore does not yet support presenting nine rules as a coherent general methodology rather than a small number of corpus-specific heuristics.",
+    "Corpus composition is inadequately documented: projects, versions, analyzers, detector versions, source selection, alert distribution by protocol and analyzer, and missing-data rates are absent from the manuscript.",
+    "The presentation is repetitive, particularly in the discussion and conclusion, while essential implementation and validation details are omitted."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and distinction between alert volume and vulnerability evidence are clear. However, the claimed gap and contribution should be narrowed to corpus-specific deterministic curation because no cross-corpus or held-out evidence establishes transferability. The introduction must resolve the 366/237 versus 381/256 contradiction, define whether the 205 and 26 groups are computed after filtering, and avoid calling removed alerts false positives before their labels have been independently validated. It should also state which analyzers and protocols produced the corpus and explain why existing warning-triage and static-analysis false-positive suppression literature is not an adequate baseline.",
+    "related_work": "The section surveys major smart-contract analyzers but is largely a tool catalog and does not adequately cover the literature most directly relevant to the contribution: static-analysis warning triage, duplicate-warning clustering, alert ranking, false-positive learning, benchmark label quality, inter-rater annotation, and data-centric evaluation. The novelty claim cannot be assessed without comparing the proposed rules to existing post-processing and warning-management methods. The paper should distinguish detector-level precision improvements from downstream corpus curation and identify concrete baselines derived from both areas.",
+    "preliminaries": "There is no dedicated preliminaries section, and the setup is insufficiently specified across method and experiments. The paper should define the corpus sampling frame, analyzers and versions, projects and commits, normalization schema, missing fields, unit of observation, category mapping, source-code availability, and exact relationship among the 691 JSON alerts, 651 summary alerts, 205 file-function groups, and 26 category groups. It must also define what qualifies as an audit-rationale anchor and how confident versus ambiguous mappings are adjudicated.",
+    "proof": "The paper contains no theorem or main proof, which is acceptable for an empirical methodology paper. Nevertheless, its central empirical inference—that deterministic exclusions improve evidentiary quality—is unsupported by the reported contraction alone. Removal volume proves only that the predicates match many records. Establishing improved quality requires independently labeled removed and retained samples, error estimates, and comparisons with baselines. If the authors intend any rule to be semantically sound rather than heuristic, they must state assumptions and provide an argument or executable check showing why the predicate excludes the relevant vulnerability mechanism.",
+    "formalization": "The set notation is clear but abstracts away the difficult part. Defining removal as the disjunction of nine predicates does not make those predicates deterministic or reproducible. Each rule needs an exact machine-checkable specification, required fields, category gates, normalization dependencies, precedence behavior, and examples of matches and near-misses. The current table mixes syntactic conditions with semantic conclusions requiring call-graph, modifier, data-flow, and funds-flow analysis. The paper must also reconcile the disjunctive definition, under which precedence does not affect final membership, with experiments emphasizing precedence-sensitive per-rule counts.",
+    "sharpness": "The manuscript appropriately notes that exclusions do not prove global safety, but terminology and headline framing still overstate the evidence by repeatedly describing removed items as false positives and residuals as review-ready. The strongest supported conclusion is that corpus-grounded heuristics reduce this scanner inventory by 68.9%. General claims about evidentiary quality, review workload, or portability require external validation. The title, abstract, discussion, and conclusion should foreground the single-corpus, in-sample nature of the result and avoid statistical confidence intervals unless a defensible sampling model is supplied.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve all corpus-count contradictions and provide a reconciled flow table showing exactly how 691 raw JSON alerts, 651 summary alerts, category totals, removals, retained alerts, and both grouping counts relate.",
+    "Release or fully specify the normalized corpus, exact executable predicates, rule order, configuration, code-context extraction, grouping implementation, and per-alert decision ledger so every reported count can be reproduced.",
+    "Conduct an independent validation study with blinded expert labels for stratified samples from both removed and retained alerts; report false-removal rate, retained-set precision or prioritization utility, confidence intervals that respect clustering, and inter-rater agreement.",
+    "Evaluate generalization on held-out protocols, projects, or a separate corpus. Rules must be frozen before evaluation to avoid measuring only in-sample rationale coverage.",
+    "Add appropriate baselines, including exact deduplication, declaration-only filtering, analyzer-native severity/confidence filtering where available, and at least one existing or credible heuristic warning-triage approach.",
+    "Audit and repair overbroad rules, especially R003, R004, and guard-based exclusions, using the documented taxonomy-versus-observed overmatch discrepancies and false-removal analysis.",
+    "Define every rule in machine-checkable terms and separate syntactic rules from semantic rules that require call-graph, data-flow, modifier, or trust assumptions.",
+    "Remove the Wald interval or replace it with uncertainty analysis tied to a clearly defined sampling population and clustered evaluation design.",
+    "Clarify whether grouping precedes or follows filtering, provide exact grouping keys, and report group counts separately for raw, removed, and retained sets.",
+    "Revise the title, abstract, introduction, discussion, and conclusion so that the principal result is described as corpus-specific alert contraction rather than validated false-positive removal or demonstrated improvement in evidence quality."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the contradictory category counts and the 691-versus-651 provenance gap with an explicit data-flow table and a list or characterization of the 40 unmatched findings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments"
+      ],
+      "rationale": "The analyzed population and all downstream rates are currently unverifiable, and different sections report incompatible class totals.",
+      "text_only": false
+    },
+    {
+      "request": "Create an independently labeled, stratified evaluation of removed and retained alerts, with multiple expert annotators, adjudication rules, inter-rater agreement, per-rule error rates, and protocol-clustered uncertainty estimates.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Alert reduction alone cannot demonstrate false-positive suppression, preservation of important findings, or improved evidentiary quality.",
+      "text_only": false
+    },
+    {
+      "request": "Freeze the rules and evaluate them on held-out protocols or an independent multi-protocol corpus, reporting per-project and per-analyzer performance.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The rules were derived and evaluated on the same local corpus, so the current result does not establish generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the full system and major individual rules against exact deduplication, interface/declaration filtering alone, analyzer-native confidence filters, and a simple warning-ranking or triage baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Without baselines, it is impossible to determine whether the nine-rule framework adds value beyond elementary preprocessing or existing analyzer controls.",
+      "text_only": false
+    },
+    {
+      "request": "Provide exact executable specifications for R001-R009, including inputs, category gates, pattern constraints, semantic analyses, precedence, and positive and negative examples.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current natural-language descriptions contain subjective semantic judgments and are insufficient for reproduction.",
+      "text_only": true
+    },
+    {
+      "request": "Investigate taxonomy overmatching for every rule and report candidate counts, observed matches, overlaps, unique removals, and independently judged false removals; revise overly broad predicates accordingly.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The supplied evidence shows large discrepancies between intended candidates and executable matches, directly threatening construct validity.",
+      "text_only": false
+    },
+    {
+      "request": "Report raw-set, removed-set, and retained-set grouping counts separately and define the exact file-function-category and semantic-anchor keys.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current manuscript inconsistently describes the 205 and 26 groups and their denominator.",
+      "text_only": false
+    },
+    {
+      "request": "Remove the Wald interval unless a defensible superpopulation and independence model are introduced; otherwise use descriptive reporting and uncertainty from the independent validation sample.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A binomial interval over clustered observations from a fixed corpus is not an appropriate measure of uncertainty.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title and central claims to emphasize in-sample deterministic alert contraction rather than validated false-positive filtering or review readiness.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The present evidence does not establish that excluded alerts are false positives or that retained alerts are reliably more useful to reviewers.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover general static-analysis warning triage, duplicate suppression, alert ranking, annotation reliability, and benchmark label quality, and use that literature to motivate evaluation baselines.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The closest methodological literature is currently missing, making the novelty claim and baseline selection incomplete.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is important and the evidence-layer framing is promising, but the paper does not validate its central premise. It demonstrates in-sample alert contraction, not correct false-positive triage or improved review quality. Contradictory corpus counts, unresolved provenance, underspecified predicates, documented overmatching, lack of baselines, and extremely weak independent anchor matching are blocking scientific issues for a selective conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable data-curation or security-measurement paper could emerge, but it requires a new evaluation cycle: reconciled and released artifacts, exact rule specifications, independent expert annotation, held-out cross-protocol testing, error analysis, and meaningful baselines. These changes go beyond normal revision because they determine whether the central method is valid.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The study reports rule coverage on the corpus used to derive the rules but lacks reliable ground truth, held-out validation, reproducible predicate definitions, and reconciled corpus counts."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

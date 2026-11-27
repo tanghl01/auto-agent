@@ -1,0 +1,118 @@
+\section{Method}
+
+\subsection{Evidence Corpus Construction, Pilot Selection, and Incident Normalization}
+
+The methodological objective is to evaluate whether a documented DeFi incident is specified well enough to support \emph{deterministic local replay}. In this paper, deterministic local replay means rerunning an already provided local replay harness against a fixed local artifact bundle, fixed test path and command, and fixed fork anchor or local fixture state when such anchors are present, without adding new exploit logic, issuing live chain queries, or manually reconstructing off-paper state during evaluation. \emph{Local evidence} correspondingly denotes only fields that are inspectable in the local bundle used by the study: the normalized incident table (\texttt{cleaned\_incident\_table.csv}), the replay-results table (\texttt{cleaned\_replay\_results.csv}), the blocker matrix (\texttt{cleaned\_blocker\_matrix.csv}), and benchmark metadata such as \texttt{test\_path}, \texttt{replay\_test}, \texttt{command}, \texttt{log\_path}, and \texttt{fork\_block}. External narratives are used only upstream to populate the incident corpus; they are not counted as replay evidence unless the relevant field is preserved in the local bundle. This restriction follows prior empirical security work that distinguishes descriptive reporting, tool output, and validated executable evidence \citep{durieux2020empirical, ferreira2020smartbugs, perez2021vulnerable}.
+
+The study begins from a local normalized corpus of 2,036 incident rows, of which 1,378 are labeled as DeFi after project-type filtering and duplicate consolidation. The replay pilot is not a probability sample from those 1,378 cases. It is the exhaustive set of 12 realized replay rows available in the local replay-results artifact. A case enters the pilot if and only if it appears in \texttt{cleaned\_replay\_results.csv} and can be aligned to a blocker-matrix row by stable case key. No additional subsampling, balancing, or threshold-based case selection is performed. This restriction is important for scope: the paper evaluates the feasibility of a benchmark-conditioned replay-readiness rubric on a small realized pilot, not a population-level estimator over all DeFi incidents. The blocker matrix is a benchmark-internal companion artifact rather than an external ground-truth source: it is aligned one-to-one with replay rows, and in the local export it contains both repository-inspection summaries (for example \texttt{has\_replay\_test}, \texttt{rpc\_configured}, and \texttt{metadata\_passed}) and outcome-linked fields (for example \texttt{status}, \texttt{verified}, \texttt{blocker}, and \texttt{blocker\_category}). It is therefore not treated as independent of replay outcomes.
+
+Each raw incident report is normalized into a structured record that separates traceable descriptive metadata from replay-facing fields. Let a raw report be denoted by $r$, and let
+\begin{equation}
+x=\mathcal{N}(r)=\bigl(\mathrm{id},\mathrm{target},\mathrm{slug},\mathrm{chain},\mathrm{fam},\mathrm{loss},\mathrm{src},\mathrm{art}\bigr)
+\end{equation}
+denote the normalized record, where $\mathrm{id}$ preserves corpus traceability, $\mathrm{target}$ stores the incident target or protocol name, $\mathrm{slug}$ stores normalized protocol linkage text when available, $\mathrm{chain}$ stores chain scope, $\mathrm{fam}$ stores an attack-family label used only for descriptive stratification, $\mathrm{loss}$ stores normalized loss metadata, $\mathrm{src}$ stores descriptive provenance, and $\mathrm{art}$ stores replay-facing metadata. The normalization is deterministic conditional on the fixed local source bundle and fixed parsing rules. That conditional phrasing matters because the cleaned incident export used in the paper preserves incident content but does not preserve replay-aligned canonical identifiers in a form that permits direct cross-table equality matching, and many incident-side chain fields remain blank. Consequently, the normalization supports reproducible linkage within the present bundle, but exact stable-case equality is not an operative linkage rule in this export.
+
+Replay-to-corpus linkage is therefore defined as a fixed staged matcher rather than as a fitted similarity model. For each replay row $x$, candidate generation applies the ordered stage sequence
+\begin{equation}
+\Pi=(\pi_1,\pi_2,\pi_3,\pi_4,\pi_5,\pi_6)
+=(\texttt{exact\_slug},\texttt{slug\_plus\_loss},\texttt{slug\_plus\_attack\_loss},\texttt{exact\_target},\texttt{target\_plus\_attack\_loss},\texttt{token\_attack\_loss\_fingerprint}).
+\end{equation}
+Here $\pi_1$ returns corpus rows whose normalized protocol slug equals the replay slug; $\pi_2$ restricts $\pi_1$ to exact loss equality; $\pi_3$ further requires exact attack-family equality when the replay row supplies an attack-family label; $\pi_4$ returns rows whose normalized incident target equals the replay incident name; $\pi_5$ restricts $\pi_4$ to exact loss equality and, when present, exact attack-family equality; and $\pi_6$ returns rows with non-empty target-token overlap together with exact loss equality and, when present, exact attack-family equality. A match is accepted at the first stage that yields exactly one candidate. The only \emph{exact} stage is \texttt{exact\_slug}; all later singleton resolutions are recorded as heuristic matches.
+
+Duplicate-candidate adjudication is explicit. If any stage yields more than one candidate, \texttt{ambiguous\_stage\_count} increments by one. A case is marked duplicate-candidate whenever at least one stage is ambiguous, even if a later stage yields a singleton and the match is accepted. The accepted link is never replaced by manual best-guess tie-breaking. If no stage yields a singleton, the case remains unresolved and is not force-matched. In that unresolved setting only, candidates are ranked for audit display by the fixed fallback score
+\begin{equation}
+S(x,a)=100I_{\mathrm{target}}+80I_{\mathrm{slug}}+40I_{\mathrm{fam}}+40I_{\mathrm{loss}}+20J_{\mathrm{tok}}+10I_{\mathrm{date}},
+\end{equation}
+where $I_{\mathrm{target}}$, $I_{\mathrm{slug}}$, $I_{\mathrm{fam}}$, and $I_{\mathrm{loss}}$ are exact-match indicators for target name, slug, attack family, and loss respectively, $J_{\mathrm{tok}}$ is target-token Jaccard overlap in $[0,1]$, and $I_{\mathrm{date}}=1$ only when replay and corpus event dates agree exactly. This ranking is an audit aid only; it does not determine accepted pilot matches. Manual review is additionally flagged when a resolved target match exhibits \texttt{alias\_or\_slug\_divergence}, when attack-family metadata disagree (\texttt{taxonomy\_mismatch\_attack\_family}), when token-fingerprint matching is needed, or when a case remains unresolved. In the realized pilot, 2 links resolve at \texttt{exact\_slug}, 2 at \texttt{slug\_plus\_loss}, 6 at \texttt{exact\_target}, and 2 at \texttt{target\_plus\_attack\_loss}; 10 accepted links are therefore heuristic, 2 are exact, no case remains unresolved, 4 cases retain duplicate-candidate flags, and 3 carry manual-review flags. The four duplicate-candidate cases are \texttt{UwU Lend}, \texttt{Cream Finance}, \texttt{xToken}, and \texttt{Mirror Protocol}. All three executed pilot cases belong to the heuristic-linkage subset, so the later outcome comparisons are conditional on audited but non-exact linkage; the exact-only subset contains no executed cases and is therefore not by itself informative about replay discrimination. This conservative treatment follows the benchmark-integrity lesson that explicit linkage uncertainty is preferable to silent overmatching \citep{durieux2020empirical, ferreira2020smartbugs, perez2021vulnerable}.
+
+\subsection{Deterministic Replay-Readiness Rubric}
+
+Replay readiness is operationalized as a fixed binary evidence vector over the linked pilot cases. The rubric is intentionally narrower than a general incident-completeness ontology: it measures readiness for the \emph{local benchmark workflow} rather than abstract narrative completeness. Every component is therefore coded as $e_j(x)\in\{0,1\}$ from the fixed local bundle. Binary coding is deliberate. The available pilot artifacts support reproducible presence-or-absence annotation, but they do not support audited partial-credit coding without adding undocumented judgment. The full evidence vector is
+\begin{equation}
+\mathbf{e}(x)=
+\bigl(
+e_{\mathrm{chain}},
+e_{\mathrm{proto}},
+e_{\mathrm{anchor}},
+e_{\mathrm{scaf}},
+e_{\mathrm{rpc}},
+e_{\mathrm{meta}},
+e_{\mathrm{ctx}},
+e_{\mathrm{arch}},
+e_{\mathrm{logic}},
+e_{\mathrm{evm}}
+\bigr).
+\end{equation}
+All ten components are derived from local fields only, but they are not all of the same inferential type. Some encode direct artifact presence that is visible before any replay execution, some copy benchmark-setup summaries that are in principle knowable before execution but are stored in the blocker matrix, and some summarize blocker states that are only established within the benchmark workflow itself. The score is therefore reported as a benchmark-conditioned audit, not as a leakage-free \emph{ex ante} predictor. External prose descriptions, scanner alerts, and post hoc analyst knowledge are excluded from scoring unless they are preserved in the local artifact bundle. This restriction is substantively important in DeFi security, where taxonomic labels do not by themselves determine whether a historical case is locally reconstructible \citep{atzei2017survey, macrinici2018mapping, zhou2018sok, werner2021sok}.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\caption{Binary replay-readiness rubric with provenance audit. ``Pre-exec observable?'' refers to whether the underlying fact could, in principle, be known before replay execution, not to whether the local export stores it outside replay-generated tables. ``Matrix role'' records how the blocker matrix enters the rule in this paper.}
+\label{tab:method-parameters}
+\begin{tabular}{p{0.14\linewidth}p{0.31\linewidth}p{0.10\linewidth}p{0.14\linewidth}p{0.17\linewidth}p{0.07\linewidth}}
+\hline
+Feature & Operational rule for $e_j(x)=1$ & Pre-exec observable? & Primary source & Matrix role & $(w_{\mathrm{eq}},w_{\mathrm{nec}})$ \\
+\hline
+\texttt{chain\_specificity} & \texttt{chain\_normalized} or \texttt{chain} is present and is not \texttt{multi\_evm}/\texttt{multi-evm}. & Yes & Replay/corpus metadata & None & $(1,1)$ \\
+\texttt{protocol\_linkage} & An accepted replay-to-corpus link is present and the linked row carries non-empty \texttt{incident\_slug}/\texttt{slug} plus \texttt{stable\_case\_id}. & Yes, after linkage & Linkage audit plus replay metadata & None & $(1,1)$ \\
+\texttt{tx\_or\_fork\_anchor} & A positive \texttt{fork\_block} or \texttt{fork\_block\_numeric} is present. & Yes & Replay metadata & None & $(1,2)$ \\
+\texttt{replay\_scaffold} & \texttt{test\_path} or \texttt{replay\_test} is present, or the blocker matrix records \texttt{has\_replay\_test=true}. & Yes, in principle & Replay metadata with blocker fallback & Copied pre-run repository summary & $(1,3)$ \\
+\texttt{rpc\_binding} & \texttt{rpc\_env} is present and the blocker matrix records \texttt{rpc\_configured=true}. & Yes, in principle & Replay metadata with blocker fallback & Copied pre-run environment summary & $(1,2)$ \\
+\texttt{metadata\_ready} & \texttt{metadata\_status=passed} or the blocker matrix records \texttt{metadata\_passed=true}. & Partly & Replay metadata with blocker fallback & Copied benchmark metadata check & $(1,2)$ \\
+\texttt{contract\_context} & \texttt{test\_path} and \texttt{replay\_test} are present, or a non-empty \texttt{command} or \texttt{log\_path} exists. & Partly & Replay metadata & None & $(1,1)$ \\
+\texttt{no\_archive\_blocker} & \texttt{needs\_archive\_rpc=false} and the blocker field is not \texttt{archive\_state\_unavailable}. & Partly & Blocker matrix plus replay blocker field & Copied post-run blocker summary & $(1,2)$ \\
+\texttt{no\_logic\_gap} & \texttt{needs\_replay\_logic=false} and \texttt{blocker\_category} is not \texttt{replay\_implementation\_gap}. & Partly & Blocker matrix plus replay blocker field & Copied backlog/post-run summary & $(1,3)$ \\
+\texttt{evm\_harness\_fit} & \texttt{needs\_non\_evm\_harness=false}. & Yes, in principle & Blocker matrix & Copied benchmark-scope compatibility summary & $(1,2)$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:method-parameters} makes explicit that the rubric is mixed-provenance by design. The closest features to strictly pre-execution evidence are \texttt{chain\_specificity}, \texttt{protocol\_linkage}, \texttt{tx\_or\_fork\_anchor}, and the direct metadata portions of \texttt{replay\_scaffold}, \texttt{rpc\_binding}, \texttt{metadata\_ready}, and \texttt{contract\_context}. By contrast, \texttt{no\_archive\_blocker} and \texttt{no\_logic\_gap} summarize benchmark-established reasons why a case did or did not progress, and \texttt{evm\_harness\_fit} is a benchmark-compatibility summary copied entirely from the blocker matrix. These latter dimensions are retained because the paper's target is the local benchmark workflow rather than a purely prospective incident descriptor, but they should not be interpreted as independent predictors of replay outcomes.
+
+Feature coding is implemented as deterministic field recoding rather than as an open-ended human-rating stage. After a replay row is linked to one blocker row by \texttt{stable\_case\_id}, direct replay metadata are consulted first; blocker-matrix booleans are then read only when the rubric explicitly uses them or when the corresponding direct field is absent from the replay row. Each feature receives value $1$ only when the rule in Table~\ref{tab:method-parameters} is satisfied and $0$ otherwise; no feature receives partial credit, and no per-case score is manually overwritten after linkage. Quality control therefore takes the form of schema normalization, one-to-one replay/blocker alignment, conservative missing-to-zero coding when the predicate cannot be verified locally, and retention of duplicate-candidate and manual-review linkage flags rather than silent adjudication. Because there is no separate rater-based annotation phase after linkage, the relevant reliability claim is reproducibility of the coding rules and audit trail, not inter-rater agreement.
+
+Two fixed score variants are computed over the same evidence vector. The equal-weight score is
+\begin{equation}
+R_{\mathrm{eq}}(x)=100\cdot\frac{1}{10}\sum_{j=1}^{10}e_j(x),
+\end{equation}
+and the necessity-weighted score is
+\begin{equation}
+R_{\mathrm{nec}}(x)=100\cdot\frac{\sum_{j=1}^{10}w_j e_j(x)}{19},
+\qquad
+\mathbf{w}=(1,1,2,3,2,2,1,2,3,2).
+\end{equation}
+The equal-weight score is a transparent baseline over the same audited feature set. The necessity-weighted score emphasizes features that are closer to hard prerequisites in the local replay workflow, especially replay scaffold availability, the absence of replay-logic gaps, fork anchoring, RPC binding, metadata validity, and the absence of archive-state blockers. Because the pilot contains only 12 cases and only one verified replay, neither weight vector is fit to outcomes; both are fixed \emph{ex ante} with respect to the reported analyses and both are interpreted descriptively.
+
+For bucketed analyses, the pilot uses the same two-level operating rule for both score variants:
+\begin{equation}
+B(x)=
+\begin{cases}
+\text{high}, & R(x)\geq 70,\\
+\text{low}, & R(x)<70.
+\end{cases}
+\end{equation}
+The threshold is fixed and fully reproducible, but it is an operating point rather than an empirically optimized decision rule. No medium bucket is introduced in the audited pilot because the realized score support would leave such a category empty or artificial. Under this rule, both score variants induce the same partition of the 12 cases into 3 high-readiness and 9 low-readiness incidents. The buckets should therefore be interpreted as descriptive binning for this pilot rather than as a threshold-invariant population categorization.
+
+\subsection{Replay Protocol and Evaluation Criteria}
+
+The replay protocol is intentionally narrow and evidence-bound. For each of the 12 linked pilot cases, the method inspects the benchmark repository, aligns the case with its blocker-matrix row, checks whether a replay scaffold exists locally, and executes only the locally specified replay command when such a scaffold is present. The method does not create new tests for evaluation, does not query live chain state, does not substitute alternative fork anchors, and does not upgrade a case by writing new exploit logic. Outcome labels are assigned from the replay-side execution record: a case is labeled \emph{verified} only when a local replay test executes successfully and the claimed incident behavior is observable through assertions, traces, or explicit state differences; a case is labeled \emph{failed} when a replay scaffold exists and is executed but reproduction is blocked by historical-state requirements or replay assertion/execution failure; and a case is labeled \emph{no\_test} when the local bundle provides no replay scaffold. Under that protocol, the realized pilot contains 1 verified case, 2 failed executed cases, and 9 no-test cases. When the blocker matrix repeats these statuses through \texttt{status}, \texttt{verified}, \texttt{blocker}, or \texttt{blocker\_category}, those fields are treated as benchmark-internal summaries of the same workflow rather than as independent evidence sources. Figure~\ref{fig:method-pipeline} summarizes the end-to-end pipeline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Method pipeline used in the pilot. Raw incident reports are normalized into structured records, the 12 benchmark-backed replay cases are linked to corpus rows through fixed exact-or-heuristic stages, readiness features are computed from direct artifact fields and, where explicitly specified, benchmark-internal blocker summaries, and replay outcomes are assigned only from local replay execution or the documented absence of a replay scaffold.}
+\label{fig:method-pipeline}
+\end{figure}
+
+The paper then compares readiness partitions with an attack-family baseline by using two pilot-scale criteria suited to the small sample: partition purity and strict ordinal monotonicity. Let $\mathcal{B}$ denote the set of readiness buckets and let $n_{b,c}$ count cases in bucket $b\in\mathcal{B}$ with outcome $c\in\{\mathrm{verified},\mathrm{failed},\mathrm{no\_test}\}$. Partition purity is
+\begin{equation}
+P=\frac{1}{N}\sum_{b\in\mathcal{B}}\max_c n_{b,c},
+\end{equation}
+where $N=12$ for the realized pilot. Strict ordinal monotonicity is evaluated over all ordered outcome pairs with $\mathrm{verified}\succ\mathrm{failed}\succ\mathrm{no\_test}$:
+\begin{equation}
+M=\frac{\sum_{(i,j)\in\Omega} I\!\left[R(x_i)>R(x_j)\right]}{|\Omega|},
+\qquad
+\Omega=\{(i,j): y_i \succ y_j,\; R(x_i)\neq R(x_j)\},
+\end{equation}
+so ties are excluded from the strict denominator and only score inversions count against monotonicity. These criteria are intentionally modest. They test whether the readiness rubric respects the observed replay ordering in the realized pilot and reduce dependence on any single threshold choice, but they do not by themselves establish stable predictive superiority outside that pilot. This evidentiary discipline is especially important in DeFi, where protocol composition, historical state, and transaction ordering can make superficially similar failures diverge materially at execution time \citep{qin2021attacking, schar2021defi, zhou2022state}. The method therefore supports a deliberately narrow claim: conditional on a fixed local artifact bundle, a mostly heuristic but audited linkage layer, and a mixed-provenance benchmark rubric, replay-readiness provides a reproducible description of which incidents are locally anchored, scaffolded, and benchmark-compatible, and of which remain blocked by missing harnesses, historical-state requirements, or absent non-EVM support. It does not by itself establish a generalizable or purely \emph{ex ante} predictor of replay success.

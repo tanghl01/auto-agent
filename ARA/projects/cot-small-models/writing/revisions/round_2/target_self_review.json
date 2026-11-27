@@ -1,0 +1,215 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 2,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript appropriately warns against interpreting zero-valued downstream metrics as evidence of model incapacity when execution may have failed upstream.",
+    "The distinction between confirmed rerun evidence and reconstructed archival summaries is important and is stated repeatedly.",
+    "The proposed stage-wise view of loading, rendering, generation, parsing, and scoring is a useful framework for diagnosing evaluation failures.",
+    "The paper is unusually explicit that it does not establish whether compressed chain-of-thought helps or harms sub-1B models.",
+    "The archive includes an exception trace, provenance categories, and several infrastructure-oriented observables rather than reporting exact match alone."
+  ],
+  "weaknesses": [
+    "The central confirmed failure does not validate the paper's claimed GSM8K execution path. The rerun metadata identifies the loaded dataset as ybisk/piqa and the exception concerns piqa.py, even though the manuscript describes a GSM8K subset. This is evidence of a benchmark-routing or rerun-configuration error, not yet evidence that the intended GSM8K loader itself is incompatible.",
+    "A single failed rerun cannot explain the uniform zeros in 42 reconstructed conditions. The manuscript acknowledges this limitation but still repeatedly uses language such as 'dominant failure mode,' 'across the audited conditions,' 'universal,' and 'pipeline-level boundary,' which exceeds the condition-level evidence.",
+    "The work does not presently offer a sufficiently substantial scientific contribution for a top-tier conference. It mainly documents one dependency or dispatch failure without introducing a new audit method, systematic empirical study, repair, or generalizable analysis.",
+    "The archive's zero-valued rows are not shown to originate from genuine attempted generations. If loading failed before examples existed, it is unclear how full per-example rows, zero-token counts, and generation-error counts were produced. They may be synthetic placeholders or reconstruction defaults rather than execution observations.",
+    "The provenance accounting is too coarse. Counts of 7 confirmed reruns, 205 reconstructed summaries, and 22 missing or empty artifacts are not mapped to individual models, datasets, prompt styles, seeds, or reported table cells.",
+    "Several quantitative summaries are internally unclear. The primary and extension suites report 90 and 72 seed rows, respectively, while the combined table reports only 90 seed rows. The meaning of 'condition,' 'per-seed row,' and 'combined synthesis' is not consistently reconciled.",
+    "The paper describes 18 primary conditions with 5 seeds but allocates only one aggregate example count per condition. It does not explain whether per-example rows are replicated across seeds, whether generation is deterministic, or why 18 conditions yield 14,400 rather than 72,000 rows if each example is evaluated under five seeds.",
+    "No prompts, compression algorithm, syllogism dataset specification, dataset revisions, decoding hyperparameters, token budgets, random seeds, software versions, or executable entry points are provided. Consequently, neither the intended experiment nor the failure can be independently reconstructed from the manuscript.",
+    "The budget-parity formulation is not operationally supported. The archive lacks the complete matched triad and aligned predictions needed for paired comparison, and no actual values of B, K, greedy length, sampled length, or sampling parameters are reported.",
+    "The method defines V and V_exec with the same equation, despite presenting them as different quantities. It also mixes binary stage indicators with psi_decode as a proportion without clearly defining the unit of evaluation.",
+    "Dataset-load failure, schema failure, generation failure, and parsing failure are sometimes conflated. The reproduced RuntimeError is classified as a 'schema failure,' although it is a loader compatibility or dataset dispatch failure and occurs before output schema validation.",
+    "The mechanism figures and their captions appear to infer failure concentration and task invariance from aggregate zeros rather than independently logged stage-level traces. Such visualizations can make unsupported localization appear empirically established.",
+    "The related-work discussion is broad but does not adequately engage with benchmark engineering, reproducible evaluation harnesses, dataset versioning, artifact forensics, or prior studies of evaluation-pipeline failures, which are more directly relevant than much of the chain-of-thought literature.",
+    "There are presentation defects, including a literal '\\n' in related_work, repetitive discussion and conclusion sections, and an unexplained claim that compressed prompts are longer than direct prompts despite framing the approach as compression relative to verbose traces."
+  ],
+  "section_feedback": {
+    "introduction": "The reframing as an infrastructure audit is sensible, but the introduction still presents an '18-condition primary audit' and '24-condition extension' more concretely than the evidence warrants. It should distinguish intended conditions, archived summary rows, verified execution attempts, and successful stage transitions. Most importantly, it must disclose immediately that the purported GSM8K rerun actually invoked ybisk/piqa. Until the routing error is resolved, the result should be described as a misconfigured rerun that rejected a PIQA dataset script, not as a confirmed GSM8K loader failure. The definition of compressed CoT is also too vague to establish what scientific protocol was intended.",
+    "related_work": "The section summarizes standard CoT and scaling papers but is not well targeted to the actual contribution. Add focused coverage of evaluation harnesses, dataset version pinning, benchmark contamination versus infrastructure validity, artifact provenance, and reproducibility failure analysis. Correct the apparent miscitation that attributes relevance and ordering ablations to the self-consistency paper unless that source directly supports the statement. Remove the literal '\\n' and reduce generic discussion of model scaling that is not used analytically.",
+    "preliminaries": "The setup requires a precise data and provenance model. Define condition, run, seed row, example row, reconstructed row, confirmed rerun, and missing artifact. Specify whether zeros are observed outputs, error-coded records, imputed defaults, or generated reconstruction rows. Separate dataset identity from local subset filenames and document how gsm8k_500.json led to load_dataset('ybisk/piqa'). The two executability definitions are currently identical and should be corrected. Prompt templates, compression rules, answer schemas, loader calls, and stage-transition criteria must be included.",
+    "proof": "There is no formal proof, and the main empirical argument does not establish its strongest diagnostic implication. The only directly supported proposition is that one rerun attempted to load ybisk/piqa and failed before model evaluation because the installed datasets library rejected piqa.py. It does not follow that the intended GSM8K path, syllogism path, or 42 archived conditions failed for the same reason. The paper should present an explicit claim-evidence table and ensure every conclusion follows from condition-level traces rather than aggregate zeros.",
+    "formalization": "The proposed formalism does not yet add rigor because key functions and units are ambiguous. V and V_exec duplicate one another; psi_decode is described as both an indicator-like stage predicate and a proportion; seed indexing disappears from several metrics; and error propagation into exact match is not distinguished from missingness. Define stage outcomes per attempt, use a multi-state value such as success/failure/not-observed rather than forcing all failures to numerical zero, and specify denominators conditional on executability. Archived or imputed rows should never be mathematically treated as model trials.",
+    "sharpness": "The limitations are candid, but the main text and figure captions still overgeneralize. Restrict the confirmed result to the exact rerun and call the PIQA/GSM8K discrepancy a routing anomaly requiring diagnosis. Claims of exhaustive, universal, task-invariant, or dominant failure should be removed unless supported by raw stage logs for every condition. As currently scoped, one dependency failure is too narrow for a top-tier full paper; publishability would require either a repaired end-to-end study or a systematic audit across loaders, versions, datasets, and evaluation frameworks.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve the GSM8K-versus-PIQA discrepancy by tracing the dataset dispatch path and rerunning genuine GSM8K and syllogism canaries with explicit dataset identifiers and revisions.",
+    "Provide raw, condition-level provenance mapping every reported row to its source artifact, execution status, stage reached, seed, example identifiers, and whether each value was observed, reconstructed, imputed, or missing.",
+    "Do not encode unexecuted or missing trials as behavioral zeros. Report execution coverage separately and compute task metrics only over trials that reached generation and scoring.",
+    "Repair the evaluation stack and demonstrate at least one non-empty, parseable end-to-end generation for every benchmark-model path before making prompt-format comparisons.",
+    "For the intended compressed-CoT study, rerun aligned direct, verbose, and compressed conditions on the same examples and seeds under documented, genuinely matched decoding budgets.",
+    "Release or fully specify prompt templates, compression rules, syllogism data source, answer extractors, model and tokenizer revisions, package versions, decoding settings, budgets, seeds, hardware, and invocation commands.",
+    "Reconcile all row counts, especially the relationship among examples, seeds, conditions, the 14,400 and 7,740 per-example rows, and the combined table's 90 seed rows.",
+    "Replace universal mechanism claims and overconfident figure captions with claims explicitly bounded by the available evidence.",
+    "Correct the executability formalization, distinguish loader compatibility from output-schema compliance, and introduce explicit missing or not-executed states.",
+    "Substantially strengthen the contribution through either a repaired empirical evaluation or a systematic multi-version audit that yields generalizable findings beyond one legacy-script exception."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, experiments, discussion, and conclusion to state that the sole confirmed rerun invoked ybisk/piqa and failed on piqa.py, despite being labeled as a GSM8K-subset rerun; avoid calling this a confirmed GSM8K loader failure.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing obscures a critical routing discrepancy and attributes the failure to a benchmark path that was not actually exercised.",
+      "text_only": true
+    },
+    {
+      "request": "Trace and document why a run labeled gsm8k_500.json called load_dataset on ybisk/piqa, then execute explicit canary loads for the intended GSM8K and syllogism sources.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without this diagnosis, the central mechanism could simply be a misconfigured benchmark selector.",
+      "text_only": false
+    },
+    {
+      "request": "Add a condition-level provenance table mapping each reported condition to dataset identifier and revision, model revision, prompt, decoding configuration, seed coverage, raw artifact, earliest verified stage, and provenance class.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Aggregate counts cannot establish which claims are directly observed and which are reconstructed.",
+      "text_only": false
+    },
+    {
+      "request": "Separate execution coverage from performance: represent unexecuted, missing, and reconstructed observations explicitly, and recompute metrics without treating pre-generation failures as model outputs with zero accuracy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Conflating missing execution with incorrect model behavior invalidates the statistical interpretation of the reported zeros.",
+      "text_only": false
+    },
+    {
+      "request": "Repair the loader and run end-to-end canaries that demonstrate successful loading, rendering, model invocation, non-empty decoding, answer extraction, and scoring for each model-task path.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "An infrastructure audit should verify the repaired boundary; otherwise it only records an isolated exception without establishing the intended stack's behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Rerun the direct, verbose-CoT, and compressed-CoT comparison on aligned examples and seeds, reporting generation success, adherence, exact match, uncertainty, and paired comparisons under explicit token or compute budgets.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "This is required if the paper intends to retain any substantive connection to compressed-CoT efficacy or budget parity.",
+      "text_only": false
+    },
+    {
+      "request": "Include exact prompt templates, compression rules, parsing grammar, dataset sources, model revisions, package versions, decoding hyperparameters, token budgets, seeds, and commands.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current method is not reproducible and does not operationally define the intervention named in the title.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the duplicate V and V_exec definitions and formulate stage outcomes using success, failure, and not-observed states, with metrics conditioned on appropriate denominators.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current notation obscures rather than resolves the distinction between executability and downstream validity.",
+      "text_only": true
+    },
+    {
+      "request": "Reconcile the example-row, seed-row, and condition counts, including why the combined synthesis has 90 seed rows rather than the apparent sum of 162.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "Unresolved accounting inconsistencies undermine confidence in the recovered archive and all aggregate tables.",
+      "text_only": false
+    },
+    {
+      "request": "Replace or revise figures whose captions claim task invariance, universal failure, or failure-stage concentration unless those claims are supported by stage-level logs for all plotted conditions.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Plots of uniform reconstructed zeros do not independently localize a mechanism and may visually overstate the evidence.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work on evaluation harnesses, benchmark versioning, dataset-loader deprecations, artifact provenance, and reproducibility audits, while shortening generic CoT and scaling discussion.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The paper's actual contribution is infrastructure-focused, but its literature positioning remains predominantly model-reasoning-focused.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper demonstrates only one confirmed loader exception, and that rerun appears to invoke PIQA despite being presented as a GSM8K path. The 42-condition conclusions rely on reconstructed summaries whose relationship to actual execution is not established. Although the manuscript shows commendable caution, the evidence does not support its broader diagnostic language, and the contribution is not sufficiently novel or substantial for a selective conference without a repaired evaluation or systematic audit.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable infrastructure-audit paper could emerge, but it requires a new review cycle: the routing discrepancy must be resolved, provenance must be reconstructed at condition level, missing execution must be separated from zero performance, and either the intended experiment must run end to end or a broader systematic compatibility audit must be conducted. These are central scientific additions rather than editorial revisions.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The only confirmed rerun loads PIQA rather than the claimed GSM8K path, while the universal 42-condition failure account rests on incomplete reconstructed artifacts rather than verified condition-level executions."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

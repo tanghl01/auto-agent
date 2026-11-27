@@ -1,0 +1,6 @@
+import AmraLibrary.OpenProblemBatches.TrueOpenNextRound20260606.«04_general_supercongruence_zmod_cast»
+
+#print axioms OeisA357513NextRound20260606.zmod_u_eq_hypergeometric_sum_mod_p4_of_large
+#print axioms OeisA357513NextRound20260606.zmod_u_vanish_mod_p4_of_large
+#print axioms OeisA357513NextRound20260606.general_supercongruence_eventual
+#print axioms OeisA357513NextRound20260606.general_supercongruence_source_statement

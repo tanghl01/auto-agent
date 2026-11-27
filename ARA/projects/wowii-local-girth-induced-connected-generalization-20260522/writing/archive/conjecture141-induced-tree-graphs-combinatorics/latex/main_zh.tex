@@ -1,0 +1,268 @@
+\documentclass[UTF8,11pt]{ctexart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[numbers]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{remark}[theorem]{注}
+\renewcommand{\proofname}{证明}
+\crefname{theorem}{定理}{定理}
+\crefname{lemma}{引理}{引理}
+\crefname{remark}{注}{注}
+
+\newcommand{\tree}{\operatorname{tree}}
+\newcommand{\girth}{\operatorname{girth}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\ind}{\operatorname{ind}}
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+
+\title{Written on the Wall II 猜想 141 的循环图域 ceiling 形式证明}
+\author{陈智鹏\\{\small Agent Lab，School of Artificial Intelligence and Data Science，上海电机学院电子信息学院}\\{\small \href{mailto:chenzhipeng@sdju.edu.cn}{chenzhipeng@sdju.edu.cn}}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+由 Graffiti.pc 生成的 Written on the Wall II 猜想 141 预言：连通图中最大诱导树的阶可以由围长和局部独立数给出下界。本文证明该预言在含圈连通图上的 ceiling 形式：若 $G$ 是含有圈的有限简单连通图，$\tree(G)$ 表示 $G$ 中诱导树的最大顶点数，且 $\ell(v)=\alpha(G[N(v)])$，则
+\[
+  \tree(G)\ge \ceil{\frac{\girth(G)}{2}}-1+\max_{v\in V(G)}\ell(v).
+\]
+证明是初等的。邻域中的最大独立集给出一个诱导星，从而处理小围长情形；当围长较大时，所有邻域都是独立集，而生成树距离论证给出一条长路径，使该路径与一个最大邻域的并集诱导出所需大小的树。配套 Lean 形式化在如下约定下验证了同一 ceiling 不等式的全连通图扩展：无圈图的围长为零，且 $\mathbb N$ 中的减法为截断减法。
+\end{abstract}
+
+\section{引言}
+
+Written on the Wall II 猜想 141 由 Graffiti.pc 生成，询问每个含圈的有限简单连通图是否满足一个由围长和局部独立数控制的最大诱导树下界 \citep{DeLaVinaWOWII,DeLaVinaGraffitiPC,LarsonVanCleemput2016}。本文记
+\[
+  \tree(G)=\max\{|X|: G[X]\text{ 是树}\}
+\]
+为有限简单图 $G$ 的树数。对顶点 $v$，记 $N(v)$ 为其开邻域，并定义
+\[
+  \ell(v)=\alpha(G[N(v)]),
+\]
+即 $v$ 的邻点诱导子图的独立数。因此 $\ell(v)$ 是 $v$ 处的局部独立数；它等于以 $v$ 为中心的诱导星最多可拥有的叶子数，相应诱导星的阶为 $\ell(v)+1$。
+
+本文证明的数学结果是原始 WOWII 条目所提示的循环图域 ceiling 形式。
+
+\begin{theorem}\label{thm:main}
+设 $G$ 是含有至少一个圈的有限简单连通图。那么
+\[
+  \tree(G)\ge \ceil{\frac{\girth(G)}{2}}-1+\max_{v\in V(G)}\ell(v).
+\]
+\end{theorem}
+
+下面的注固定原始猜想、上述定理和配套形式化定理之间的关系。
+
+\begin{remark}\label{rem:three-statements}
+需要区分三个紧密相关的表述。原始 WOWII 命题是在含圈的有限简单连通图上理解的，此时 $\girth(G)$ 具有通常的最短圈长度含义，并断言
+\[
+  \tree(G)\ge \frac{1}{2}\girth(G)-1+\max_{v\in V(G)}\ell(v)
+\]
+\citep{DeLaVinaWOWII}。在这个循环图域上，它等价于
+\[
+  \tree(G)\ge \ceil{\frac{\girth(G)}{2}}-1+\max_{v\in V(G)}\ell(v),
+\]
+因为 $\tree(G)$ 和 $\max_v\ell(v)$ 都是整数。配套 Lean 定理则在如下约定下陈述于所有有限简单连通图：无圈图的围长为零，且自然数减法为截断减法。因此它是对循环图域定理的约定依赖型扩展，而不仅是原命题的逐字重述。
+\end{remark}
+
+在本文追踪的 Graffiti.pc 来源脉络中，猜想 141 的先前状态范围较窄但清楚。WOWII 列表将其列为猜想 \citep{DeLaVinaWOWII}，West 关于 Graffiti.pc 诱导子图问题的笔记记录了相邻的猜想型下界而未给出该猜想的解决 \citep{WestGraffitiPC}，当前上游 \texttt{FormalConjectures} 条目只记录了一个带证明占位符的较弱 floor 版本
+\[
+  \tree(G)\ge \left\lfloor \frac{\girth(G)}{2}\right\rfloor -1+\max_{v\in V(G)}\ell(v)
+\]
+\citep{FormalConjectures141}。本文的优先性主张限定在这一被引用的 WOWII/Graffiti 来源和本文综述的诱导树、诱导森林文献范围内：在这个已检查文献集合中，我们没有发现循环图域 ceiling 命题的证明，也没有发现该猜想已在这些来源中被解决的迹象。
+
+猜想 141 属于一小簇 Graffiti.pc 不等式，它们将局部邻域信息同全局距离或圈参数结合起来研究诱导无圈子图 \citep{DeLaVinaWOWII,WestGraffitiPC}。同一 Written on the Wall II 列表中的相邻界涉及二分数、森林数、直径和 $\max_v\ell(v)$；其中猜想 140 给出了基本星下界 $\tree(G)\ge 1+\max_v \ell(v)$。猜想 141 的特别之处在于，它要求把一个局部证书提升为连通诱导树证书：以某个顶点为中心、叶子数尽可能多的诱导星，必须在不产生诱导圈的前提下，由围长控制的一条路径继续延伸。本文定理说明，这一提升只需围长作为全局阻碍。
+
+证明是结构性的，并只使用初等图论。邻域中的最大独立集给出一个诱导星，这已经处理小围长情形。剩余情形中，围长至少为五，因此每个邻域都是独立集，$\ell(v)$ 就等于 $v$ 的度。从实现最大 $\ell(v)$ 的顶点出发，生成树中的离心率下界给出一条长度为 $\ceil{\girth(G)/2}-1$ 的路径；围长排除论证则排除该路径的弦、所选邻域内部的边，以及两个部分之间的交叉边。由此得到所需阶数的诱导树。
+
+\section{猜想来源与相关工作}
+
+Graffiti 和 Graffiti.pc 项目一直是图论问题的重要来源。DeLaVina 将 Graffiti.pc 发展为 Graffiti 的后继系统，用于生成图不变量之间的不等式；这些不等式被收集并注释在 Written on the Wall II 中 \citep{DeLaVinaGraffitiPC,LarsonVanCleemput2016}。在 WOWII 列表中，猜想 141 关注含圈的有限简单连通图，并询问
+\[
+  \tree(G)\ge \frac{1}{2}\girth(G)-1+\max_{v\in V(G)}\ell(v)
+\]
+是否总成立 \citep{DeLaVinaWOWII}。在 WOWII 列表本身和 West 的 Graffiti.pc 笔记中，该不等式以开放问题形式出现 \citep{DeLaVinaWOWII,WestGraffitiPC}。本文关于 novelty 的文献检查相应地作出限定：在这些源头文献以及下文综述的诱导树、诱导森林论文中，我们没有发现猜想 141 的证明、到已知定理的归约，或对大围长情形的相同分离。本文主张也只在这个已检查语料中成立，而不是对所有后续相关诱导树不等式作穷尽性书目断言。
+
+诱导树问题本身早于 Graffiti.pc。Erd\H{o}s、Saks 和 S\'os 系统研究最大诱导树的阶，并将其同密度、独立数等经典图参数联系起来 \citep{ErdosSaksSos1986}。后续工作常在全局稀疏性或禁团假设下，以图的阶 $n$ 给出下界。Fox、Loh 和 Sudakov 证明每个 $n$ 阶连通无三角形图含有阶至少为 $\sqrt n$ 的诱导树，并在连通 $K_r$-free 图中给出对数型下界 \citep{FoxLohSudakov2009}；Pfender 证明，在每个 $n$ 阶连通无三角形图中，任意指定顶点都位于一棵阶至少为 $\lceil(1+\sqrt{8n-7})/2\rceil$ 的诱导树中 \citep{Pfender2010}。这些结果说明无三角形和大围长环境自然会迫使较大的诱导树出现，但其结论是全局的、由 $n$ 驱动的。猜想 141 处于不同位置：它不引用图的阶，而是由围长和最大独立邻域的加性组合给出精确下界。这些全局下界并不能推出本文命题；例如在完全二分图中，正确下界由较大部的大小控制，而不是由 $\sqrt n$ 控制；在长圈中，围长项给出线性阶贡献，这也不是单靠局部参数能看出的。
+
+另一条相关路线研究诱导森林，即去掉连通性要求。Alon、Mubayi 和 Thomas 在稀疏图中证明了一般下界，Hoppen 和 Wormald 分析了大围长正则图中的诱导森林 \citep{AlonMubayiThomas2001,HoppenWormald2008}。Rautenbach 在正则图中研究了支配诱导树和大诱导树 \citep{Rautenbach2007}。这些工作共同说明，度限制、局部稀疏性和围长都是迫使大诱导无圈子图出现的标准工具。本文结果比这些极值图论项目更窄，但在自身参数上更精确：它给出一个独立于图阶的参数化不等式，并且在完全图、完全二分图等标准小围长族上取等号。因此，本文可视为对更广义渐近存在定理的一个精确局部-围长补充。
+
+\section{预备知识与证明}
+
+本文中的图均为有限简单图。对 $X\subseteq V(G)$，记 $G[X]$ 为 $X$ 诱导的子图。若 $X$ 中任意两点都不相邻，则称 $X$ 为独立集。当图含有圈时，围长 $\girth(G)$ 是最短圈长度。因此，下文所有涉及围长的语句都理解为关于含圈图的语句。
+
+我们记
+\[
+  L(G)=\max_{v\in V(G)}\ell(v)
+\]
+为最大局部独立数。
+
+\begin{lemma}\label{lem:star}
+对图 $G$ 的每个顶点 $v$，都有
+\[
+  \ell(v)+1\le \tree(G).
+\]
+\end{lemma}
+
+\begin{proof}
+取 $G[N(v)]$ 中大小为 $\ell(v)$ 的独立集 $S\subseteq N(v)$。则 $G[S\cup\{v\}]$ 是以 $v$ 为中心的星，含有 $\ell(v)+1$ 个顶点，因此是 $G$ 的一棵诱导树。
+\end{proof}
+
+\begin{lemma}\label{lem:neighborhood-independent}
+若 $\girth(G)\ge 4$，则对每个 $v\in V(G)$，$N(v)$ 都是独立集。
+\end{lemma}
+
+\begin{proof}
+若 $v$ 的两个不同邻点 $x,y$ 相邻，则 $vxyv$ 是三角形，矛盾于 $\girth(G)\ge 4$。
+\end{proof}
+
+下一个引理是证明中实质性使用连通性和围长的唯一位置。它可理解为生成树中给定顶点到其他顶点距离的下界；\cref{fig:c141-path-star} 左图展示了若所有顶点都离根太近，则一条非树边如何闭合出短圈。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/girth_path_and_induced_tree.tikz.tex}}
+  \caption{证明中的两个结构步骤。左图：若每个顶点到 \(v\) 的生成树距离都至多为 \(r-1\)，则非树边 \(xy\) 与生成树中的 \(x\)-\(y\) 路径会给出短于围长的圈。右图：找到长度为 \(r\) 的路径 \(P\) 后，\(N(v)\cup V(P)\) 诱导出所需的树；任何额外边都会再次产生短圈。}
+  \label{fig:c141-path-star}
+\end{figure}
+
+\begin{lemma}\label{lem:long-path}
+设 $G$ 是含圈的有限连通图，$T$ 是 $G$ 的一棵生成树，并固定 $v\in V(G)$。令
+\[
+  r=\ceil{\frac{\girth(G)}{2}}-1.
+\]
+若 $r\ge 2$，则 $T$ 中存在某个顶点到 $v$ 的 $T$-距离至少为 $r$。等价地，$T$ 中存在一条从 $v$ 出发、长度至少为 $r$ 的路径。
+\end{lemma}
+
+\begin{proof}
+反设 $T$ 中每个顶点到 $v$ 的距离都至多为 $r-1$。由于 $G$ 含有圈，存在一条属于 $G$ 但不属于 $T$ 的边 $xy$。$T$ 中唯一的 $x$-$y$ 路径与边 $xy$ 合起来构成 $G$ 中的一个圈。该圈长度为
+\[
+  \dist_T(x,y)+1
+  \le \dist_T(x,v)+\dist_T(v,y)+1
+  \le (r-1)+(r-1)+1
+  =2r-1.
+\]
+又
+\[
+  2r-1=2\ceil{\frac{\girth(G)}{2}}-3\le \girth(G)-2<\girth(G),
+\]
+这与围长定义矛盾。
+\end{proof}
+
+\begin{lemma}[路径-星构造]\label{lem:path-star}
+设 $G$ 是含圈的有限简单图，$g=\girth(G)$，且 $r\ge 2$ 满足 $r+2<g$。设 $P=(v=x_0,x_1,\ldots,x_r)$ 是 $G$ 中的一条路径，并且 $N(v)$ 是独立集。令
+\[
+  X=N(v)\cup V(P).
+\]
+则 $G[X]$ 是一棵含 $|N(v)|+r$ 个顶点的诱导树。
+\end{lemma}
+
+\begin{proof}
+首先确定路径与邻域的交。显然 $x_1\in N(v)\cap V(P)$。若某个 $i\ge 2$ 满足 $x_i\in N(v)$，则路径 $v=x_0,x_1,\ldots,x_i$ 与边 $x_iv$ 构成长度为 $i+1\le r+1<g$ 的圈，矛盾。因此
+\[
+  N(v)\cap V(P)=\{x_1\},
+\]
+从而 $|X|=|N(v)|+|V(P)|-1=|N(v)|+r$。
+
+还需检查没有额外诱导边；这些正是 \cref{fig:c141-path-star} 右图中的虚线禁边。若 $V(P)$ 中存在路径边以外的边 $x_ix_j$，其中 $j\ge i+2$，则子路径 $x_i,x_{i+1},\ldots,x_j$ 与边 $x_ix_j$ 构成长度为 $j-i+1\le r+1<g$ 的圈。$N(v)$ 内部没有边，因为它按假设是独立集。最后，取 $u\in N(v)\setminus\{x_1\}$。顶点 $u$ 不与 $x_1$ 相邻，因为 $N(v)$ 独立；若 $u$ 与某个 $i\ge 2$ 的 $x_i$ 相邻，则路径 $v=x_0,x_1,\ldots,x_i$ 与边 $uv$、$ux_i$ 构成长度为 $i+2\le r+2<g$ 的圈。因此 $N(v)\setminus\{x_1\}$ 中每个顶点在 $G[X]$ 中都只与 $v$ 相邻。
+
+于是 $G[X]$ 由路径 $P$ 和附着在 $v$ 上的若干叶子组成，正如 \cref{fig:c141-path-star} 右图所示。它连通且无圈，因此是一棵诱导树。
+\end{proof}
+
+现在证明 \cref{thm:main}。令 $G$ 是含圈的有限简单连通图，$g=\girth(G)$，并令
+\[
+  r=\ceil{\frac{g}{2}}-1.
+\]
+若 $r\le 1$，则由 \cref{lem:star}，取实现 $L(G)$ 的顶点可得
+\[
+  \tree(G)\ge L(G)+1\ge L(G)+r,
+\]
+这就是所需结论。
+
+以下设 $r\ge 2$。于是 $g\ge 5$，并且
+\[
+  2r-1=2\ceil{\frac{g}{2}}-3\le g-2<g,\qquad
+  r+1=\ceil{\frac{g}{2}}<g,\qquad
+  r+2=\ceil{\frac{g}{2}}+1<g.
+\]
+这些不等式正是 \cref{lem:long-path} 中生成树阻碍和 \cref{lem:path-star} 中路径-星构造所需的条件。
+
+由 \cref{lem:neighborhood-independent}，每个邻域都是独立集，因此每个顶点 $v$ 都满足 $\ell(v)=|N(v)|$。取 $v$ 使 $|N(v)|=L(G)$，并取 $G$ 的一棵生成树 $T$。由 \cref{lem:long-path}，$T$ 中存在一条从 $v$ 出发、长度至少为 $r$ 的路径。令
+\[
+  P=(v=x_0,x_1,\ldots,x_r)
+\]
+为该路径的长度为 $r$ 的初始段，并定义
+\[
+  X=N(v)\cup V(P).
+\]
+由 \cref{lem:path-star}，$G[X]$ 是一棵含 $|N(v)|+r$ 个顶点的诱导树。因此
+\[
+  \tree(G)\ge |X|=|N(v)|+r=L(G)+\ceil{\frac{g}{2}}-1,
+\]
+定理得证。
+
+\section{形式化验证与讨论}
+
+如 \cref{rem:three-statements} 所述，本文证明的是 Written on the Wall II 猜想 141 在循环图域上的 ceiling 形式，它在含圈图上等价于原始来源表述。证明也解释了该界的形状。若某个顶点满足 $\ell(v)=L(G)$，则它给出一颗阶为 $L(G)+1$ 的诱导星；若这颗星还不能达到目标阶数，则必有 $r=\ceil{\girth(G)/2}-1\ge 2$，从而 $\girth(G)\ge 5$。在此情形中每个邻域都是独立集，$\ell(v)=\deg(v)$，而生成树距离阻碍给出一条从该顶点出发、长度为 $r$ 的路径。围长不等式随后排除所有可能破坏诱导性的边：路径的弦、$N(v)$ 内部的边，以及 $N(v)\setminus\{x_1\}$ 中顶点回连到路径的边。
+
+该界在基本小围长族上是紧的。对 $n\ge 3$ 的完全图 $K_n$，有 $\girth(K_n)=3$、$L(K_n)=1$ 且 $\tree(K_n)=2$，所以取等号。对 $a,b\ge 2$ 的完全二分图 $K_{a,b}$，有 $\girth(K_{a,b})=4$ 且 $L(K_{a,b})=\max\{a,b\}$。若 $K_{a,b}$ 的诱导树在两个部分中都使用至少两个顶点，则会含有一个诱导 $4$-圈；因此最大诱导树就是星，阶为 $\max\{a,b\}+1$，也与定理相等。该不等式在大围长时并非总是紧的：对 $m\ge 5$ 的圈 $C_m$，有 $L(C_m)=2$ 且 $\tree(C_m)=m-1$，而定理只给出 $\ceil{m/2}+1$。
+
+配套 Lean 形式化公开于 \url{https://github.com/chainstart/formal_proof/tree/main/wowii_conjecture141_induced_tree}。本文使用的精确版本是提交 \texttt{27719d00\allowbreak{}243d7b71\allowbreak{}655e0444\allowbreak{}dfad1962\allowbreak{}154ac8d0}；验证定理位于 \path{FormalConjectures/WrittenOnTheWallII/GraphConjecture141.lean}，名称为 \path{WrittenOnTheWallII.GraphConjecture141.conjecture141_strong}。通俗地说，Lean 内核检查的命题是在全体有限简单连通图上成立的
+\[
+  \tree(G)\ge \ceil{\frac{\girth(G)}{2}}-1+\max_{v\in V(G)}\ell(v),
+\]
+其中无圈连通图满足 $\girth(G)=0$，自然数减法使用截断减法。限制到含圈图时，它正好恢复本文证明的循环图域定理；在无圈连通图上，它退化为星下界 $\tree(G)\ge \max_{v\in V(G)}\ell(v)$。
+
+形式化与论文术语的对应是直接的：
+\begin{itemize}
+\item \path{largestInducedTreeSize G} 是形式化的树数；
+\item \path{indepNeighborsCard G v} 是顶点 $v$ 的邻点诱导子图独立数；
+\item \path{Finset.univ.sup} 是有限顶点类型上的最大值；
+\item \path{(G.girth + 1) / 2} 是 $\ceil{\girth(G)/2}$ 的自然数表达。
+\end{itemize}
+形式化假设 \texttt{Fintype}、\texttt{DecidableEq} 和 \texttt{Nontrivial} 记录有限性和常规类型论条件；数学性假设是连通性。
+
+这些区别也标明了认证的边界。论文证明循环图域 ceiling 定理；Lean 产物认证其约定依赖型全连通图扩展；可复现性材料中对源文件中 \texttt{sorry}、\texttt{admit}、\texttt{axiom}、\texttt{constant} 和 \texttt{opaque} 等占位符的扫描只是对所发布源文件的辅助审计，而不是数学证据，也不能替代内核检查。等号情形的完整刻画、极值构造以及其他诱导连通子图参数的类似尖锐加性界，都超出本文范围。
+
+\section{结论}
+
+本文证明了 Written on the Wall II 猜想 141 在含圈有限简单连通图上的循环图域 ceiling 形式。证明把该界背后的两个初等成分分离出来：共同中心处的最大独立邻域，以及当该邻域本身不足以吸收围长贡献时，由围长迫使出现的路径。由此直接构造出所需诱导树。本文的精确数学贡献是这一循环图域定理；配套 Lean 形式化则是一个约定依赖型的全连通图扩展。
+
+\section*{数据、代码与可复现性}
+
+Lean 源码、Lake 配置、依赖清单、工具链固定文件、验证记录和复现说明公开于
+\begin{center}
+\url{https://github.com/chainstart/formal_proof/tree/main/wowii_conjecture141_induced_tree}
+\end{center}
+精确版本为提交
+\[
+  \texttt{27719d00\allowbreak{}243d7b71\allowbreak{}655e0444\allowbreak{}dfad1962\allowbreak{}154ac8d0}.
+\]
+在该版本中，文件 \path{FormalConjectures/WrittenOnTheWallII/GraphConjecture141.lean} 包含定理 \path{WrittenOnTheWallII.GraphConjecture141.conjecture141_strong}。在固定的工具链下运行 \texttt{lake exe cache get}，随后运行
+\[
+  \texttt{lake build FormalConjectures.WrittenOnTheWallII.GraphConjecture141}
+\]
+即可认证 Lean 内核接受该模块及其导入依赖。生成的 \texttt{.lake/} 目录是构建缓存，不属于被跟踪的源代码。
+
+\section*{利益冲突}
+
+作者声明不存在利益冲突。
+
+\section*{致谢}
+
+问题来自 Ermelinda DeLaVina 的 Written on the Wall II Graffiti.pc 猜想集。Lean 形式化使用了 Mathlib 以及 FormalConjectures 项目的材料。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

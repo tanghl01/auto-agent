@@ -1,0 +1,1001 @@
+[
+  {
+    "rule_id": "R001_public_erc20_entrypoint",
+    "family": "public_erc20_entrypoint",
+    "description": "Suppress access-control alerts on standard ERC-20 transfer entrypoints that are intentionally public.",
+    "rationale_text": "## Tool Effectiveness Analysis\n\n| Analyzer | True Positives | False Positives | Precision |\n|----------|---------------|-----------------|-----------|\n| Access Control | ~25 | ~14 | ~64% |\n| Reentrancy | ~120 | ~246 | ~33% |\n| Oracle Dependency | ~9 | ~0 | ~100% |\n| Arithmetic | ~95 | ~142 | ~40% |",
+    "target_analyzers": [
+      "access_control"
+    ],
+    "target_categories": [
+      "SC-02:access_control"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "access_control"
+      ],
+      "categories": [
+        "SC-02:access_control"
+      ],
+      "title_contains_any": [
+        "transfer",
+        "transferfrom",
+        "unprotected"
+      ],
+      "function_contains_any": [
+        "transfer",
+        "transferFrom"
+      ],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "intentionally public",
+        "standard erc-20",
+        "false positives"
+      ]
+    },
+    "normalized_reason_categories": [
+      "intentional_public_api",
+      "erc20_standard_behavior"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:145-153",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Tool Effectiveness Analysis",
+        "reason_categories": [
+          "explicit_false_positive"
+        ]
+      },
+      {
+        "citation": "summary.md:155-157",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Tool Effectiveness Analysis",
+        "reason_categories": [
+          "explicit_false_positive"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:42-44",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "1.4 Key Findings Summary",
+        "reason_categories": [
+          "duplicate_reporting",
+          "explicit_false_positive",
+          "intentional_public_api"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:233-235",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-02: Missing Reentrancy Guard on `handleOracleReport` Allows State Manipulation",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "explicit_false_positive"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1209-1225",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "explicit_false_positive",
+          "intentional_public_api",
+          "interface_only_source",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1209-1213",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "explicit_false_positive"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1235-1243",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "8. Disclaimer",
+        "reason_categories": [
+          "explicit_false_positive",
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:41-43",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "Key Findings Summary",
+        "reason_categories": [
+          "duplicate_reporting",
+          "explicit_false_positive"
+        ]
+      }
+    ],
+    "evidence_count": 12,
+    "candidate_match_count": 6,
+    "candidate_protocols": [
+      {
+        "protocol": "lido",
+        "count": 4
+      },
+      {
+        "protocol": "aave",
+        "count": 2
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R002_onlypool_or_equivalent_modifier",
+    "family": "implementation_has_onlyPool_or_equivalent",
+    "description": "Suppress access-control alerts when the implementation includes a pool-gating modifier missed by the analyzer.",
+    "rationale_text": "## Top Critical & High Findings Across All Protocols\n\n| # | Protocol | ID | Title | Severity | Category |\n|---|----------|----|-------|----------|----------|\n| 1 | Lido | LIDO-01 | Validator balance delta always zero (parameter shadowing) | Critical | Logic Error |\n| 2 | Lido | LIDO-02 | Missing reentrancy guard on `handleOracleReport` | Critical | Reentrancy |\n| 3 | Aave | F-01 | Flash loan + oracle manipulation composite attack vector | Critical | Oracle/Flash Loan |\n| 4 | Uniswap | CRIT-01 | `initialize()` without `initializer` modifier (V3Pool) | Critical | Access Control |\n| 5 | Uniswap | CRIT-02 | `initialize()` without `initializer` modifier (V4PoolManager) | Critical | Access Control |\n| 6 | Lido | LIDO-03 | Share inflation / first depositor attack | High | Arithmetic |\n| 7 | Lido | LIDO-04 | Centralized admin without timelock | High | Access Control |\n| 8 | Lido | LIDO-05 | CEI violation in `depositBufferedEther` | High | Reentrancy |\n| 9 | Aave | F-02 | Unprotected AToken mint/burn (relies on `onlyPool`) | High | Access Control |\n| 10 | Aave | F-03 | Liquidation cascade risk at HF=0.95 cliff | High | Logic Error |\n| 11 | Aave | F-04 | Interest rate model div-by-zero at 100% utilization | High | Arithmetic |\n| 12 | Uniswap | HIGH-01 | Unprotected `mint`/`burn` in V3Pool | High | Access Control |\n| 13 | Uniswap | HIGH-02 | Unprotected `modifyLiquidity` in V4 | High | Access Control |\n| 14 | Uniswap | HIGH-03 | `settle()` with `onlyByLocker` bypass risk | High | Access Control |\n| 15 | Uniswap | HIGH-04 | Hook delta manipulation in V4 swap path | High | Logic Error |\n| 16 | Curve | H-01 | Reentrancy in `exchange()` (Vyper incident reference) | High | Reentrancy |\n| 17 | Curve | H-02 | Newton's method convergence failure | High | Arithmetic |\n| 18 | Curve | H-03 | First depositor / virtual price manipulation | High | Arithmetic |\n| 19 | Compound | H-01 | cToken exchange rate manipulation | High | Arithmetic |\n| 20 | Compound | H-02 | Governance proposal execution risk | High | Governance |",
+    "target_analyzers": [
+      "access_control"
+    ],
+    "target_categories": [
+      "SC-02:access_control"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "access_control"
+      ],
+      "categories": [
+        "SC-02:access_control"
+      ],
+      "title_contains_any": [
+        "unprotected",
+        "access control",
+        "mint",
+        "burn"
+      ],
+      "function_contains_any": [
+        "mint",
+        "burn",
+        "transferUnderlyingTo"
+      ],
+      "file_contains_any": [
+        "AToken.sol"
+      ],
+      "supporting_text_markers": [
+        "onlypool",
+        "implementation does include",
+        "interface definition analyzed"
+      ]
+    },
+    "normalized_reason_categories": [
+      "modifier_blindness",
+      "implementation_interface_mismatch"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:43-67",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Top Critical & High Findings Across All Protocols",
+        "reason_categories": [
+          "guarded_division",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:41-43",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "Key Findings Summary",
+        "reason_categories": [
+          "interface_only_source",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:234-243",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:247-249",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:234-241",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:234-238",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:266-268",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "interface_only_source",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:272-274",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "modifier_blindness"
+        ]
+      }
+    ],
+    "evidence_count": 10,
+    "candidate_match_count": 3,
+    "candidate_protocols": [
+      {
+        "protocol": "aave",
+        "count": 3
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R003_duplicate_callback_cross_function_expansion",
+    "family": "duplicate_callback_or_cross_function_expansion",
+    "description": "Collapse duplicate reentrancy paths produced by callback-heavy or cross-function expansion when the report states they are over-reported.",
+    "rationale_text": "### 2. Reentrancy Risks\n**Affected:** All 5 protocols\n**Pattern:** External calls (token transfers, callbacks, oracle queries) followed by state changes. The most prevalent finding category (366 raw scanner findings).\n**Key variants:**\n- Classic reentrancy (Curve 2023 Vyper exploit)\n- Cross-function reentrancy (Aave supply/borrow paths)\n- Read-only reentrancy (Lido wstETH price functions, Curve virtual price)",
+    "target_analyzers": [
+      "reentrancy"
+    ],
+    "target_categories": [
+      "SC-01:reentrancy"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "reentrancy"
+      ],
+      "categories": [
+        "SC-01:reentrancy"
+      ],
+      "title_contains_any": [
+        "cei violation",
+        "reentrancy",
+        "cross-function",
+        "callback"
+      ],
+      "function_contains_any": [
+        "deposit",
+        "flash",
+        "uniswapV3FlashCallback",
+        "depositBufferedEther"
+      ],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "duplicates",
+        "over-reported",
+        "cross-function reentrancy",
+        "callback"
+      ]
+    },
+    "normalized_reason_categories": [
+      "duplicate_reporting",
+      "callback_path_expansion"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:78-85",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "2. Reentrancy Risks",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:42-44",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "1.4 Key Findings Summary",
+        "reason_categories": [
+          "duplicate_reporting",
+          "explicit_false_positive",
+          "intentional_public_api"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1209-1225",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "explicit_false_positive",
+          "intentional_public_api",
+          "interface_only_source",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1230-1232",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "duplicate_reporting",
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:168-175",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "Analysis Tools Employed",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:461-463",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-05: Cross-Function Reentrancy in Supply/Borrow/Liquidation Path",
+        "reason_categories": [
+          "explicit_false_positive",
+          "guarded_division"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:965-967",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "7. Disclaimer",
+        "reason_categories": [
+          "duplicate_reporting",
+          "explicit_false_positive",
+          "modifier_blindness"
+        ]
+      }
+    ],
+    "evidence_count": 7,
+    "candidate_match_count": 39,
+    "candidate_protocols": [
+      {
+        "protocol": "uniswap",
+        "count": 30
+      },
+      {
+        "protocol": "aave",
+        "count": 7
+      },
+      {
+        "protocol": "morphooracleattack_t",
+        "count": 1
+      },
+      {
+        "protocol": "lido",
+        "count": 1
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R004_interface_or_declaration_only_source",
+    "family": "interface_or_declaration_only_source",
+    "description": "Suppress alerts rooted in interface declarations or declaration-only sources rather than executable implementations.",
+    "rationale_text": "The reentrancy analyzer has the highest false positive rate due to flagging interface declarations and pure/view functions. The oracle dependency analyzer has the highest precision. Future improvements should focus on reducing false positives in the reentrancy and arithmetic analyzers through better context-aware analysis.",
+    "target_analyzers": [
+      "reentrancy",
+      "access_control"
+    ],
+    "target_categories": [
+      "SC-01:reentrancy",
+      "SC-02:access_control"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "reentrancy",
+        "access_control"
+      ],
+      "categories": [
+        "SC-01:reentrancy",
+        "SC-02:access_control"
+      ],
+      "title_contains_any": [
+        "reentrancy",
+        "unprotected",
+        "interface"
+      ],
+      "function_contains_any": [],
+      "file_contains_any": [
+        "Interface",
+        "I"
+      ],
+      "supporting_text_markers": [
+        "interface declaration",
+        "only the interface",
+        "interface definition analyzed"
+      ]
+    },
+    "normalized_reason_categories": [
+      "interface_only_source",
+      "declaration_only_artifact"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:155-157",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Tool Effectiveness Analysis",
+        "reason_categories": [
+          "explicit_false_positive",
+          "interface_only_source",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:133-141",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "3.2 Out of Scope",
+        "reason_categories": [
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1209-1225",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "explicit_false_positive",
+          "intentional_public_api",
+          "interface_only_source",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1230-1232",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "duplicate_reporting",
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1235-1243",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "8. Disclaimer",
+        "reason_categories": [
+          "explicit_false_positive",
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:41-43",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "Key Findings Summary",
+        "reason_categories": [
+          "interface_only_source",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:266-268",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "interface_only_source",
+          "modifier_blindness"
+        ]
+      }
+    ],
+    "evidence_count": 7,
+    "candidate_match_count": 0,
+    "candidate_protocols": [],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R005_pure_or_view_non_stateful",
+    "family": "pure_or_view_reentrancy_non_stateful",
+    "description": "Downgrade or suppress reentrancy alerts on pure/view paths or non-stateful reads when the evidence explicitly frames them as scanner noise.",
+    "rationale_text": "### 2. Reentrancy Risks\n**Affected:** All 5 protocols\n**Pattern:** External calls (token transfers, callbacks, oracle queries) followed by state changes. The most prevalent finding category (366 raw scanner findings).\n**Key variants:**\n- Classic reentrancy (Curve 2023 Vyper exploit)\n- Cross-function reentrancy (Aave supply/borrow paths)\n- Read-only reentrancy (Lido wstETH price functions, Curve virtual price)",
+    "target_analyzers": [
+      "reentrancy"
+    ],
+    "target_categories": [
+      "SC-01:reentrancy"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "reentrancy"
+      ],
+      "categories": [
+        "SC-01:reentrancy"
+      ],
+      "title_contains_any": [
+        "read-only reentrancy",
+        "stale data",
+        "balanceOf"
+      ],
+      "function_contains_any": [
+        "balanceOf",
+        "getUserAccountData",
+        "stEthPerToken",
+        "tokensPerStEth"
+      ],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "pure/view functions",
+        "view functions",
+        "read-only reentrancy",
+        "stale data"
+      ]
+    },
+    "normalized_reason_categories": [
+      "view_only_path",
+      "non_stateful_read",
+      "read_only_reentrancy_noise"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:78-85",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "2. Reentrancy Risks",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "summary.md:155-157",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Tool Effectiveness Analysis",
+        "reason_categories": [
+          "explicit_false_positive",
+          "interface_only_source",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:788-795",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-12: Read-Only Reentrancy in WstETH Price Functions",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:799-801",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-12: Read-Only Reentrancy in WstETH Price Functions",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:821-823",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-12: Read-Only Reentrancy in WstETH Price Functions",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:788-792",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-12: Read-Only Reentrancy in WstETH Price Functions",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:830-832",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-12: Read-Only Reentrancy in WstETH Price Functions",
+        "reason_categories": [
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1185-1196",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "Priority 3 -- Medium (Address in Next Update Cycle)",
+        "reason_categories": [
+          "guarded_division",
+          "view_only_path"
+        ]
+      }
+    ],
+    "evidence_count": 13,
+    "candidate_match_count": 38,
+    "candidate_protocols": [
+      {
+        "protocol": "curve",
+        "count": 23
+      },
+      {
+        "protocol": "uniswap",
+        "count": 14
+      },
+      {
+        "protocol": "lido",
+        "count": 1
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R006_constant_denominator",
+    "family": "constant_denominator",
+    "description": "Suppress division-by-zero alerts when the denominator is an immutable constant explicitly documented as non-zero.",
+    "rationale_text": "The scanner flagged five division-by-zero risks on lines 371, 385, 386, 407, and 432. While `BASIS_POINTS` is a constant (10000) and cannot be zero, the `_totalPooledEther - feeInEth` denominator on line 380 could theoretically be zero if `totalFeeBasicPoints == BASIS_POINTS` (100% fee) and the check on line 583 allows this.",
+    "target_analyzers": [
+      "arithmetic"
+    ],
+    "target_categories": [
+      "SC-06:arithmetic"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "arithmetic"
+      ],
+      "categories": [
+        "SC-06:arithmetic"
+      ],
+      "title_contains_any": [
+        "division by zero",
+        "potential division by zero"
+      ],
+      "function_contains_any": [],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "constant (10000) and cannot be zero",
+        "cannot be zero",
+        "basis_points is a constant",
+        "10000 = 100%"
+      ]
+    },
+    "normalized_reason_categories": [
+      "constant_nonzero_denominator"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "01_lido_audit.md:625-627",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-08: Fee Distribution Rounding Accumulates Dust",
+        "reason_categories": [
+          "basis_points_constant",
+          "constant_nonzero_denominator"
+        ]
+      }
+    ],
+    "evidence_count": 1,
+    "candidate_match_count": 22,
+    "candidate_protocols": [
+      {
+        "protocol": "curve",
+        "count": 9
+      },
+      {
+        "protocol": "morphooracleattack_t",
+        "count": 5
+      },
+      {
+        "protocol": "aave",
+        "count": 5
+      },
+      {
+        "protocol": "lido",
+        "count": 3
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R007_explicit_zero_guard_before_division",
+    "family": "explicit_zero_guard_before_division",
+    "description": "Suppress arithmetic zero-denominator alerts when the report points to an explicit pre-check guarding the divisor.",
+    "rationale_text": "## Top Critical & High Findings Across All Protocols\n\n| # | Protocol | ID | Title | Severity | Category |\n|---|----------|----|-------|----------|----------|\n| 1 | Lido | LIDO-01 | Validator balance delta always zero (parameter shadowing) | Critical | Logic Error |\n| 2 | Lido | LIDO-02 | Missing reentrancy guard on `handleOracleReport` | Critical | Reentrancy |\n| 3 | Aave | F-01 | Flash loan + oracle manipulation composite attack vector | Critical | Oracle/Flash Loan |\n| 4 | Uniswap | CRIT-01 | `initialize()` without `initializer` modifier (V3Pool) | Critical | Access Control |\n| 5 | Uniswap | CRIT-02 | `initialize()` without `initializer` modifier (V4PoolManager) | Critical | Access Control |\n| 6 | Lido | LIDO-03 | Share inflation / first depositor attack | High | Arithmetic |\n| 7 | Lido | LIDO-04 | Centralized admin without timelock | High | Access Control |\n| 8 | Lido | LIDO-05 | CEI violation in `depositBufferedEther` | High | Reentrancy |\n| 9 | Aave | F-02 | Unprotected AToken mint/burn (relies on `onlyPool`) | High | Access Control |\n| 10 | Aave | F-03 | Liquidation cascade risk at HF=0.95 cliff | High | Logic Error |\n| 11 | Aave | F-04 | Interest rate model div-by-zero at 100% utilization | High | Arithmetic |\n| 12 | Uniswap | HIGH-01 | Unprotected `mint`/`burn` in V3Pool | High | Access Control |\n| 13 | Uniswap | HIGH-02 | Unprotected `modifyLiquidity` in V4 | High | Access Control |\n| 14 | Uniswap | HIGH-03 | `settle()` with `onlyByLocker` bypass risk | High | Access Control |\n| 15 | Uniswap | HIGH-04 | Hook delta manipulation in V4 swap path | High | Logic Error |\n| 16 | Curve | H-01 | Reentrancy in `exchange()` (Vyper incident reference) | High | Reentrancy |\n| 17 | Curve | H-02 | Newton's method convergence failure | High | Arithmetic |\n| 18 | Curve | H-03 | First depositor / virtual price manipulation | High | Arithmetic |\n| 19 | Compound | H-01 | cToken exchange rate manipulation | High | Arithmetic |\n| 20 | Compound | H-02 | Governance proposal execution risk | High | Governance |",
+    "target_analyzers": [
+      "arithmetic"
+    ],
+    "target_categories": [
+      "SC-06:arithmetic"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "arithmetic"
+      ],
+      "categories": [
+        "SC-06:arithmetic"
+      ],
+      "title_contains_any": [
+        "division by zero",
+        "potential division by zero"
+      ],
+      "function_contains_any": [],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "zero-checks",
+        "if (_totalShares == 0) return 0",
+        "guard",
+        "allows this"
+      ]
+    },
+    "normalized_reason_categories": [
+      "explicit_precondition_guard",
+      "guarded_division"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:43-67",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "Top Critical & High Findings Across All Protocols",
+        "reason_categories": [
+          "guarded_division",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:565-567",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-07: Share Precision Loss on Small Deposits",
+        "reason_categories": [
+          "guarded_division"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:625-627",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-08: Fee Distribution Rounding Accumulates Dust",
+        "reason_categories": [
+          "basis_points_constant",
+          "constant_nonzero_denominator"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1185-1196",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "Priority 3 -- Medium (Address in Next Update Cycle)",
+        "reason_categories": [
+          "guarded_division",
+          "view_only_path"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:461-463",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-05: Cross-Function Reentrancy in Supply/Borrow/Liquidation Path",
+        "reason_categories": [
+          "explicit_false_positive",
+          "guarded_division"
+        ]
+      }
+    ],
+    "evidence_count": 5,
+    "candidate_match_count": 22,
+    "candidate_protocols": [
+      {
+        "protocol": "compound",
+        "count": 20
+      },
+      {
+        "protocol": "curve",
+        "count": 2
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R008_fee_basis_point_denominator_pattern",
+    "family": "fee_basis_point_denominator_pattern",
+    "description": "Reclassify arithmetic alerts on basis-point fee denominators as low-noise constant-pattern cases unless a separate edge case is documented.",
+    "rationale_text": "The scanner flagged five division-by-zero risks on lines 371, 385, 386, 407, and 432. While `BASIS_POINTS` is a constant (10000) and cannot be zero, the `_totalPooledEther - feeInEth` denominator on line 380 could theoretically be zero if `totalFeeBasicPoints == BASIS_POINTS` (100% fee) and the check on line 583 allows this.",
+    "target_analyzers": [
+      "arithmetic"
+    ],
+    "target_categories": [
+      "SC-06:arithmetic"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "arithmetic"
+      ],
+      "categories": [
+        "SC-06:arithmetic"
+      ],
+      "title_contains_any": [
+        "division by zero",
+        "fee",
+        "basis point",
+        "hardcoded"
+      ],
+      "function_contains_any": [],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "basis_points",
+        "max_fee_basis_points",
+        "10000",
+        "fee distribution"
+      ]
+    },
+    "normalized_reason_categories": [
+      "fee_denominator_pattern",
+      "basis_points_constant"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "01_lido_audit.md:625-627",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-08: Fee Distribution Rounding Accumulates Dust",
+        "reason_categories": [
+          "basis_points_constant",
+          "constant_nonzero_denominator"
+        ]
+      }
+    ],
+    "evidence_count": 1,
+    "candidate_match_count": 33,
+    "candidate_protocols": [
+      {
+        "protocol": "curve",
+        "count": 9
+      },
+      {
+        "protocol": "morphooracleattack_t",
+        "count": 9
+      },
+      {
+        "protocol": "lido",
+        "count": 7
+      },
+      {
+        "protocol": "uniswap",
+        "count": 5
+      },
+      {
+        "protocol": "aave",
+        "count": 2
+      },
+      {
+        "protocol": "compound",
+        "count": 1
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  },
+  {
+    "rule_id": "R009_trusted_architecture_assumption",
+    "family": "trusted_architecture_assumption",
+    "description": "Tag findings that depend on a documented trust boundary over designated architectural components rather than missing local validation.",
+    "rationale_text": "### 6. Access Control Gaps\n**Affected:** Uniswap, Aave, Compound\n**Pattern:** Functions with sensitive operations (mint, burn, seize) lacking explicit access modifiers, relying on implicit trust assumptions.\n**Mitigation:** Role-based access control, explicit `require(msg.sender == ...)` checks.",
+    "target_analyzers": [
+      "access_control",
+      "reentrancy"
+    ],
+    "target_categories": [
+      "SC-02:access_control",
+      "SC-01:reentrancy"
+    ],
+    "predicate_signals": {
+      "analyzers": [
+        "access_control",
+        "reentrancy"
+      ],
+      "categories": [
+        "SC-02:access_control",
+        "SC-01:reentrancy"
+      ],
+      "title_contains_any": [
+        "unprotected",
+        "reentrancy",
+        "oracle",
+        "trust"
+      ],
+      "function_contains_any": [],
+      "file_contains_any": [],
+      "supporting_text_markers": [
+        "trust assumption",
+        "immutable",
+        "admin-gated",
+        "protocol design choices"
+      ]
+    },
+    "normalized_reason_categories": [
+      "architecture_trust_assumption"
+    ],
+    "evidence_citations": [
+      {
+        "citation": "summary.md:105-109",
+        "source_path": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "section": "6. Access Control Gaps",
+        "reason_categories": []
+      },
+      {
+        "citation": "01_lido_audit.md:233-235",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "LIDO-02: Missing Reentrancy Guard on `handleOracleReport` Allows State Manipulation",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "explicit_false_positive"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1127-1134",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "5.3 Oracle Committee Trust Analysis",
+        "reason_categories": [
+          "architecture_trust_assumption"
+        ]
+      },
+      {
+        "citation": "01_lido_audit.md:1230-1232",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "section": "7. Scanner Finding Correlation",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "duplicate_reporting",
+          "interface_only_source"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:272-274",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "architecture_trust_assumption",
+          "modifier_blindness"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:272-274",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "architecture_trust_assumption"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:234-239",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-02: Unprotected Sensitive Functions in AToken (mint, burn, transferUnderlyingTo)",
+        "reason_categories": [
+          "architecture_trust_assumption"
+        ]
+      },
+      {
+        "citation": "02_aave_audit.md:688-690",
+        "source_path": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md",
+        "section": "FINDING-09: Missing Zero-Address Checks in Critical Constructors",
+        "reason_categories": [
+          "architecture_trust_assumption"
+        ]
+      }
+    ],
+    "evidence_count": 9,
+    "candidate_match_count": 9,
+    "candidate_protocols": [
+      {
+        "protocol": "aave",
+        "count": 4
+      },
+      {
+        "protocol": "compound",
+        "count": 3
+      },
+      {
+        "protocol": "uniswap",
+        "count": 2
+      }
+    ],
+    "deterministic": true,
+    "ready_for_programmatic_matching": true
+  }
+]

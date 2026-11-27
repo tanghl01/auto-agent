@@ -1,0 +1,111 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper raises a practically important issue that is often hidden in selective-prediction papers: the fitted abstention threshold is itself a finite-sample estimator, and its variability can materially change deployed coverage and risk.",
+    "The fixed-model nested audit is a meaningful improvement over the main factorial pipeline because it isolates threshold-selection noise while holding the model, calibrator, and test set fixed.",
+    "The manuscript is careful and unusually honest about several limitations, including the non-nested main protocol and the fact that the strongest supported claim is about threshold fitting rather than entropy specifically.",
+    "The reported metrics are operationally relevant: coverage intervals, target-miss probabilities, and abstention-rate variability are more deployment-relevant than oracle risk-coverage curves alone."
+  ],
+  "weaknesses": [
+    "The evidence base is still too narrow for a top-tier conference submission: the main quantitative story is dominated by Adult Income, with only limited transfer to other datasets and no modern deep or non-tabular setting in the core analysis.",
+    "The main pipeline has substantial design confounds, including reuse of the validation split for both post-hoc calibration and threshold selection, prevalence-conditioned test distributions, and only three split seeds in the headline factorial study.",
+    "The entropy-centered framing is not supported by the experiments: the paper itself shows that under the matched-coverage protocol several monotone binary scores induce identical retained sets, so the title and motivation overstate score-specific novelty.",
+    "The methodological contribution is modest. The paper documents an important empirical effect, but it does not provide theory, finite-sample error bounds, or a new procedure that stabilizes threshold selection.",
+    "Baseline coverage is weak. Methods with native finite-sample guarantees or selective-risk-control objectives are not evaluated in a way that would show whether the observed instability is inevitable or avoidable."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction motivates the problem well and the deployment lens is compelling. However, it is longer and more repetitive than necessary, and it frames the paper too strongly around entropy even though the later experiments show the effect is really about finite-sample thresholding for monotone binary confidence scores. The contribution list should be sharpened to separate what is demonstrated empirically from what is hypothesized more generally, and the main protocol limitations should be previewed earlier rather than deferred.",
+    "related_work": "The selective prediction and calibration coverage is reasonable, but the section misses adjacent literature that is central to this paper's actual contribution: conformal prediction and selective-risk-control style methods, empirical quantile estimation and order-statistic uncertainty, and prior work on finite-sample guarantees for confidence-based selection. As written, the section makes the gap sound larger than it is. It would help to distinguish three neighboring questions explicitly: probability calibration, score ranking quality, and stability of the threshold-selection rule.",
+    "method": "The method section is understandable, but the paper needs a crisper statement of the exact protocol and what is and is not identified by it. The main factorial design mixes threshold noise with retraining noise, calibration noise, and prevalence-conditioned test distributions; that should be presented up front as an exploratory design rather than as the main clean estimate of threshold instability. The threshold-selection rule should be specified even more explicitly, including the exact quantile convention, tie handling, admissible candidate set, and whether the same conclusions hold under interpolation rather than discrete observed entropies. The aggregation scheme also needs more clarity because some main-text summaries pool over models and calibration modes, which can hide heterogeneity.",
+    "experiments": "This is the most important section and also the main weakness. The nested audits are useful and likely the strongest part of the paper, but the main factorial evidence is based on only three seeds, which is too small for reliable statements about dispersion or tail risk. The prevalence-conditioned test splits make the headline case-study tables harder to interpret as deployment evidence, and the auxiliary benchmark, while helpful, is too lightweight to establish breadth. Most importantly, the baseline comparison is not very informative because monotone transforms under matched target coverage are guaranteed to produce the same retained sets in binary problems; stronger baselines should be evaluated in their native protocol. The paper would also benefit from uncertainty intervals on the reported variability metrics and from model-specific rather than pooled results in the main case study.",
+    "discussion": "The discussion is thoughtful and generally balanced, but it repeats earlier claims at length and sometimes speaks more broadly than the evidence supports. The strongest contribution is a practical warning about threshold reliability under small validation budgets, not a general statement about entropy or all selective-prediction systems. This section would be stronger if it translated the empirical findings into sharper testable hypotheses and clearer recommendations, such as when nested calibration is necessary, when target-miss probability becomes acceptable, and what minimum validation sizes appear sufficient in the studied settings.",
+    "conclusion": "The conclusion is appropriately cautious and mostly consistent with the evidence. Still, it should be even sharper about the paper's actual scope: the strongest supported claim is finite-sample threshold instability for binary monotone confidence scores under the studied protocols, not an entropy-specific failure mode. The conclusion would also benefit from stating more directly what remains unresolved: generality beyond tabular settings, comparison against guarantee-based baselines, and whether simple stabilization methods can eliminate much of the observed drift."
+  },
+  "required_changes": [
+    "Rescope the title, abstract, and framing to match the actual evidence and avoid entropy-specific overclaiming.",
+    "Clarify the protocol limitations much more explicitly, especially validation reuse, prevalence-conditioned test splits, and pooling across models and calibrators.",
+    "Strengthen the empirical study with substantially more repeats for the main factorial analysis and report uncertainty for variability metrics.",
+    "Add stronger baselines that are meaningful under finite-sample deployment constraints, not only monotone score transforms under matched coverage quantiles.",
+    "Broaden the evidence beyond the Adult-centered tabular case study or narrow the paper's positioning accordingly."
+  ],
+  "change_requests": [
+    {
+      "request": "Rename and reframe the paper around finite-sample threshold fitting for binary selective prediction, and revise the abstract/introduction/conclusion so they do not imply an entropy-specific failure mode that the experiments do not support.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports a narrower procedural claim than the title and opening sections suggest. Aligning scope with evidence is necessary for a fair and scientifically accurate presentation.",
+      "text_only": true
+    },
+    {
+      "request": "Add a tighter protocol description that clearly separates the main factorial study, the fixed-model nested audits, and the auxiliary benchmark, and explicitly states data reuse, tie handling, aggregation units, and the implications of prevalence-conditioned test splits.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Several core design choices materially affect interpretation of the results. Readers need a compact and unambiguous description of what source of variability each experiment is estimating.",
+      "text_only": true
+    },
+    {
+      "request": "Rerun the main factorial analysis with substantially more than three split seeds and report confidence intervals or uncertainty bands for threshold dispersion, coverage error, and target-miss probability in each condition.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The headline instability claims currently rely on only three seeds in the main study, which is too fragile for estimating variability or tail behavior in a conference paper.",
+      "text_only": false
+    },
+    {
+      "request": "Add baselines that are meaningful in their native finite-sample setting, such as conformal/selective-risk-control style procedures or other abstention methods with explicit coverage/risk guarantees, rather than only monotone transforms of the same calibrated posterior under matched-coverage quantiles.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Without stronger baselines, the paper shows that instability exists under one family of thresholding rules, but not whether this instability is avoidable with better-established finite-sample procedures.",
+      "text_only": false
+    },
+    {
+      "request": "Add an analysis that disentangles calibration noise from threshold-selection noise across calibration methods, ideally using disjoint calibration and threshold-selection splits or cross-fitting beyond the current three nested audit settings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current paper argues that threshold fitting is the key issue, but much of the main pipeline still conflates calibration estimation with threshold estimation. A cleaner decomposition is needed to support the causal interpretation.",
+      "text_only": false
+    },
+    {
+      "request": "Broaden the empirical coverage to at least one stronger non-tabular or higher-capacity setting, or otherwise narrow the paper's positioning to a compact tabular case-study note.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "For a top-tier venue, the current evidence is too narrow to support broad deployment claims across selective prediction. Either the evidence must broaden, or the scope must narrow.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core idea is useful and the paper is well written, but the evidence is still too narrow and the current protocol/baseline choices do not yet support strong top-tier claims about general selective-prediction practice."
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "scores": {
+    "clarity": 5,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper addresses an important and practically consequential failure mode: scientifically fluent text containing fabricated or unsupported citations.",
+    "The outcome taxonomy usefully distinguishes strict support, partial support, unsupported-but-real citations, fabrication, abstention, and coverage instead of collapsing all citation failures into one measure.",
+    "The comparison among intrinsic, metadata-aware, and evidence-aware verification is conceptually informative and targets a meaningful question about what information a verifier needs.",
+    "Prompt-level resampling is preferable to treating the 300 citation slots as independent, and the manuscript appropriately emphasizes paired comparisons and coverage-aware interpretation.",
+    "The manuscript acknowledges several important limitations, including bounded retrieval, benchmark construction by the authors, annotation uncertainty, and the absence of open-world evaluation."
+  ],
+  "weaknesses": [
+    "The central reported metric appears to be mislabeled. The supplied main-results artifact reports retrieval-only ordinary support as 33.0% but strict support as 27.0%, whereas the manuscript repeatedly calls 33.0% strict support. The intrinsic figures show the same mismatch: 31.2% is ordinary support while strict support is 23.7%. This undermines the headline effects, abstract, tables, and conclusions until every value is reconciled with the canonical evaluation data.",
+    "The strongest reported control dominates the proposed evidence-aware method: support-enforced reranking achieves 86.7% support, 0.0% fabrication, and 91.0% coverage, compared with 69.3%, 8.0%, and 92.7% for evidence-aware verification. Calling this merely a different operating point is not convincing because coverage differs by only 1.7 points. The manuscript does not establish what scientific or practical advantage its focal method provides over this control.",
+    "The experimental setup is not sufficiently specified for scientific evaluation or reproduction. The manuscript does not identify the generator and verifier models, model versions, prompts, decoding parameters, retrieval corpus, retriever, passage construction, canonicalization procedure, relevance scorer, coefficient values, thresholds, training or tuning splits, API settings, or compute budget.",
+    "The benchmark is author-constructed, but prompt-generation and selection procedures, source-paper sampling, domain inclusion criteria, candidate-pool construction, distractor sampling, leakage controls, and release details are absent. It is therefore impossible to judge benchmark validity or whether the candidate pools favor the proposed procedure.",
+    "Annotation validity is a central unresolved issue. The paper does not report the number or qualifications of annotators, whether judgments were blinded to regime, whether multiple annotators labeled each item, adjudication procedures, inter-annotator agreement, or operational decision rules for distinguishing strict from partial support.",
+    "The claim that the regimes differ only in verifier information access is unsupported. Their retain, revise, and suppress behavior may differ through prompts, context length, computation, or replacement policies. No compute-matched or context-matched controls isolate evidence access from additional tokens, inference effort, or policy strength.",
+    "Equations (1) and (2) do not constitute a reproducible method. The relevance function, intrinsic signal, metadata signal, passage-support signal, logistic coefficients, and relationship between the two scoring equations are unspecified. The text alternately describes these quantities as an implemented abstraction, fixed weights, tuned hyperparameters, and verifier estimates.",
+    "The statistical reporting is incomplete in the paper itself. Exact paired effect confidence intervals, p-values, seed variability, domain-stratified results, multiplicity policy, bootstrap details, and threshold-selection protocol are deferred to an artifact package rather than reported in the manuscript.",
+    "The five-seed claim is difficult to interpret because the tables present only one aggregate value per regime, with no explanation of what is randomized, whether annotations are shared across seeds, or how seed and prompt variation are combined.",
+    "The harder-pool stress test is weak evidence for robustness: it adds only four benchmark-selected distractors, and the substantial coverage decrease from 92.7% to 81.7% suggests sensitivity that deserves direct analysis.",
+    "The mechanism claims are stronger than the evidence shown. Statements about preferentially rejecting semantically adjacent references, reallocating citation choices, and improvements not being driven by conservatism require transition-level data or a controlled mediation/ablation analysis. A descriptive diagnostic figure alone does not isolate a mechanism.",
+    "The related-work section contains a duplicated paragraph headed 'Citation validation, bibliographic consistency, and claim verification' and ends with an unmatched closing brace. It also names GHOSTCITE, CITEVERIFIER, FEVER, and SciFact without corresponding bibliography entries or direct comparison.",
+    "The manuscript is repetitive: the same headline percentages and caveats recur across the abstract, introduction, experiments, discussion, and conclusion, while essential procedural details remain omitted."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and outcome taxonomy are clear, but the contribution statement overstates the focal method given that the support-enforced control is substantially better at nearly identical coverage. The introduction should use the correct distinction between ordinary and strict support, state precisely what is novel relative to citation reranking and claim verification, and frame the main result as a comparison of operating policies rather than evidence that evidence-aware self-verification is the preferred solution. The phrase 'different abstention behavior' is especially misleading because reported coverage differs by only 1.7 points.",
+    "related_work": "The section gives a reasonable high-level taxonomy but needs direct engagement with the closest citation-verification and scientific claim-verification systems. GHOSTCITE, CITEVERIFIER, FEVER, and SciFact are mentioned without bibliography entries, technical descriptions, or experimental comparisons. The final paragraph is duplicated verbatim and followed by an unmatched brace. The paper should also distinguish bibliographic entity resolution, citation entailment, attributed generation, and reranking more sharply so that the novelty claim can be assessed.",
+    "preliminaries": "The benchmark and method setup are not operationally complete. The paper must specify how prompts, slots, documents, passages, metadata, and candidate pools are constructed, and whether a target slot exists before generation or is inferred from generated prose. It must also reconcile the statement that there are five slots per prompt with variable S_y and explain how abstention is defined when generation changes claim structure. The definitions of strict support, partial support, and unsupported-but-real need concrete annotation examples and a formal rubric.",
+    "proof": "There is no mathematical proof, so the relevant evidentiary burden is empirical. The current experiments do not establish the stated causal interpretation that evidence access itself produces the gain. Evidence-aware verification also receives additional context and potentially uses a different replacement policy, while the support-enforced control shows that policy design can dominate the focal method. A factorial or compute-matched ablation is needed before making causal claims about the decisive role of passages.",
+    "formalization": "The mathematical presentation is under-specified and may obscure rather than clarify the implementation. Define M, Rel, u, v, and q; report lambda, alpha, beta, gamma, thresholds, grids, split construction, and calibration; and explain how Equation (1) feeds Equation (2). If an LLM directly makes categorical decisions rather than computing these equations, the equations should be removed or explicitly labeled as a conceptual description. The fixed-weight claim also conflicts with tuning lambda on held-out folds and referring to selected values in an unavailable artifact trail.",
+    "sharpness": "The manuscript commendably acknowledges bounded retrieval and annotation limitations, but its headline language remains too sharp for the evidence. The title, abstract, and conclusion should not foreground a 33.0% to 69.3% strict-support improvement until the metric discrepancy is repaired. Claims of broad cross-domain behavior require domain-level tables and uncertainty estimates. Claims about mechanism require transition analyses. The strongest defensible current conclusion is that, on one small constructed benchmark, procedures using passage evidence outperform an intrinsic checker but are themselves outperformed by support-enforced reranking.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Audit and regenerate every result from a single canonical evaluation table, explicitly reconciling ordinary support with strict support. Correct the abstract, introduction, tables, figures, discussion, conclusion, confidence intervals, deltas, and significance tests.",
+    "Fully specify and release the benchmark construction, prompts, candidate pools, source identifiers, retrieved passages, distractor procedure, model outputs, slot annotations, and evaluation scripts, subject to licensing constraints.",
+    "Report a rigorous annotation protocol with blinded multi-annotator labeling, adjudication, agreement statistics, annotator qualifications, and examples for every outcome class.",
+    "Provide complete implementation details for all regimes, including models and versions, prompts, retrieval corpus and algorithm, decoding settings, relevance and metadata scoring, retain/revise/suppress policies, thresholds, hyperparameter selection, randomization, and compute.",
+    "Compare evidence-aware verification directly and fairly with support-enforced reranking, including paired differences and confidence intervals for support, strict support, fabrication, unsupported-real errors, and coverage.",
+    "Add compute-matched and context-matched ablations that separate passage access from additional context, verifier computation, and replacement-policy enforcement.",
+    "Report complete per-domain and per-seed results, exact paired uncertainty estimates and p-values, threshold and coverage-risk curves, and a clear account of multiple comparisons.",
+    "Substantiate or remove the mechanism claims using slot-level transition analyses showing which baseline errors are retained, corrected, replaced, or suppressed by each verifier.",
+    "Repair the duplicated related-work paragraph, unmatched brace, missing citations, and terminology inconsistencies."
+  ],
+  "change_requests": [
+    {
+      "request": "Recompute and correct all strict-support and ordinary-support values from the canonical slot labels.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The supplied artifact indicates that several headline values labeled strict support are actually ordinary support. This directly affects the central quantitative claim.",
+      "text_only": false
+    },
+    {
+      "request": "Add blinded duplicate annotation with adjudication and report agreement for existence, strict support, partial support, and unsupported-real judgments.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Human support labels are the ground truth for every central result, and their reliability is currently unknown.",
+      "text_only": false
+    },
+    {
+      "request": "Run paired head-to-head analyses against support-enforced reranking at matched thresholds and report risk-coverage curves.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The strongest control appears to dominate the focal method at almost the same coverage, challenging both significance and practical relevance.",
+      "text_only": false
+    },
+    {
+      "request": "Add compute-matched and context-matched controls, including passage context without a distinct self-verification step and the same enforcement policy with metadata-only inputs.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current design does not isolate evidence access from extra context, computation, prompting, or replacement-policy strength.",
+      "text_only": false
+    },
+    {
+      "request": "Report results separately for Machine Learning, Biomedical NLP, and Software Engineering, with paired uncertainty and sample counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claim of broad cross-domain improvement cannot be evaluated from aggregate results or an undocumented distribution figure.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a slot-transition analysis from retrieval-only outputs to each verified output, separating retained, correctly replaced, incorrectly replaced, and suppressed citations.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "This is necessary to support claims that evidence-aware verification works through evidence-conditioned pruning and replacement rather than conservatism.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the abstract and title claims with metric-correct, benchmark-conditional language after the result audit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present headline uses a potentially incorrect strict-support value and does not adequately reflect domination by the reranking control.",
+      "text_only": true
+    },
+    {
+      "request": "Document all model, retrieval, prompting, scoring, tuning, seed, and compute details needed to reproduce every regime.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is too abstract to determine what was implemented or whether comparisons are controlled.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the duplicated related-work paragraph, unmatched brace, absent bibliography entries, and unsupported references to nearby systems.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These errors harm readability and compilation, while missing treatment of the closest work prevents a reliable novelty assessment.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The topic is important and the proposed decomposition is potentially useful, but the submission is not scientifically reliable in its present form. The apparent confusion between strict and ordinary support affects the central result, the strongest control outperforms the focal method, benchmark and annotation validity are insufficiently documented, and the experiment does not isolate evidence access from context, computation, or policy differences. These are central empirical issues rather than presentation defects.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt paper could be publishable, but repair requires a fresh result audit, stronger annotation, complete reproducibility materials, controlled ablations, and a direct analysis of the dominating reranking baseline. These changes would materially alter the evidence and possibly the paper's central claim, warranting a new review cycle rather than ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The headline metric conflicts with the supplied evaluation artifact, and the study neither validates its annotations nor explains why the proposed method is useful relative to a substantially stronger matched control."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

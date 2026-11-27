@@ -1,0 +1,123 @@
+{
+  "project_title": "Targeted Revision Remediation for Calibration-Aware Entropy Abstention",
+  "research_question": "After enforcing a row-order-invariant tie convention, verified E-AURC computation, source-level paired inference, and converged ODIR calibration across the existing repeated split/seed benchmark, is calibration associated with a practically meaningful improvement in multiclass tabular selective risk?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Authoritative artifact and E-AURC audit",
+      "type": "baseline",
+      "description": "Create the authoritative analysis dataset from existing ARA outputs without retraining. Recursively inventory the 60-run and 300-run artifact families, hash every input, validate schemas and source/split/learner/seed keys, and designate the repeated 300-run family as authoritative only if it contains complete paired per-example calibration/test predictions, at least three stratified outer splits, and at least two learner seeds. Mark the 60-run family as legacy and alternate analyses as sensitivity-only; never pool artifact families. Recompute raw-entropy and one-minus-maximum-probability controls plus all available calibrated scores. The sole primary tie convention is analytic expected within-tie ordering over exact float64 score ties. Ordinary correctness uses each condition's argmax, while fixed correctness holds the uncalibrated argmax correctness vector fixed. Compute each oracle from the corresponding correctness vector, define E-AURC as AURC minus that oracle AURC, and fail on values below -1e-10. Values within numerical tolerance may be clamped to zero only after being logged. Quantify tie sensitivity using row-order-invariant correct-first and error-first bounds, not stable input order. Copy and hash exactly the four contrasts already marked primary in the existing ARA analysis metadata; abort if the metadata do not identify exactly four.",
+      "dependencies": [],
+      "inputs": [
+        "Existing repository-local 60-run and 300-run CSV, JSON, NPY, NPZ, or parquet artifacts",
+        "Per-example calibration and test labels, probability vectors, predicted labels, sample identifiers, source identifiers, split seeds, learner families, and learner seeds",
+        "Existing ARA metadata defining the four current primary contrasts and their effect directions"
+      ],
+      "outputs": [
+        "remediation/audit/artifact_manifest.json with SHA-256 hashes, schemas, run counts, provenance roles, and exclusion reasons",
+        "remediation/audit/authoritative_cells.csv.gz containing validated paired cell keys",
+        "remediation/audit/primary_contrasts.json containing exactly four frozen contrast definitions",
+        "remediation/audit/canonical_metrics.csv.gz containing expected-tie raw and existing-calibrator AURC, oracle AURC, E-AURC, and fixed-correctness E-AURC",
+        "remediation/audit/risk_coverage_curves.npz containing per-cell curves",
+        "remediation/audit/invariant_audit.json and tie_sensitivity.csv.gz"
+      ],
+      "success_criteria": "The manifest assigns every discovered 60-run and 300-run file exactly one provenance role; the authoritative family has complete within-cell pairing and repeated split/seed coverage; raw entropy and one-minus-maximum-probability controls are present; exactly four primary contrasts are frozen; all ordinary and fixed-correctness E-AURCs are nonnegative within 1e-10 of their corresponding oracles; and repeated execution after row shuffling produces byte-identical canonical metric values.",
+      "estimated_compute": "low",
+      "code_hint": "Implement remediation_audit.py with pathlib, hashlib, numpy, and pandas. Stream large tables by run key. Canonicalize probabilities in float64, reject nonfinite rows, group exact equal uncertainty scores into tie blocks, and compute expected cumulative errors in a block as previous_errors + accepted_from_block * block_errors / block_size. Also compute correct-first and error-first block bounds. Validate split disjointness from stored sample IDs and write a machine-readable reason for every excluded artifact.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/audit/*"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Converged repeated-split ODIR refit",
+      "type": "experiment",
+      "description": "Refit only the post-hoc Dirichlet ODIR calibrator on cached probabilities from every authoritative source-split-learner-seed cell; keep all base-model weights and predictions frozen. Use an identifiable reference-class parameterization and minimize calibration negative log likelihood plus separate L2 penalties on off-diagonal weights and intercepts. Tune the two penalties on the calibration partition only using stratified three-fold cross-validation and the fixed 3-by-3 grid {1e-4, 1e-2, 1} squared. If a class has fewer than three calibration examples, use two folds; cells with fewer than two examples in any class are reported as untunable. Apply a deterministic one-standard-error rule favoring stronger regularization. Refit the selected setting on the full calibration partition from three documented starts: identity, zero, and a deterministic Gaussian perturbation of identity. Use analytic gradients with L-BFGS-B, maxiter=5000, maxls=50, ftol=1e-12, and gtol=1e-8. Verification requires optimizer success, finite parameters and probabilities, gradient infinity norm at most 1e-6, and agreement between at least two starts within 1e-8 relative objective and 1e-6 maximum probability difference. Preserve pairing on source, outer split, learner family, and learner seed. Keep failed fits in a separate convergence stratum and exclude them from confirmatory ODIR estimates.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "remediation/audit/artifact_manifest.json",
+        "remediation/audit/authoritative_cells.csv.gz",
+        "Cached calibration labels/probabilities and test probabilities referenced by the authoritative manifest"
+      ],
+      "outputs": [
+        "remediation/odir/odir_predictions_index.csv.gz and compressed per-cell NPZ predictions",
+        "remediation/odir/optimizer_log.csv.gz with every fold, regularization setting, initialization, tolerance, iteration count, objective, gradient norm, and status",
+        "remediation/odir/tuning_decisions.csv.gz",
+        "remediation/odir/convergence_summary.json and convergence_strata.csv.gz"
+      ],
+      "success_criteria": "Every authoritative cell receives either a strictly verified ODIR result or an explicit failure record; no test labels influence tuning; at least 95% of cells have two agreeing verified starts; no iteration-limited or gradient-failing solution enters the confirmatory result set; and convergence rates and performance eligibility are reported separately for verified, untunable, and failed cells.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement refit_odir.py using numpy, scipy.optimize, pandas, and a three-process pool with one BLAS thread per worker. Clip input probabilities at 1e-12 before taking logs, implement the ODIR objective and analytic gradient directly, derive deterministic seeds from SHA-256 cell keys, cache inner-fold fits, and write each completed cell immediately so memory remains below 12 GB and interrupted runs can resume.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/odir/*"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Nested inference and paper figures",
+      "type": "analysis",
+      "description": "Reconcile audited baseline/calibrator results and verified ODIR outputs under one inferential protocol. For each of the four frozen contrasts, form paired cell differences under expected-tie E-AURC, average repetitions within source-by-learner, average learners equally within source, and treat source as the independent inferential unit. Use one primary paired test only: an exact two-sided source-level sign-flip test, enumerating all sign assignments when there are at most 20 sources. Apply Holm correction jointly across the four primary p-values. Produce 95% source-cluster bootstrap intervals with 20000 deterministic resamples while preserving all nested observations. Prespecify an absolute E-AURC minimum effect/equivalence margin of 0.005, corresponding to one-half percentage point of excess selective risk averaged over coverage; declare practical equivalence only when the 90% source-cluster interval lies wholly inside [-0.005, 0.005]. Report interval widths relative to this margin, source-level effects, leave-one-source-out estimates, convergence-stratified ODIR estimates, and learner-by-source heterogeneity. Generate a four-panel source forest plot and aggregate risk-coverage curves with source-cluster uncertainty bands. Add descriptive curves for the source with the largest leave-one-source-out influence and the median-influence source, and identify learner families by interaction RMS rather than visual selection. Recompute tie-bound sensitivity counts without substituting those bounds into primary p-values. Generate a claim-disposition table that labels results confirmatory only when Holm-adjusted p<0.05 and the 95% interval excludes zero, equivalent only under the margin rule, and otherwise descriptive or inconclusive; all resulting guidance must remain conditional on the repaired OpenML benchmark.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "remediation/audit/primary_contrasts.json",
+        "remediation/audit/canonical_metrics.csv.gz",
+        "remediation/audit/risk_coverage_curves.npz",
+        "remediation/audit/tie_sensitivity.csv.gz",
+        "remediation/odir/odir_predictions_index.csv.gz",
+        "remediation/odir/convergence_strata.csv.gz"
+      ],
+      "outputs": [
+        "remediation/final/primary_effects.csv and primary_effects.tex with estimates, intervals, raw and Holm-adjusted p-values, equivalence decisions, and interval-width assessments",
+        "remediation/final/source_effects.csv and leave_one_source_out.csv",
+        "remediation/final/learner_source_heterogeneity.csv and convergence_stratified_results.csv",
+        "remediation/final/source_forest.pdf and source_forest.png",
+        "remediation/final/risk_coverage_repeated_splits.pdf and risk_coverage_repeated_splits.png",
+        "remediation/final/claim_disposition.json and claim_disposition.tex",
+        "remediation/final/reviewer_blocker_matrix.csv and final_analysis_manifest.json"
+      ],
+      "success_criteria": "All four frozen effects are recomputed from paired authoritative cells using expected ties; one exact source-level paired test and Holm adjustment are used consistently; estimates include 95% intervals, the prespecified 0.005 margin, precision assessment, source effects, leave-one-source-out sensitivity, learner-by-source heterogeneity, and convergence strata; all plotted E-AURCs pass the oracle invariant; and the paper-ready tables and figures identify influential sources without promoting descriptive findings to confirmatory claims.",
+      "estimated_compute": "low",
+      "code_hint": "Implement analyze_remediation.py with numpy, pandas, scipy, and matplotlib. Use a fixed random seed for cluster bootstraps, exact vectorized sign enumeration for the source-level test, equal source weighting, and fixed coverage interpolation before averaging curves. Compute influence as the absolute change in the overall estimate after deleting each source and interaction RMS from the source-by-learner residual matrix. Emit CSV, JSON, LaTeX, PDF, and PNG from the same canonical result object to prevent numerical inconsistencies.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/final/*"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing ARA artifacts derived from public OpenML multiclass tabular tasks; no new dataset download, model download, base-model training, or base-model inference"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 100
+  }
+}

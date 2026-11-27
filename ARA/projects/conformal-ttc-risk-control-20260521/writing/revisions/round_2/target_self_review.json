@@ -1,0 +1,231 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 6,
+    "novelty": 5,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper asks a deployment-relevant question: which incorrect outputs are actually released after adaptive computation and selective acceptance, rather than reporting unconditional benchmark accuracy alone.",
+    "The domain-matched baseline is unusually informative. Showing that it reproduces the policy's 39 accepted errors directly prevents the large aggregate risk reduction from being misrepresented as a general verifier or reasoning improvement.",
+    "The manuscript reports accepted-set overlap, action composition, domain composition, risk-coverage behavior, cost sensitivity, and a prospective rerun instead of relying on a single headline metric.",
+    "The authors are commendably candid about the negative results: zero math coverage, failure of the global threshold in leave-one-cell-out evaluation, and failure to certify nonzero coverage on the independent panel.",
+    "The stored item/action ledgers, verifier matrices, hashes, and decision manifests could form a useful audit artifact if they are made anonymously accessible and adequately documented.",
+    "The practical distinction between a valid domain-routing policy and across-domain reliability is important for evaluating heterogeneous LLM systems."
+  ],
+  "weaknesses": [
+    "The central policy is not specified consistently. The method alternately describes a threshold learned on a tuning split, a locked accepted count m=226, and ranking the selected candidates on the evaluation panel to accept exactly m items. A threshold fixed on tuning data generally does not yield exactly 226 holdout acceptances. This ambiguity is central because it determines whether the reported coverage and acceptance set are genuinely prospective or transductively chosen.",
+    "The claim that m=226 was fixed before baseline matching is insufficiently documented. It is unclear how tuning data produced this exact count on a 540-item holdout panel without inspecting holdout scores, and several passages explicitly say that the final accept set is obtained by ranking selected evaluation candidates.",
+    "The cost estimand is misleading for the described implementation. Step 1 runs every action for every item, yet the headline cost reports only the selected action. Unless unselected actions can be scored without being executed, the deployed computation cost is the sum of all acquired actions plus verifier costs, not the selected-action cost.",
+    "The effective independence structure is unclear. The same benchmark prompts may be reused across subject models, and model-panel cells may share prompts or sampling pools. Treating 540 model-item rows as independent bootstrap units can substantially understate uncertainty. The manuscript mentions clustered sensitivity intervals but does not actually report them in the supplied tables.",
+    "The headline comparator is weak and poorly motivated: the global verifier threshold accepts 175 high-error math outputs and no code outputs. Because raw verifier scores are explicitly said to be incomparable across domains, globally ranking them is predictably inappropriate. The stronger domain-matched baseline exactly ties the proposed policy and slightly improves cost.",
+    "The paper does not isolate a novel algorithmic or statistical contribution. Its strongest result is that observable domain labels support routing away from a domain on which the verifier fails. This is a useful audit lesson, but it is modest for NeurIPS, ICML, or ACL without a more general method or broader empirical validation.",
+    "The main statistical comparison concerns ratios over method-specific accepted sets, but the domain analysis switches to accepted-error indicators per original item. That quantity combines acceptance frequency and correctness and is not an accepted-risk difference. Its interpretation should be separated clearly from conditional risk.",
+    "The prospective replication contains only 15 holdout observations. Zero certified coverage is informative as a warning but cannot establish instability or characterize the operational frontier. It also evaluates policy labels such as 'Conformal TTC' that are not reconciled clearly with the manuscript's repeated statement that the headline method is not conformal.",
+    "Correctness labeling is underspecified. TruthfulQA format and scoring, GSM8K normalization, MBPP test-suite completeness, ambiguous outputs, grader reliability, and any manual adjudication are delegated to an unavailable bundle rather than described sufficiently in the paper.",
+    "The experimental unit and panel construction are difficult to reconstruct. Phrases such as 'three subject models and three model-panel cells' and 'three fresh panels' do not identify whether there are 180 unique prompts, 540 unique prompts, or repeated prompts evaluated under multiple models.",
+    "The paper calls domain-aware comparisons co-primary in the experiments but exploratory in the locked protocol register. Similar contradictions appear around fixed-action versus selected-candidate baselines and around when discrepancies were repaired.",
+    "There is a duplicated paragraph following the cost definition in the method section, and multiple long audit tables repeat essentially the same conclusion. The presentation is more verbose than necessary while omitting key procedural details.",
+    "The related-work section does not sufficiently compare against simple mixture-of-experts, selective routing, group-conditional calibration, stratified selective prediction, and abstention baselines. Some cited 2026 work may also be difficult to verify at submission time.",
+    "Artifact availability is asserted, but the supplied metadata reports a missing release bundle and unresolved external archival deposition. The paper therefore is not presently reproducible by reviewers despite making reproducibility a substantial part of its contribution."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction frames accepted-answer risk and heterogeneous task mixtures well, and it responsibly states that the result is routing-driven. However, it should state much earlier that domain labels are required for the strongest deployable interpretation and that the domain-matched baseline ties the proposed method. The contribution list currently presents a 540-unit case study without clarifying the number of unique prompts or the dependence created by crossing prompts with models. The term 'locked' should not be used until the exact temporal sequence of prompt sampling, tuning, threshold selection, score observation, and baseline construction is stated.",
+    "related_work": "The discussion of test-time compute, verifiers, and conformal prediction is broadly relevant but does not establish a strong novelty gap. The closest conceptual comparisons should include task-aware routing, mixture-of-experts gating, group-conditional selective prediction, selective classification under subgroup shift, and calibration across heterogeneous domains. The paper should contrast its audit protocol concretely with those methods rather than mainly arguing that prior work evaluates static predictors. Bibliographic metadata, especially future-dated JSS papers and the mismatched citation key for the Cherian et al. paper, should be verified.",
+    "preliminaries": "The definitions of risk and coverage are standard, but the cost and acceptance definitions are internally inconsistent with the execution protocol. If all actions are generated before selection, total system cost must include all action-generation and verifier calls. If actions are acquired sequentially, the stopping and acquisition algorithm must be specified. The paper must distinguish a threshold learned on tuning data from a top-m ranking performed on the holdout set. It should also define the sampling unit, unique-prompt count, tuning-set size and composition, tie frequency, score scale, domain-label source, correctness procedures, and all hyperparameter-selection rules.",
+    "proof": "There is no theoretical proof, and the manuscript appropriately disclaims a finite-sample conformal guarantee. Nevertheless, terminology such as 'certifies,' 'conformal operating point,' and 'target-risk policy' can imply guarantees not established by the presented empirical protocol. Either provide the precise risk-control construction and its assumptions or consistently use empirical language such as 'selected on tuning data' and 'observed holdout risk.' No theorem is required for an audit paper, but the absence of a guarantee must remain unambiguous throughout.",
+    "formalization": "The algorithm is not an executable formalization of the reported study because it runs all actions, reports selected-action cost, applies a threshold tau, and later replaces that threshold with an exact top-m ranking. Provide pseudocode with separate tuning and evaluation inputs and explicit outputs. State whether any evaluation-set score order statistic determines policy acceptance. Define every baseline at the candidate-action level, identify which fixed action the threshold baseline uses, and formally distinguish conditional accepted risk from the per-original-item accepted-error indicator used in the paired decomposition.",
+    "sharpness": "The manuscript is strongest as a cautionary empirical case study showing that aggregate selective-risk gains can be entirely explained by task allocation. Its title and abstract are mostly restrained, but 'domain-driven risk reduction' still risks sounding general given only three benchmark families, one verifier model, and a domain-matched tie. The paper should foreground that the proposed mechanism has no demonstrated advantage over simple domain-aware ranking, depends on externally supplied labels, and fails to transfer as a global threshold. The 15-item prospective holdout is too small to support a broad replication claim. A sharper and more publishable scope would present a reusable audit protocol plus prespecified diagnostic criteria, validated across several heterogeneous mixtures.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "declarations": ""
+  },
+  "required_changes": [
+    "Resolve the acceptance-protocol contradiction by documenting the exact chronological procedure and rerunning the analysis if evaluation-panel scores were used to choose the policy threshold or exact accepted set.",
+    "Report actual end-to-end compute cost, including every generated action and verifier call required to make the decision, or implement and evaluate a sequential policy that incurs only the selected/acquired cost.",
+    "Clarify the number of unique prompts and all dependence across models and panels, then report uncertainty using prompt-level and model-panel-aware resampling. Include the clustered intervals currently mentioned but omitted.",
+    "Elevate the domain-matched top-k baseline to the primary scientific comparison and revise the contribution claim to acknowledge that the proposed policy provides no residual risk advantage at matched domain composition.",
+    "Provide complete tuning details: tuning-set sizes, sampling, target criterion, derivation of m=226, threshold value, tie handling, hyperparameter search, minimum-support rule, and confirmation that holdout correctness labels and score ranks were not used.",
+    "Replace the selected-action cost headline with a correctly scoped cost measure and include subject-model generation, self-consistency samples, verifier calls, and abstention costs.",
+    "Expand evaluation to additional independently sampled panels with enough observations per domain to estimate risk-coverage frontiers, rather than relying on a 15-item prospective holdout.",
+    "Add stronger task-aware and group-conditional selective baselines, including a domain-only router, per-domain verifier calibration or ranking, and a learned domain classifier when oracle benchmark labels are unavailable.",
+    "Describe correctness adjudication and benchmark construction in the manuscript sufficiently for independent reproduction, including exact task versions, item identifiers or sampling rules, answer normalization, code tests, ambiguity handling, and grader procedures.",
+    "Release an anonymous, self-contained evidence bundle and reconcile the manuscript's availability claim with metadata indicating that the release bundle and archival deposition are unresolved."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the locked-protocol description as a chronological tuning/evaluation algorithm and state whether any holdout score rank was used to obtain exactly 226 accepts; if so, rerun with a threshold fixed solely on tuning data.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The validity of the headline result depends on whether the acceptance boundary was genuinely fixed before evaluation.",
+      "text_only": false
+    },
+    {
+      "request": "Measure and report end-to-end decision cost, counting all candidate generations, self-consistency samples, and verifier calls actually executed.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Selected-action cost is not the operational compute cost when all actions must be run before selection.",
+      "text_only": false
+    },
+    {
+      "request": "Report prompt-clustered, model-panel-clustered, and two-way sensitivity intervals, with a clear account of unique versus repeated prompts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Row-level bootstrap intervals may be anti-conservative under repeated prompts and crossed model evaluations.",
+      "text_only": false
+    },
+    {
+      "request": "Make the domain-matched top-k comparator the primary baseline and add a domain-only routing baseline that does not use within-domain verifier scores.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current evidence indicates that task allocation, rather than the proposed score boundary, explains the aggregate improvement.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate routing when benchmark domain labels are unavailable, using a prespecified automatic domain classifier and accounting for its errors.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The practical conclusion requires domain observability, which is not guaranteed for real serving traffic.",
+      "text_only": false
+    },
+    {
+      "request": "Run adequately powered prospective replications with larger holdout sets and prespecified domain coverage requirements.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A 15-item holdout cannot establish stability, transfer, or a useful prospective risk-coverage frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, contributions, and conclusion to state explicitly that the policy ties a simple domain-matched baseline and that the positive result is conditional on observable domain labels.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "This aligns the paper's central claim with its strongest evidence and avoids implying a general verifier improvement.",
+      "text_only": true
+    },
+    {
+      "request": "Provide exact benchmark provenance, unique-prompt counts, tuning and holdout construction, correctness normalization, MBPP execution protocol, and ambiguity adjudication.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to assess leakage, dependence, label quality, or reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Separate accepted-risk differences from accepted-error-per-original-item differences and rename or reframe the latter throughout.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The two estimands answer different questions and should not be interpreted interchangeably.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on task-aware routing, mixture-of-experts gating, subgroup calibration, and group-conditional selective prediction, and verify all bibliographic metadata.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty claim cannot be judged without comparison to the most relevant routing and stratified-selection literature.",
+      "text_only": true
+    },
+    {
+      "request": "Remove the duplicated cost paragraph and consolidate repetitive audit tables while retaining the domain decomposition and prospective results.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The manuscript can be substantially shorter and clearer without losing evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Release an anonymous, documented evidence archive containing the ledgers, scripts, manifests, environment information, and commands required to regenerate every table and figure.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "declarations"
+      ],
+      "rationale": "Artifact-backed auditing is a central contribution, but the supplied metadata indicates that the public release object remains unresolved.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper contains a valuable and unusually honest diagnostic finding, but its main positive result is fully reproduced by a simpler domain-matched baseline. More importantly, the threshold-locking procedure, dependence structure, and operational cost accounting are not specified consistently enough to validate the headline comparison. The current work is therefore below the novelty and evidential bar of a selective fixed-decision ML or NLP conference, although a corrected audit paper could become useful.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The audit framing, negative domain result, and artifact orientation are potentially publishable in a software-systems journal. Substantial revision is required: the authors must resolve possible transductive acceptance selection, correct cost accounting, use dependence-aware inference, strengthen task-aware baselines, provide larger prospective evidence, and make the artifact accessible. These repairs remain compatible with the paper's core case-study scope but are scientific rather than editorial.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The acceptance boundary and cost estimand are internally inconsistent, while the strongest controlled baseline ties the proposed policy and the prospective evidence is underpowered."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

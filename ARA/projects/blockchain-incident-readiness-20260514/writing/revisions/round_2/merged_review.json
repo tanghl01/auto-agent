@@ -1,0 +1,232 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually explicit about its negative result and generally avoids presenting descriptive AUC values as confirmatory validation.",
+    "Separating the 25-row repair audit, 12-case joined benchmark, and 8-row legacy comparison slice is conceptually valuable and highlights how provenance and linkage choices affect benchmark interpretation.",
+    "The detailed repaired taxonomy is preferable to a single replay-success label and recognizes substantively different causes of replay failure.",
+    "The discussion gives a thoughtful account of the execution-state, oracle, liquidity, transaction-ordering, and cross-contract dependencies that make DeFi incident replay difficult.",
+    "The manuscript reports class counts, missingness, uncertainty intervals, gates, thresholds, and score definitions rather than hiding the severe limitations of the data."
+  ],
+  "weaknesses": [
+    "There is a central accounting contradiction: the paper defines a join failure as failure to obtain exactly one usable replay row and one usable readiness row, reports 15 join failures among 25 cases, but then claims that 12 cases satisfy the joined-benchmark condition j_i=0. Under the stated definitions, at most 10 cases can satisfy that condition.",
+    "The principal empirical claim that 24 of 25 labels changed is not supported by a complete case-level table showing inherited label, repaired label or admissible set, source evidence, normalization key, applied rule, and inclusion status. The 12-row table is insufficient to audit the main result.",
+    "The provenance-repair protocol is described at a high level but is not reproducible from the manuscript. The alias dictionary, episode-disambiguation rules, source precedence rules, exact contradiction-resolution logic, and underlying evidence matrix are unavailable.",
+    "The paper calls the changes label repair without establishing independent correctness. A deterministic reconciliation of the same local artifacts may produce relabeling, but it does not by itself demonstrate that the repaired labels are more accurate.",
+    "The 25-case AUC analysis uses only two positive cases. Its apparent resolution is limited to 46 positive-negative pairs, ordinary case bootstrap is fragile in this regime, and the wide intervals provide little evidence of stable ordering.",
+    "Effective AUC selects the better of a score and its negation. Even if raw and effective AUC happen to coincide here, this statistic can obscure directionally invalid measures and should not be the primary reported metric.",
+    "The ranking scores are functions of evidence availability, while the repaired outcomes themselves are assigned from overlapping evidence artifacts. This creates a serious risk of target leakage or circularity: better-documented cases may be more likely to receive a verified label and a high completeness score for the same underlying reason.",
+    "The audit-stage two-axis proxy sqrt(A_i P_i) is not the proposed joined-case model I_i X_i. Comparing its AUC to baselines does not evaluate the two-axis readiness construction described in the paper.",
+    "The two joined-case axes share replay-test presence and chain support, use strong hard gates, and collapse all cases into one cell. Consequently, the paper supplies no empirical evidence that the axes are separable, reliable, or preferable to a single completeness measure.",
+    "The requirement that confirmatory evaluation needs case-level counterfactual evidence is insufficiently justified. Counterfactual evidence may be useful for causal mechanism claims, but it is not ordinarily required to validate predictive discrimination against independently established outcomes.",
+    "The corpus selection process, incident universe, time range, source collection procedure, and reasons for choosing these 25 cases are not adequately specified, preventing assessment of selection bias and external validity.",
+    "Several quantities conflict with the supplied evidence history, including earlier constant-score and one-positive regimes. The manuscript labels these artifacts diagnostic but does not provide a complete lineage explaining exactly how each reported final number was derived."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction is clear about the narrowed audit contribution, which is commendable, but it still announces numerical findings whose provenance cannot be checked from the paper. Define the corpus sampling frame, explain what makes a label change a repair rather than a recoding, and distinguish benchmark credibility, predictive validity, and causal counterfactual validity. The contribution list should explicitly state that the two-axis construct receives no empirical validation here.",
+    "method": "",
+    "related_work": "The coverage of DeFi mechanics and dataset documentation is useful, but the benchmark-audit positioning needs a more systematic comparison with dataset debugging, entity resolution, record linkage, adjudication, and benchmark-contamination or label-leakage work. A comparison table could clarify what prior datasets expose at the case level and which new audit fields this paper adds. Several bibliographic keys also encode years inconsistent with their entries, and all metadata should be checked."
+  },
+  "required_changes": [
+    "Resolve the arithmetic and definitional inconsistency between 15 of 25 join failures and a 12-case benchmark requiring j_i=0, then regenerate every affected count, table, figure, and conclusion.",
+    "Provide a complete 25-case audit table containing canonical identifier, inherited label, repaired label or admissible set, source references, evidence components, join multiplicities, contradiction flag, applied repair rule, binary endpoint, and membership in every analysis slice.",
+    "Establish the validity of the repaired labels through independent expert adjudication, authoritative transaction-level evidence, or a sensitivity analysis over plausible reconciliation rules; otherwise rename them reconciled labels and weaken correctness claims.",
+    "Audit and eliminate outcome leakage by documenting which evidence fields determine labels and which determine each score. Recompute ranking results using features independent of label adjudication, or explicitly conclude that discrimination cannot be evaluated.",
+    "Replace ordinary bootstrap-only reporting with analysis appropriate to two positives, including raw AUC, exact pairwise counts and ties, stratified or positive-conditional resampling, and sensitivity to removing either positive case.",
+    "Clarify that the audit proxy is not an evaluation of the joined two-axis scorer and remove language that treats its AUC as evidence about the proposed two-axis readiness model.",
+    "Specify the corpus construction process, source universe, collection dates, inclusion and exclusion criteria, chain coverage, and representativeness limitations.",
+    "Provide executable or fully documented derivations for the final tables and explain the lineage from the conflicting upstream artifacts to the final repaired benchmark."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the join-failure and joined-benchmark counts and rerun all downstream analyses using one consistent row-disposition definition.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current definitions imply at most 10 successfully joined cases, whereas the paper reports 12. This directly undermines the central audit accounting.",
+      "text_only": false
+    },
+    {
+      "request": "Add a complete, source-linked 25-case audit appendix and a machine-readable evidence matrix.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The principal finding, 24 label changes, cannot be independently inspected or reproduced from the 12-row subset currently shown.",
+      "text_only": false
+    },
+    {
+      "request": "Validate repaired labels using independent adjudication or authoritative on-chain evidence, and report agreement and unresolved cases.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Rule-based reconciliation demonstrates consistency, not necessarily correctness; the term repair currently overstates what has been established.",
+      "text_only": false
+    },
+    {
+      "request": "Perform a leakage analysis mapping every label input and score input to its source artifact, then recompute results on non-overlapping evidence where possible.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Completeness may rank verified cases because the same documentation enables both verification and a higher score, producing circular rather than predictive association.",
+      "text_only": false
+    },
+    {
+      "request": "Report raw AUC, pairwise wins, losses and ties, leave-one-positive-out results, and uncertainty conditional on the extremely small positive class.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "With two positives, percentile case bootstrap and effective AUC are too fragile to characterize ranking stability adequately.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, and contribution statements to call the outputs reconciled labels unless independent correctness is established, and state explicitly that neither the joined scorer nor axis separation is empirically validated.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current wording remains stronger than the available evidence despite the manuscript's otherwise careful caveats.",
+      "text_only": true
+    },
+    {
+      "request": "Add a precise corpus datasheet describing case sampling, time range, source capture, versioning, exclusions, chain distribution, and licensing or availability.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Without a defined sampling frame, readers cannot judge selection bias, coverage, or reproducibility.",
+      "text_only": false
+    },
+    {
+      "request": "Separate evaluation of the joined scorer I_iX_i from the audit proxy sqrt(A_iP_i), and avoid referring to proxy results as two-axis readiness performance.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The two quantities use different inputs and mechanisms, so conflating them creates a construct-validity error.",
+      "text_only": true
+    },
+    {
+      "request": "Justify or remove counterfactual evidence as a universal prerequisite for confirmatory eligibility, distinguishing predictive, construct, and causal validation.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The stated requirement is not standard for predictive benchmark evaluation and currently makes the zero-confirmatory result partly definitional.",
+      "text_only": true
+    },
+    {
+      "request": "Compare the proposed axis scores against simple, non-leaky alternatives such as artifact count, provenance count, gate-free additive scores, and single-axis models on a benchmark with sufficient cell and outcome variation.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current corpus cannot show whether factorization, multiplication, duplicated features, or gates add value beyond general documentation completeness.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper has a potentially worthwhile benchmark-audit direction and is candid about its negative evidence, but the central sample accounting is internally inconsistent, the 24 label repairs are not auditable or independently validated, and the ranking analysis is vulnerable to leakage and a two-positive sample. These are scientific blockers rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable audit paper could emerge from this project, but it requires a new review cycle centered on a released case-level audit, reconciled accounting, independent label validation, leakage analysis, and statistically appropriate reanalysis. These changes are too fundamental for minor or ordinary major revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core audit is not reproducible, its join counts are internally inconsistent, and its repaired labels and descriptive AUCs lack independent, non-circular validation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 3,
+      "significance": 5,
+      "novelty": 5,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper has a potentially worthwhile benchmark-audit direction and is candid about its negative evidence, but the central sample accounting is internally inconsistent, the 24 label repairs are not auditable or independently validated, and the ranking analysis is vulnerable to leakage and a two-positive sample. These are scientific blockers rather than presentation defects.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A publishable audit paper could emerge from this project, but it requires a new review cycle centered on a released case-level audit, reconciled accounting, independent label validation, leakage analysis, and statistically appropriate reanalysis. These changes are too fundamental for minor or ordinary major revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript asks a narrow, practically relevant question and generally avoids presenting a two-dataset tabular study as a universal theory of selective prediction.",
+    "Freezing model fitting, calibration, and the test set while resampling only the threshold-selection subset is a useful design for isolating threshold-selection variability.",
+    "The paper reports undercoverage, overcoverage, absolute deviation, and selective risk separately, making the operational trade-off clearer than a single aggregate metric would.",
+    "The operating-point sweep across target coverages, confidence levels, subset sizes, models, and datasets is more informative than evaluating only one nominal target.",
+    "The native- versus matched-prevalence comparison appropriately reveals that the low-prevalence failures combine threshold noise with label-mixture mismatch.",
+    "The manuscript is unusually explicit about finite-pool sampling, ties, DKW saturation, and the heuristic rather than guaranteed status of the proposed rules."
+  ],
+  "weaknesses": [
+    "The binary score-equivalence proposition is mathematically false as written. The condition p(x)<p(x') does not imply a common ordering of entropy, margin uncertainty, or confidence uncertainty when the probabilities lie on different sides of 1/2. For example, p=0.1 and p'=0.4 satisfy p<p', but the former is more confident and has lower uncertainty. Moreover, all three uncertainty scores are decreasing, not increasing, functions of |p-1/2|. This invalidates the stated proposition and proof, although the intended retained-set equivalence can be repaired by ordering examples by |p-1/2|.",
+    "The handling of infeasible conservative ranks is incomplete. The definitions of the Wilson and Exact/Beta rules use a minimum over a set that may be empty for high target coverage, high confidence, and small m. DKW saturation is discussed explicitly, but analogous feasibility and saturation behavior for Wilson and Exact/Beta is not specified or reported.",
+    "The central empirical comparison is descriptive and narrow: it covers only five dataset-model settings derived from two primary datasets, with a fixed split, model, calibrator, and test set. This supports a conditional case study but provides weak evidence for defaults intended for practitioners.",
+    "The reported Monte Carlo intervals appear to aggregate thousands of resamples across heterogeneous fixed settings and target-confidence cells. The manuscript does not state how dependence, setting heterogeneity, or the distinction between Monte Carlo uncertainty and benchmark-level uncertainty is handled.",
+    "No paired uncertainty analysis is presented for differences between threshold rules, even though every rule can be evaluated on the same resampled selection subset. Marginal averages alone do not establish robust dominance or characterize the magnitude of paired trade-offs.",
+    "The comparison omits natural small-sample interval baselines explicitly acknowledged in the related work, including Jeffreys, Agresti-Coull, and mid-p rules. The evidence packet itself flags a possible Jeffreys-versus-Wilson reversal, making this omission material to the claimed conservatism frontier.",
+    "Selective risk comparisons are potentially confounded by achieved coverage: saying that the naive method is lower-risk while also noting that it undercovers does not provide a coverage-matched comparison. Risk-coverage curves, excess risk at matched realized coverage, or an explicitly instantiated utility are needed for a meaningful method comparison.",
+    "The order-statistic/Beta agreement is assessed mainly through standard deviations. Agreement of one moment does not demonstrate that the reference captures tail probabilities, bias, quantiles, or severe-undercoverage events, which are central outcomes in the paper.",
+    "Exact regeneration is not established. The manuscript refers to artifact paths and says seeds and manifests are maintained in outputs, while the supplied evidence identifies missing or non-co-located seed and split-manifest provenance and one upstream task reports partial success.",
+    "The related-work section contains a duplicated paragraph titled 'Coverage guarantees and interval estimation' and names RCPS, Learn-Then-Test, and betting-based methods without supplying corresponding citations in the provided bibliography."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation, inferential unit, and intended scope are stated clearly. However, the contribution list currently elevates the score-equivalence result despite its incorrect formal statement, and the phrase 'equivalent under matched target-coverage thresholding' should be conditioned on ranking by |p-1/2|, deterministic tie handling, and common posterior outputs. The practical-default language should also be softened until broader or stronger comparative evidence is supplied.",
+    "related_work": "The positioning against learned selective classifiers, calibration, conformal prediction, and finite-population sampling is broadly appropriate. Remove the duplicated final paragraph. Add precise citations for RCPS, Learn-Then-Test, confidence-sequence methods, and any transfer-informed betting claims. The paper should distinguish marginal binomial confidence intervals from simultaneous or familywise threshold-selection guarantees more formally. Given the evidence packet's indicated Jeffreys result, alternative interval rules cannot remain merely a passing mention if the frontier comparison is central.",
+    "preliminaries": "The basic coverage and selective-risk definitions are clear, but the terminology alternates among fresh-population coverage, fixed-test realized coverage, and finite-pool coverage. These estimands should be separately named. Define the exact sampling frame, pool sizes, whether resamples are independent across repetitions, the quantile convention, tie handling, empty acceptance behavior, and what happens when a conservative constraint has no feasible rank.",
+    "proof": "The proposition and proof must be replaced. A correct statement is that each uncertainty score is a strictly decreasing function of d=|p-1/2| on d in [0,1/2], with u_mar=1-2d and u_conf=1/2-d, while binary entropy is strictly decreasing in d away from d=0. Consequently, all three induce the same weak ordering by uncertainty and, with a shared deterministic rule for boundary ties, the same accepted sets at a fixed rank. The present implication based on p(x)<p(x') is false, and the proof states the wrong monotonic direction.",
+    "formalization": "The Wilson and Exact/Beta selected-rank sets can be empty, so the algorithms are not total functions as defined. Specify feasibility conditions and a common saturation or failure policy, and report its frequency separately from nominal attainment. Clarify whether the Beta construction is being interpreted as the distribution of population CDF mass at an order statistic or as a Clopper-Pearson interval for a binomial count; these are related but the inferential experiment must be stated carefully under the actual without-replacement protocol. If finite-population correction and Serfling bounds are mentioned, either give the exact diagnostic formula used in the tables or remove suggestions that the implemented rules are finite-pool-aware.",
+    "sharpness": "The manuscript's restraint is commendable, but the evidence does not yet justify practitioner-default claims. The strongest defensible conclusion is conditional: on these fixed splits and five model-dataset settings, increasingly conservative rank choices trade undercoverage for excess coverage. To support more, the paper needs paired analyses, tail-distribution diagnostics, alternative interval baselines, and stronger reproducibility evidence. The fixed-test design isolates one source of variation but also makes all inference conditional on one test realization; this limitation should be quantified rather than only acknowledged.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "rev01_multidataset_table": "",
+    "rev02_extension_table": "",
+    "rev02_fixed_model_table": "",
+    "rev03_prevalence_audit_table": "",
+    "rev03_quantile_baseline_table": "",
+    "rev03_sensitivity_table": "",
+    "rev04_matched_prevalence_table": "",
+    "rev04_method_comparison_table": "",
+    "rev04_noise_decomposition_table": "",
+    "rev04_score_equivalence_table": "",
+    "rev05_dataset_audit_table": "",
+    "rev05_operating_sweep_table": "",
+    "rev05_primary_setting_table": "",
+    "rev06_operating_sweep_table": ""
+  },
+  "required_changes": [
+    "Correct the binary score-equivalence proposition, proof, and all dependent wording throughout the paper.",
+    "Define and report infeasibility or saturation for Wilson and Exact/Beta rules, not only DKW, for every target-confidence-sample-size combination.",
+    "Provide paired comparisons between rules on identical resamples, including uncertainty for differences in undercoverage, overcoverage, and selective risk.",
+    "Add Jeffreys and at least one other credible small-sample interval baseline, or provide a compelling preregistered reason for excluding them; explicitly investigate the Jeffreys-versus-Wilson reversal flagged by the supplied evidence.",
+    "Evaluate the full distributional fit of the Beta/order-statistic reference using bias, quantiles, tail-event calibration, and graphical or numerical goodness-of-fit diagnostics rather than standard deviation alone.",
+    "Clarify how Monte Carlo intervals are computed and distinguish conditional resampling uncertainty, fixed-test uncertainty, between-setting heterogeneity, and any intended benchmark-level generalization.",
+    "Make selective-risk comparisons coverage-aware through paired risk-coverage curves, matched-realized-coverage comparisons, or a prespecified and sensitivity-analyzed utility.",
+    "Supply complete seeds, split manifests, environment information, artifact mapping, and failure logs sufficient for exact regeneration, and reconcile the partial-success status with the retained evidence.",
+    "Remove duplicated related-work text and add missing citations for the named modern risk-control frameworks."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the score-equivalence proposition and proof with a correct statement based on ordering by |p-1/2| and decreasing uncertainty, including explicit boundary-tie handling.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current proposition is false and is one of the paper's four stated contributions.",
+      "text_only": false
+    },
+    {
+      "request": "Specify a total algorithm for Wilson and Exact/Beta when no rank satisfies the lower-bound constraint, and report saturation or infeasibility rates across the entire sweep.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "rev04_method_comparison_table",
+        "rev06_operating_sweep_table"
+      ],
+      "rationale": "Undefined rank selection can affect precisely the small-sample, high-coverage regimes emphasized by the paper.",
+      "text_only": false
+    },
+    {
+      "request": "Add Jeffreys, Agresti-Coull or mid-p, and an appropriate finite-population-aware alternative to the paired threshold-rule comparison.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments",
+        "rev04_method_comparison_table",
+        "rev06_operating_sweep_table"
+      ],
+      "rationale": "The current baseline set is incomplete, and supplied artifacts suggest that an omitted Jeffreys rule may change the reported frontier.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired effect estimates and confidence intervals for rule differences using identical threshold-selection resamples, with results stratified by setting and target.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "rev04_method_comparison_table",
+        "rev06_operating_sweep_table"
+      ],
+      "rationale": "Aggregated marginal rates do not establish the stability or practical magnitude of comparative advantages.",
+      "text_only": false
+    },
+    {
+      "request": "Add distributional diagnostics comparing empirical realized-coverage distributions with the Beta reference, including tail probabilities and quantile calibration.",
+      "category": "new_figure",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "rev04_noise_decomposition_table"
+      ],
+      "rationale": "The paper's central explanatory claim concerns order-statistic uncertainty, but current evidence checks primarily one moment.",
+      "text_only": false
+    },
+    {
+      "request": "Provide coverage-aware selective-risk comparisons, preferably paired risk-coverage curves and risk comparisons at matched realized coverage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Raw selective risk cannot fairly rank methods that systematically attain different coverage.",
+      "text_only": false
+    },
+    {
+      "request": "Document the Monte Carlo interval construction and revise pooled uncertainty claims to account explicitly for fixed-setting dependence and heterogeneity.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "rev06_operating_sweep_table"
+      ],
+      "rationale": "The interpretation of intervals based on thousands of resamples depends on whether repetitions, targets, and settings are treated as independent inferential units.",
+      "text_only": false
+    },
+    {
+      "request": "Release or enumerate exact seeds, split manifests, artifact hashes, environment versions, and failed-regime logs, and distinguish exact regeneration from approximate reconstruction.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "rev05_primary_setting_table",
+        "rev05_dataset_audit_table"
+      ],
+      "rationale": "The evidence packet identifies incomplete provenance, which blocks verification of the repeated-resampling protocol.",
+      "text_only": false
+    },
+    {
+      "request": "Remove the duplicated related-work paragraph and add citations for RCPS, Learn-Then-Test, and the named betting or confidence-sequence frameworks.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The duplication is an editorial defect, while uncited comparisons make it difficult to assess the claimed distinction from stronger risk-control methods.",
+      "text_only": true
+    },
+    {
+      "request": "Revise default-oriented practitioner claims so that they remain explicitly conditional on the five audited fixed settings unless the empirical scope is expanded.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Two primary datasets and one fixed split per setting do not support broadly credible default recommendations.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper has a useful audit design and is written with appropriate caution, but a stated formal contribution is false, conservative rules are incompletely defined in potentially infeasible regimes, and the central frontier comparison lacks important baselines and paired statistical analysis. The evidence remains too narrow and conditionally reported for a top-tier conference contribution.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The underlying case study could become publishable after substantial but coherent repair: correct the formal result, complete the rule definitions, add missing interval baselines and paired analyses, validate the full Beta-reference behavior, make risk comparisons coverage-aware, and establish reproducibility. These changes fit the existing research question but require meaningful new analysis.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The score-equivalence theorem is false as stated, and the empirical comparison is not yet supported by complete rule definitions, essential baselines, paired inference, or reproducible provenance."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

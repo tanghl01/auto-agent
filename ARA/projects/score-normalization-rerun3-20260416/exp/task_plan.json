@@ -1,0 +1,168 @@
+{
+  "project_title": "Class-Conditional Score Normalization for Multiclass Selective Classification on Public Tabular Benchmarks",
+  "research_question": "Can class-conditional score normalization improve multiclass selective classification on public tabular benchmarks relative to raw confidence scores and standard global calibration methods?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Dataset Curation and Split Generation",
+      "type": "data",
+      "description": "Fetch a small public benchmark suite of multiclass tabular datasets from OpenML, filter by inclusion criteria, cap dataset size for local execution, preprocess features, and create reproducible train/validation/test splits with per-class support checks.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML dataset/task identifiers or OpenML search query parameters",
+        "Inclusion rules: tabular, >=3 classes, enough validation/test samples per class, <=10000 train rows and <=2000 eval rows after subsampling",
+        "Random seed and split ratios"
+      ],
+      "outputs": [
+        "dataset_manifest.csv with selected datasets and metadata",
+        "Per-dataset train/validation/test split files or parquet tables",
+        "preprocessing metadata for numeric/categorical columns",
+        "class distribution summary JSON"
+      ],
+      "success_criteria": "At least 15 public multiclass tabular datasets are successfully downloaded, validated, split reproducibly, and each retained dataset has no class with fewer than a predefined minimum number of validation/test examples after preprocessing.",
+      "estimated_compute": "low",
+      "code_hint": "Use openml/sklearn/pandas to query candidate datasets, infer numeric vs categorical columns, apply simple imputers plus ordinal/one-hot encoding metadata, stratify splits, optionally subsample oversized datasets, and save a manifest with dataset statistics."
+    },
+    {
+      "id": "task_02",
+      "name": "Tree-Based Baseline Training and Score Export",
+      "type": "baseline",
+      "description": "Train non-neural baseline tabular classifiers on every curated dataset and export validation/test class probability matrices needed for post-hoc selective scoring.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Curated train/validation/test splits from task_01",
+        "Preprocessing metadata",
+        "Model configs for LightGBM or XGBoost and RandomForest"
+      ],
+      "outputs": [
+        "Per-dataset fitted baseline model artifacts",
+        "validation_scores.npz and test_scores.npz containing logits or probabilities",
+        "baseline_predictive_metrics.json with accuracy and macro-F1"
+      ],
+      "success_criteria": "All selected datasets have completed runs for at least two baseline model families, with saved per-example class scores and no training job exceeding local memory limits.",
+      "estimated_compute": "medium",
+      "code_hint": "Train LightGBM/XGBoost and RandomForest with modest fixed hyperparameters, use sklearn pipelines for preprocessing, persist predicted probabilities for validation/test sets, and log training time plus predictive metrics."
+    },
+    {
+      "id": "task_03",
+      "name": "Compact Neural Tabular Model Training",
+      "type": "training",
+      "description": "Train one lightweight neural tabular classifier per dataset to test whether score normalization gains transfer beyond tree models, using GPU when helpful and early stopping to keep each run short.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Curated train/validation/test splits from task_01",
+        "Encoded tabular tensors and label mappings",
+        "Neural model config for a compact FT-Transformer or TabTransformer-style classifier"
+      ],
+      "outputs": [
+        "Per-dataset neural model checkpoints",
+        "validation_scores.npz and test_scores.npz for the neural model",
+        "training_logs.json with runtime, epochs, and best validation metrics"
+      ],
+      "success_criteria": "At least 80% of curated datasets complete neural training successfully, each single-dataset run finishes within 30 minutes, and saved validation/test class scores are available for downstream calibration and selective evaluation.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a compact transformer-style tabular classifier in PyTorch, batch datasets to fit 12GB VRAM, use mixed precision and early stopping, keep architecture small enough for <=10000 training rows, and save probabilities or logits for validation/test."
+    },
+    {
+      "id": "task_04",
+      "name": "Calibration and Class-Conditional Normalization Benchmark",
+      "type": "experiment",
+      "description": "Fit post-hoc scoring rules on validation outputs for each trained model and dataset, then apply them to test outputs to produce selective prediction curves and thresholded decisions.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Validation and test score files from baseline and neural models",
+        "Ground-truth labels for validation/test sets",
+        "Method definitions for raw max probability, margin, temperature scaling, vector scaling if feasible, classwise z-score normalization, and classwise quantile/percentile normalization"
+      ],
+      "outputs": [
+        "Per-method per-dataset selective evaluation tables",
+        "coverage_risk_curves.parquet",
+        "threshold_selection_results.json for target coverage and target risk settings",
+        "classwise_retention_tables.parquet"
+      ],
+      "success_criteria": "Every model-dataset pair yields complete selective metrics for all implemented scoring rules, and class-conditional normalization methods run without numerical failures on all datasets that meet minimum class-count thresholds.",
+      "estimated_compute": "low",
+      "code_hint": "Fit calibrators on validation scores only, transform test scores, compute retained predictions under threshold sweeps, and record selective risk, coverage, AURC/AURC-like summaries, target-risk violations, and per-class retention disparities."
+    },
+    {
+      "id": "task_05",
+      "name": "Imbalance and Data-Regime Ablations",
+      "type": "ablation",
+      "description": "Test when normalization helps most by stratifying results by class count, imbalance severity, and per-class validation sample size, and by optionally downsampling validation data to stress score-estimation stability.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Selective evaluation outputs from task_04",
+        "Dataset metadata from task_01",
+        "Optional reduced-validation variants generated from existing splits"
+      ],
+      "outputs": [
+        "ablation_summary.csv",
+        "subset_comparison_tables.json",
+        "validation_sample_size_sensitivity_curves.parquet"
+      ],
+      "success_criteria": "The script identifies whether gains are concentrated in specific regimes and produces interpretable subgroup summaries for at least imbalance severity, class count, and validation sample size.",
+      "estimated_compute": "low",
+      "code_hint": "Group datasets by imbalance ratio and class count, recompute normalization statistics under reduced validation sets if enabled, and compare normalized-vs-baseline gains with simple paired summaries."
+    },
+    {
+      "id": "task_06",
+      "name": "Cross-Dataset Statistical Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate all experiment outputs, run paired statistical tests, rank methods across datasets and model families, and generate final publication-ready tables and figures.",
+      "dependencies": [
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "Selective evaluation tables from task_04",
+        "Ablation outputs from task_05",
+        "Predictive metrics and dataset metadata from earlier tasks"
+      ],
+      "outputs": [
+        "final_results_summary.json",
+        "paired_test_results.csv",
+        "method_rankings.csv",
+        "figures for risk-coverage curves, win-loss plots, retention disparity plots, and subgroup analyses",
+        "paper_ready_tables.csv"
+      ],
+      "success_criteria": "The script produces a single reconciled result set with method rankings, uncertainty estimates, and figures that directly answer whether class-conditional normalization improves selective classification versus raw and globally calibrated baselines.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas/scipy/statsmodels/matplotlib-seaborn to compute paired Wilcoxon or bootstrap confidence intervals, average ranks, per-model-family summaries, and consistent plots saved to a results directory."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "scipy",
+      "openml",
+      "lightgbm",
+      "xgboost",
+      "torch",
+      "category-encoders",
+      "matplotlib",
+      "seaborn",
+      "pyarrow",
+      "statsmodels",
+      "tqdm"
+    ],
+    "data_sources": [
+      "OpenML public multiclass tabular datasets filtered to 15-30 small/medium tasks",
+      "Optional small public TableShift-overlapping tabular tasks if directly accessible with reproducible splits"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 240
+  }
+}

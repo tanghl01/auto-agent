@@ -1,0 +1,97 @@
+{
+  "project_title": "Missingness-Conditional Calibration for Reliable Tabular Uncertainty",
+  "research_question": "Does conditioning post-hoc calibration and selective prediction on missingness patterns improve reliability, subgroup calibration, and high-confidence failure detection relative to standard global calibration on existing tabular benchmark artifacts?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact audit and missingness profile extraction",
+      "type": "data",
+      "description": "Scan the existing local experiment outputs to identify datasets, splits, prediction artifacts, and any stored calibration/test scores that can be reused. Compute per-dataset and per-split missingness statistics, including fraction missing, pattern entropy, number of unique masks, mask cluster sizes, and whether missingness is degenerate enough to collapse conditional calibration. Save a manifest that flags which datasets are suitable for subgroup analysis and which require synthetic masking control.",
+      "dependencies": [],
+      "inputs": [
+        "Existing project artifacts under the current workspace (CSV/JSON/NPY/parquet/log files)",
+        "Existing split manifests and prediction/calibration outputs from prior runs",
+        "Dataset and split identifiers already present in the artifact tree"
+      ],
+      "outputs": [
+        "artifact_inventory.csv",
+        "missingness_stats_by_dataset_split.csv",
+        "eligible_datasets_manifest.json"
+      ],
+      "success_criteria": "The script identifies all reusable artifacts, produces a quantitative missingness table for every available dataset/split, and marks at least one benchmark regime where missingness is non-degenerate or requires a controlled masking extension.",
+      "estimated_compute": "low",
+      "code_hint": "Walk the projects/ tree, load existing tables and prediction files, infer dataset/split provenance, compute mask-level statistics from stored feature matrices or cached missingness indicators, and write a compact manifest for downstream reuse."
+    },
+    {
+      "id": "task_02",
+      "name": "Strong baseline and controlled missingness re-evaluation",
+      "type": "baseline",
+      "description": "Reuse stored predictions and labels to compare the proposed missingness-conditional calibrator against the strongest feasible post-hoc baselines without retraining base models. Evaluate global temperature scaling, isotonic or beta calibration where supported, plus one stronger comparator from the reviewer feedback such as Venn-Abers or Dirichlet calibration. On one representative dataset or cached split family, also apply semi-synthetic MCAR/MAR masking to create a non-degenerate control regime so the conditional method can be identified. Repeat calibration-size subsampling to measure sensitivity to calibration-set size and partitioning.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Stored out-of-fold calibration/test scores and labels from existing runs",
+        "Eligible dataset manifest from task_01",
+        "Calibration method definitions and calibration-set subsampling schedule",
+        "Optional cached feature matrices for applying semi-synthetic masking"
+      ],
+      "outputs": [
+        "baseline_comparison_by_dataset.csv",
+        "calibration_size_sensitivity.csv",
+        "controlled_missingness_results.csv",
+        "per_stratum_metrics.csv"
+      ],
+      "success_criteria": "The script produces paired comparisons for the baseline methods versus the conditional method, includes at least one strong comparator beyond temperature scaling, and yields quantitative evidence for calibration-size sensitivity plus one controlled missingness regime where the conditional signal is identifiable.",
+      "estimated_compute": "low",
+      "code_hint": "Load stored probabilities/logits, fit post-hoc calibrators only, generate per-dataset and per-stratum calibration/selective metrics, optionally inject synthetic masking on cached features for one compact control experiment, and compute paired deltas with confidence intervals."
+    },
+    {
+      "id": "task_03",
+      "name": "Final evidence synthesis and paper-ready figures",
+      "type": "analysis",
+      "description": "Aggregate the remediation outputs into publication-ready tables and figures. Report per-dataset and per-stratum performance with confidence intervals, subgroup reliability diagrams, risk-coverage curves, and a missingness-statistics table placed before the results. Make the summary explicit about where the claim is confirmatory versus descriptive, especially for datasets with degenerate missingness or weak conditional signal.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "artifact_inventory.csv",
+        "missingness_stats_by_dataset_split.csv",
+        "baseline_comparison_by_dataset.csv",
+        "calibration_size_sensitivity.csv",
+        "controlled_missingness_results.csv",
+        "per_stratum_metrics.csv"
+      ],
+      "outputs": [
+        "final_results_summary.csv",
+        "final_results_summary.json",
+        "table_missingness_statistics.csv",
+        "table_per_dataset_results.csv",
+        "figure_subgroup_reliability.png",
+        "figure_risk_coverage_by_stratum.png",
+        "figure_calibration_size_sensitivity.png"
+      ],
+      "success_criteria": "The script writes a complete reconciled results package with tables and figures that directly address the reviewer blockers: missingness statistics, per-dataset heterogeneity, calibration-size sensitivity, strong-baseline comparisons, and subgroup-specific reliability.",
+      "estimated_compute": "low",
+      "code_hint": "Merge all task outputs, compute paired bootstrap or Wilcoxon intervals where appropriate, stratify by missingness regime and dataset, generate compact summary plots, and emit a final machine-readable results bundle."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts in the current workspace",
+      "Optional semi-synthetic masking derived from cached public benchmark data already present locally"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

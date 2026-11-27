@@ -1,0 +1,138 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is clearly written and unusually explicit about the distinction between simulation-based hypothesis generation and empirical claims, which improves interpretability and reviewer confidence about what is and is not supported.",
+    "The factorial framing over task family, prompt complexity, and temperature is easy to follow, and the paper does a good job organizing its main message around conditional task-dependent response surfaces rather than a single global decoding heuristic.",
+    "The manuscript includes useful transparency about modeling assumptions, sensitivity checks, and limitations, and it repeatedly warns against overgeneralizing the results to real deployed LLMs.",
+    "The task taxonomy and cliff-based diagnostics are potentially useful as a conceptual scaffold for future empirical studies, especially for structuring follow-up experiments on decoding sensitivity."
+  ],
+  "weaknesses": [
+    "The main scientific limitation is that nearly all quantitative findings are induced by hand-specified response functions, so the central results are largely consequences of the simulator design rather than discoveries about LLMs.",
+    "The calibration procedure is under-specified: the paper references a small pilot and two external models, but provides no concrete details about model identities, prompt sets, sample sizes, evaluation procedures, or fit criteria.",
+    "The statistical analysis is not very meaningful in its current form because ANOVA, p-values, and effect sizes are computed over Monte Carlo draws from a single synthetic generator; these statistics can create an impression of empirical support that exceeds what the setup warrants.",
+    "The paper's significance is limited by the absence of a substantive empirical validation section. Without stronger grounding on real models and tasks, the simulator remains a plausible thought experiment rather than a convincing scientific contribution.",
+    "Several constructs are too coarse or partially circular, especially prompt complexity and the utility metric Q x D. The study bakes in task differences through functional choices, then recovers those same differences as results.",
+    "Some presentation choices still overstate the evidence despite the caveats, especially the title, abstract phrasing, and headline effect-size reporting, which may imply broader insight into LLM decoding than the evidence supports."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and well motivated, and it does a good job framing the practical question of task-dependent temperature choice. However, it still sets up a stronger problem-solution arc than the evidence ultimately supports. The paper should foreground earlier that the contribution is a simulator and not a study of model behavior, and it should reduce emphasis on actionable temperature guidance unless those recommendations are explicitly labeled as simulation outputs only. The contribution claiming 'tentative task-family-specific temperature ranges' is particularly risky without stronger empirical support.",
+    "related_work": "The related work section is coherent and situates the paper in the temperature/diversity literature reasonably well. That said, it would benefit from a sharper distinction between empirical studies of real LLMs and this paper's synthetic modeling approach. Right now, the section mostly motivates the simulator but does not sufficiently discuss prior methodology on simulation, synthetic benchmarking, or model-based sensitivity analysis. It would also help to clarify which cited findings directly informed parameter choices and which are only conceptual motivation.",
+    "method": "This is the core section and also where the main weaknesses lie. The simulator is specified clearly, which is a strength, but the justification for the specific functional forms and coefficients is too weak. The prompt-complexity variable is bundled from multiple factors and includes chain-of-thought and worked examples, which changes much more than 'complexity' and confounds interpretation. The stochastic model for variance is introduced conceptually, but the actual variance functions are not specified, making the generator incomplete for reproducibility. The diversity definitions are also uneven across task families and may not be comparable on a common scale. Most importantly, the calibration description is too vague to assess whether the simulator is plausibly grounded.",
+    "experiments": "The experiments section reads cleanly, but the empirical content is too thin relative to the claims. The external sanity check against two instruction-tuned models is potentially important, yet it is described only narratively and not reported as a real experiment with model names, prompts, metrics, or results. The ANOVA and correlation results are mathematically unsurprising given the simulator specification, so they add limited scientific value. More useful would be systematic validation showing whether real outputs exhibit similar cliff structures or task ordering. The utility optimization table is also problematic because Q x D encodes a very specific preference model that is not justified and yields awkward interpretations, such as math always having zero combined score at T=0 despite perfect quality.",
+    "discussion": "The discussion is appropriately cautious in many places and does a commendable job acknowledging conditionality. Still, the manuscript continues to present the brittle/constrained/robust taxonomy as a substantive finding, even though it is mostly embedded in the simulator design. The discussion would be stronger if it more explicitly separated designed assumptions, recovered simulator behavior, and externally supported observations. The limitations subsection is good, but some of those limitations are severe enough to affect acceptability, not merely future work.",
+    "conclusion": "The conclusion is appropriately restrained and one of the better sections in the paper. It accurately notes that the contribution is a transparent framework and a set of hypotheses rather than validated deployment guidance. However, the ending would be stronger if it directly acknowledged that the current paper does not yet establish that the proposed taxonomy or cliff locations track real model behavior in any robust sense, and therefore should be evaluated primarily as a methodological proposal."
+  },
+  "required_changes": [
+    "Substantially strengthen and fully specify the empirical calibration/validation component, including model names, datasets or prompt sets, sample sizes, evaluation methodology, and quantitative agreement with the simulator.",
+    "Reduce overclaiming in the title, abstract, introduction, and headline results so the paper is consistently framed as a simulator paper rather than a study of LLM decoding behavior itself.",
+    "Fully specify the simulation engine, including variance functions, diversity-generation mechanism, and calibration procedure, so the study is actually reproducible and auditable.",
+    "Reconsider the use and interpretation of ANOVA p-values/effect sizes on synthetic draws, or replace them with analyses that better match the paper's stated goal of sensitivity analysis.",
+    "Clarify and likely narrow the prompt-complexity construct, which currently bundles several qualitatively different interventions such as examples and chain-of-thought."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and contribution statements to make the paper's scope unambiguously about a synthetic sensitivity framework and hypothesis generation, not about observed LLM decoding behavior.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion",
+        "experiments"
+      ],
+      "rationale": "The current framing still implies stronger insight into real LLM behavior than the evidence supports. Tightening scope is necessary for fair scientific positioning.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a complete specification of the simulator, including the actual temperature/task-dependent noise model, how task representations r_i are sampled, how diversity is generated, and enough implementation detail for exact reproduction.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper claims transparency and reproducibility, but the current description leaves key parts of the generative process underspecified.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the calibration and external sanity-check section into a real quantitative validation experiment with named models, prompt/task subsets, scoring procedures, sample counts, and explicit fit or agreement metrics between simulator predictions and empirical outputs.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without substantive empirical grounding, the simulator's outputs are mostly reflections of design assumptions rather than evidence-bearing results.",
+      "text_only": false
+    },
+    {
+      "request": "Either remove inferential language around ANOVA p-values and significance or replace the analysis with sensitivity-oriented summaries better aligned with synthetic data, such as variance decompositions without null-hypothesis framing and calibration uncertainty analyses.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Classical significance tests on synthetic draws from one simulator are not the right evidentiary tool and risk overstating certainty.",
+      "text_only": false
+    },
+    {
+      "request": "Redefine or disentangle the prompt-complexity factor so that it does not conflate instruction length, exemplars, explicit constraints, and chain-of-thought in a single ordinal axis, or provide a strong justification for why such bundling is scientifically meaningful.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "introduction",
+        "discussion"
+      ],
+      "rationale": "The current factor is too composite to support clean interpretation of the reported weak complexity effect.",
+      "text_only": true
+    },
+    {
+      "request": "Justify the combined utility metric more carefully or supplement it with alternative trade-off analyses that do not collapse quality and diversity into a single multiplicative score.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current Q x D metric imposes a strong and somewhat arbitrary preference structure that creates odd artifacts, especially for exact-answer tasks.",
+      "text_only": false
+    },
+    {
+      "request": "Add a dedicated table or figure reporting the sensitivity-analysis outcomes more concretely, including how cliff locations, optima, and effect rankings shift under the perturbation and alternate-form assumptions already mentioned in text.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The paper claims robustness across alternate parameterizations, but the evidence is currently summarized only narratively.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify which parts of the brittle/constrained/robust taxonomy are assumptions embedded in the simulator versus results recovered from analysis, and tone down language that treats the taxonomy as an empirical discovery.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "This distinction is central to scientific honesty and would materially improve the paper's credibility.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is well written, but its main quantitative findings are largely artifacts of a hand-specified simulator with insufficient empirical validation, so the scientific claims are not yet strong enough for a top-tier conference."
+  }
+}

@@ -1,0 +1,77 @@
+\section{Method}
+
+This study audits a compressed chain-of-thought evaluation pipeline for sub-1B language models under a schema-aware protocol. The aim is not to estimate a general effect of compressed reasoning on small models, but to determine whether the benchmark stack executes validly enough for downstream reasoning scores to be interpretable. That distinction matters because chain-of-thought prompting and related decompositional methods have shown gains in larger models \citet{wei2022chain, kojima2022zeroshot, wang2023selfconsistency, zhou2023leasttomost, nye2021show, lewkowycz2022solving}, whereas small-model behavior is more sensitive to dataset format, prompt schema, tokenizer behavior, and decoding implementation \citet{kaplan2020scaling, hoffmann2022training, wei2022emergent, srivastava2023beyond}. In this setting, prompt compliance, generation integrity, and dataset loading are treated as explicit observables rather than hidden assumptions.
+
+The audited record contains 42 conditions spanning arithmetic reasoning on GSM8K \citep{cobbe2021training} and formal syllogistic reasoning aligned with proof-style benchmarks \citep{tafjord2021proofwriter}. The primary audit covers 18 conditions over three base model families, \texttt{EleutherAI/pythia-160m}, \texttt{EleutherAI/pythia-410m}, and \texttt{gpt2}, producing 14{,}400 per-example rows and 90 per-seed rows. A budget-parity extension adds 24 conditions and 7{,}740 per-example rows for \texttt{EleutherAI/pythia-410m} and \texttt{Qwen/Qwen2.5-0.5B-Instruct} under matched decoding budgets \citep{biderman2023pythia, radford2019language, yang2024qwen25}. The full condition inventory, including dataset source, prompt style, decoding regime, and first failure point, is enumerated in the reproducibility appendix table accompanying the archive. That appendix also records the exact loader calls, package versions, device configuration, and minimal reproduction script used to localize the loader failure; the methodological point of the present section is to distinguish intended conditions, logged outputs, and successfully executed stages.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overall evaluation pipeline. Dataset instances are loaded and normalized into task-specific schemas, prompts are rendered under direct-answer and compressed chain-of-thought conditions, generations are decoded under greedy or self-consistency regimes, and outputs are scored for exact match, parseability, marker usage, answer rate, and exact schema compliance. The audit separates model-side reasoning behavior from pipeline-side validity checks, because a failed load or empty decode invalidates all downstream scores.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Models, Tasks, and Prompt Conditions}
+
+The model set targets the sub-1B regime in which prompt-compressed reasoning is often assumed to be cheap but is not always well characterized. \texttt{gpt2}, \texttt{EleutherAI/pythia-160m}, and \texttt{EleutherAI/pythia-410m} are open base checkpoints at increasing scales, while \texttt{Qwen/Qwen2.5-0.5B-Instruct} provides an instruction-tuned comparison point near the upper end of the same range \citep{radford2019language, biderman2023pythia, yang2024qwen25}. GSM8K is used as the arithmetic benchmark, and syllogistic reasoning instances are used as the symbolic benchmark \citep{cobbe2021training, tafjord2021proofwriter}. This pairing is deliberate: if a failure appears across both tasks, it is less likely to reflect a benchmark-specific reasoning weakness than a shared pipeline problem. For sub-1B models, prior distillation-based approaches such as SCoTD and Fine-tune-CoT also suggest that teacher-generated rationales can unlock CoT-like behavior that prompt-only methods may not elicit, which further motivates separating schema-following from reasoning capacity in the protocol.
+
+Prompting conditions include direct-answer baselines and compressed chain-of-thought variants. Compression is defined operationally as a requirement that intermediate reasoning, when requested, be emitted in a short, schema-constrained format rather than unrestricted prose. The prompt suite therefore distinguishes three rendered styles: direct, compressed CoT, and verbose CoT. All examples are mapped to a canonical template with an input field, an optional rationale field, and a final answer field. If $x_i$ denotes the $i$th instance and $p(x_i;c)$ the rendered prompt under condition $c \in \mathcal{C}$, then the generation function is
+\begin{equation}
+y_i^{(c,s)} = G_{\theta_c}\!\left(p(x_i;c), s\right),
+\end{equation}
+where $G_{\theta_c}$ is the decoder under model parameters $\theta_c$ and decoding configuration $s$, including greedy decoding and sampled decoding for self-consistency \citep{wang2023selfconsistency}. Indexing outputs by condition and seed preserves the distinction between deterministic failure, stochastic variation, and valid generation.
+
+The sample allocation was chosen to separate isolated execution faults from systemic breakdown. The primary audit includes the full cross-product of benchmark, model, and prompt condition over repeated seeds. The parity extension fixes the inference budget so that self-consistency and greedy decoding can be compared on equal resource footing rather than by allowing one method to spend more tokens \citep{wang2023selfconsistency, chowdhery2022palm}. In the confirmatory archive, however, no stronger inference-time baseline is available under the same protocol, so the budget-parity component remains descriptive rather than decisive. This design is appropriate for audit purposes, but the present record remains diagnostic rather than confirmatory because the dominant failure occurs before any meaningful comparison can be made.
+
+\begin{table}[t]
+    \centering
+    \caption{Failure taxonomy used in the audit. Empty output is treated as a failure at generation time and propagates zeros through all downstream metrics.}
+    \label{tab:failure-taxonomy}
+    \begin{tabular}{lp{0.68\linewidth}}
+        \hline
+        Failure class & Operational meaning \\
+        \hline
+        Dataset-load failure & The benchmark cannot be materialized into examples, including legacy script rejection during \texttt{load\_dataset}. \\
+        Generation failure & The model/decoder emits no text, returns a decoding error, or produces an empty string. \\
+        Parse failure & Text is generated, but the task-specific answer extractor cannot recover a final answer. \\
+        Marker failure & Required compressed-reasoning markers or answer delimiters are absent or malformed. \\
+        Schema failure & The output does not satisfy the exact field structure required by the condition template. \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Schema-Aware Evaluation and Logged Metrics}
+
+The evaluation pipeline scores each output along task-level and infrastructure-level dimensions. Exact match is defined, for a dataset with $N$ examples under condition $c$, as
+\begin{equation}
+\mathrm{EM}(c) = \frac{1}{N} \sum_{i=1}^{N} \mathbf{1}\!\left[\hat{a}_i^{(c)} = a_i\right],
+\end{equation}
+where $\hat{a}_i^{(c)}$ is the extracted answer and $a_i$ is the gold answer. Exact match is the final scoring stage, not the primitive observable. If output extraction fails because the response is empty, malformed, or schema-incompatible, the example is logged as a failure before scoring and contributes a zero to exact match.
+
+The same logic applies to the audit metrics. Let $\phi_{\mathrm{ans}}(y)$ indicate whether an answer can be extracted from output $y$, $\phi_{\mathrm{parse}}(y)$ indicate whether the output conforms to the condition-specific grammar, $\phi_{\mathrm{mark}}(y)$ indicate whether the required reasoning or answer markers are present, and $\phi_{\mathrm{schema}}(y)$ indicate whether every required field appears in exactly the expected format. Then
+\begin{equation}
+M_{\phi}(c) = \frac{1}{N} \sum_{i=1}^{N} \mathbf{1}\!\left[\phi\!\left(y_i^{(c)}\right)=1\right].
+\end{equation}
+When $y_i^{(c)}$ is empty, all four indicators evaluate to $0$. In other words, empty output is not treated as partially correct or partially parseable; it is a hard failure that collapses answer rate, parseability, marker rate, and schema compliance simultaneously. These metrics are intended to disambiguate format following from reasoning performance in a functioning pipeline, even though the present archive does not contain a functioning run. A practical implementation would therefore include pre-flight checks for device placement, nonempty decode, and answer-marker emission, with structured failure codes logged at each stage.
+
+Zero-token anomalies are defined as outputs with decoded length $|y|_{\mathrm{tok}}=0$. Generation length is tracked explicitly because chain-of-thought methods are only meaningful if some text is produced \citep{wei2022chain, nye2021show, wang2023selfconsistency}. For condition $c$,
+\begin{equation}
+T(c) = \sum_{i=1}^{N} |y_i^{(c)}|_{\mathrm{tok}}.
+\end{equation}
+In the audited record, all 42 conditions have $T(c)=0$. That is not a substantive statement about reasoning quality; it is evidence that the evaluation stack never reached a valid generation stage. Accordingly, any condition with zero-token output is treated as invalid for reasoning inference, regardless of its nominal benchmark score.
+
+\subsection{Budget-Parity Comparison and Failure Localization}
+
+A secondary component of the protocol tests whether decoding strategy could matter when inference budgets are matched. Self-consistency is intended to marginalize over multiple reasoning paths rather than commit to a single greedy trace \citep{wang2023selfconsistency}. To avoid a compute confound, the parity protocol assigns each condition a fixed token budget $B$ and requires budget-normalized decoding:
+\begin{equation}
+\ell_g \approx K \, \ell_s \leq B,
+\end{equation}
+where $\ell_g$ is the expected length of a greedy sample, $\ell_s$ is the expected length of a sampled trace, and $K$ is the number of samples aggregated under self-consistency. This comparison is interpretable only if non-empty generations exist. In the present record, the parity comparison is not informative about decoding strategy because both sides of every matched pair fail before emitting usable text.
+
+The rerun protocol localizes this failure by separating three stages: dataset loading, prompt rendering, and generation. A run is considered valid only if the dataset loads successfully, the prompt renders successfully, and decoding produces non-empty text that satisfies the required schema. Formally, for benchmark $d$ and condition $c$,
+\begin{equation}
+V(c,d) = \mathbf{1}\!\left[\psi_{\mathrm{load}}(d)=1 \land \psi_{\mathrm{gen}}(c)=1 \land M_{\phi_{\mathrm{schema}}}(c) > 0\right],
+\end{equation}
+where $\psi_{\mathrm{load}}(d)$ denotes successful dataset materialization and $\psi_{\mathrm{gen}}(c)$ denotes successful passage from prompt rendering to non-empty decoded text. The targeted rerun reproduced a loader-level \texttt{RuntimeError} triggered during \texttt{load\_dataset}, with the message ``Dataset scripts are no longer supported, but found \texttt{piqa.py}''. In the audited execution path, the GSM8K and syllogism conditions were routed through a shared benchmark-loading chain that resolved a legacy script-style dataset module before any model was queried; the failure therefore precedes both prompting and decoding. The error is specific to the benchmark loader chain, not to GSM8K or syllogistic prompting themselves, although the presence of \texttt{piqa.py} indicates that the shared loading infrastructure rather than the task prompts is the source of the incompatibility.
+
+The environment details, package versions, and minimal reproduction script are recorded in the supplementary artifact bundle alongside the condition-level audit table. Those records are part of the reproducibility package because the central claim here is methodological: when the benchmark loader fails before generation, downstream zeros cannot be interpreted as evidence for or against compressed chain-of-thought behavior in sub-1B models.

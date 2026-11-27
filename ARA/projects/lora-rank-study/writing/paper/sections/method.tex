@@ -1,0 +1,70 @@
+\section{Method}
+
+\subsection{Problem Formulation and Rank-Controlled Adaptation}
+
+We study few-shot text classification as supervised adaptation from a pretrained encoder to a target label space under severe annotation scarcity. Let $\mathcal{D}=\{(x_i,y_i)\}_{i=1}^{N}$ denote a task-specific training set, where $x_i$ is an input text sequence and $y_i \in \{1,\dots,C\}$ is a class label. For each benchmark, we construct balanced few-shot subsets by sampling exactly $k \in \{10,25,50,100\}$ labeled examples per class, so that the total training size is $N = kC$. Sampling is class-stratified and seed-controlled: within each class, examples are drawn without replacement from the task's training split, class counts are held equal across labels, and the resulting subset is fixed by the run seed. The backbone model is \texttt{distilbert-base-uncased}, a compact Transformer encoder derived from BERT through distillation \citep{sanh2019distilbert, devlin2019bert}. Rather than updating all backbone parameters, we adapt the model with Low-Rank Adaptation (LoRA), which injects trainable low-rank matrices into selected linear transformations while keeping the pretrained weights frozen \citep{hu2021lora}. This choice follows a broader line of parameter-efficient transfer methods, including adapters \citep{houlsby2019parameter}, prefix tuning \citep{li2021prefix}, prompt tuning \citep{lester2021prompt}, and BitFit \citep{benzaken2022bitfit}, but the present analysis treats LoRA rank as the principal capacity-control variable in the few-shot regime.
+
+Formally, for a pretrained weight matrix $W_0 \in \mathbb{R}^{d \times m}$, LoRA replaces the trainable update $\Delta W$ with a low-rank decomposition,
+\begin{equation}
+W = W_0 + \Delta W = W_0 + BA,
+\end{equation}
+where $A \in \mathbb{R}^{r \times m}$, $B \in \mathbb{R}^{d \times r}$, and $r \ll \min(d,m)$ is the LoRA rank. In this parameterization, adaptation is constrained to an $r$-dimensional subspace, so increasing $r$ enlarges the effective hypothesis class while preserving the inductive bias of the frozen pretrained encoder. Rank is therefore treated as an explicit regularization knob whose effect may depend on the number of labeled examples per class. When $k$ is small, a high-rank update can fit idiosyncratic lexical cues; when $k$ increases, the same rank may permit a richer task-specific reorientation of the representation space. The methodological premise is thus that rank should be selected relative to the supervision budget rather than fixed a priori across all datasets and shot levels.
+
+The classifier head maps the contextual representation of the input to class logits. If $h(x_i) \in \mathbb{R}^{d}$ denotes the pooled encoder representation for example $x_i$, the predictive distribution is defined as
+\begin{equation}
+p_\theta(y_i=c \mid x_i) = \frac{\exp(w_c^\top h(x_i) + b_c)}{\sum_{c'=1}^{C}\exp(w_{c'}^\top h(x_i) + b_{c'})},
+\end{equation}
+where $\theta$ contains the classifier parameters together with the LoRA matrices. The learning problem is standard multiclass classification; the restriction lies in limiting the trainable deformation of the pretrained encoder by low-rank structure. This design keeps the adaptation mechanism interpretable: the classifier head alone is often too limited under domain shift, while full fine-tuning can introduce excessive variance in low-data settings, so LoRA offers a middle ground in which adaptation capacity is directly parameterized by $r$ \citep{hu2021lora}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overview of the experimental pipeline. A pretrained \texttt{distilbert-base-uncased} encoder processes each input sequence, LoRA modules inject low-rank trainable updates into the frozen backbone, and a task-specific classification head produces label probabilities. The validated protocol varies the labeled examples per class across 10, 25, 50, and 100 and evaluates rank selection under three random seeds on public English classification benchmarks.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Datasets, Few-Shot Sampling, and Experimental Design}
+
+The study centers on three public English benchmarks chosen to span topic classification, emotion recognition, and sentiment analysis. Specifically, we use \texttt{ag\_news} for four-way news topic classification, \texttt{emotion} for six-way affect classification derived from the CARE corpus \citep{saravia2018carer}, and \texttt{sst2} for binary sentiment classification from the Stanford Sentiment Treebank benchmark distributed through GLUE \citep{socher2013sst, wang2019glue}. These tasks differ in label granularity and lexical regularity: \texttt{ag\_news} exhibits relatively stable topical markers, \texttt{emotion} requires finer affective distinctions, and \texttt{sst2} foregrounds sentiment polarity under short-text variability.
+
+For each dataset, we define four few-shot regimes with $k \in \{10,25,50,100\}$ labeled examples per class and repeat each configuration with three random seeds, namely 42, 123, and 456. Across the three datasets, four shot levels, and three seeds, this yields 36 canonical dataset-split configurations. The resulting training sizes vary by task because the number of classes differs, producing 40, 100, 200, and 400 training examples for \texttt{ag\_news}; 60, 150, 300, and 600 for \texttt{emotion}; and 20, 50, 100, and 200 for \texttt{sst2}. By preserving class balance within each sampled subset, the protocol isolates the interaction between rank and available supervision from confounding changes in class priors. Fixed seeds separate systematic rank effects from variance attributable to stochastic sample composition, a concern that is especially acute in few-shot NLP evaluation \citep{schick2021pet, schick2021small}.
+
+The protocol is intended to be auditable at the level of split construction, model configuration, and runtime environment. The recovered experimental record ties each run to a protocol hash and records the sampled indices, backbone, rank, and environment pins in a manifest, while the accompanying scripts check that each train/test parquet file conforms to the expected text-and-label schema. This provenance layer does not expand the empirical claims; it defines the unit of recovery and the scope of the validated evidence.
+
+Training proceeds by minimizing the average cross-entropy loss over each few-shot training set,
+\begin{equation}
+\mathcal{L}(\theta) = - \frac{1}{N}\sum_{i=1}^{N}\sum_{c=1}^{C}\mathbb{I}[y_i=c]\log p_\theta(y_i=c \mid x_i).
+\end{equation}
+The objective is conventional, but it is held fixed across conditions so that observed differences can be attributed to changes in adaptation capacity and data availability rather than to altered training targets. The experiment therefore treats LoRA rank as the primary intervention while keeping the backbone architecture, task formulation, and loss function stable. The recovered slice reported below is limited to \texttt{ag\_news} at 10-shot with \texttt{full\_ft}, \texttt{lora\_r2}, and \texttt{lora\_r8}; broader rank and dataset conclusions are not supported by the validated record and are therefore left as future work.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the validated experimental protocol. The canonical design spans 36 configurations formed by combining three datasets, four shot levels, and three random seeds.}
+\label{tab:method_protocol}
+\begin{tabular}{ll}
+\hline
+Component & Specification \\
+\hline
+Backbone encoder & \texttt{distilbert-base-uncased} \\
+Adaptation strategy & LoRA on a frozen pretrained encoder \\
+Core datasets & \texttt{ag\_news}, \texttt{emotion}, \texttt{sst2} \\
+Shot values per class & 10, 25, 50, 100 \\
+Random seeds & 42, 123, 456 \\
+Canonical configurations & $3 \times 4 \times 3 = 36$ \\
+Validated slice & \texttt{ag\_news}, 10-shot, \texttt{full\_ft}/\texttt{lora\_r2}/\texttt{lora\_r8} \\
+Primary reported metric & \texttt{test\_accuracy} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Logic, Reproducibility, and Audit-Aware Analysis}
+
+The methodological contribution of this paper lies not only in the experimental setup but also in how evidence is delimited and interpreted. The validated record is intentionally narrow: the recovered benchmark slice with seed-level metrics is limited to \texttt{ag\_news} at 10-shot, covering \texttt{full\_ft}, \texttt{lora\_r2}, and \texttt{lora\_r8} under three matched seeds, with \texttt{test\_accuracy} as the primary metric. For that slice, \texttt{lora\_r2} is descriptively close to \texttt{full\_ft} and slightly above \texttt{lora\_r8}; however, the evidence base remains too limited to support a broad rank-selection rule across datasets, shot budgets, or PEFT families. Accordingly, the present paper treats those comparisons as benchmark-conditional observations rather than general claims. No calibration, threshold-sensitive, or class-imbalance-sensitive metrics are reported in the recovered slice, so the present analysis is restricted to accuracy-based comparisons.
+
+To analyze rank as a regularization variable, we conceptualize generalization performance as a function of both rank and supervision budget,
+\begin{equation}
+\mathrm{Perf} = f(r,k,d,s),
+\end{equation}
+where $r$ denotes LoRA rank, $k$ the number of labeled examples per class, $d$ the dataset identity, and $s$ the random seed. This expression is not a parametric model to be estimated directly; rather, it formalizes the dependency structure that governs the comparisons. A rank value cannot be judged in isolation because its suitability depends jointly on sample size, task structure, and split realization. The analysis therefore aligns LoRA with classical model-selection logic: capacity must be interpreted relative to the effective amount of information available in the training sample.
+
+The broader literature provides context for why this framing is useful. Full-model pretraining and fine-tuning established strong baselines for language understanding \citep{devlin2019bert}, while compressed encoders such as DistilBERT made deployment more practical without abandoning Transformer-based representations \citep{sanh2019distilbert}. Subsequent work showed that competitive transfer can often be achieved by tuning only small subsets of parameters or by learning continuous prompts and prefixes \citep{houlsby2019parameter, li2021prefix, lester2021prompt, benzaken2022bitfit}. In parallel, few-shot classification research emphasized the instability of low-resource evaluation, the importance of prompt or pattern design, and the promise of representation-based alternatives such as SetFit \citep{schick2021pet, schick2021small, tunstall2022setfit, karimimahabadi2022promptfree, zhang2021fewsample}. The present method synthesizes these strands into a deliberately constrained protocol: a single pretrained backbone, a single parameter-efficient adaptation family, three validated public benchmarks, four shot levels, and three fixed seeds. Such restraint is methodologically advantageous because it permits rank to function as the central explanatory variable while preserving transparency about which parts of the empirical record are fully audited and which remain provisional.

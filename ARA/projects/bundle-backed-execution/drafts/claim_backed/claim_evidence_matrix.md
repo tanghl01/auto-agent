@@ -1,0 +1,9 @@
+# Claim Evidence Matrix
+
+This matrix is draft-only. Use only allowed claims for candidate manuscript prose.
+
+| Claim ID | Candidate claim | Allowed reason | Evidence artifacts | Human action |
+| --- | --- | --- | --- | --- |
+| aira-production-runner-c1 | The AIRA production-local runner executed a policy-checked local experiment plan with explicit profile gating, resource bounds, failure isolation, and materialized artifacts. | confirmed-with-reproduction | `artifacts/reproduction_status.json`<br>`artifacts/policy_report.json`<br>`artifacts/execution_trace.json`<br>`artifacts/task_summary.json`<br>`artifacts/provenance.json`<br>`artifacts/run_ledger_entry.json` | TODO: verify and rewrite |
+| aira-production-evaluation-c1 | The AIRA production evaluation pass emitted deterministic metrics, ablation matrix, error taxonomy, statistical tests, and machine-readable report summaries for the production-local bundle. | confirmed-with-reproduction | `artifacts/reproduction_status.json`<br>`artifacts/production_evaluation/metrics.json`<br>`artifacts/production_evaluation/ablation_matrix.json`<br>`artifacts/production_evaluation/error_taxonomy.json`<br>`artifacts/production_evaluation/statistical_tests.json`<br>`artifacts/production_evaluation/report_summary.json` | TODO: verify and rewrite |
+| aira-production-ara-handoff-c1 | The AIRA production-local output exposes ARA dispatch and validation through research_lab.yaml metadata and the aira_result_bundle contract only. | confirmed-with-reproduction | `artifacts/reproduction_status.json`<br>`artifacts/ara_handoff.json`<br>`artifacts/reproducibility_notes.md`<br>`memory/production_index/memory_index.json`<br>`artifacts/production_evaluation/metrics.json`<br>`artifacts/production_evaluation/report_summary.json` | TODO: verify and rewrite |

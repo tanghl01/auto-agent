@@ -1,0 +1,70 @@
+{
+  "project_title": "Targeted Revision Remediation for Decision-Boundary Instability in Automated Paper Self-Review",
+  "research_question": "Under a leakage-free evaluation protocol, does a simple boundary-based flip predictor remain meaningfully useful relative to strong artifact-based baselines, and are its gains statistically robust enough to support a narrower publishable claim?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Leakage-Free Baseline And Protocol Repair",
+      "type": "baseline",
+      "description": "Run a compact, leakage-free reevaluation using only pre-perturbation features and a proper grouped train/validation/test or nested grouped cross-validation protocol. Compare the original boundary logistic model against high-yield baselines requested by review: margin-only logistic, perturbation-family/template baseline, family-plus-margin baseline, and an ablation that excludes canonical replay examples. Save fold-level predictions, split manifests, and metric summaries so the evaluation artifact is fully auditable.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local artifact table with one row per perturbation replay and columns for original margin, perturbation family/template identity, flip label, canonical replay flag, group identifiers for paper/trace, and any previously used features",
+        "Existing local split definitions if available; otherwise grouped split metadata derivable from paper/trace IDs",
+        "Current accept/reject threshold and prior experiment manifests or result files"
+      ],
+      "outputs": [
+        "Leakage-free prediction table with fold assignment, model name, true flip label, predicted score/probability, and group ID",
+        "Auditable split manifest showing train/validation/test membership by group",
+        "Metric table for each model and condition including AUROC, AUPRC, Brier score, ECE, mean predicted probability, and optional calibration curve bins",
+        "Ablation results for canonical-replay-excluded subset",
+        "Protocol note file listing exactly which features were permitted and confirming exclusion of perturbed-score-derived quantities such as delta_ij"
+      ],
+      "success_criteria": "All compared models run from existing local artifacts without retraining large models; no perturbed-outcome-derived feature is used; grouped evaluation prevents paper-level leakage; requested strong baselines are present; canonical replay exclusion results are produced; all outputs are saved in a reproducible manifest-backed format.",
+      "estimated_compute": "low",
+      "code_hint": "Single script loads cached experiment CSV/JSON/parquet artifacts, validates allowed feature columns, constructs grouped folds, fits lightweight sklearn models or deterministic baselines, reruns a compact nested selection if needed, evaluates on held-out folds, and writes per-example predictions plus metric tables."
+    },
+    {
+      "id": "task_02",
+      "name": "Uncertainty, Calibration, And Paper-Ready Synthesis",
+      "type": "analysis",
+      "description": "Aggregate task_01 outputs into inferential evidence and paper-ready figures. Compute fold-level and/or grouped bootstrap confidence intervals, paired significance tests for boundary model versus simpler logistic and family-plus-margin baselines, and a calibration analysis that either applies post hoc calibration on validation folds with proper held-out evaluation or explicitly narrows the interpretation to ranking-only utility if calibration remains poor. Produce the final remediation table/figure set and a concise claim-discipline summary distinguishing confirmatory from descriptive findings.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Per-example prediction outputs from task_01",
+        "Fold-level metric tables and split manifests from task_01",
+        "Optional existing paper table/figure templates for metric naming consistency"
+      ],
+      "outputs": [
+        "Final summary table with mean metrics, confidence intervals, and paired comparison results",
+        "Calibration table reporting pre- and post-calibration metrics or an explicit ranking-only conclusion if calibration is not supportable",
+        "Figure set such as ROC/PR comparison, confidence-interval forest/bar plot, and reliability diagram",
+        "Short machine-readable claims summary marking each result as confirmatory or descriptive and stating the narrowed deployment claim if needed"
+      ],
+      "success_criteria": "The paper gains quantitative uncertainty estimates, a direct materiality test versus the simple baseline, a defensible calibration interpretation, and a compact figure/table package that directly addresses the identified blockers without expanding scope beyond existing artifacts.",
+      "estimated_compute": "minimal",
+      "code_hint": "Single script reads prediction files, computes grouped bootstrap or fold-based confidence intervals, runs paired tests or paired bootstrap deltas between models, performs optional Platt/isotonic calibration using validation-fold predictions only, generates matplotlib/seaborn figures, and writes a final CSV/JSON plus publication-ready PNG/PDF outputs."
+    }
+  ],
+  "expected_total_tasks": 2,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "json"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, replay result tables, split manifests, paper tables, and logs already present in the repository or prior output directories",
+      "No new public dataset download; if an artifact is missing, regenerate only from existing local cached outputs rather than fresh model inference"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 35
+  }
+}

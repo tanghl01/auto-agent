@@ -1,0 +1,183 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually explicit about its narrow scope: it consistently distinguishes a measurement note from a new compression method or broad benchmark claim.",
+    "Separating nominal retention, pre-wrap retained tokens, and post-template reader-visible tokens is conceptually useful and exposes the substantial saturation induced by the 512-token reader cap.",
+    "The paired HotpotQA design is appropriate for comparing the 0.25 and 0.40 conditions, and the reported bootstrap intervals indicate that the observed EM and F1 differences are unlikely to be sampling noise within this audit sample.",
+    "The full-budget and random-retention results appropriately weaken the simplistic interpretation that more retained tokens necessarily improve quality.",
+    "The matched-budget BM25 diagnostic is valuable: it demonstrates that content selection can dominate length accounting and therefore acts as an important negative control on the paper's central measurement narrative.",
+    "The manuscript reports calibration failures rather than hiding them, and the condition-controlled grouped analysis is substantially more informative than the headline single-feature comparison.",
+    "The writing is generally clear, careful, and reproducibility-oriented, with concrete descriptions of the model, tokenizer, prompt, decoding, batching, and metric normalization."
+  ],
+  "weaknesses": [
+    "The central reader-visible quantity is described as an estimate constructed by separately tokenizing prompt components. Subword tokenization is not generally additive across concatenated strings, and special tokens, separators, whitespace, truncation direction, and the question-dependent prefix can affect exact boundaries. The paper does not validate the estimate against the actual 512-token input IDs passed to the model. This is a serious issue because the central contribution is measurement accuracy.",
+    "The principal 0.25-versus-0.40 comparison changes both visible length and retained content, so it cannot identify an effect of token count. The manuscript acknowledges this, but the empirical contribution consequently remains largely descriptive.",
+    "The evidence is limited to training-split samples, one small reader, one prompt template, one context-window cap, and mostly elementary controls. This is insufficient to support a top-tier methodological recommendation about prompt-compression evaluation beyond the particular artifact.",
+    "The strongest regression result, AUROC 0.9460 for reader-visible tokens, is heavily vulnerable to dataset and budget confounding. The condition-controlled analysis reduces the gain to only 0.0087 AUROC and 0.0146 AUPRC, but uncertainty intervals or paired statistical comparisons for these increments are not reported.",
+    "Leave-one-dataset-out evaluation with only two datasets provides just two domain transfers. Pooling their predictions into a single AUROC/AUPRC can conceal asymmetric transfer performance and does not support a general out-of-domain claim.",
+    "The regression table contains five rows per source example, including the 0.85 reference row used to define labels. The manuscript does not sufficiently analyze how reference rows, deterministic budget ordering, visible-token saturation, and repeated conditions make the event-ranking problem easier or distort prevalence.",
+    "Using class-weight-balanced logistic regression naturally produces probabilities that do not reflect the original event prevalence unless corrected or recalibrated. The severe calibration failure is therefore partly induced by the fitting objective, yet this is not explained. The isotonic result is also uninterpretable without a clearly separated calibration set or nested cross-validation.",
+    "Uncertainty reporting is incomplete. There are no confidence intervals for the conditioned model comparisons, BM25-versus-control differences, full budget sweep, or random-retention results. A single random-retention realization may confound the reported comparison with selector randomness.",
+    "The BM25 evidence-overlap metric is underdefined. It is unclear what constitutes the source answer-evidence proxy, how overlap is computed, and why overlap recall is unavailable for head and random controls. This prevents a fair mechanism comparison.",
+    "The evidence packet notes rare BM25 budget errors as large as approximately 0.136 despite small mean error, whereas the manuscript emphasizes only average achieved-budget agreement. Tail adherence should be reported because matched-budget validity is central to this diagnostic.",
+    "Latency measurements around GPU generation are not adequately specified for trustworthy systems conclusions: synchronization, warm-up, hardware, precision, number of runs, and variability are omitted. The approximately 20 ms per-example values are therefore difficult to interpret or reproduce.",
+    "The contribution is modest and the manuscript is repetitive. The same numerical results and caveats recur throughout the abstract, introduction, method, experiments, discussion, and conclusion, obscuring the relatively small amount of distinct evidence."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction frames the scope responsibly and clearly distinguishes nominal, pre-wrap, and reader-visible accounting. However, it is too long and previews nearly every result multiple times. The contribution list should foreground the exact technical measurement protocol and its validation rather than presenting the exploratory risk model as a co-equal contribution. Claims that retained-token reporting improves transparency are reasonable, but claims about informative regression-risk ranking should be qualified by the much smaller condition-controlled increment. The introduction should also state immediately that the reader-visible quantity is currently an accounting estimate rather than an exact extraction from the model input.",
+    "related_work": "The coverage of RAG and prompt compression is broadly appropriate, but the section is organized mostly as a list of systems. It should compare the proposed accounting fields directly with the token-budget and post-tokenization reporting already used by each cited compressor. Without such a comparison, novelty relative to existing evaluation practice is difficult to assess. Related work should also discuss tokenizer boundary effects, exact prompt-length instrumentation, truncation behavior in Hugging Face tokenizers, and evaluation protocols for rare-event prediction under domain shift. The calibration discussion should address class weighting and prior-probability correction.",
+    "preliminaries": "The relevant setup appears in the method section rather than a separate preliminaries section. Definitions of nominal ratio, pre-wrap count, visible count, and visible share are mostly understandable, but the visible-count definition is not operationally exact. The paper should define the complete serialized prompt, whitespace and separators, special-token handling, truncation side, padding behavior, and whether question tokens are included in the prefix count. Most importantly, it should compute context visibility from the exact final tokenization supplied to the reader, ideally using offsets or sentinel-based boundary instrumentation, and quantify discrepancies between the current estimate and exact counts.",
+    "proof": "There is no formal proof, which is appropriate for an empirical measurement note. The analogous evidentiary burden is to validate the measurement procedure. That validation is currently missing: separate tokenization of components does not prove that their token counts compose to the tokenization of the concatenated prompt. An exact-agreement or error-distribution analysis against actual reader inputs is necessary before the central measurement claim is sound.",
+    "formalization": "The notation is helpful but contains ambiguities. The same symbol tau is used for context budgeting and full-prompt tokenization while special-token behavior differs, and the logistic equation conditions on R even when the described feature may be nominal ratio or visible-token count. Define a distinct full-prompt tokenizer/serialization operator, an exact mapping from context characters or sentinel-delimited spans to final input tokens, and the truncation operator including side and special tokens. The event model should use a generic feature vector. The protocol should also formalize exclusion or treatment of the reference-budget row and the grouping used during fitting, calibration, and metric computation.",
+    "sharpness": "The scope language is commendably cautious, but the paper remains caught between a small descriptive audit and a general methodological recommendation. Its strongest defensible contribution is an artifact-specific demonstration that a 512-token cap causes pre-wrap and model-visible lengths to diverge. To become compelling, the paper should establish that the proposed measurement is exact and useful across multiple templates, caps, readers/tokenizers, and compressors where nominal and realized budgets genuinely diverge. Otherwise, the title and abstract should present this as a reproducibility case study rather than evidence for a broader evaluation practice. The regression-risk material is secondary and may be shortened or moved to an appendix unless its evaluation is substantially strengthened."
+  },
+  "required_changes": [
+    "Replace or validate the component-wise reader-visible token estimate using the exact serialized and truncated input IDs supplied to FLAN-T5, and report the estimate's per-example error distribution.",
+    "Report uncertainty for the condition-controlled AUROC/AUPRC increments using resampling grouped by source example, together with per-held-out-dataset results rather than only pooled leave-one-dataset-out metrics.",
+    "Clarify and repair the calibration protocol: explain the effect of class weighting on probability estimates, use strictly held-out or nested calibration data, and compare with an unweighted or prior-corrected baseline.",
+    "Fully specify the regression-table construction, including treatment of the 0.85 reference rows, repeated budget observations, feature scaling, preprocessing learned within folds, and event counts by dataset, control, and budget.",
+    "Provide replicated random-retention results over multiple random seeds with paired uncertainty, and provide paired uncertainty for BM25-versus-control F1 differences.",
+    "Define the BM25 selector and overlap-recall proxy precisely, compute comparable evidence-overlap measures for all controls where possible, and report the distribution and tail errors of achieved budget rather than only means.",
+    "Add at least one meaningful robustness axis, such as a different reader/tokenizer, input cap, prompt template, or compression method with genuine nominal-to-realized budget divergence.",
+    "Report sufficient latency methodology and variability, or remove latency from the substantive findings and retain it only as artifact metadata.",
+    "Reduce repetition and align the abstract and introduction with the modest conditioned regression result rather than emphasizing the confounded single-feature AUROC."
+  ],
+  "change_requests": [
+    {
+      "request": "Instrument the exact final FLAN-T5 input and compare exact context-token visibility with the current component-wise estimate on every example.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's central contribution is accurate token accounting, but separate tokenization of prompt components may disagree with tokenization of their concatenation and may mishandle special tokens or truncation boundaries.",
+      "text_only": false
+    },
+    {
+      "request": "Add grouped bootstrap confidence intervals and paired tests for the condition-only versus condition-plus-visible risk models, and report results separately for each held-out dataset.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed incremental signal is small and may not be statistically or operationally meaningful; pooled metrics across only two transfer directions conceal heterogeneity.",
+      "text_only": false
+    },
+    {
+      "request": "Rework probability calibration using a protocol that reserves calibration data within each training fold and accounts for the altered prior induced by balanced class weights.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current severe miscalibration is partly expected from balanced class weighting, while the reported isotonic result may be optimistic without strictly held-out calibration.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate at least one additional reader/tokenizer or context-window cap and one compressor whose realized output length does not track the requested budget by construction.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A broader methodological recommendation is not supported by one capped FLAN-T5 pipeline dominated by head truncation, where nominal and pre-wrap ratios are nearly identical.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat random sentence retention over multiple fixed seeds and report paired confidence intervals for random, head, and BM25 comparisons.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A single stochastic selection run does not separate method behavior from seed-specific sentence choices.",
+      "text_only": false
+    },
+    {
+      "request": "Report achieved-budget distributions, maximum and upper-quantile budget errors for BM25, and stratify quality by budget-adherence error.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Rare budget deviations are materially larger than the mean error and weaken the claim that the diagnostic is uniformly matched-budget.",
+      "text_only": false
+    },
+    {
+      "request": "Define the BM25 scoring implementation, sentence selection and ordering, evidence-overlap proxy, and all preprocessing choices; compute overlap recall for the non-BM25 controls if the proxy permits it.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The strongest content-selection finding cannot currently be reproduced or mechanistically interpreted.",
+      "text_only": true
+    },
+    {
+      "request": "Either document hardware, precision, synchronization, warm-up, repeated timing, and latency dispersion or remove latency comparisons from the main claims.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Unsynchronized or single-run GPU timings can be misleading, and the reported differences are extremely small.",
+      "text_only": false
+    },
+    {
+      "request": "Shorten the repeated numerical summaries and recast the risk analysis as secondary to the exact token-accounting audit.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The manuscript currently gives disproportionate prominence to a confounded exploratory analysis whose conditioned improvement is modest.",
+      "text_only": true
+    },
+    {
+      "request": "Add a direct comparison table showing which cited prompt-compression papers report requested budgets, realized tokenizer lengths, final post-template lengths, and truncation behavior.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "This would make the novelty and practical gap in existing reporting conventions concrete rather than asserted.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is careful and potentially useful as an artifact note, but its novelty and empirical breadth are below the threshold of a selective NeurIPS, ICML, or ACL main conference. More importantly, the central reader-visible measurement is only an unvalidated component-wise estimate, and the regression-risk evidence becomes modest after controlling for condition structure. These issues require substantive new analysis and experiments rather than editorial revision."
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "confidence": "medium",
+      "rationale": "The core accounting distinction is sensible and could support a useful reproducibility or evaluation-methodology article. Publication would require exact validation of the token measurement, stronger uncertainty and calibration protocols, replicated stochastic controls, and robustness across at least one additional pipeline or genuinely noncompliant compressor. These repairs remain compatible with the same central paper but are scientifically substantial."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central reader-visible token measure is not validated against actual model inputs, and the broader usefulness of the measurement is supported only by a narrow, confounded single-reader audit."
+  }
+}

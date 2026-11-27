@@ -1,0 +1,215 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 2,
+    "significance": 2,
+    "novelty": 3,
+    "overall": 2
+  },
+  "strengths": [
+    "The manuscript is unusually explicit about its narrow scope, distinguishing nominal from realized retention and repeatedly cautioning against generalizing from one small model and two task families.",
+    "The proposed ledger perspective—tracking raw calls, valid predictions, exclusions, matched comparisons, and aggregated rows—is a useful methodological direction for preventing misleading prompt-compression comparisons.",
+    "The paper correctly observes that input-token reduction alone is not sufficient to establish end-to-end efficiency, particularly when compression changes output length.",
+    "The prose is generally organized and readable, and the authors avoid many causal or algorithmic-dominance claims that the available evidence could not support."
+  ],
+  "weaknesses": [
+    "The central confirmatory claim cannot be independently assessed because the paper does not identify the datasets or splits, define the QA and summarization metrics, report the paired effect size, sample size, confidence interval, confidence level, interval estimator, resampling unit, or multiplicity policy for the claimed operating point.",
+    "The compression operators are not reproducible. The extractive salience rule, abstractive model and prompt, hybrid composition, tokenizer, segmentation procedure, decoding settings, and tie-breaking rules are all missing.",
+    "A quarter of all calls are excluded: 156 of 624. Only aggregate exclusion counts are supplied, despite the method explicitly recognizing that method-dependent missingness matters. This creates a serious risk of selection bias and invalid matched-pair inference.",
+    "The relationship among nominal targets 0.35 and 0.55, reported operating points 0.20, 0.30, 0.50, and 0.70, and realized retentions such as 16.5% and 61.2% is not explained. One reported operating point even lies outside the stated nominal settings.",
+    "The results section provides labels such as confirmatory, descriptive, and unsupported instead of the underlying quantitative results. Readers cannot reconstruct the labels or judge practical significance.",
+    "The supplied evidence packet reports that abstractive and extractive QA underperform the score-based baseline at budget 0.5 by 0.077 and 0.057, respectively, but these negative control comparisons are not presented or discussed in the manuscript.",
+    "The baseline-matching definition is unclear and possibly ill-posed: an uncompressed prompt does not naturally share a compressed realized-retention context. It is not explained whether the baseline is repeated for every target, truncated to a matching budget, or merely indexed by the requested ratio.",
+    "There is no evidence that 48 examples provide adequate power, no seed or replicate specification, and no correction for selecting favorable cells among multiple tasks, methods, targets, and realized-budget buckets.",
+    "The paper claims a fixed generator and decoding environment but omits the actual decoding parameters and does not establish whether the compression models themselves introduce stochastic or computational costs.",
+    "The contribution is primarily an incomplete audit of an unavailable execution ledger rather than a reproducible empirical study or a sufficiently developed new evaluation methodology."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear and the task-conditioned framing is sensible. However, the contributions overstate what is delivered: the manuscript says it provides a shared accounting protocol and demonstrates effects of output behavior and invalid filtering, but it does not expose the cell-level ledger, exclusion breakdowns, or quantitative comparisons needed to demonstrate those points. The introduction should explicitly identify the datasets, the number of examples per task, and what constitutes a replicate. It should also avoid calling any result confirmatory until the inferential procedure and multiplicity treatment are specified.",
+    "related_work": "The section covers prominent long-context and compression references, but it remains broad and does not position the claimed ledger protocol against established paired evaluation, missing-data analysis, equivalence or non-inferiority testing, and cost-aware model evaluation. Retrieval is discussed even though it is not experimentally evaluated, while closer compression controls and evaluation methodology receive limited treatment. The paper should compare its accounting framework directly with the evaluation protocols used by LLMLingua and LongLLMLingua and explain what is genuinely new. Bibliographic metadata should also be checked; for example, citation keys and publication years are not consistently aligned with the cited works.",
+    "preliminaries": "There is no dedicated preliminaries section; the relevant setup appears in method. The notation does not resolve core ambiguities. In particular, the roles of nominal target r, realized bucket b, and the reported operating point are inconsistent across equations and tables. The paper first defines rows by (t,m,r,b), later matches using {t,i,r,s}, and elsewhere states matching within (t,i,r,b). The authors should provide one precise unit-of-analysis definition, a diagram or worked example tracing a raw call into a paired delta and aggregate row, and a complete run-matrix table showing expected, valid, excluded, and matched observations for every task-method-target cell.",
+    "proof": "The paper contains no mathematical proof, so the relevant issue is evidentiary support for the main empirical proposition. That support is currently absent. A confirmatory designation requires the actual paired observations or, at minimum, n, mean and median delta, dispersion, interval endpoints, interval level and estimator, and a prespecified decision rule. Because several cells appear to have been examined, multiplicity or an explicit exploratory-selection protocol is necessary. Unsupported cells should not be interpreted as evidence of no effect; they may simply be underpowered or missing uncertainty estimates.",
+    "formalization": "The formalization is incomplete and internally inconsistent. The baseline set B is indexed by method despite containing only base runs, and an uncompressed run is indexed by a compression target without explaining what operationally changes. The metric M and target y_i are undefined for both tasks. The exclusion sets are introduced but never instantiated, and the uncertainty procedure is intentionally left unspecified even though it determines the headline labels. The authors should formalize prompt length before and after templates, compressor cost, exact matching tolerances, duplicate baseline handling, aggregation weights, invalid-output policy, and whether examples or calls are the independent sampling units.",
+    "sharpness": "The manuscript is commendably cautious, but cautionary prose cannot substitute for evidence. The scope is too small for a top-tier empirical paper, and even the narrow case-study conclusion is not verifiable from the reported material. The sharpest viable version would present itself as a protocol or reproducibility paper, release the complete ledger and executable operators, and validate the protocol on several datasets, seeds, and model scales. The current title and abstract should not use 'confirmatory' because the interval construction, selection process, and missingness mechanism are unknown.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Identify every dataset, version, split, sampling rule, preprocessing step, prompt template, and task-specific evaluation metric, including normalization and aggregation details.",
+    "Release or fully specify all compression operators, including segmentation, salience scoring, rewriting model, compressor prompts, tokenizers, decoding parameters, hybrid composition, and compressor inference cost.",
+    "Report cell-level quantitative results for every method, task, nominal target, and realized-budget group: expected calls, valid calls, exclusions by reason, matched-pair count, effect size, uncertainty interval, input tokens, output tokens, and control comparisons.",
+    "Define the statistical protocol completely, including the independent unit, seed or replicate structure, confidence level, interval estimator, resampling unit, multiplicity treatment, and whether hypotheses and operating points were selected before observing results.",
+    "Analyze the 156 exclusions by task, method, target, and reason, test or bound the sensitivity of conclusions to method-dependent missingness, and avoid complete-case confirmatory claims unless the missing-data assumptions are justified.",
+    "Resolve the discrepancies among nominal retention targets, operating points, realized-retention values, and budget bins, and provide a worked example of reconstruction and matching.",
+    "Clarify the baseline construction and compare each compressor against genuinely budget-matched controls, including truncation, select-first, and score-based selection.",
+    "Present and discuss the negative score-baseline comparisons in the evidence packet rather than restricting headline interpretation to comparisons that favor compressed methods.",
+    "Run sufficiently powered evaluations with multiple random seeds and substantially more examples; include more than one dataset per task to distinguish task effects from dataset-specific effects.",
+    "Evaluate additional generator sizes or substantially narrow the contribution to a non-generalizable artifact report; a single 0.5B model cannot support broader conclusions about prompt compression.",
+    "Measure end-to-end latency, peak memory, compressor runtime, and total input-plus-output generation cost before making practical efficiency claims.",
+    "Replace 'confirmatory' with 'exploratory' unless a prespecified and statistically valid confirmatory analysis can be documented."
+  ],
+  "change_requests": [
+    {
+      "request": "Add complete dataset, prompt, preprocessing, metric, generation, seed, and hardware specifications.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without these details, neither the task scores nor the experimental conditions are interpretable or reproducible.",
+      "text_only": true
+    },
+    {
+      "request": "Provide executable implementations or complete pseudocode and configuration for the extractive, abstractive, and hybrid compressors.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The method families are presently labels rather than reproducible interventions, so observed differences cannot be attributed to well-defined algorithms.",
+      "text_only": false
+    },
+    {
+      "request": "Replace status-only reporting with a full result table containing paired n, mean and median delta, effect size, confidence interval, metric name, realized retention, input and output tokens, and every diagnostic baseline.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The headline claim labels cannot be audited, and practical as well as statistical significance is currently unknown.",
+      "text_only": false
+    },
+    {
+      "request": "Perform a method-by-task-by-target exclusion analysis and sensitivity analysis for the 156 unscored calls.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Complete-case paired estimates may be biased if compression methods differ in their probability of producing valid outputs.",
+      "text_only": false
+    },
+    {
+      "request": "Specify and rerun a statistically defensible paired analysis with the example as the sampling unit, multiple seeds where stochasticity exists, prespecified hypotheses, uncertainty intervals, and multiplicity control.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current confirmatory designation is unsupported because the interval construction, replicate structure, operating-point selection, and multiple-comparison policy are absent.",
+      "text_only": false
+    },
+    {
+      "request": "Report direct comparisons against truncation, select-first, and score-based budget-matched baselines, including the recorded QA regressions of -0.077 and -0.057 at budget 0.5.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Compression is useful only relative to simple budget-matched alternatives, and the available evidence suggests materially negative comparisons that the manuscript currently omits.",
+      "text_only": false
+    },
+    {
+      "request": "Add a run-accounting figure or table tracing nominal target, reconstructed prompt length, realized retention, budget bin, matched baseline, exclusion status, and aggregation for a representative example.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The present relationship among targets, operating points, bins, and realized ratios is internally unclear and central to the claimed contribution.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate the methods on larger samples, multiple datasets per task, and more than one generator size.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current 48-example, single-0.5B-model slice is too narrow to establish a significant empirical contribution or distinguish dataset artifacts from task-conditioned behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Measure compressor runtime, end-to-end latency, peak memory, and total generated-token cost.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Token retention alone does not establish practical efficiency, especially for abstractive compression that requires an additional model call and may increase output length.",
+      "text_only": false
+    },
+    {
+      "request": "Retitle and revise the abstract and conclusion to describe all findings as exploratory ledger observations unless a valid prespecified confirmatory analysis is supplied.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "Calling one cell confirmatory is not justified by an unspecified interval procedure, post hoc operating-point reconciliation, multiple examined cells, and substantial missing data.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover paired evaluation, equivalence or non-inferiority testing, missing-outcome sensitivity, and cost-aware evaluation, and state precisely how the proposed ledger differs from existing compression evaluations.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The claimed methodological novelty cannot be judged against the closest evaluation-methodology literature.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "strong_reject",
+        "label": "Strong Reject",
+        "confidence": "high",
+        "rationale": "The manuscript's central empirical claim is not auditable: datasets, metrics, compressor implementations, paired effect estimates, uncertainty construction, multiplicity handling, and exclusion breakdowns are missing. The 25% invalid-call rate and apparent post hoc operating-point selection further undermine confirmatory inference. Although the ledger-accounting motivation is useful and the scope statements are responsible, the submission does not presently provide a reproducible method, valid statistical result, or sufficiently substantial empirical contribution for a selective conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A revision-capable venue could potentially consider a substantially rebuilt study centered on transparent ledger auditing, but the required work goes beyond ordinary major revision. It requires releasing or reconstructing the methods and data provenance, rerunning statistically specified experiments, analyzing missingness, adding datasets and model scales, reporting all controls, and collecting end-to-end efficiency measurements. These changes would create a fundamentally new evidentiary record requiring a fresh review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The confirmatory result and efficiency conclusions cannot be verified because the experimental interventions, datasets, metrics, paired statistics, operating-point selection, and method-dependent exclusions are not reported."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

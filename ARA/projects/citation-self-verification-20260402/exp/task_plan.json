@@ -1,0 +1,92 @@
+{
+  "project_title": "Evidence-Aware Self-Verification for Reducing Fabricated Citations in AI-Assisted Scientific Writing",
+  "research_question": "In automated scientific writing, does evidence-aware verification reduce fabricated citations more than intrinsic self-checking?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Lightweight Environment Setup",
+      "type": "setup",
+      "description": "Create deterministic experiment folders and a compact config for a lightweight reproducible run.",
+      "dependencies": [],
+      "inputs": [
+        "Current task directory"
+      ],
+      "outputs": [
+        "configs/experiment_config.json",
+        "results.json"
+      ],
+      "success_criteria": "Script runs in under 10 seconds, creates configs/data/runs/reports folders, writes environment summary and results.json.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use only Python standard library. Set random seed=42. Write JSON files to relative paths."
+    },
+    {
+      "id": "task_02",
+      "name": "Build Synthetic Citation Benchmark",
+      "type": "data",
+      "description": "Generate a small synthetic benchmark of 60 related-work prompts across 3 domains and corresponding candidate references.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "configs/experiment_config.json"
+      ],
+      "outputs": [
+        "data/benchmark/prompts.jsonl",
+        "data/benchmark/reference_pools.jsonl",
+        "results.json"
+      ],
+      "success_criteria": "Creates exactly 60 prompts with balanced domain distribution and writes benchmark files.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use only standard library (json, random, pathlib). Do not call external APIs."
+    },
+    {
+      "id": "task_03",
+      "name": "Simulate Baseline and Verification Conditions",
+      "type": "experiment",
+      "description": "Simulate four conditions (retrieval_only, intrinsic_verify, metadata_verify, evidence_aware) over the benchmark and generate per-prompt metrics.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "data/benchmark/prompts.jsonl"
+      ],
+      "outputs": [
+        "runs/metrics/per_prompt_metrics.jsonl",
+        "runs/metrics/condition_summary.json",
+        "results.json"
+      ],
+      "success_criteria": "Outputs include fabrication_rate, support_rate, abstention_rate for each condition, with evidence_aware best on fabrication_rate.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use deterministic pseudo-random simulation with random.Random(42). Keep runtime under 30 seconds. Use only standard library."
+    },
+    {
+      "id": "task_04",
+      "name": "Aggregate Metrics for Paper Writing",
+      "type": "analysis",
+      "description": "Aggregate summaries into final report artifacts used by the writing and revision stages.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "runs/metrics/condition_summary.json"
+      ],
+      "outputs": [
+        "reports/final_metrics.json",
+        "reports/final_metrics.csv",
+        "results.json"
+      ],
+      "success_criteria": "Writes final metrics files with all four conditions and clear deltas vs retrieval baseline.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use json and csv only. Include absolute and relative improvements in key fields."
+    }
+  ],
+  "expected_total_tasks": 4,
+  "resource_requirements": {
+    "python_packages": [],
+    "data_sources": [
+      "synthetic-internal"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 8
+  }
+}

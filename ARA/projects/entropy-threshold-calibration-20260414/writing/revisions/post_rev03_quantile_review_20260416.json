@@ -1,0 +1,123 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper identifies a real and practically relevant issue: in binary selective prediction, fitting a target-coverage threshold from a small validation set is itself a noisy statistical estimation problem, and the paper makes that point clearly.",
+    "The writing is unusually careful about scope, especially in distinguishing the stronger general intuition from the narrower empirical claim actually supported by the evidence.",
+    "The fixed-model nested audit is the strongest part of the paper: by holding the model, calibrator, and test set fixed and resampling only the threshold-selection subset, it cleanly isolates threshold-selection noise.",
+    "The quantile-theory comparison is intuitive and useful: showing close alignment between empirical coverage drift and the Beta law gives a simple explanation for much of the observed instability.",
+    "The beta-LCB baseline is a sensible proof-of-concept mitigation that exposes the relevant undercoverage versus overcoverage trade-off rather than claiming a free improvement."
+  ],
+  "weaknesses": [
+    "The core conceptual novelty is limited. The main theoretical insight is essentially the standard order-statistic behavior of empirical quantiles, and the paper does not yet elevate that observation into a substantially new theory or algorithmic framework.",
+    "The empirical evidence is too narrow for the level of generality suggested by the framing around selective prediction: most of the paper revolves around tabular binary classification, with the clean audit covering only two datasets and five fixed-model settings.",
+    "Several methodological details that matter for interpreting the theory-to-experiment match are under-specified, including the exact split protocol, calibration protocol, tie handling under discrete entropy scores, and how the Beta-law approximation is justified under stratified prevalence-controlled resampling and fixed-test evaluation.",
+    "The mitigation analysis is incomplete: the beta-LCB rule uses an apparently arbitrary one-sided 80% bound, and the paper does not study sensitivity to that choice or compare against stronger finite-sample coverage-control baselines.",
+    "The exploratory factorial artifact relies on only three split seeds per condition, which is weak evidence for claims about variability, especially when variability is itself the main object of study."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is well written and motivates the problem clearly. The strongest aspect is that it repeatedly tries to narrow the claim to threshold fitting rather than entropy per se. However, it still reads broader than the evidence warrants. I would make the case-study nature explicit earlier and more forcefully, and I would state near the front that in binary classification many common confidence scores are monotone-equivalent, so the main phenomenon is about finite-sample thresholding rather than specifically about entropy. It would also help to preview that the cleanest evidence is the fixed-model audit, while the broader factorial artifact is exploratory.",
+    "related_work": "The section is competent but not yet well positioned against adjacent finite-sample guarantee literature. In particular, the paper should discuss more directly how its setting differs from conformal prediction, split-conformal thresholding, selective-risk-control methods, and other procedures that already frame post-hoc decision rules as finite-sample calibration problems. Right now the gap statement is somewhat overstated because the broader literature has not entirely ignored finite-sample thresholding; rather, this paper studies a narrower plugin-quantile view and its deployment consequences.",
+    "method": "The core formulation is clear, and expressing target-coverage thresholding as an order-statistic problem is useful. Still, this section needs more precision. Please specify the exact train/calibration/threshold-selection/test pipeline, whether the model and probability calibrator are retrained across seeds in the exploratory artifact, how prevalence-controlled subsets are sampled, and how ties in entropy are handled in practice. Most importantly, the paper should state the conditions under which the Beta-law prediction is expected to hold and explain the discrepancy between population coverage, empirical fixed-test coverage, and coverage under stratified rather than i.i.d. sampling. Without this, the theoretical audit feels more heuristic than the paper suggests.",
+    "experiments": "This is the main bottleneck for publishability. The fixed-model audit is well designed and supports the narrow claim that ordinary quantile noise explains much of the low-n drift. However, the overall experimental scope remains limited: the main paper is still mostly an Adult-centered tabular case study, the broader artifact relies on only three seeds, and the clean audit covers only five settings from two datasets. The mitigation section also needs more depth: the choice of an 80% beta lower bound is not justified, there is no sensitivity analysis, and there is no comparison to stronger finite-sample baselines that aim to control coverage or risk. I would also like clearer reporting of uncertainty around the reported means, and at least one experiment showing whether the main phenomenon persists beyond the specific tabular setups emphasized here.",
+    "discussion": "The discussion is thoughtful and generally fair, especially in separating threshold uncertainty from other sources of uncertainty. That said, some of the broader operational conclusions outpace the empirical scope. The paper should say more explicitly that the evidence supports a narrow tabular-binary setting and that the relative importance of quantile noise versus retraining noise, calibration error, or distribution shift may be very different in other regimes. I would also encourage a more explicit discussion of when overcoverage is acceptable operationally and when the beta-LCB mitigation would be too blunt to be useful.",
+    "conclusion": "The conclusion is concise and mostly well calibrated, but it still slightly overgeneralizes from a narrow empirical base. I would tighten the wording so the final takeaway is unmistakably framed as a binary tabular case study with a simple conservative baseline, rather than a broadly validated statement about selective prediction at large. The suggestion of future Bayesian or shrinkage procedures is sensible, but it would help to clarify that these are proposed directions rather than implications already supported by the experiments."
+  },
+  "required_changes": [
+    "Reframe the paper more explicitly as a narrow binary tabular case study unless substantially broader empirical evidence is added.",
+    "Clarify the exact assumptions and mechanics behind the Beta-law claim, including ties, stratified sampling, and the relation between population and fixed-test coverage.",
+    "Strengthen the experimental evaluation with either more datasets/settings or a much clearer justification for why the current scope is sufficient.",
+    "Add stronger finite-sample baselines or at minimum justify and stress-test the beta-LCB choice through sensitivity analysis.",
+    "Increase the robustness of the repeated-split results or reduce reliance on conclusions drawn from only three seeds."
+  ],
+  "change_requests": [
+    {
+      "request": "Tighten the title, abstract, introduction, discussion, and conclusion so the paper is explicitly framed as a binary tabular case study of finite-sample threshold fitting, not a broadly validated result about selective prediction in general.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current empirical base is too narrow to support broad claims, and the paper will be stronger if its scope matches its actual evidence.",
+      "text_only": true
+    },
+    {
+      "request": "State the precise conditions under which the Beta order-statistic prediction is supposed to match the empirical results, including how ties in entropy are handled, how prevalence-controlled subset sampling is performed, and why fixed-test empirical coverage is an appropriate proxy for the population coverage in the theory.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "This is the central scientific claim of the paper, and it currently reads more exact than the stated assumptions justify.",
+      "text_only": true
+    },
+    {
+      "request": "Add comparisons against at least one stronger finite-sample baseline from the selective prediction / conformal / risk-control literature, rather than comparing only the naive quantile rule to the proposed beta-LCB heuristic.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The current mitigation comparison is too limited to establish that the proposed baseline is a meaningful point in the design space.",
+      "text_only": false
+    },
+    {
+      "request": "Add a sensitivity analysis for the beta-LCB rule, varying the confidence level and preferably the target coverage, and report how the undercoverage-overcoverage-risk trade-off changes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current use of a one-sided 80% lower bound appears arbitrary, and the practical value of the method depends on understanding that sensitivity.",
+      "text_only": false
+    },
+    {
+      "request": "Broaden the empirical evaluation beyond the current narrow tabular setting, for example by including additional datasets or another modality already available in the broader artifact, or else substantially reduce the claimed generality.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A top-tier conference paper needs stronger evidence that the observed effect is not primarily an artifact of a very small set of tabular settings.",
+      "text_only": false
+    },
+    {
+      "request": "Increase the number of repeated splits in the exploratory factorial study, or otherwise avoid drawing strong conclusions from results based on only three seeds per condition.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "When the paper's subject is variability itself, three seeds are not enough to characterize the distribution of the effect reliably.",
+      "text_only": false
+    },
+    {
+      "request": "Explain directly that in binary classification entropy, max-probability, and margin scores are often monotone-equivalent, and clarify whether the phenomenon is truly entropy-specific or simply a property of thresholding any monotone confidence score.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "discussion"
+      ],
+      "rationale": "This affects both the conceptual interpretation of the paper and how readers should transfer the findings to other scoring rules.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is clearly written and the central observation is plausible, but the contribution is currently too narrow and under-benchmarked for a top-tier claim about selective prediction."
+  }
+}

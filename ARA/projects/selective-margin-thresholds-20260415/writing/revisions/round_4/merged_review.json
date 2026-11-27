@@ -1,0 +1,244 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually restrained about its empirical scope: it explicitly avoids claiming that calibrated margin dominates raw margin, maximum probability, deep ensembles, or MC dropout.",
+    "The train–calibration–test separation and validation-only threshold selection are appropriate foundations for evaluating post-hoc selective prediction.",
+    "The discussion correctly distinguishes probability calibration from selective ranking quality and recognizes that top-two margin is equivalent to a monotone transformation of maximum probability in binary classification but not in multiclass classification.",
+    "The feasibility-aware target-risk rule—maximizing validation coverage among thresholds satisfying the empirical risk constraint—is operationally clear and acknowledges non-monotone empirical risk.",
+    "The paper correctly treats threshold-grid points as dependent observations and avoids significance testing that would incorrectly regard them as independent samples.",
+    "Known limitations, including incomplete pairing, the four-dataset heavy-baseline slice, missing compute measurements, and the failed MC-dropout run, are disclosed rather than hidden."
+  ],
+  "weaknesses": [
+    "The manuscript is not independently reproducible. It does not enumerate the 15 main datasets or four heavy-baseline datasets, identify base learners and hyperparameters, specify preprocessing, name and parameterize the calibration map, report ECE binning, or provide standardized split and seed metadata. Referring readers to unspecified project artifacts is insufficient for a reproducibility contribution.",
+    "The experimental accounting is unclear and potentially invalid for aggregation. The relationships among 15 tasks, 38 ledger rows, and 78 lightweight records are not defined precisely, while the reported means and bootstrap intervals appear to pool non-uniform records across datasets, score rules, and repeats. This may implicitly overweight tasks with more records.",
+    "The AURC equation appears to have a sign or ordering error. With thresholds running from positive infinity to negative infinity, coverage increases from 0 to 1, yet the equation multiplies risk by phi(tau_j) minus phi(tau_{j+1}), producing non-positive widths. The reported positive AURC values therefore cannot follow the displayed definition without an unstated reversed ordering or absolute value.",
+    "The calibration procedure is materially underspecified. The text says only that a fixed map C is used, without stating whether it is temperature scaling, Platt scaling, isotonic regression, or another method, and without explaining multiclass handling. Consequently, the central method cannot be implemented from the paper.",
+    "It is unclear whether calibrated probabilities can change the predicted class. The formulation defines predictions using raw p but selection using calibrated probabilities, while ECE is based on calibrated maximum confidence. For non-order-preserving multiclass calibration, this distinction changes accuracy, correctness labels, margins, and selective risk.",
+    "The same calibration partition is used both to fit the calibration map and to select thresholds. Although the final test set remains untouched, this reuse can overfit operating-point selection and should be quantified or mitigated, especially for small datasets and multiple target levels.",
+    "The central empirical result is nearly null: calibrated margin has slightly worse mean AURC than raw margin and maximum probability, while its ECE improvement is only 0.00186. No paired task-level uncertainty is presented for the calibrated-versus-raw comparison, and the practical importance of the ECE difference is not established.",
+    "The evidence packet contains task-level and bootstrap information that is largely omitted from the manuscript, including an interval for raw-margin versus maximum-probability AURC and selective risk at 90% coverage. Omitting these available uncertainty results weakens the empirical presentation.",
+    "The heavy-baseline comparison is not interpretable without dataset identities, per-dataset results, seeds, architectures, ensemble size, MC sample count, preprocessing, and confirmation of matched splits and tuning budgets. Aggregate means over four unnamed datasets conceal heterogeneity and the effect of the failed Adult run.",
+    "The baseline set is inadequate for a top-tier tabular paper. Strong tree-based predictors are discussed but apparently not reported as primary matched baselines, despite the paper's own acknowledgement that they are often dominant on tabular data. A conformal or risk-controlling comparator is also needed if target-risk and target-coverage operation is central.",
+    "Target-risk feasibility is assessed by empirical calibration risk alone, without confidence bounds. Thus a validation estimate below alpha is not a statistically reliable risk-control procedure. The paper disclaims guarantees, but achieved test risk and violation rates across targets are still necessary to assess whether the procedure is operationally useful.",
+    "The novelty is limited to documenting a standard composition of post-hoc calibration, top-two margin ranking, and threshold selection. The current experiments do not establish a sufficiently strong or surprising empirical finding to compensate for this limited methodological novelty.",
+    "Several figures are described at a conceptual level but the quantitative values, axes, uncertainty, and task identities needed to audit the claims are not supplied in the text. The paper relies too heavily on aggregate narrative rather than complete result tables.",
+    "The manuscript repeatedly calls the protocol reproducible and auditable while its own reproducibility register states that essential specifications are absent. This framing overstates what the submitted document supports."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction clearly states a deliberately narrow baseline contribution and appropriately avoids universal superiority claims. However, it still frames the work as a disciplined and reproducible empirical standard without providing the specifications required to support that framing. The introduction should state the exact empirical hypothesis: for example, whether calibration is expected to improve ECE only, preserve AURC, or improve target-risk transfer. It should also explain how the 15 tasks were selected from the 27-task pool and whether this selection occurred before results were inspected. The contribution list currently describes a protocol assembled from standard components; the paper needs either stronger empirical validation or a sharper artifact/reproducibility contribution.",
+    "method": "",
+    "related_work": "The coverage of classical rejection, calibration, deep uncertainty, and tabular learning is broadly appropriate. The treatment remains too general around recent risk-controlling prediction, selective risk guarantees, conformal risk control, and calibration-aware selective classification. The paper should distinguish prediction-set coverage from selective-classification coverage and cite methods that control selective error or risk rather than referring generically to conformal-style baselines. Related work should also clarify what is new relative to established confidence-threshold and validation-quantile baselines."
+  },
+  "required_changes": [
+    "Correct and validate the AURC definition, threshold ordering, endpoint convention, and implementation; recompute affected results if the code follows the displayed equation.",
+    "Make the study independently reproducible by listing all dataset identities, selection criteria, dataset statistics, preprocessing, base models, hyperparameters, calibration method, ECE bins, split sizes, seeds, software versions, and failure handling.",
+    "Replace pooled record-level summaries with a clearly defined dataset-level estimand and report paired per-dataset results with repeat- or split-aware uncertainty.",
+    "Clarify whether calibration changes the predicted class and consistently define prediction, correctness, confidence, margin, ECE, and selective risk from either raw or calibrated outputs.",
+    "Report achieved test risk and coverage for every target, including target-risk violation frequency and uncertainty, rather than only describing the target ranges.",
+    "Provide complete, matched heavy-baseline results per dataset, including seeds, architectures, ensemble size, MC-dropout passes, tuning protocol, and treatment of the failed run.",
+    "Add strong matched tabular baselines, especially gradient-boosted trees with maximum-probability and margin selection, and include a statistically risk-controlling or conformal-style comparator appropriate to the claimed operating regimes.",
+    "Separate binary and multiclass analyses and report paired calibrated-margin, raw-margin, and maximum-probability differences, since binary equivalence and multiclass divergence are central to the motivation.",
+    "Quantify calibration-split reuse sensitivity through separate calibration and threshold-selection data, nested cross-fitting, or a controlled sensitivity analysis.",
+    "Revise the title, abstract, and conclusion so that reproducibility, robustness, and competitiveness claims match the evidence unless the missing specifications and analyses are added."
+  ],
+  "change_requests": [
+    {
+      "request": "Fix the AURC equation and fully specify threshold ordering, integration direction, zero-coverage handling, and tie behavior; verify the reported numbers against the corrected definition.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The displayed equation appears to produce negative area under the stated ordering, creating a direct inconsistency between the method and all primary reported AURC results.",
+      "text_only": false
+    },
+    {
+      "request": "Add a complete reproducibility table containing the 15 main tasks and four heavy-baseline tasks, dataset sizes and class counts, preprocessing, models, hyperparameters, calibration map, ECE binning, splits, seeds, and artifact or code access details.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Essential implementation choices are currently delegated to unspecified artifacts, contradicting the paper's central reproducibility framing.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute and report macro-averaged, paired per-dataset comparisons with repeat-aware confidence intervals for calibrated margin versus raw margin and maximum probability.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Pooling 78 non-uniform records can overweight some tasks and does not support conclusions about performance across datasets.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-target achieved test risk, achieved coverage, accepted count, and the frequency and magnitude of target-risk violations, with uncertainty across datasets and repeats.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The practical value of validation-selected operating points cannot be judged from aggregate AURC and ECE alone.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate strong tree-based tabular learners under the same train–calibration–test splits and selection rules.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A lightweight tabular baseline study is incomplete without tree-based models known to be strong in this domain; selective quality inherits base-model quality.",
+      "text_only": false
+    },
+    {
+      "request": "Add a risk-controlling selective or conformal-style comparator and clearly distinguish selective coverage from prediction-set coverage.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Empirical threshold feasibility is a weak comparator for deployment-oriented target-risk operation, and the manuscript itself identifies finite-sample control as an important missing dimension.",
+      "text_only": false
+    },
+    {
+      "request": "Disclose per-dataset heavy-baseline results and ensure matched datasets, splits, seeds, tuning budgets, and failure handling; report ensemble size, MC passes, and measured compute.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Four aggregate means over unnamed and partially failed experiments cannot support a meaningful comparison of uncertainty methods or computational trade-offs.",
+      "text_only": false
+    },
+    {
+      "request": "Analyze binary and multiclass datasets separately with paired effect estimates and show whether the reported sign reversal is robust to dataset weighting and repeats.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The distinction is theoretically central, and available evidence suggests heterogeneous or opposite behavior that pooled summaries conceal.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate sensitivity to using the same calibration partition for fitting C and selecting thresholds, for example through a separate threshold split or cross-fitting.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Reuse of a small finite partition may overfit target selection and obscure the actual transfer of risk and coverage to test data.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify whether the calibration map preserves argmax and revise all definitions so predictions, margins, ECE, and correctness consistently use the intended raw or calibrated probabilities.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "For non-order-preserving multiclass calibration, the current ambiguity changes both the classifier and the selective evaluation.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title and abstract to describe an artifact-conditioned protocol study, or substantiate the current reproducibility framing by including the missing configurations and complete results.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript calls the baseline reproducible while explicitly omitting the information required for independent reproduction.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is commendably cautious and addresses a useful practical problem, but its contribution is methodologically standard and the submitted evidence is not sufficient for a top-tier conference. The apparent AURC-definition error, missing method specifications, ambiguous aggregation, absence of per-task paired uncertainty, unmatched four-task heavy comparison, and lack of strong tree and risk-controlling baselines prevent verification of the main results. These are substantive scientific and reproducibility deficiencies rather than presentation issues.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A rigorous benchmark and reference implementation centered on the distinction between calibration and selective ranking could become publishable, but repair requires corrected metric computation, fully specified artifacts, new matched baselines, repeat-aware analyses, operating-point transfer evaluation, and likely additional experiments. This scope warrants a new review cycle rather than an ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The primary metric definition is inconsistent, and the underspecified, non-uniform experimental record does not permit reproduction or reliable dataset-level comparison."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper is commendably cautious and addresses a useful practical problem, but its contribution is methodologically standard and the submitted evidence is not sufficient for a top-tier conference. The apparent AURC-definition error, missing method specifications, ambiguous aggregation, absence of per-task paired uncertainty, unmatched four-task heavy comparison, and lack of strong tree and risk-controlling baselines prevent verification of the main results. These are substantive scientific and reproducibility deficiencies rather than presentation issues.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A rigorous benchmark and reference implementation centered on the distinction between calibration and selective ranking could become publishable, but repair requires corrected metric computation, fully specified artifacts, new matched baselines, repeat-aware analyses, operating-point transfer evaluation, and likely additional experiments. This scope warrants a new review cycle rather than an ordinary revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

@@ -1,0 +1,130 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments address a deliberately narrow question: whether a DeFi incident, as represented in locally recoverable artifacts, is specified well enough to support deterministic replay without fresh chain queries, undocumented operator intervention, or model-based gap filling. The study begins from a normalized corpus of 2{,}036 incidents, of which 1{,}378 are labeled as DeFi, but the executable analysis is much smaller by construction. The replay pilot contains 12 incidents for which local replay-side artifacts and outcome labels were available for linkage and scoring. It should therefore be read as a pilot feasibility audit of evidentiary executability, not as a representative evaluation of DeFi incidents or a decisive validation of a replay-outcome metric. This restriction is deliberate, because prior work on Ethereum security and benchmark construction has repeatedly shown that descriptive labels, exploit narratives, and scanner outputs often overstate what can be independently verified from artifacts alone \citep{atzei2017survey, zhou2018sok, durieux2020empirical, werner2021sok}. In that setting, the main object of analysis is replay readiness: the extent to which an incident package exposes the concrete prerequisites needed to reconstruct a historical failure in a local environment.
+
+Figure~\ref{fig:experiment-setup} summarizes the pipeline. Each pilot incident first undergoes linkage from replay-side records into the normalized corpus. The audit retained all 12 replay rows, but only 2 links were exact slug matches; the remaining 10 required heuristic recovery. The heuristic cases resolved through exact target-name agreement (6 cases), slug-plus-loss agreement (2 cases), or target-plus-attack/loss agreement (2 cases). Four incidents passed through duplicate-candidate stages before a final match was selected, and 3 were flagged for manual review because of alias or slug divergence. These counts are part of the substantive result rather than a preprocessing footnote: the pilot achieves full accounting coverage, but most coverage is weaker than exact identity preservation, and all three executed cases depend on heuristic rather than exact linkage. The feasibility claims below are therefore conditional not only on artifact availability but also on this adjudicated linkage policy.
+
+For descriptive scoring, replay readiness is summarized through ten binary evidence dimensions: chain specificity, protocol linkage, transaction or fork anchor, replay scaffold, RPC binding, metadata readiness, contract context, absence of an archive-state blocker, absence of a replay-logic gap, and compatibility with the local EVM-oriented harness. For case $c$, each feature $f_i(c)\in\{0,1\}$. The equal-weight score is
+\[
+S_{\mathrm{eq}}(c)=100\cdot \frac{1}{10}\sum_{i=1}^{10} f_i(c),
+\]
+and the necessity-weighted variant is
+\[
+S_{\mathrm{nec}}(c)=100\cdot \frac{\sum_{i=1}^{10} w_i f_i(c)}{19},
+\]
+with weights $(1,1,2,3,2,2,1,2,3,2)$ in the feature order listed above. Higher weights are assigned to transaction anchoring, replay scaffold, RPC binding, metadata readiness, archive-state availability, replay-logic completeness, and harness fit because those conditions most directly govern whether a locally linked incident can be operationalized for replay at all.
+
+The feature provenance matters for interpretation. Eight dimensions are structural properties of the local evidence package that are observable without executing the exploit itself: chain specificity, protocol linkage, transaction or fork anchor, presence of a replay scaffold, RPC binding, metadata readiness, contract context, and compatibility with the local EVM-oriented harness. The remaining two dimensions, absence of an archive-state blocker and absence of a replay-logic gap, are copied from the blocker matrix used during replay preparation and diagnosis. That blocker matrix is not the same as the final ternary outcome label in Table~\ref{tab:per-case-results}, but it is outcome-proximal: for attempted cases, these blocker fields may be informed by execution-stage failure diagnosis, while for unattempted cases they reflect audit-stage determinations such as missing replay implementations. Accordingly, the readiness score in this section should be read as a structured audit summary over the locally available evidence and replay-preparation record, not as an outcome-independent predictor established on a separate validation set.
+
+For the bucketed summaries used below, scores of at least $70$ are labeled \emph{high} and lower scores \emph{low}. For sensitivity analysis, the same scores are additionally rescaled to $[0,1]$ and mapped into low, intermediate, and high categories using explicit lower and upper thresholds. Because the pilot contains only 12 cases and a single verified replay, all comparative statistics are interpreted descriptively. They are included to characterize ordering behavior within the audited pilot, not to support a strong inferential claim that one weighting scheme is superior. Static analysis tools remain auxiliary in this workflow: they are used for source coverage and code localization, not as proof of exploit validity, because raw alert counts are known to contain overlap, false positives, and family fragmentation across tools \citep{jiang2018contractfuzzer, nguyen2020sfuzz, ferreira2020smartbugs}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{End-to-end experimental pipeline used to audit deterministic replay readiness from local evidence. The workflow proceeds from incident normalization and artifact linkage to source inventory, auxiliary static inspection, replay execution, and post hoc comparison between replay outcomes and readiness scores.}
+\label{fig:experiment-setup}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Pilot linkage and replay outcomes for the 12 availability-constrained incidents. The linkage stage resolved all pilot cases, but executable replay remained rare because most records lacked a usable local test harness.}
+\label{tab:pilot-results}
+\begin{tabular}{lrr}
+\hline
+Measure & Count & Share \\
+\hline
+Pilot incidents & 12 & 1.0000 \\
+Exact artifact matches & 2 & 0.1667 \\
+Heuristic artifact matches & 10 & 0.8333 \\
+Unresolved linkage cases & 0 & 0.0000 \\
+Duplicate-candidate incidents & 4 & 0.3333 \\
+Replay-verified incidents & 1 & 0.0833 \\
+Incidents with tests but replay failure & 2 & 0.1667 \\
+Incidents with no replay test & 9 & 0.7500 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\scriptsize
+\caption{Per-case pilot evidence. `Dup.' marks incidents that passed through a duplicate-candidate linkage stage before final adjudication. Equal and necessity scores induce the same low/high partition in this pilot, but that partition should be read as a descriptive audit result rather than a validated classifier.}
+\label{tab:per-case-results}
+\begin{tabular}{llccclll}
+\hline
+Incident & Link & Dup. & Eq. & Nec. & Bucket & Outcome & Dominant blocker \\
+\hline
+Euler Finance & heur. & no & 100.0 & 100.0 & high & verified & none \\
+Lendf.Me & heur. & no & 100.0 & 100.0 & high & failed & replay execution \\
+BonqDAO \& AllianceBlock & heur. & no & 90.0 & 89.5 & high & failed & archive state \\
+Beanstalk & exact & no & 40.0 & 31.6 & low & no test & replay test missing \\
+Cream Finance & heur. & yes & 40.0 & 31.6 & low & no test & replay test missing \\
+Fei Protocol \& Rari Capital & heur. & no & 40.0 & 31.6 & low & no test & replay test missing \\
+UwU Lend & heur. & yes & 40.0 & 31.6 & low & no test & replay test missing \\
+xToken & heur. & yes & 40.0 & 31.6 & low & no test & replay test missing \\
+Balancer V2 & exact & no & 30.0 & 26.3 & low & no test & replay test missing \\
+Cetus & heur. & no & 30.0 & 21.1 & low & no test & replay test missing \\
+flash.sx & heur. & no & 30.0 & 21.1 & low & no test & replay test missing \\
+Mirror Protocol & heur. & yes & 30.0 & 21.1 & low & no test & replay test missing \\
+\hline
+\end{tabular}
+\end{table*}
+
+\subsection{Main Results}
+
+Table~\ref{tab:pilot-results} shows that the main bottleneck appears after linkage rather than before it. All 12 pilot incidents were connected to corpus artifacts, but only 1 incident was replay-verified, 2 provided tests that still failed under local execution, and 9 provided no replay test at all. Linkage coverage thus reached 100\%, whereas verified replay coverage reached only 8.3\%, and three quarters of the pilot set stopped before the first replay attempt because the evidence package lacked an operational harness. The central empirical conclusion is therefore about feasibility attrition: locally recoverable incident records can often be matched back to code and metadata, yet most still remain non-executable as historical replay tasks. Figure~\ref{fig:quality-by-task} visualizes this drop and shows that the dominant loss occurs when linked incident descriptions must be converted into runnable replay artifacts.
+
+The linkage pattern materially constrains how the replay results can be interpreted. All three executed cases are heuristic matches, whereas the two exact-match incidents are both low-readiness cases with no local replay test. An exact-only view would therefore eliminate every attempted replay from the pilot. This does not invalidate the audited matches, but it does mean that the observed separation between executed and non-executed cases is conditional on heuristic linkage and manual adjudication, not recoverable from preserved canonical identifiers alone.
+
+Within that conditional setting, Table~\ref{tab:per-case-results} shows a simple descriptive ordering. Under both the equal-weight and necessity-weighted formulations, all nine no-test incidents fall into the low-readiness bucket, while the three executed incidents occupy the high-readiness bucket. The corresponding partition purity is 0.9167 for both readiness variants, compared with 0.8333 for attack-family groupings, and the pilot ordering is strictly monotone under both score formulations. These summaries are useful as compact descriptions of the audited pilot, but they should not be read as stable evidence that the weighted rubric meaningfully outperforms alternative summaries. The high-readiness bucket contains the lone verified replay together with two executed failures, so the score distinguishes implemented from non-implemented replay packages more clearly than it distinguishes successful from unsuccessful replay attempts.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Quality degradation across experimental stages, showing that the dominant attrition occurs when linked incident records are converted into runnable replay tasks. The figure highlights the contrast between complete linkage coverage and sparse executable replay support.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Descriptive grouping comparisons over pilot replay outcomes. The readiness partitions order implemented and unimplemented cases somewhat more cleanly than attack-family labels in this pilot, but the table is included as a compact descriptive summary rather than as a strong comparative validation.}
+\label{tab:metric-comparison}
+\begin{tabular}{lrrr}
+\hline
+Grouping variable & Partition purity & Macro purity & Strict ordinal monotonicity \\
+\hline
+Attack-family labels & 0.8333 & 0.8333 & --- \\
+Replay-readiness $S_{\mathrm{eq}}$ & 0.9167 & 0.8333 & 1.0000 \\
+Replay-readiness $S_{\mathrm{nec}}$ & 0.9167 & 0.8333 & 1.0000 \\
+\hline
+\end{tabular}
+\end{table}
+
+Two further features of Table~\ref{tab:per-case-results} narrow the evidential scope. First, the bucket structure is coarse: no incident falls in the middle range under the alternative thresholding scheme, so the pilot does not provide a dense score distribution from which to assess calibration. Second, the implemented cases remain too few to support precise comparative inference. In a sample of this size, point differences such as 0.9167 versus 0.8333 are better interpreted as qualitative indications of ordering than as evidence of a settled metric advantage.
+
+\begin{table}[t]
+\centering
+\caption{Simple heuristic baselines under the same thresholded evaluation protocol. On this pilot, the proposed score does not materially outperform simpler evidence heuristics in macro-F1 or balanced accuracy.}
+\label{tab:baseline-comparison}
+\begin{tabular}{lrrr}
+\hline
+Method & Macro-F1 & Balanced accuracy & Ordinal concordance \\
+\hline
+Artifact count & 0.5000 & 0.6667 & 0.9655 \\
+Metadata only & 0.5000 & 0.6667 & 0.9655 \\
+Binary test availability & 0.5000 & 0.6667 & 0.9655 \\
+Penalty-heavy variant & 0.5000 & 0.6667 & 0.9828 \\
+Replay-readiness score & 0.5000 & 0.6667 & 0.9828 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Mechanism Analysis}
+
+The mechanism suggested by the pilot is infrastructural rather than semantic. The low-readiness incidents are dominated by replay implementation gaps: nine cases have no local test artifact, and their blockers are overwhelmingly `replay\_test\_not\_implemented'. By contrast, the three high-readiness cases all preserve a replay scaffold, RPC binding, validated metadata, contract context, and a concrete fork anchor. What separates them is not the presence of a vulnerability label but the final execution gate. Euler Finance satisfies the full chain of dependencies and replays successfully; BonqDAO \& AllianceBlock retains the local scaffolding but remains blocked by archive-state availability; Lendf.Me retains the same scaffolding yet fails at replay execution or assertion logic. The pilot therefore supports a narrow interpretation of readiness as a measure of whether a historical incident has been operationalized into a local experiment, not as a demonstrated predictor of verified historical reproduction.
+
+The comparative tables reinforce that narrower interpretation. Table~\ref{tab:baseline-comparison} shows that simple heuristics based on artifact count, metadata presence, or binary test availability achieve the same macro-F1 and balanced accuracy as the proposed score under the default thresholded protocol. The weighted formulation offers, at most, slightly cleaner ordinal ordering, and even that advantage is matched by the penalty-heavy variant. Threshold sensitivity further limits any stronger claim: with lower and upper thresholds at 0.50 and 0.85 on the normalized score, macro-F1 is 0.5000, but shifting them to 0.55 and 0.90 raises macro-F1 to 0.7778 without adding new replay evidence. This threshold dependence makes the comparison more useful as a stress test on categorization choices than as validation of a particular cutoff.
+
+The leave-one-out analysis points in the same direction. Across removals, accuracy ranges from 0.9091 to 1.0000 and Matthews correlation from 0.6708 to 1.0000, but dropping Euler Finance removes the only verified replay and drives verified-class precision to zero. The confirmatory leverage of the pilot is therefore concentrated in a single anchor case. Taken together, the experiments support a bounded methodological conclusion. A locally auditable readiness rubric is useful here because it makes missing provenance, missing scaffolding, archive-state blockers, and replay-logic gaps visible in a single audit trail. That is valuable for benchmark triage and artifact accounting, especially in a domain where source provenance, benchmark integrity, and evaluation artifacts are often underspecified \citep{macrinici2018mapping, durieux2020empirical, perez2021vulnerable}. What the pilot does not establish is broad predictive superiority, threshold-invariant classification, or external validity across DeFi incidents. The strongest claim warranted by the present evidence is therefore that a replay-readiness rubric can help audit which local incident packages are plainly non-executable and which have been operationalized far enough to merit replay attempts, while leaving open the harder question of which attempted cases will actually replay successfully.

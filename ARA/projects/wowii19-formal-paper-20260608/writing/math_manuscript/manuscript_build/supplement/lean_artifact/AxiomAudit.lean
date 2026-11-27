@@ -1,0 +1,4 @@
+import AmraLibrary.OpenProblemBatches.TrueOpenNextRound20260606.«05_wowii_conjecture19»
+
+#print axioms wowii19_formal_conjectures_original_shape
+#print axioms SimpleGraph.conjecture13

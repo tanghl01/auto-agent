@@ -1,0 +1,63 @@
+\section{Method}
+
+\subsection{Benchmark Protocol}
+We evaluate a fixed benchmark of 15 multiclass OpenML tasks selected by simple data-quality filters: at least 1{,}000 rows, at least three classes, and at most 20\% missing values. The exact datasets are \texttt{letter}, \texttt{optdigits}, \texttt{pendigits}, \texttt{satimage}, \texttt{page-blocks}, \texttt{yeast}, \texttt{mfeat-factors}, \texttt{mfeat-fourier}, \texttt{mfeat-karhunen}, \texttt{waveform-5000}, \texttt{segment}, \texttt{dna}, \texttt{jungle\_chess\_2pcs\_raw\_endgame\_complete}, \texttt{texture}, and \texttt{mnist\_784}. Fourteen of the fifteen are numeric-only; \texttt{dna} is the lone categorical-heavy task. We therefore treat the benchmark as a selected OpenML multiclass test bed rather than a proxy for all deployment tabular settings.
+
+The benchmark is based on a fixed curated candidate pool of 18 named OpenML tasks available through \texttt{fetch\_openml(version="active")}. The three exclusions were \texttt{nursery} (at least one class too small for the required stratified split), \texttt{dry-bean} (no active OpenML version available at collection time), and \texttt{solar-flare} (315 rows, below the 1{,}000-row minimum). We do not provide a timestamped preregistration of this curation in the manuscript, so this study reports it as an explicit post-hocly documented candidate subset rather than a fully preregistered population definition.
+
+Each dataset is evaluated under five repeated stratified 60/20/20 train/calibration/test splits with seeds \(\{11,22,33,44,55\}\). Combined with four base learners, this yields 300 dataset-model-seed runs. The training split fits the base predictor, the calibration split is reserved exclusively for post-training calibration or rejector fitting, and the test split is used for all final reporting. One dataset-model-seed run is the basic descriptive paired unit, but the paper's confirmatory significance tests operate on dataset-level aggregates as described below.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Pipeline for the repeated-split benchmark. A base learner is trained on the training split, a post-hoc calibrator is fit on the disjoint calibration split, and abstention scores are evaluated on the test split.}
+\label{fig:system-architecture}
+\end{figure}
+
+\subsection{Base Predictors and Preprocessing}
+We study four representative probabilistic classifiers in the main benchmark: logistic regression, random forest, histogram gradient boosting, and multilayer perceptrons. Logistic regression uses \texttt{lbfgs} with \(C=1.0\) and \texttt{max\_iter}=400. The random forest uses 200 trees, \(\sqrt{\cdot}\) feature subsampling, bootstrap sampling, and \texttt{max\_samples}=0.8. Histogram gradient boosting uses \texttt{learning\_rate}=0.05, \texttt{max\_iter}=200, \texttt{max\_leaf\_nodes}=31, \texttt{min\_samples\_leaf}=20, and built-in early stopping. The multilayer perceptron uses hidden sizes \((128,64)\), ReLU activations, \(\alpha=10^{-4}\), batch size 256, \(\texttt{learning\_rate\_init}=10^{-3}\), \texttt{max\_iter}=120, and early stopping. These hyperparameters were fixed in advance and were not tuned on the calibration split.
+
+To test whether the main ranking claim survives a stronger contemporary tabular learner, we also run an add-on validation sweep with LightGBM on the same 15 datasets and five repeated splits. This model uses 200 boosting rounds, \texttt{learning\_rate}=0.05, \texttt{num\_leaves}=31, \texttt{subsample}=0.8, \texttt{colsample\_bytree}=0.8, and \texttt{min\_child\_samples}=20, with the same training/calibration/test protocol and the same abstention-score comparisons as in the main benchmark. As with the other base learners, these settings are fixed rather than adaptively tuned per calibration split.
+
+Preprocessing is fixed within each dataset-model-seed run. For logistic regression and the multilayer perceptron, numeric features receive median imputation and standardization, while categorical features receive most-frequent imputation followed by one-hot encoding. For random forests, numeric features receive median imputation and categorical features receive most-frequent imputation plus one-hot encoding. Histogram gradient boosting uses median-imputed numeric features and most-frequent-imputed categorical features encoded ordinally with unknown categories mapped to \(-1\). This protocol is exactly the same in the raw and calibrated conditions, so only the post-hoc calibration map changes between probability variants.
+
+\subsection{Calibration Maps}
+Let \(x \in \mathcal{X}\) be an input and \(y \in \{1,\dots,K\}\) its class label. Each base learner produces a probability vector \(\mathbf{p}(x)\). For logistic regression and histogram gradient boosting, the pre-calibration score vector is the native multiclass \texttt{decision\_function}. Random forests and the multilayer perceptron do not expose a directly comparable multiclass logit interface in our sklearn pipeline, so for those models we use a centered-log-probability interface,
+\begin{equation}
+z_k(x) = \log p_k(x) - \frac{1}{K}\sum_{j=1}^{K}\log p_j(x).
+\end{equation}
+This choice preserves the ordering induced by \(\mathbf{p}(x)\) while converting probabilities into a zero-centered real-valued representation that can be consumed by temperature scaling and vector scaling. It is a practical surrogate for logits, not a claim that the resulting scores are canonical pre-softmax activations.
+
+Temperature scaling fits a scalar \(T>0\) on the calibration split by minimizing multiclass cross-entropy:
+\begin{equation}
+\hat p_k(x) = \frac{\exp(z_k(x)/T)}{\sum_{j=1}^{K}\exp(z_j(x)/T)}.
+\end{equation}
+Vector scaling replaces the shared scalar with classwise affine parameters:
+\begin{equation}
+\hat p_k(x) = \frac{\exp(a_k z_k(x) + b_k)}{\sum_{j=1}^{K}\exp(a_j z_j(x) + b_j)}.
+\end{equation}
+Both methods are fit only on the calibration split by minimizing multiclass negative log-likelihood.
+
+Isotonic one-vs-rest calibration fits one monotone regressor per class probability and then renormalizes:
+\begin{equation}
+\tilde p_k(x)=h_k(p_k(x)), \qquad
+\hat p_k(x)=\frac{\tilde p_k(x)}{\sum_{j=1}^{K}\tilde p_j(x)}.
+\end{equation}
+This renormalization is applied after clipping the classwise isotonic outputs to strictly positive values. As a stronger multiclass baseline, we also evaluate a practical Dirichlet-style logistic calibrator that operates on probabilities rather than logits. Concretely, probabilities are clipped to \(10^{-12}\), transformed to \(\log \mathbf{p}(x)\), standardized coordinate-wise on the calibration split, and passed to an \texttt{lbfgs} multinomial logistic regressor with \(C=0.5\), \texttt{max\_iter}=300, and tolerance \(10^{-3}\). This implementation is intentionally explicit: it is a logistic map on log probabilities, which is Dirichlet-inspired in form but not a faithful reproduction of canonical Dirichlet calibration with off-diagonal/intercept regularization. We therefore treat it as a practical multiclass probability map rather than as a full reproduction of the strongest regularized Dirichlet variants.
+
+Because the pre-calibration score interface could itself affect temperature and vector scaling, we run an explicit interface ablation on the two model families that expose native multiclass decision scores. For logistic regression and histogram gradient boosting we re-fit temperature and vector scaling twice: once on the native \texttt{decision\_function} and once on centered log probabilities. This ablation isolates whether any entropy-versus-baseline ordering depends on score parameterization rather than on calibration quality itself.
+
+\subsection{Abstention Scores and Evaluation}
+We evaluate three hand-crafted abstention scores derived from the same probability vector: predictive entropy,
+\begin{equation}
+s_{\mathrm{ent}}(x) = -\sum_{k=1}^{K}\hat p_k(x)\log \hat p_k(x),
+\end{equation}
+maximum predicted probability \(s_{\max}(x)=\max_k \hat p_k(x)\), and top-2 margin \(s_{\mathrm{margin}}(x)\), defined as the difference between the largest and second-largest predicted probabilities. Entropy is a higher-is-more-uncertain score, whereas maximum probability and margin are higher-is-more-confident scores. For selective prediction we therefore sort by \(-s_{\mathrm{ent}}\), \(s_{\max}\), or \(s_{\mathrm{margin}}\) and accept the top-ranked examples.
+
+To move beyond fixed score families, we add one supervised abstention baseline: a calibration-set error detector. For each dataset-model-seed run and each probability variant, we form a feature vector by sorting the class probabilities in descending order and appending entropy, maximum probability, and top-2 margin. We then fit a binary logistic regressor with \texttt{lbfgs}, \texttt{class\_weight="balanced"}, and \texttt{max\_iter}=500 on the calibration split to predict whether the base classifier is correct. If the calibration split contains only one outcome class, we fall back to a constant error-rate predictor. The detector's predicted error probability is then used as a learned uncertainty score on the disjoint test split. This baseline is supervised and lightweight, but it is not an upper bound on learned abstention; it is included to test whether a simple error model over held-out probability features can outperform fixed scoring rules when calibration labels are available.
+
+Selective quality is summarized by the area under the risk-coverage curve (AURC), computed by a stable mergesort over the acceptance score so that ties are handled deterministically. We also report risk@90, the empirical selective risk on the top \(\lceil 0.9 n \rceil\) accepted test examples under the same ranking. To normalize across tasks with different base error rates, we compute excess AURC (E-AURC) as observed AURC minus the oracle AURC obtained by accepting all correct predictions before all errors for the same test set. Probability quality is measured by negative log-likelihood, multiclass Brier score, top-label ECE with 15 fixed-width confidence bins, and adaptive ECE with 15 equal-frequency confidence bins. Error-ranking quality is measured by error AUROC and error AUPRC, where higher uncertainty should correspond to a larger probability of misclassification. In interpreting these metrics, ECE should be read cautiously: lower ECE does not by itself guarantee better probability geometry or better selective ranking.
+
+The 300 dataset-model-seed runs are useful descriptive replicates, but they are not independent observations. All inferential claims therefore use dependence-aware aggregation. We first average repeated seeds within each dataset-model pair, yielding 60 dataset-model aggregates, and then report dataset-level Wilcoxon signed-rank tests over the 15 dataset means together with dataset-clustered bootstrap intervals. We also report model-stratified dataset-level tests, so that interactions between calibration method and model family remain visible rather than hidden inside a single pooled average. Finally, because the benchmark is curated, we run leave-one-dataset-out sensitivity analyses on the main entropy deltas and entropy-versus-baseline gaps.
+
+To keep the confirmatory claims narrow, we define one primary hypothesis family before inspecting the results: AURC-only dataset-level tests for (i) the four entropy delta-AURC comparisons against raw probabilities and (ii) the ten entropy-versus-baseline AURC comparisons against maximum predicted probability and the learned rejector across the five probability variants. We apply Holm correction within this 14-test family. All other metrics (ECE, NLL, E-AURC, risk@90, error AUPRC), the top-2-margin comparisons, the model-stratified analyses, and the leave-one-dataset-out analyses are reported as secondary or exploratory evidence.

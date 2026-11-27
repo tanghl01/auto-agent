@@ -1,0 +1,109 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is clearly written, unusually honest about scope, and does a good job distinguishing exploratory evidence from cleaner follow-up audits.",
+    "The fixed-model nested audits are the strongest part of the submission because they isolate threshold-selection noise while holding the model, calibrator, and test set fixed.",
+    "The deployment-oriented perspective is practically relevant: reporting threshold reliability, target-miss rates, and induced coverage drift is useful and often omitted in selective-prediction evaluations."
+  ],
+  "weaknesses": [
+    "The main scientific claim is quite narrow and partly unsurprising: under target-coverage selection, the threshold is an empirical quantile, so some instability is expected; the paper does not sufficiently show what is specific or novel beyond ordinary finite-sample quantile noise.",
+    "Much of the narrative still leans on the Adult-centered exploratory factorial study, which mixes retraining noise, calibration noise, threshold-selection noise, pooling across models/calibrators, and prevalence-conditioned test-shift effects.",
+    "The empirical breadth is limited for a top-tier venue: the cleanest evidence consists of only three fixed-model settings, and key main-study summaries rely on only three seeds.",
+    "The paper diagnoses instability but does not compare against meaningful stabilization or uncertainty-aware baselines, so it is hard to assess whether the observed issue is avoidable or just a consequence of an intentionally brittle protocol.",
+    "The entropy motivation is weakened by the paper's own auxiliary result that entropy, margin, max-probability, and split-conformal max-probability induce identical retained sets under the matched binary target-coverage protocol."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is strong on motivation and scope control, but it should state earlier and more explicitly that, in the main coverage-target setting, threshold fitting is essentially empirical quantile estimation on a one-dimensional score. That framing would make the novelty claim more precise and would prevent the reader from expecting a broader entropy-specific contribution than the experiments ultimately support. The contribution list is sensible, but contribution 1 currently reads more formal than what is actually delivered empirically.",
+    "related_work": "The coverage of reject-option learning and calibration is solid, but the section misses the closest neighboring ideas: finite-sample calibration-set uncertainty, conformal prediction and selective-risk control, empirical quantile uncertainty, and sample-complexity perspectives on calibration/coverage guarantees. Those connections matter because they provide natural baselines and would help position the paper as either extending or empirically complementing existing finite-sample calibration literature. As written, the related-work section overemphasizes general abstention/calibration papers relative to the more specific finite-sample threshold-selection problem.",
+    "method": "The method section is generally clear and commendably candid about protocol limitations, especially validation reuse and prevalence-conditioned test sets. However, the paper should formalize the selected threshold more directly as an empirical order statistic/quantile estimator and discuss what variability is expected from that alone. The aggregation logic also needs tighter exposition: when pooling across model families and calibration modes, the reader needs an exact definition of the estimand and stronger caution that this is not isolating threshold noise. The tie-breaking rule is specified, which is good, but the manuscript should make clearer how much of the reported variability is due to discrete threshold candidates versus genuine instability in score distributions.",
+    "experiments": "This section contains the paper's best evidence, but it also exposes the central weakness. The fixed-model nested audits are convincing as a narrow demonstration that small threshold-selection sets can induce large policy drift. By contrast, the main factorial table based on three seeds is too weak to support strong quantitative claims, especially when ranges over three runs are used as evidence. The paper also needs either a theoretical baseline or a practical mitigation baseline: for example, compare observed coverage drift against simple quantile/binomial uncertainty calculations, or compare the current rule against a more conservative thresholding scheme. Finally, the auxiliary benchmark is helpful, but it undercuts the entropy framing and should be integrated more centrally into the paper's claim structure.",
+    "discussion": "The discussion is balanced and appropriately self-critical, which I appreciate. Still, some deployment-oriented claims are broader than the evidence currently warrants. The paper establishes that threshold instability can matter in a narrow binary tabular target-coverage setting; it does not yet establish how often this is a dominant issue relative to miscalibration, dataset shift, or model misspecification. The discussion would be stronger if it separated established findings from hypotheses and if it discussed concrete mitigation strategies rather than only calling for future work.",
+    "conclusion": "The conclusion is appropriately modest and largely aligned with the actual evidence. However, it should go one step further in clarifying that the supported claim is an empirical note about finite-sample threshold fitting for monotone binary confidence scores under the studied protocol, not a general statement about selective prediction writ large. It would also help to acknowledge explicitly that the paper does not yet determine whether the observed instability exceeds what one should already expect from standard finite-sample quantile estimation."
+  },
+  "required_changes": [
+    "Reframe the contribution more tightly around finite-sample threshold/quantile instability for monotone binary confidence scores, and further de-emphasize entropy-specific claims.",
+    "Strengthen the empirical evidence for the main claims by replacing or substantially down-weighting three-seed summaries and reporting more robust uncertainty estimates for the key quantities.",
+    "Add a principled baseline analysis or mitigation baseline so the reader can judge whether the observed instability is more than ordinary quantile noise and whether it can be reduced in practice.",
+    "Clarify throughout which results are exploratory versus cleanly identified, and ensure the main conclusions are driven by the nested audits rather than the confounded factorial analysis."
+  ],
+  "change_requests": [
+    {
+      "request": "Tighten the framing so the paper is explicitly presented as an empirical note on finite-sample threshold or quantile instability for monotone binary confidence scores under target-coverage selection, rather than as an entropy-centered or broadly general selective-prediction result.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paper's own auxiliary benchmark shows that several common binary confidence scores induce identical retained sets under the studied protocol, so the strongest supported claim is procedural and narrower than the early motivation suggests.",
+      "text_only": true
+    },
+    {
+      "request": "Add an analysis comparing the observed threshold and coverage variability to what standard empirical-quantile uncertainty predicts, for example via order-statistic calculations, binomial intervals on achieved coverage, or DKW-style bounds.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without this comparison, it is difficult to tell whether the paper has uncovered a selective-prediction-specific phenomenon or is mainly rediscovering generic finite-sample quantile noise.",
+      "text_only": false
+    },
+    {
+      "request": "Increase the number of repeats in the main factorial analysis or stop using three-seed ranges as substantive quantitative evidence; report confidence intervals or standard errors for threshold dispersion, target-miss probability, and oracle-vs-finite-sample gaps.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Three seeds are too few for stable claims about variability, especially when the paper's central thesis concerns distributional instability and tail events.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one practical stabilization baseline, such as conservative threshold selection with validation uncertainty, bootstrap-regularized thresholding, nested cross-fitting, or a selective-risk-control or conformal-style alternative.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current paper diagnoses a problem but does not show whether the problem is avoidable or whether standard alternatives already address it, which limits practical and scientific significance.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the related-work discussion to cover conformal prediction, selective-risk control, calibration-set sample complexity, and finite-sample coverage calibration literature that is directly relevant to threshold selection from held-out data.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "These areas provide the closest conceptual neighbors and would sharpen the paper's positioning relative to existing finite-sample calibration ideas.",
+      "text_only": true
+    },
+    {
+      "request": "Make the main text and captions more explicit about what is being resampled or held fixed in each evidence layer, and define the pooled estimands when averaging across model families and calibration modes.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current presentation is mostly candid, but the interpretation of pooled exploratory results remains too easy to overread as threshold-selection noise in isolation.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is well written, but the core contribution remains too narrow and under-supported: it mostly documents expected finite-sample threshold or quantile variability in a limited tabular setting without enough repeats, theory, or mitigation baselines for a top-tier conference."
+  }
+}

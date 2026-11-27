@@ -1,0 +1,466 @@
+\documentclass[UTF8,leqno,openany]{ctexart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage{float}
+\usepackage[numbers]{natbib}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\usepackage{microtype}
+
+\pagestyle{myheadings}
+\textwidth 28cc
+\textheight 42cc
+\parskip .5mm
+\parindent 2cc
+
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{corollary}[theorem]{推论}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{remark}[theorem]{注}
+
+\newcommand{\tree}{\operatorname{tree}}
+\newcommand{\girth}{\operatorname{girth}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\ind}{\operatorname{ind}}
+\newcommand{\ceil}[1]{\left\lceil #1 \right\rceil}
+\newcommand{\N}{\operatorname{N}}
+\newcommand{\V}{\operatorname{V}}
+\newcommand{\DeltaG}{\Delta(G)}
+
+\markboth{{\small\rm \hfill Zhipeng Chen and Qisheng Wang\hfill}\hspace{-\textwidth}%
+\underline{${{}_{}}_{}$\hspace{\textwidth}}}
+{\underline{${{}_{}}_{}$\hspace{\textwidth}}\hspace{-\textwidth}%
+{\small\rm \hfill AN OPTIMAL LOCAL-ADDITIVE GIRTH BOUND FOR INDUCED TREES\hfill}}
+
+\begin{document}
+\oddsidemargin 16.5mm
+\evensidemargin 16.5mm
+\thispagestyle{plain}
+
+\begin{center}
+{\large \sc  Applicable Analysis and Discrete Mathematics}
+
+{\small Submitted manuscript}
+\end{center}
+
+\vspace{5cc}
+\begin{center}
+{\large\bf 诱导树的最优局部加性围长下界
+\rule{0mm}{6mm}\renewcommand{\thefootnote}{}
+\footnotetext{\scriptsize ${}^{\ast}$通讯作者. Zhipeng Chen, \href{mailto:chenzhipeng@sdju.edu.cn}{chenzhipeng@sdju.edu.cn}}
+\footnotetext{\scriptsize 2020 Mathematics Subject Classification. Primary 05C05; Secondary 05C38, 05C69.
+
+\rule{2.4mm}{0mm}Keywords and Phrases. induced tree, girth, local independence, graph theory, formal verification
+\vspace{-0.5em} \begin{center}  \includegraphics[height=7pt]{open-access} Open Access
+\textcopyright \the\year \, This work is licensed under the Creative Commons Attribution 4.0 International License. \end{center}
+}}
+
+\vspace{1cc}
+{\large\it Zhipeng Chen${}^{\ast}$ and Qisheng Wang}
+
+\vspace{0.5cc}
+{\small Agent Lab, School of Artificial Intelligence and Data Science, Shanghai Dianji University, Shanghai 201306, China}
+
+\vspace{1cc}
+\parbox{24cc}{{\small
+设 \(G\) 是一个包含回路的有限简单连通图，令 \(\tree(G)\) 表示诱导树的最大阶，且
+\(L(G)=\max_{v\in V(G)}\alpha(G[N(v)])\)。我们证明
+\(\tree(G)\ge L(G)+\max\{1,\girth(G)-3\}\)，并表明：在仅依赖于 \(L(G)\) 与围长的普适下界中，这是最佳可能的加性围长项；同时推出相应的 WOWII 诱导树推论。作为补充性验证证据，一个公开的 Lean 开发给出了该局部围长定理及其两个推论的内核校验形式化对应结果。
+}}
+\end{center}
+
+\vspace{1.5cc}
+
+\section{引言}
+
+诱导树是最简单的连通诱导子图之一，但其最大阶的下界往往编码了图的局部结构与度量结构中的非平凡信息。设 \(\tree(G)\) 为有限简单图 \(G\) 的一个最大诱导树所含顶点数。经典极值研究在禁止团、稀疏性或大阶等全局限制下考察大诱导树 \citep{erdosSaksSos1986,foxLohSudakov2008}。Written on the Wall II 是由 Graffiti.pc 程序生成并围绕图不变量之间关系组织的一组图论猜想条目，其中记录了一类互补的下界设想：用局部独立性、围长、直径与半径等参数来下界 \(\tree(G)\) 及相关诱导子图不变量 \citep{delavina2005graffiti,delavina2018wowii}。本文所证明的结果，对其中一个局部模板给出了精确答案：它确定了如下形式不等式中仅依赖围长的最大可能加性项
+\[
+  \tree(G)\ge L(G)+a(\girth(G)).
+\]
+特别地，它强化了 WOWII 猜想 140 中关于局部独立性的星形下界，以及 WOWII 猜想 141 中的半围长下界。全文中凡出现“sharpness”“best possible”或“optimality”等表述，均仅指这一普适局部加性框架；并不声称对极值图作逐点刻画，也不排除在加入额外参数或假设后得到更强下界的可能性。
+
+这种局部加性关注点不同于早先按阶规模或带根的诱导树定理。后者通常以顶点数来约束诱导树大小，或者要求诱导树通过某个预先指定的根；而本文定理则在同一棵诱导树中，既保留一个最大局部星形的叶子，又加入仅由围长提供的最大可能“柄”。
+
+对任意顶点 \(v\)，记 \(N(v)\) 为其开邻域，并定义
+\[
+  \ell(v)=\alpha(G[N(v)]),\qquad L(G)=\max_{v\in V(G)}\ell(v).
+\]
+因此，\(L(G)\) 是以单个中心顶点为中心的诱导星中叶子数的最大值。初等的星形构造表明，在每个非空图中都有 \(\tree(G)\ge L(G)+1\)：取某个 \(N(v)\) 中一个最大独立集，再加入中心 \(v\)。Written on the Wall II 猜想 141 询问的是，围长能够在这个局部下界之上增加多少。对包含回路的连通图，在此情形下围长取其通常的“最短回路长度”含义，该猜想断言
+\[
+  \tree(G)\ge \frac{1}{2}\girth(G)-1+L(G).
+\]
+由于 \(\tree(G)\) 与 \(L(G)\) 都是整数，在同一定义域上这等价于
+\[
+  \tree(G)\ge L(G)+\ceil{\girth(G)/2}-1.
+\]
+下面的定理在 \(g\ge 4\) 时将这一半围长增量替换为更大的 \(g-3\)，同时在围长 \(3\) 时保留星形贡献。
+
+\begin{theorem}[局部围长诱导树下界]\label{thm:main}
+设 \(G\) 是一个包含回路的有限简单连通图，且令 \(g=\girth(G)\)。则
+\[
+  \tree(G)\ge L(G)+\max\{1,g-3\}.
+\]
+\end{theorem}
+
+该下界在上述模板内是最优的。若要求
+\[
+  \tree(G)\ge L(G)+a(\girth(G))
+\]
+对所有包含回路的连通图都成立，则必有
+\[
+  a(3)\le 1,\qquad a(4)\le 1,\qquad a(g)\le g-3\ \text{for every } g\ge 5.
+\]
+完全图、完全二部图以及回路分别给出了这三类障碍。因此，在固定局部参数 \(L(G)\) 之后，\cref{thm:main} 中的加性项就是仅依赖 \(\girth(G)\) 的最大普适选择。
+
+该定理立即推出
+\[
+  \tree(G)\ge L(G)+1
+  \qquad\text{and}\qquad
+  \tree(G)\ge L(G)+\ceil{g/2}-1.
+\]
+第一个不等式对应于 Written on the Wall II 猜想 140 的诱导星形下界，不需要图包含回路。第二个则恰是 Written on the Wall II 猜想 141 在“连通且含回路图”上的精确形式。
+
+证明很短，其关键对象是一把诱导扫帚（induced broom）。当 \(g\ge 4\) 时，图中无三角形，因此每个邻域都是独立集，从而 \(L(G)=\Delta(G)\)。于是可以从一个最大度顶点出发，沿到某个最短回路的最短路径前进，并取该回路上的一段长弧作为扫帚的“柄”，使得初始顶点处的邻居恰好构成其叶子。该构型之所以自然，是因为在不产生弦的前提下，它把假设中可用的两种规模来源结合了起来：一端的局部分叉，以及围长条件提供的度量长度。该论证构造出一个恰有 \(L(G)+g-3\) 个顶点的诱导树，同时也解释了为何回路给出锐例。由于每棵诱导树都是诱导森林，同一不等式也给出了诱导森林数的一个局部围长下界，不过这种表述并未作为单独编号的 WOWII 条目出现。
+
+\section{与既有工作的关系}\label{sec:relation-to-earlier-work}
+
+关于最大诱导树的研究至少可追溯到 \citet{erdosSaksSos1986}，他们考察了 \(t(G)\)（即 \(G\) 中最大诱导树的阶）与图的全局参数，如阶、独立数、半径以及团型数量之间的关系。随后，关于无三角图和 \(K_r\)-free 图的工作也给出了按全局阶规模表达的下界。例如，\citet{matousekSamal2008} 证明：任意含 \(n\) 个顶点的连通无三角图都包含一个阶至少为 \(\exp(c\sqrt{\log n})\) 的诱导树，其中 \(c>0\) 为绝对常数；而 \citet{foxLohSudakov2008} 则证明了更强的无三角情形下的 \(\sqrt n\) 下界，以及当 \(r\ge 4\) 时连通 \(K_r\)-free 图中的对数型下界。
+
+这些定理回答的是一个不同的极值问题。它们的输入是图的阶 \(n\)，再加上禁止团或无三角假设；输出则是 \(\tree(G)\) 关于 \(n\) 的下界。本文则固定如下局部加性模板：
+\[
+  \tree(G)\ge L(G)+a(\girth(G)),
+\]
+其中 \(L(G)=\max_v\alpha(G[N(v)])\)，并确定仅依赖围长的加性项 \(a\) 的最大普适选择。像
+\(\tree(G)\ge c\sqrt n\) 或 \(\tree(G)\ge \exp(c\sqrt{\log n})\) 这样的按阶规模估计，并不能给出这样的结论：它既不追踪最大局部星形贡献 \(L(G)\)，也不能识别在固定 \(L(G)\) 之后，仅由围长所强制出的精确加性增量。
+
+最接近的带根比较结果来自 \citet{pfender2008rooted}。Pfender 研究 \(t^v(G)\)，即包含给定根 \(v\) 的最大诱导树的阶，并解决了带根无三角图的按阶极值问题：若
+\(G\) 连通且无三角，则
+\[
+  |V(G)|\le 1+\frac{(t^v(G)-1)t^v(G)}{2}
+\]
+对该极值带根参数成立，从而得到
+\[
+  t^v_3(n)=\left\lceil \frac{1+\sqrt{8n-7}}{2}\right\rceil
+\]
+作为 \(n\) 顶点连通无三角带根实例上相应最小值的精确表达。这是一个精确的带根定理，但其结论仍然是基于图阶的保证。它并没有说明，也不能推出：在选定一个最大度顶点之后，可以在一棵诱导星中保留其所有邻居作为叶子，同时再附加一段长度为 \(g-3\) 的柄。正是这种同时兼容性构成了
+\cref{lem:rooted-broom} 的内容。
+
+这一区别很重要，因为在大围长情形下，本文的不等式变为
+\[
+  \tree(G)\ge \Delta(G)+\girth(G)-3,
+\]
+因为此时每个邻域都是独立集，于是 \(L(G)=\Delta(G)\)。右端并不能仅由带根的按阶参数控制。一个带根存在性定理可以迫使某个大诱导树经过指定顶点，但它未必保留该顶点整个邻域作为诱导叶子；反过来，一个大的诱导星本身也未必包含受围长控制的路径段。扫帚引理正是缺失的局部陈述：局部星形证据与围长柄可以在同一棵诱导树中同时实现。
+
+证明使用了一种标准的大围长机制：沿路径延展一个局部构型，并用围长排除会产生短回路的弦。本文的新意并不在于这种机制本身是新的。真正新的点在于：它与极大化后的局部参数 \(L(G)\) 实现了精确配准，并证明由此得到的加性项 \(\max\{1,g-3\}\) 在该二参数模板中是最佳可能的。完全图、完全二部图与回路在 \cref{prop:optimality} 中表明，不能再把任何更大的、仅依赖围长的函数附加到 \(L(G)\) 上而仍保持普适有效。
+
+因此，本文与 Written on the Wall II 条目的关系是精确的。WOWII 140 推论对应于定理中的诱导星部分。WOWII 141 推论比主定理更弱，并由初等不等式
+\(\max\{1,g-3\}\ge \lceil g/2\rceil-1\) 推出。本文并不声称给出了关于无三角图的新的按阶极值定理，也不声称刻画了取等情形。它所证明的是一个局部 WOWII 风格模板的精确端点。
+
+\begin{center}
+\begin{tabular}{|p{0.34\linewidth}|p{0.55\linewidth}|}
+\hline
+参考点 & 与本文在定理层面的比较 \\
+\hline
+Matou\v{s}ek--\v{S}\'amal 和 Fox--Loh--Sudakov & 在连通无三角图或 \(K_r\)-free 图中证明了关于 \(n\) 的诱导树下界；这些下界并未优化 \(L(G)+a(\girth(G))\) \\
+\hline
+Pfender 的带根定理 & 确定了带根无三角按阶极值函数 \(t^v_3(n)\)；它并未断言可穿过一个最大局部星而得到 \(\deg(v)+f(\girth(G))\) 型的扫帚 \\
+\hline
+WOWII 猜想 140 & 询问星形类型下界 \(L(G)+1\)；这已包含在 \cref{thm:main} 的 \(1\)-项部分中 \\
+\hline
+WOWII 猜想 141 & 询问一个半围长改进；本文在连通含回路图上由更强的 \(g-3\) 加性项推出它 \\
+\hline
+本文 & 在局部加性模板中证明了精确的普适下界
+\(L(G)+\max\{1,g-3\}\)，并证明仅使用 \(L(G)\) 与围长时，加性围长项无法再增大 \\
+\hline
+\end{tabular}
+\end{center}
+
+这就是本文新颖性主张的预期范围。在附加更多假设或引入图的阶、最小度、扩张性或禁止诱导子图等额外参数时，或许可以得到更强的下界。本文所建立的较窄结论是：在仅由局部邻域独立性与围长控制的普适不等式中，\cref{thm:main} 给出了锐的局部加性端点。
+
+\section{预备知识}
+
+本文中所有图均为有限简单图。对图 \(G\)，记 \(V(G)\) 为其顶点集，\(N(v)\) 为顶点 \(v\) 的开邻域，\(G[X]\) 为由 \(X\subseteq V(G)\) 诱导的子图，\(\Delta(G)\) 为最大度，\(\alpha(H)\) 为图 \(H\) 的独立数。对 \(v\in V(G)\)，定义
+\[
+  \ell(v)=\alpha(G[N(v)])
+\]
+并在 \(G\) 非空时记
+\[
+  L(G)=\max_{v\in V(G)} \ell(v).
+\]
+若 \(G\) 包含回路，则 \(\girth(G)\) 表示其最短回路长度。\(G\) 的一个诱导树是某个诱导子图 \(G[X]\)，其中 \(G[X]\) 是树；对非空图 \(G\)，\(\tree(G)\) 是 \(|X|\) 的最大可能值。
+
+除非特别说明，主定理讨论的是包含回路的连通图。我们先给出一个不需要这两类整体假设的局部下界。
+
+\begin{lemma}[诱导星形下界]\label{lem:star}
+对任意非空有限简单图 \(G\) 及任意顶点 \(v\in V(G)\)，都有
+\[
+  \tree(G)\ge \ell(v)+1.
+\]
+因此 \(\tree(G)\ge L(G)+1\)。
+\end{lemma}
+
+\begin{proof}
+取一个独立集 \(S\subseteq N(v)\)，使得 \(|S|=\ell(v)\)。则 \(S\) 中每个顶点都与 \(v\) 相邻，且 \(S\) 中任意两点互不相邻。因此诱导子图 \(G[S\cup\{v\}]\) 是一个以 \(v\) 为中心、含 \(\ell(v)+1\) 个顶点的星，从而是一棵诱导树。故 \(\tree(G)\ge \ell(v)+1\)。
+\end{proof}
+
+引理~\ref{lem:star} 适用于任意非空图。连通性与存在回路这两个条件只会在后文中进入，当我们利用围长把这样的局部星扩展为支撑主定理的带根扫帚时才需要它们。
+
+下面记下该论证所需的围长推论。若 \(G\) 的围长至少为 \(4\)，则 \(G\) 无三角形。因此，对每个顶点 \(v\)，图 \(G[N(v)]\) 都没有边，于是对所有 \(v\in V(G)\) 都有 \(\ell(v)=\deg(v)\)。特别地，
+\[
+  L(G)=\Delta(G).
+\]
+
+\section{主下界的证明}
+
+我们先抽离出证明中使用的带根构造。所谓以 \(v\) 为根的诱导扫帚，是指从一条始于 \(v\) 的路径出发，并在 \(v\) 处附加若干额外叶子所得到的一棵诱导树。
+
+\begin{lemma}[带根诱导扫帚]\label{lem:rooted-broom}
+设 \(G\) 是一个围长 \(g\ge 4\) 的有限简单连通图。则对每个顶点 \(v\in V(G)\)，图 \(G\) 都包含一把以 \(v\) 为根、具有
+\[
+  \deg(v)+g-3
+\]
+个顶点的诱导扫帚。
+\end{lemma}
+
+\begin{proof}
+由于 \(g\ge 4\)，图中无三角形。我们先从 \(v\) 选取一条至少含 \(g-1\) 条边的简单路径，然后只保留其前 \(g-3\) 条边。之所以先取更长的路径，仅仅是为了保证即使 \(v\) 不在所选最短回路上，这个初始段也确实存在；而截断到 \(g-3\) 条边，正是为了使下面任何不允许出现的额外边都会造成一个长度至多为 \(g-1\) 的回路。
+
+设
+\[
+  C=c_0c_1\cdots c_{g-1}c_0
+\]
+是一个长度为 \(g\) 的最短回路。若 \(v\in V(C)\)，则重标记使得 \(v=c_0\)。于是
+\[
+  c_0,c_1,\ldots,c_{g-1}
+\]
+是一条始于 \(v\)、含 \(g-1\) 条边的简单路径，它由沿回路行走并在回到 \(c_0\) 的闭合边之前停止得到。
+
+现在设 \(v\notin V(C)\)。由于 \(G\) 连通，存在一条从 \(v\) 到 \(C\) 的路径。取其中长度最短者，记为
+\[
+  Q=(v=q_0,q_1,\ldots,q_s=c_0),
+\]
+其中 \(c_0\in V(C)\)。由最短性可知，对任意 \(0\le i<s\)，内部顶点 \(q_i\) 都不在 \(C\) 上；否则，以更早交点为终点的初始段会给出一条更短的从 \(v\) 到 \(C\) 的路径。再像上面一样从 \(c_0\) 重标记回路。于是拼接
+\[
+  q_0,q_1,\ldots,q_s=c_0,c_1,\ldots,c_{g-1}
+\]
+就是一条简单路径：\(q_0,\ldots,q_{s-1}\) 都在 \(C\) 外，而 \(c_0,\ldots,c_{g-1}\) 是该回路上两两不同的顶点。其长度为 \(s+g-1\)，因此至少为 \(g-1\)。无论哪种情形，我们都可固定
+\[
+  P=(v=x_0,x_1,\ldots,x_r),\qquad r=g-3,
+\]
+作为这样一条路径的长度为 \(r\) 的初始段。下面只会用到这条路径 \(P\)。顶点 \(x_0,\ldots,x_r\) 两两不同，而上述不等式的选取方式保证：下文若出现任何不需要的额外边，所形成的回路长度都至多为 \(g-1\)，从而与围长定义矛盾。
+
+设 $X=N(v)\cup V(P)$。该构造如 \cref{fig:local-girth-broom} 所示：路径 \(P\) 提供“柄”，\(v\) 的其余邻居将作为叶子，虚线边恰好表示证明中必须排除的额外邻接。我们断言 \(G[X]\) 就是所求的诱导扫帚。至此，路径柄的构造已经完成；下文只需验证把 \(v\) 的其他邻居加入后不会产生额外的诱导边。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/induced_tree_from_local_girth.tikz.tex}}
+  \caption{\cref{lem:rooted-broom} 中使用的诱导扫帚。集合
+  $X=N(v)\cup V(P)$ 由路径 $P=(v=x_0,x_1,\ldots,x_r)$（其中
+  $r=g-3$）及附着在 \(v\) 上作为叶子的其他邻居组成。任意一条虚线边都会闭合出一个短于围长 \(g\) 的回路。}
+  \label{fig:local-girth-broom}
+\end{figure}
+
+我们先记录围长条件对 \(X\) 中顶点的约束。下面这四点正对应于可能出现额外诱导边的全部位置：\(v\) 的另一个邻居落在柄上、两个叶子之间有边、柄上出现弦，或者某个叶子回连到柄中。
+\begin{enumerate}
+\item $N(v)\cap V(P)=\{x_1\}$。的确，若对某个 \(i\ge 2\) 有 \(x_i\in N(v)\)，则路径段 $x_0x_1\cdots x_i$ 与边 $x_iv$ 一起形成一个长度为 $i+1\le r+1=g-2$ 的回路，这与围长定义矛盾。
+\item $N(v)$ 中任意两个不同顶点之间都没有边，因为若有这样一条边，再加上 \(v\) 就形成三角形。
+\item 路径 \(P\) 不存在弦 $x_ix_j$（其中 $j\ge i+2$），因为该弦与子路径 $x_i x_{i+1}\cdots x_j$ 会形成一个长度为 $j-i+1\le r+1=g-2$ 的回路。
+\item 若 $u\in N(v)\setminus\{x_1\}$，则 \(u\) 不与任何 \(x_i\)（\(i\ge 1\)）相邻。情形 \(i=1\) 被无三角性排除。对 \(i\ge 2\)，边 $uv$ 与 $ux_i$ 再加上路径段 $x_0x_1\cdots x_i$ 会形成一个长度为 $i+2\le r+2=g-1$ 的回路。
+\end{enumerate}
+
+诱导子图 \(G[X]\) 是连通的，因为 \(N(v)\) 中所有顶点都与 \(v\) 相邻，而 \(P\) 的顶点构成一条始于 \(v\) 的路径。现在我们排除 \(G[X]\) 中除 \(P\) 的路径边及从 \(v\) 到 \(N(v)\) 的边以外的所有额外边。由于 \(x_1\in N(v)\cap V(P)\)，边 \(vx_1\) 同时既是第一条路径边，也是一个邻居边；这是唯一的重合。
+
+为说明确无其他可能，任取 \(G[X]\) 中一条边 \(ab\)。断言 (1) 表明，\(x_1\) 是 \(N(v)\) 与 \(V(P)\) 的唯一交点，因此除 \(v\) 与 \(x_1\) 外，\(X\) 中每个顶点都唯一地扮演着“\(v\) 的叶邻居”或“柄上的内部顶点”这两种角色之一。由于
+$X=N(v)\cup V(P)$，每个端点要么属于 \(N(v)\)，要么在 \(P\) 上。若一个端点是 \(v=x_0\)，则另一个端点属于 \(N(v)\)，于是 \(ab\) 是扫帚中预期出现的边。因此设两端点都不是 \(v\)。这时有三种情形：
+\begin{enumerate}
+\item 两个端点都在 $N(v)\setminus\{x_1\}$ 中；
+\item 两个端点都在 $V(P)\setminus\{v\}$ 中；
+\item 一个端点在 $N(v)\setminus\{x_1\}$ 中，另一个在
+$V(P)\setminus\{v\}$ 中。
+\end{enumerate}
+情形 (1) 被断言 (2) 排除。对情形 (2)，该边要么是相邻路径边之一 \(x_ix_{i+1}\)，否则就是被断言 (3) 排除的弦。情形 (3) 被断言 (4) 排除。因此，上述三种情形穷尽了全部可能的额外边，而 \(G[X]\) 中唯一的边，就是路径 \(P\) 的各边以及从 \(v\) 到
+\(N(v)\setminus\{x_1\}\) 的叶边。
+故 \(G[X]\) 是一把诱导扫帚。其阶为
+\[
+  |X|=|N(v)|+|V(P)|-|N(v)\cap V(P)|
+      =\deg(v)+(r+1)-1
+      =\deg(v)+g-3.
+\]
+\end{proof}
+
+\begin{proof}[{\cref{thm:main} 的证明}]
+设 $g=\girth(G)$。若 $g=3$，则由 \cref{lem:star} 得
+\[
+  \tree(G)\ge L(G)+1=L(G)+\max\{1,g-3\}.
+\]
+若 $g\ge 4$，则每个邻域都是独立集，因此 $L(G)=\Delta(G)$。令
+$v$ 为一个最大度顶点。在 \(v\) 处应用 \cref{lem:rooted-broom}，得到一棵含
+\[
+  \deg(v)+g-3=\Delta(G)+g-3=L(G)+g-3
+\]
+个顶点的诱导树。这在 \(g\ge 4\) 时正是 \(L(G)+\max\{1,g-3\}\)。
+当 \(g=4\) 时，这退化为诱导星形下界
+\(\tree(G)\ge L(G)+1\)；超过星形下界的围长改进从 \(g\ge 5\) 开始出现。
+\end{proof}
+
+\section{关于 Written on the Wall II 的推论}
+
+局部围长定理立即给出促使该陈述出现的两个 Written on the Wall II 推论。第一个是星形下界；第二个则是 \cref{thm:main} 中更强局部围长项的一个较弱推论。
+
+\begin{corollary}[星形形式；WOWII 猜想 140]\label{cor:wowii140}
+对每个有限简单连通图 \(G\)，都有
+\[
+  \tree(G)\ge L(G)+1.
+\]
+\end{corollary}
+
+\begin{proof}
+这是将 \cref{lem:star} 应用于一个达到 \(L(G)\) 的顶点所得。
+\end{proof}
+
+\begin{corollary}[上取整围长形式；WOWII 猜想 141]\label{cor:wowii141}
+设 \(G\) 是一个包含回路的有限简单连通图，且令 \(g=\girth(G)\)。则
+\[
+  \tree(G)\ge L(G)+\ceil{g/2}-1.
+\]
+\end{corollary}
+
+\begin{proof}
+对 \(g\ge 3\)，有
+\[
+  \max\{1,g-3\}\ge \ceil{g/2}-1.
+\]
+当 \(g=3,4,5\) 时结论显然；而对 \(g\ge 6\)，该不等式由
+\(g-3\ge g/2-1\) 推得。对 \cref{thm:main} 应用此事实即可得到结论。
+\end{proof}
+
+\cref{cor:wowii141} 的证明在 \cref{thm:main} 之后只用到算术，不再需要额外的图论论证。对形式化验证而言，这种分离是有用的，因为主要结构性工作集中在诱导扫帚构造中，而两个 WOWII 陈述则变成简短推论。特别地，\cref{cor:wowii141} 并未被形式化为一个孤立目标：它是从一个严格更强的局部定理导出的，而该定理的加性项在下文证明的普适意义下是最优的。
+
+\begin{remark}[原始表述与形式化约定]\label{rem:wowii141-forms}
+WOWII 141 的原始表述为
+\[
+  \tree(G)\ge \frac{1}{2}\girth(G)-1+L(G)
+\]
+定义在包含回路的连通图上。在这一“图包含回路”的定义域上，它与 \cref{cor:wowii141} 等价，因为左端与 \(L(G)\) 都取整数值。Lean 开发采用了不同但标准的形式化约定：每个连通图都赋予一个自然数值的围长，无环图通过 Formal Conjectures 的约定与自然数截断减法来处理，而循环情形则通过限制到“含回路图”来恢复。因此，形式化定理最好理解为：它是一个依赖约定的“所有连通图”扩展；将其限制到含回路图时，便恢复了图论意义下的陈述，而
+\cref{cor:wowii141} 正是与 WOWII 原始来源对应的、精确的循环定义域推论。
+\end{remark}
+
+\begin{corollary}[诱导森林推论]\label{cor:forest}
+设 \(F(G)\) 表示 \(G\) 中最大诱导森林的阶。若 \(G\) 是一个包含回路的有限简单连通图，且 \(g=\girth(G)\)，则
+\[
+  F(G)\ge L(G)+\max\{1,g-3\}.
+\]
+\end{corollary}
+
+\begin{proof}
+每棵诱导树都是诱导森林，因此 \(F(G)\ge \tree(G)\)。由 \cref{thm:main} 即得结论。
+\end{proof}
+
+这一诱导森林推论记录了该定理的另一个蕴含，但我们并不将其视为一个单独解决的 WOWII 条目：上面的精确森林不等式并未在该列表中作为独立编号陈述出现。
+
+\section{Lean 形式化}
+
+一个 Lean 4 开发作为补充性验证证据随文提供。文稿中的证明本身是自洽完备的；引用形式化工作的目的在于使定理接口可审计。被形式化的是更强的局部围长陈述，而两个 Written on the Wall II 推论则作为其推论导出，而不是被形式化为彼此无关的独立目标。
+
+配套支持包可通过公开仓库标签
+\texttt{local-girth-induced-tree-bound} \citep{formalproofpackage} 获取；该标签已解析到不可变提交 \path{0392cb2f2cb270e025aebf2c3a246b159117775d}，包也包含在随文稿分发的投稿归档中。目标源文件为
+\begin{center}
+  \path{FormalConjectures/WrittenOnTheWallII/LocalGirthInducedTreeBound.lean},
+\end{center}
+对应模块为
+\[
+  \texttt{FormalConjectures.WrittenOnTheWallII.LocalGirthInducedTreeBound}.
+\]
+文稿中使用到的具名声明为
+\begin{verbatim}
+WrittenOnTheWallII.LocalGirthInducedTreeBound.local_girth_induced_tree_bound
+WrittenOnTheWallII.LocalGirthInducedTreeBound.conjecture140_from_local_girth_strong
+WrittenOnTheWallII.LocalGirthInducedTreeBound.conjecture141_from_local_girth_strong
+\end{verbatim}
+
+其数学对应关系如下。声明
+\path{local_girth_induced_tree_bound} 是 \cref{thm:main} 的形式化对应物。它在 Lean 中显示的结论为
+\begin{verbatim}
+(Finset.univ.sup (indepNeighborsCard G))
+  + Nat.max 1 (G.girth - 3)
+  <= largestInducedTreeSize G
+\end{verbatim}
+其中假设 \(G\) 连通。这里，
+\path{indepNeighborsCard G v} 形式化了 \(\alpha(G[N(v)])\)；对所有顶点取有限上确界形式化了 \(L(G)\)；而
+\path{largestInducedTreeSize G} 则形式化了 \(\tree(G)\)。
+
+唯一需要转换的约定涉及围长。本文在 \cref{thm:main} 中处理的是包含回路的连通图，此时 \(\girth(G)\) 取其通常的最短回路长度含义。Formal Conjectures 库则给每个连通图赋予一个自然数值 \path{G.girth}，并通过其“所有连通图”约定和自然数截断减法来处理无环情形。若将该 Lean 定理限制到包含回路的图，并把 \path{G.girth} 读作通常的最短回路长度，则恰好得到
+\[
+  L(G)+\max\{1,\girth(G)-3\}\le \tree(G).
+\]
+因此，Lean 定理是一个“所有连通图”的形式化扩展，而其在循环定义域上的特化正是文稿中的定理。
+
+声明 \path{conjecture140_from_local_girth_strong} 与
+\path{conjecture141_from_local_girth_strong} 分别对应于
+\cref{cor:wowii140,cor:wowii141} 中的 WOWII 140 与 WOWII 141 推论。特别地，形式化中的蕴含模式与文稿一致：先证明更强的局部围长不等式，再通过特化与算术推出星形下界和半围长下界。
+
+这就是本文在此处所声称的全部形式化证据范围。Lean 支持包从无 \path{.lake} 缓存的新解压目录成功重建；逐声明审计只报告 \path{propext}、\path{Classical.choice} 与 \path{Quot.sound}。它并未形式化相关工作的比较、最优性命题，亦未形式化关于 WOWII 列表历史的任何陈述。完整构建记录和公理输出均包含在投稿附件中。
+
+\section{锐性与进一步方向}
+
+\begin{proposition}[最优加性围长项]\label{prop:optimality}
+设 $a:\{3,4,5,\ldots\}\to\mathbb R$ 是任意函数，并满足
+\[
+  \tree(G)\ge L(G)+a(\girth(G))
+\]
+对每个包含回路的有限简单连通图 \(G\) 都成立。则
+$a(3)\le 1$，$a(4)\le 1$，且对每个 $g\ge 5$ 都有 $a(g)\le g-3$。
+因此，在固定局部参数 \(L(G)\) 之后，\cref{thm:main} 中的加性项是形如
+$\tree(G)\ge L(G)+a(\girth(G))$
+的不等式中、仅依赖围长的最大可能普适项。
+\end{proposition}
+
+\begin{proof}
+对任意 \(n\ge 3\) 的完全图 \(K_n\)，其围长为 \(3\)，有 \(L(K_n)=1\)，且每棵诱导树至多只有两个顶点。因此 \(2\ge 1+a(3)\)，故 \(a(3)\le 1\)。
+对任意 \(m\ge 2\) 的完全二部图 \(K_{m,m}\)，其围长为 \(4\)，且
+\(L(K_{m,m})=m\)。\(K_{m,m}\) 的一个诱导连通无环子图不可能在每一侧都至少选取两个顶点，因为那四个顶点会诱导出一个 4-回路。因此，\(K_{m,m}\) 中每棵诱导树都只能是星，而其中最大的星阶为 \(m+1\)。于是 \(m+1\ge m+a(4)\)，故 \(a(4)\le 1\)。最后，对任意 \(g\ge 5\) 的回路
+\(C_g\)，有 \(L(C_g)=2\) 且 \(\tree(C_g)=g-1\)，因为删去一个顶点可得到一条含 \(g-1\) 个顶点的诱导路径，而整个回路本身不是树。故
+\(g-1\ge 2+a(g)\)，于是 \(a(g)\le g-3\)。
+\end{proof}
+
+这些例子表明，在 \cref{prop:optimality} 的模板内，\cref{thm:main} 中的加性项在每个围长值处都是锐的。更具体地说，完全图实现了围长为三时的障碍，完全二部图实现了围长为四时的障碍，而回路则实现了每个 \(g\ge 5\) 的障碍。这是一个关于“加性修正作为围长函数”的锐性陈述；它并不是对所有在该局部下界中取等图的结构分类。
+
+\cref{prop:optimality} 中取实值余域是有意为之。由于
+\(\tree(G)\) 与 \(L(G)\) 都是整数，任何更大的实值加性项也仍必须通过同样的完全图、完全二部图与回路测试。因此，该命题排除的不仅是更大的整数修正，也包括任何仅依赖围长的分数改进。
+
+这些例子也澄清了本文定理与较弱的 WOWII 141 推论之间的差别。对完全图和完全二部图，半围长推论之所以紧，是因为与局部定理相同的理由：最大的诱导树被迫只能是星。对 \(g\ge 5\) 的回路 \(C_g\)，局部定理取等，因为 \(L(C_g)=2\) 且
+\(\tree(C_g)=g-1\)；而 WOWII 141 推论只给出
+\(\ceil{g/2}+1\)。因此，更强的局部围长定理并不仅仅是通向猜想 141 的一条更整洁路径；它还捕捉了大围长回路上那种精确的局部加性障碍，而半围长陈述并未用尽这一信息。
+
+在这个意义上，该命题所建立的最优性仅限于所述模板之内：一旦基准项固定为 \(L(G)\)，则不存在任何更大的、仅依赖 \(\girth(G)\) 的普适加性修正，能够对所有含回路连通图成立。它并不排除通过引入超出 \(L(G)\) 与围长之外的其他图参数而获得更强下界的可能性。
+
+该证明还暗示了一个更广泛的局部模板原则。在大围长图中，根附近的一个局部构型往往可以沿路径延展，而围长不等式会禁止回连到该局部构型中的不希望出现的诱导边。本文定理在可能存在三角形时使用邻域中的最大独立子集，而在无三角图中则使用整个邻域。类似论证也许适用于诱导连通子图的有界回路秩情形，或者适用于那些允许邻域内部保留某些受控边的局部参数。这类推广需要新的陈述，因为仅凭 \cref{thm:main} 本身，并不能控制直径、半径、Hamiltonicity，或其他邻近 Written on the Wall II 猜想中出现的参数。
+
+\section*{数据可用性声明}
+
+本文为理论研究，未生成或分析经验数据。本文的英文 Lean 支撑材料归档版本为 1.0.0，可通过 Zenodo Version DOI
+\href{https://doi.org/10.5281/zenodo.21559539}{\nolinkurl{doi:10.5281/zenodo.21559539}}
+获取。该记录仅包含支撑材料，不包含手稿、手稿源文件或论文 PDF。
+
+\section*{基金资助}
+
+本研究未获得任何来自公共、商业或非营利部门资助机构的专项基金支持。
+
+\section*{利益冲突声明}
+
+作者声明不存在需要披露的利益冲突。
+
+\section*{生成式 AI 与 AI 辅助技术声明}
+
+在本文准备过程中，作者使用了基于 GPT-5 系列模型的 OpenAI Codex，以辅助起草和修改 Lean 声明、诊断编译错误、改进文稿措辞以及检查投稿包一致性。所有 AI 辅助输出均由作者审阅、核验和编辑。作者对数学论证、定理陈述、手稿文本及最终 Lean 文件承担全部责任。
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,172 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 6,
+    "significance": 3,
+    "novelty": 2,
+    "overall": 4
+  },
+  "strengths": [
+    "The stated criterion appears mathematically correct, and its central mechanism—pendant vertices force their support vertices into every total dominating set—is natural and effective.",
+    "The manuscript clearly distinguishes deterministic formal verification from empirical evidence and appropriately avoids irrelevant experimental claims.",
+    "The division into a support-core case and a singleton-core case can yield a short, elementary proof.",
+    "The reported Lean build identifies a specific declaration and module and reports no sorry, admit, or axiom placeholders."
+  ],
+  "weaknesses": [
+    "The natural-language proof is only a sketch and leaves essential arguments implicit, especially why the support core totally dominates itself and why the small-core case is necessarily a star.",
+    "The phrase about a 'usual exchange' is unnecessarily vague: for a non-pendant vertex with no pendant neighbor, the direct contradiction is that P union {v} is independent, once the exceptional K2 situation is handled.",
+    "Novelty is not established. The related-work section cites broad textbooks but does not compare the criterion with known characterizations or sufficient conditions for well-total-dominated graphs.",
+    "The theorem is elementary and the manuscript does not presently explain why its mathematical significance is sufficient for a selective mathematics venue.",
+    "The formal artifact is not publicly inspectable: no repository URL, immutable commit, dependency versions, complete source archive, or exact theorem context is supplied.",
+    "The displayed Lean declaration does not visibly include finiteness assumptions such as a Fintype instance, although the prose theorem assumes a finite graph. Any inherited namespace or section variables must be shown.",
+    "The claim that the support core is the unique minimal total dominating set is asserted before all required domination and connectedness arguments are proved.",
+    "There are no examples demonstrating the criterion, its failure outside the hypothesis, or the strictness of the sufficient condition."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and definitions are accessible, but the contribution is overstated relative to the literature review. State explicitly whether the theorem is new as an unformalized graph-theoretic result, new only as a Lean formalization, or both. The claim that equality forces every non-pendant vertex to support a pendant vertex should be previewed with the direct independent-set argument and its small-order exception.",
+    "related_work": "The current section is inadequate for assessing novelty. General graph theory and domination textbooks do not establish whether this criterion, or a stronger result implying it, is already known. Add focused coverage of well-total-dominated graphs, well-dominated variants, minimal total dominating sets, and results involving leaves and support vertices. Precisely distinguish mathematical novelty from formalization novelty.",
+    "preliminaries": "Give fully precise definitions of pendantVertices, indepNum, total dominating set, inclusion-minimality, and IsWellTotallyDominated, including all finiteness and decidability assumptions. Treat graphs of orders zero, one, and two explicitly. In particular, pendant vertices are not independent in K2, so the statement that they form a canonical independent set needs qualification; under the theorem hypothesis K2 is excluded, but this must be proved rather than silently assumed.",
+    "proof": "Replace the sketch with a complete proof. After excluding the small graphs, P is independent. If v is non-pendant and has no pendant neighbor, then P union {v} is independent, contradicting alpha(G)=|P|; no exchange argument is needed. Let S=V minus P. Prove every vertex of S supports a leaf, hence S is contained in every total dominating set. If |S| is at least two, prove each s in S has a neighbor in S: otherwise all neighbors of s are leaves, and connectedness forces the entire graph to be a star with S={s}. It then follows that S is a total dominating set, is inclusion-minimal because deleting s leaves one of its pendant neighbors undominated, and is contained in every total dominating set; consequently it is the unique minimal total dominating set. If |S|=1, prove that the graph is a nontrivial star and characterize its minimal total dominating sets exactly as the center together with one leaf, all of size two. Also explain why |S|=0 cannot satisfy the hypotheses.",
+    "formalization": "A successful build report is useful but is not an independently checkable artifact. Provide the Lean source, project manifest and lockfile, Lean/mathlib versions, public repository URL, immutable commit hash, license, and reproducible build instructions. Display the declaration together with all inherited variables and typeclass assumptions, especially the finiteness assumptions needed for cardinality and independence number. Clarify whether the placeholder scan covers only the target file or the full transitive dependency closure; absence of textual 'axiom' markers is not itself an audit of additional axioms. Report #print axioms for the theorem or an equivalent dependency audit. The paper should also map the formal definitions to the standard graph-theoretic definitions and indicate which lemmas formalize the substantive proof steps.",
+    "sharpness": "The manuscript correctly says the criterion is only sufficient, but it gives no mathematical account of sharpness. Add representative examples satisfying the equality, such as nontrivial stars and examples with a larger support core, and well-total-dominated graphs that fail the equality. Discuss whether connectedness is essential, whether the equality can be weakened, and whether the proof yields a more structural characterization—namely that the non-pendant vertices form either a total dominating forced core or the center of a star.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Provide a complete rigorous proof of all support-core and small-core claims, including all exceptional graph orders.",
+    "Establish novelty through a focused comparison with prior work on well-total-dominated graphs and support vertices, and accurately scope the contribution if novelty is only formal.",
+    "Release an independently reproducible Lean artifact with source, dependency metadata, immutable version information, and the complete declaration context.",
+    "Reconcile the finite-graph assumptions in the prose theorem with the exact Lean theorem signature and its inherited typeclass assumptions.",
+    "Add examples and a substantive discussion of sharpness, necessity of connectedness, and limitations of the equality hypothesis."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the proof sketch with a lemma-by-lemma complete proof, explicitly treating K2, the empty or singleton core, the star case, and the argument that a support core of size at least two dominates itself.",
+      "category": "proof_gap",
+      "priority": "high",
+      "targets": [
+        "proof",
+        "method"
+      ],
+      "rationale": "Several logically necessary steps are currently asserted without proof. Although they appear repairable, the manuscript as written does not meet journal standards for proof completeness.",
+      "text_only": false
+    },
+    {
+      "request": "Conduct and report a focused literature comparison for the exact criterion and for known structural results on well-total-dominated graphs.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "introduction",
+        "discussion"
+      ],
+      "rationale": "The manuscript supplies no evidence that the elementary theorem is new or that it is not an immediate corollary of an existing characterization.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion to state whether the contribution is a new mathematical theorem, a new Lean formalization of a known theorem, or both.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present wording suggests theorem-level novelty while the manuscript only documents provenance as a known formal-conjectures problem and does not establish novelty in mathematics.",
+      "text_only": true
+    },
+    {
+      "request": "Publish the complete Lean project or a stable archival snapshot, including the target source, imported local definitions and lemmas, lakefile, lockfile, toolchain file, license, commit hash, and exact reproduction instructions.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A local filesystem path and generated build report do not allow reviewers to inspect definitions, proof dependencies, or reproduce the claimed verification.",
+      "text_only": false
+    },
+    {
+      "request": "Print the complete Lean theorem context, including inherited variables and instances, and document how each formal predicate corresponds to the paper's definitions.",
+      "category": "formalization_artifact",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The displayed signature does not visibly express finiteness, creating uncertainty about whether the prose and formal statements coincide.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the vague 'usual exchange' language with the direct argument that P union {v} is independent, after explicitly proving that P is independent outside the excluded K2 case.",
+      "category": "proof_exposition",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "proof"
+      ],
+      "rationale": "This makes the central inference transparent and prevents an incorrect unqualified assertion that pendant vertices are always independent.",
+      "text_only": true
+    },
+    {
+      "request": "Add an axiom/dependency audit, such as the output of #print axioms for SimpleGraph.conjecture315, and state the scope of the placeholder scan.",
+      "category": "formalization_artifact",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Counting placeholder tokens in the target does not by itself characterize trusted assumptions or imported dependencies.",
+      "text_only": false
+    },
+    {
+      "request": "Add examples satisfying the hypothesis, examples of well-total-dominated graphs outside it, and a discussion of whether connectedness and equality are sharp.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "discussion",
+        "introduction"
+      ],
+      "rationale": "Examples and boundary analysis are needed to communicate the reach and significance of such a restrictive sufficient condition.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The central statement appears correct and likely has a short complete proof, but the submitted proof is incomplete at several essential steps, novelty is not established, and the claimed formal artifact cannot be independently inspected. The contribution is presently too slight and insufficiently documented for a selective fixed-decision venue.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper would require a new review cycle after a complete proof, serious novelty assessment, improved sharpness analysis, and release of a reproducible formalization. These are not minor editorial repairs. If the theorem is already known, the authors would additionally need to demonstrate a sufficiently substantial formalization contribution.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The proof omits necessary arguments, mathematical novelty is unsupported, and the Lean verification is not independently inspectable or reproducible."
+  },
+  "review_metadata": {
+    "reviewer_role": "math",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "project_title": "Targeted Revision Remediation for Failure-Aware Triage",
+  "research_question": "Can leakage-free, retrospectively labeled early project traces support reliable triage decisions, and do existing heuristic and learned baselines hold up under repeated leave-one-project-out evaluation with uncertainty estimates?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Trace audit and leakage map",
+      "type": "data",
+      "description": "Build a unified retrospective trace table from the existing ARA artifacts, then tag each candidate feature as safe or leaky relative to the early decision point. Also create a compact label protocol for continue/minimal_repair/stop so the inferential unit is explicit before any evaluation.",
+      "dependencies": [],
+      "inputs": [
+        "Local project artifacts under projects/*, especially review logs, revision histories, experiment status files, and existing pipeline_results.json outputs",
+        "Existing review corpus and manifests already present in the repository"
+      ],
+      "outputs": [
+        "audit_traces.csv",
+        "feature_leakage_map.json",
+        "label_protocol.json",
+        "case_inventory.csv"
+      ],
+      "success_criteria": "The script produces a non-empty trace table with a documented safe/leaky feature split, a reproducible label protocol, and enough rows to support leave-one-project-out evaluation.",
+      "estimated_compute": "minimal",
+      "code_hint": "Parse local JSON/CSV/Markdown artifacts only; infer the decision timestamp for each project state, derive a small set of safe features from early reviews/revisions/logs, and mark anything that depends on later revisions or final outcomes as leaky."
+    },
+    {
+      "id": "task_02",
+      "name": "Leakage-free robustness and baseline audit",
+      "type": "baseline",
+      "description": "Recompute the core triage evaluation under strictly leakage-free regimes, using repeated leave-one-project-out or bootstrap resampling over projects to quantify uncertainty. Compare the existing heuristic baselines and any already-materialized model outputs against the safe-feature setting, and evaluate utility sensitivity across the reviewer-implied cost ratios.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "audit_traces.csv",
+        "feature_leakage_map.json",
+        "label_protocol.json",
+        "Existing baseline/model result artifacts already checked into the project directories"
+      ],
+      "outputs": [
+        "baseline_audit_results.csv",
+        "fold_level_results.csv",
+        "utility_sensitivity_grid.csv",
+        "bootstrap_interval_summary.json"
+      ],
+      "success_criteria": "The script reports per-baseline macro-F1 and utility with fold-level variance or bootstrap confidence intervals, and it clearly separates safe-feature results from any leaky or post-hoc variants.",
+      "estimated_compute": "low",
+      "code_hint": "Use the stored artifacts and safe features to recompute scores, utilities, and uncertainty summaries; include majority, score-threshold, sequential heuristic, and any existing learned-baseline outputs if present, but do not retrain models."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-ready summary tables and figures",
+      "type": "analysis",
+      "description": "Aggregate the audit and robustness outputs into publication-ready tables and figures that directly answer the blocking reviewer concerns: full baseline comparison, utility matrix, fold variability, calibration or sensitivity summaries if available, and an explicit confirmatory-versus-descriptive claim split.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "baseline_audit_results.csv",
+        "fold_level_results.csv",
+        "utility_sensitivity_grid.csv",
+        "bootstrap_interval_summary.json",
+        "feature_leakage_map.json"
+      ],
+      "outputs": [
+        "main_results_table.csv",
+        "utility_matrix_table.csv",
+        "robustness_summary_figures.png",
+        "revision_claims_summary.json"
+      ],
+      "success_criteria": "The script emits a single reconciled results table with uncertainty summaries, at least one compact figure set for the paper, and a final claims summary that downgrades any weak effect to descriptive status.",
+      "estimated_compute": "minimal",
+      "code_hint": "Merge all prior outputs, format one comprehensive results table, generate a small number of clean figures for baseline comparison and utility sensitivity, and write a short machine-readable claims summary for the revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local ARA project artifacts, logs, review traces, and pipeline outputs already present in the repository"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 35
+  }
+}

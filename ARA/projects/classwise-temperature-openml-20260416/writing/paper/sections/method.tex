@@ -1,0 +1,117 @@
+\section{Method}
+
+\subsection{Problem Setting and Experimental Design}
+
+We study multiclass selective classification on public tabular benchmarks under a fixed post hoc calibration protocol in which the predictive model is held constant and only the confidence transformation is changed. Let $(x,y)\sim \mathcal{D}$ denote an input-label pair with $y\in\{1,\dots,K\}$, and let a trained classifier produce a logit vector $z(x)\in\mathbb{R}^{K}$ and corresponding class-posterior estimate $p(x)=\mathrm{softmax}(z(x))$. Selective prediction augments the classifier with a selection function $s(x)\in[0,1]$ that determines whether the model predicts or abstains, so that confidence quality matters not only for probabilistic accuracy but also for ranking examples by reliability under coverage constraints \citep{chow1970optimum, elyaniv2010foundations, geifman2017selective, hendrycks2017baseline}. In the present study the selection score is always derived from the maximum calibrated class probability, $s(x)=\max_{k}\tilde{p}_{k}(x)$, which ensures that all compared methods differ only in how the original logits are transformed into calibrated probabilities. When multiple classes attain the same maximum probability, we break ties deterministically by the smallest class index; this affects only the predicted label, not the confidence score itself. This design isolates the effect of calibration on abstention behavior and avoids conflating confidence ranking with architectural changes, an important consideration on tabular data where strong baselines are often obtained by conventional machine-learning pipelines rather than specialized selective networks \citep{geifman2019selectivenet, gorishniy2021revisiting, grinsztajn2022treebased}.
+
+The benchmark uses 15 public multiclass datasets drawn from OpenML, with each dataset partitioned into fixed 60/20/20 train-calibration-test splits so that model fitting, calibration fitting, and final evaluation are strictly separated \citep{bischl2019openml}. Three model families are considered in the broader study design, reflecting the diversity of modern tabular learning practice: tree-based methods that remain highly competitive on heterogeneous structured data \citep{grinsztajn2022treebased}, attentive neural models such as TabNet \citep{arik2021tabnet}, and recent deep tabular architectures including DANets and Tabr-style designs \citep{chen2022danets, gorishniy2024tabr}. For each dataset-model unit, the classifier is first trained on the 60\% training split, after which calibration parameters are fit exclusively on the 20\% calibration split and all reported selective metrics are computed on the held-out 20\% test split. The realized benchmark slice is narrower than the full intended grid because audit criteria removed units with invalid fits, incompatible outputs, or insufficient calibration support; 60 dataset-model units were inspected, 41 were excluded, and the remaining 19 units form the basis of the aggregate comparisons reported in the paper. This retained-unit protocol is methodologically important because per-class calibration is only meaningful when every class appears with enough frequency in the calibration split to support stable parameter estimation, a condition known to be fragile in imbalanced multiclass settings \citep{zadrozny2002transforming, niculescu2005predicting, guo2017calibration}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Method pipeline for multiclass selective classification on tabular benchmarks. A base classifier is trained on the training split, calibration parameters are estimated on a disjoint calibration split using one of six confidence treatments, and calibrated maximum class probability is used both for prediction confidence and for abstention ranking on the test split. The design isolates the effect of confidence transformation from the underlying predictive model.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+The final comparison set contains six confidence treatments: raw confidence without post hoc calibration, global temperature scaling, classwise temperature scaling, shrinkage classwise scaling, frequency-aware shrinkage, and vector scaling. Raw confidence is included because prior work on neural and non-neural calibration has repeatedly shown that nominal calibration improvements do not always translate into better ranking behavior for downstream decision rules \citep{guo2017calibration, naeini2015obtaining, lakshminarayanan2017simple}. Global temperature scaling serves as the strongest low-variance baseline because it uses a single scalar and often preserves predictive ranking while reducing overconfidence \citep{platt1999probabilistic, guo2017calibration}. Classwise and vector-valued alternatives are motivated by the observation that a single temperature may be too coarse in multiclass problems where classes differ in margin geometry, prevalence, or noise level \citep{kull2017beta, kull2019dirichlet}. Our central methodological question is therefore not whether richer transformations can fit calibration data more closely in isolation, but whether they improve the risk-coverage trade-off on the independent test split once finite-sample instability and class imbalance are taken seriously.
+
+All calibrators are fit by minimizing calibration-set negative log-likelihood (NLL). For temperature-based methods we optimize unconstrained log-temperatures and map them to positive temperatures by exponentiation, which enforces positivity by construction. Global temperature scaling is initialized at $T=1$. Classwise and shrinkage variants are initialized at the global solution and optimized in the same parameterization. Vector scaling is fit by optimizing classwise affine parameters with the identity transform as the starting point. In all cases, optimization is carried out on the calibration split only, with a deterministic stopping rule based on convergence of the objective and gradient norm; the selected parameters are those that minimize calibration NLL over the optimization trajectory. This protocol keeps the calibration step separate from test-time evaluation and avoids post hoc tuning on the test split.
+
+\subsection{Confidence Transformations and Regularized Classwise Scaling}
+
+The uncalibrated predictive distribution is given by
+\begin{equation}
+p_k(x)=\frac{\exp(z_k(x))}{\sum_{j=1}^{K}\exp(z_j(x))},
+\label{eq:raw-softmax}
+\end{equation}
+where $z_k(x)$ is the logit associated with class $k$. Equation \eqref{eq:raw-softmax} defines the raw confidence baseline used throughout the study; its appeal is that it leaves the learned discriminative structure untouched, but its probabilities may be systematically miscalibrated, especially when the underlying model is overconfident or when class frequencies distort margin magnitudes \citep{guo2017calibration, niculescu2005predicting}. In selective classification, this distribution induces both the predicted class $\hat{y}(x)=\arg\max_k p_k(x)$ and the abstention score $\max_k p_k(x)$, so any subsequent transformation influences both nominal probability quality and the ordering of accepted examples.
+
+Global temperature scaling introduces a single positive scalar $T$ and rescales all logits uniformly:
+\begin{equation}
+\tilde{p}^{\mathrm{GTS}}_k(x;T)=\frac{\exp(z_k(x)/T)}{\sum_{j=1}^{K}\exp(z_j(x)/T)}.
+\label{eq:gts}
+\end{equation}
+When $T>1$, the distribution is softened; when $T<1$, it is sharpened. The intuition behind \eqref{eq:gts} is that many classifiers err primarily through a global mismatch in confidence sharpness rather than through class-specific distortions, so a single parameter can substantially reduce negative log-likelihood while largely preserving the ranking of examples within and across classes \citep{platt1999probabilistic, guo2017calibration}. We estimate $T$ on the calibration split by minimizing multinomial negative log-likelihood,
+\begin{equation}
+\mathcal{L}_{\mathrm{NLL}}(T)=-\sum_{i=1}^{n_{\mathrm{cal}}}\log \tilde{p}^{\mathrm{GTS}}_{y_i}(x_i;T),
+\label{eq:gts-nll}
+\end{equation}
+where $n_{\mathrm{cal}}$ is the number of calibration examples. Because \eqref{eq:gts} has only one degree of freedom, it is statistically efficient and therefore expected to remain robust even when the calibration split is modest in size.
+
+Classwise temperature scaling generalizes this idea by assigning a distinct positive temperature $T_k$ to each class:
+\begin{equation}
+\tilde{p}^{\mathrm{CTS}}_k(x;\mathbf{T})=\frac{\exp(z_k(x)/T_k)}{\sum_{j=1}^{K}\exp(z_j(x)/T_j)},
+\qquad \mathbf{T}=(T_1,\dots,T_K), \quad T_k>0.
+\label{eq:cts}
+\end{equation}
+Equation \eqref{eq:cts} allows the calibration map to correct asymmetric classwise confidence distortions that a global scalar cannot represent. Intuitively, rare classes may require different adjustment because their logits are often more volatile, whereas well-supported majority classes may need little adjustment. This added flexibility, however, increases variance because each class temperature is partly identified by the subset of calibration points informative about that class, making the method sensitive to class imbalance and small calibration counts \citep{zadrozny2002transforming, kull2019dirichlet}. We therefore fit $\mathbf{T}$ by minimizing calibration NLL under the positivity parameterization above and treat the resulting unregularized estimator as the high-flexibility baseline whose gains, if any, must justify its additional instability.
+
+To control this variance, we introduce regularized classwise temperature scaling by shrinking class-specific temperatures toward the global temperature. Let $T^{\star}_{\mathrm{g}}$ denote the global temperature minimizing \eqref{eq:gts-nll}. The shrinkage estimator solves
+\begin{equation}
+\mathcal{L}_{\mathrm{shrink}}(\mathbf{T})=
+-\sum_{i=1}^{n_{\mathrm{cal}}}\log \tilde{p}^{\mathrm{CTS}}_{y_i}(x_i;\mathbf{T})
++\lambda\sum_{k=1}^{K}w_k\left(\log T_k-\log T^{\star}_{\mathrm{g}}\right)^2,
+\label{eq:shrinkage}
+\end{equation}
+where $\lambda\ge 0$ controls the strength of regularization and $w_k$ is a class-dependent weight. The penalty is defined in log-temperature space so that multiplicative deviations are penalized symmetrically and positivity is preserved naturally during optimization. The surrounding intuition is straightforward: if the calibration data provide strong evidence that class $k$ needs a distinct temperature, the likelihood term can pull $T_k$ away from $T^{\star}_{\mathrm{g}}$, but when classwise evidence is weak the estimator reverts toward the low-variance global solution. In the plain shrinkage variant we set $w_k=1$ for all classes, whereas in the frequency-aware shrinkage variant we let
+\begin{equation}
+w_k=\frac{n_k}{\max_j n_j},
+\label{eq:frequency-weight}
+\end{equation}
+with $n_k$ denoting the number of calibration examples belonging to class $k$. This weighting is a deliberate heuristic rather than an optimality claim: it weakens the penalty on scarce classes so that they are not forced too aggressively toward the global temperature when their empirical evidence is limited. We do not interpret it as universally preferable to stronger minority-class shrinkage, only as a distinct regularization choice whose behavior can be compared empirically.
+
+For comparison with a more expressive multiclass calibrator, we also include vector scaling, which applies an affine transformation to logits before the softmax:
+\begin{equation}
+\tilde{p}^{\mathrm{VS}}_k(x;\mathbf{a},\mathbf{b})=
+\frac{\exp(a_k z_k(x)+b_k)}{\sum_{j=1}^{K}\exp(a_j z_j(x)+b_j)},
+\label{eq:vector-scaling}
+\end{equation}
+Vector scaling can correct both multiplicative and additive classwise distortions and is therefore more expressive than temperature-only maps, but it also introduces $2K$ parameters and may overfit the calibration split when class support is uneven \citep{kull2019dirichlet}. We include it as an upper-flexibility reference point for interpreting the bias-variance trade-off in the classwise family.
+
+\begin{table}[t]
+\centering
+\caption{Summary of confidence treatments compared in the benchmark. Parameter counts are given relative to the number of classes $K$.}
+\label{tab:method-summary}
+\begin{tabular}{lccp{0.42\linewidth}}
+\hline
+Method & Parameters & Objective & Structural property \\
+\hline
+Raw confidence & $0$ & none & Uses original softmax probabilities without post hoc fitting \\
+Global temperature scaling & $1$ & NLL & Uniform sharpness adjustment across all classes \\
+Classwise temperature scaling & $K$ & NLL & Class-specific sharpness adjustment with no regularization \\
+Shrinkage CTS & $K$ & NLL $+$ penalty & Shrinks class temperatures toward the global temperature \\
+Frequency-aware shrinkage CTS & $K$ & NLL $+$ weighted penalty & Same as above, but with class-frequency-dependent regularization weights \\
+Vector scaling & $2K$ & NLL & Classwise affine logit transformation before softmax \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Selective Evaluation Protocol and Model Comparison}
+
+All calibration parameters are estimated solely on the calibration split, and all model comparisons are conducted on the untouched test split. For a calibrated predictor $\tilde{p}(x)$, we define the confidence score
+\begin{equation}
+c(x)=\max_{k}\tilde{p}_k(x),
+\label{eq:confidence}
+\end{equation}
+and accept a prediction whenever $c(x)\ge \tau$ for some threshold $\tau\in[0,1]$. We choose thresholds by sweeping over the observed test-time confidence scores to recover the full empirical risk-coverage curve; when a target operating point is needed, we select the largest threshold that achieves the desired coverage or, equivalently, the smallest threshold that meets the target risk constraint on that ranked set. Because the score is one-dimensional, ties in $c(x)$ do not affect the curve beyond the deterministic ordering implied by the sorting procedure.
+
+This induces a coverage function
+\begin{equation}
+\mathrm{Cov}(\tau)=\frac{1}{n_{\mathrm{test}}}\sum_{i=1}^{n_{\mathrm{test}}}\mathbb{I}\!\left[c(x_i)\ge \tau\right],
+\label{eq:coverage}
+\end{equation}
+and a selective risk function
+where $x_i$ and $y_i$ are test examples and labels, $\hat{y}(x_i)$ is the predicted class, $c(x_i)$ is the confidence score, and $\tau$ is the acceptance threshold,
+\begin{equation}
+\mathrm{Risk}(\tau)=
+\frac{\sum_{i=1}^{n_{\mathrm{test}}}\mathbb{I}\!\left[c(x_i)\ge \tau\right]\mathbb{I}\!\left[\hat{y}(x_i)\neq y_i\right]}
+{\sum_{i=1}^{n_{\mathrm{test}}}\mathbb{I}\!\left[c(x_i)\ge \tau\right]}.
+\label{eq:selective-risk}
+\end{equation}
+Equation \eqref{eq:coverage} quantifies how often the classifier chooses to respond, whereas \eqref{eq:selective-risk} measures the error rate on the accepted subset only. The central intuition is that a useful confidence transformation should push incorrect predictions downward in the ranking more aggressively than correct ones, thereby lowering selective risk at a given coverage level \citep{chow1970optimum, elyaniv2010foundations, geifman2017selective}.
+
+To summarize the entire risk-coverage curve, we use the area under the risk-coverage curve (AURC), computed as the integral of selective risk over achievable coverage values. Lower AURC indicates a more favorable abstention policy because errors are concentrated among low-confidence examples that can be rejected early. Because aggregate AURC differences can be small in absolute terms, we also report complementary selective summaries that are sensitive to different parts of the operating curve: coverage at fixed risk levels, specifically 1\% and 5\% risk, normalized AURC (NAURC), and the AUROC of correctness versus confidence. NAURC rescales AURC by the achievable improvement over the full-coverage error rate, which makes comparisons easier to interpret when baseline error varies across units. AUROC is computed by treating correctness $\mathbb{I}[\hat{y}(x)=y]$ as the binary label and confidence $c(x)$ as the score. These additional summaries help distinguish minor curve shifts from practically meaningful changes in rejection behavior. We also report test negative log-likelihood because selective ranking alone does not guarantee well-calibrated probabilities, and the relationship between proper scoring rules and abstention quality is empirical rather than automatic \citep{naeini2015obtaining, guo2017calibration, lakshminarayanan2017simple}. For each metric, method comparisons are summarized across the retained dataset-model units using paired nonparametric tests, specifically Wilcoxon signed-rank tests on unit-level scores for AURC and NLL, so that each calibrator is evaluated against its competitors on matched benchmark instances rather than by pooling heterogeneous runs. These tests are reported as descriptive evidence about the retained slice, not as a substitute for broader external validation. The benchmark therefore evaluates each confidence treatment on both criteria: AURC and the fixed-risk coverage summaries capture downstream selective utility, while NLL captures probabilistic fidelity. This dual evaluation is necessary because methods with additional flexibility can improve one metric while harming another, especially on multiclass tabular data where class imbalance, heterogeneous feature scales, and limited calibration counts produce nontrivial estimation trade-offs \citep{gorishniy2021revisiting, grinsztajn2022treebased, gorishniy2024tabr}.
+
+The final comparison aggregates results over the 19 retained dataset-model units and also stratifies them by class-imbalance regime. This regime analysis is central to the paper’s methodological claim because regularization is not expected to help uniformly. We define the regimes quantitatively using the calibration-split class frequency profile: balanced units have no extreme minority classes, moderate imbalance units have visible but not severe class-frequency dispersion, high-imbalance units show pronounced class asymmetry, and extreme units have one or more classes with very small calibration support. Rather than treating these labels as theoretical categories, we use them as descriptive strata for interpreting instability in the fitted calibrators. In particular, “global-sufficient” denotes retained units for which the paired calibration methods do not improve the test metric over global temperature scaling in a practically meaningful way, while “regularization necessary” denotes units in which the regularized classwise variants materially improve stability relative to unregularized CTS. These are analysis labels, not claims of universal thresholds. When the calibration split is balanced and classwise parameters are well supported, a single global temperature may already capture the dominant miscalibration pattern; when imbalance becomes pronounced, however, the variance of unregularized classwise fitting can overwhelm any potential benefit from added flexibility. The reported results are therefore interpreted through both overall means and regime-conditioned outcomes, allowing us to distinguish between settings where a global transformation is sufficient and settings in which classwise fitting requires shrinkage to remain stable. By structuring the experiment around disjoint train-calibration-test splits, a fixed set of six confidence treatments, paired nonparametric comparisons on AURC and NLL, and test-time evaluation through AURC, NAURC, fixed-risk coverage, and AUROC of correctness versus confidence, the method provides a controlled benchmark for assessing whether classwise temperature scaling helps multiclass selective classification on public tabular tasks, and whether explicit regularization is necessary once calibration data become class-imbalanced.
+
+Selective prediction methods provide an important point of reference for this protocol because they optimize confidence estimation with the abstention objective in mind rather than treating calibration and selection as separate stages \citep{geifman2017selective, geifman2019selectivenet}. Although the present study focuses on post hoc temperature-style transforms, this related line of work motivates interpreting the reported results as calibration-only baselines under coverage control rather than as a general comparison among all selective methods.

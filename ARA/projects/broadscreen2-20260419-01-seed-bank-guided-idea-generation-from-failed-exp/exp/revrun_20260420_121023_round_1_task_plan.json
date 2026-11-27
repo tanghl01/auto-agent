@@ -1,0 +1,97 @@
+{
+  "project_title": "Minimal Remediation Plan for Structured Failure Memory: Retrieval Evidence, Strong Baseline, and Claim-Safe Synthesis",
+  "research_question": "Does the structured failure-memory system provide measurable retrieval and downstream hypothesis-quality advantages over a raw failure log once inferential uncertainty, a stronger summarization-matched baseline, and failure-mode controls are explicitly evaluated on the existing benchmark artifacts?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Structured-vs-Baseline Retrieval Audit",
+      "type": "experiment",
+      "description": "Recompute the end-to-end retrieval comparison between the existing structured failure-memory system and the existing raw-log baseline on the same query set, using the current dataset splits and artifacts. Report MRR, NDCG@k, Recall@k, query-level paired deltas, bootstrap confidence intervals, and paired significance tests. Include query-type slices for success queries vs failure queries so the paper can show whether the structured memory improves the actual inferential unit reviewers care about: retrieval quality over queries.",
+      "dependencies": [],
+      "inputs": [
+        "Existing benchmark dataset with query items, memory bank entries, and relevance labels or derivable relevance mapping",
+        "Existing structured-memory retrieval outputs or code path",
+        "Existing raw-log retrieval outputs or code path",
+        "Existing split definitions or query lists used in the paper"
+      ],
+      "outputs": [
+        "Per-query retrieval results for structured and raw baselines in JSON/CSV",
+        "Aggregate metrics table with MRR, NDCG@5, NDCG@10, Recall@5, Recall@10",
+        "95% bootstrap confidence intervals for each metric",
+        "Paired significance test results over queries",
+        "Slice table for success-query and failure-query subsets"
+      ],
+      "success_criteria": "The script runs locally on the existing benchmark, produces per-query and aggregate retrieval metrics for both systems, and saves a paper-ready table showing whether the structured method materially outperforms the raw baseline with uncertainty estimates.",
+      "estimated_compute": "low",
+      "code_hint": "Load stored retrieval rankings or call the existing retriever for both systems; compute query-level ranking metrics with sklearn/numpy; use bootstrap resampling over queries for confidence intervals; use paired permutation or Wilcoxon tests; write compact CSV/JSON summaries and one figure showing metric deltas with error bars."
+    },
+    {
+      "id": "task_02",
+      "name": "Compression-Matched Baseline and Polarity-Control Check",
+      "type": "baseline",
+      "description": "Add one strong falsification baseline that separates failure-specific structure from generic summarization/compression benefits, and test the key failure modes flagged by reviewers. Build an equal-length summarized-log baseline from the same raw records without failure-specific fields, run the same retriever and downstream generator budget as the main system, and measure whether gains remain. In the same script, audit dataset-overlap bias and failure-heavy retrieval on success queries, then run a lightweight polarity-aware reranking/control heuristic to test whether the main conclusions change.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing raw experiment logs and structured records",
+        "Existing query set and split definitions",
+        "Existing downstream hypothesis-generation outputs or generator prompt pipeline",
+        "Task 01 retrieval evaluation utilities"
+      ],
+      "outputs": [
+        "Equal-length summarized-log baseline memory bank",
+        "Retrieval metrics for summarized-log baseline alongside structured and raw systems",
+        "Failure-mode audit table covering same-dataset retrieval bias, memory-label polarity mix, and success-query over-retrieval of failures",
+        "Controlled comparison with polarity-aware reranking or filtering",
+        "Compact downstream comparison on existing outputs or a small regenerated subset with distinctness/usefulness proxies"
+      ],
+      "success_criteria": "The script shows whether structured failure-specific fields still help beyond generic compression, and whether the observed gain survives simple polarity-aware controls and overlap-bias checks. At least one quantitative result must directly address reviewer concerns about missing baselines or retrieval failure modes.",
+      "estimated_compute": "medium",
+      "code_hint": "Construct a normalized text summary per memory item using the same token/length budget as the structured record; reuse the current embedding/retrieval path; label queries and memories by success/failure polarity; compute polarity-mismatch rates and same-source overlap indicators; add a simple reranker that penalizes polarity mismatch for success queries; optionally score generated hypotheses on a fixed small subset using embedding-based distinctness and an LLM-or-rule plausibility proxy without training."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Synthesis Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate all remediation outputs into the minimal figure/table package needed for the revision and explicitly separate confirmatory from descriptive conclusions. Generate final tables for retrieval metrics, stronger-baseline comparison, failure-mode audit, and hypothesis-quality evaluation; create one or two paper-ready figures; and emit a machine-readable claim summary that marks which claims are supported, weakened, or should be downgraded to benchmark-conditional/descriptive statements.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Metric tables and per-query outputs from Task 01",
+        "Baseline, control, and audit outputs from Task 02",
+        "Current paper claims or a manually provided short claim list"
+      ],
+      "outputs": [
+        "Final merged results table for the revision",
+        "Paper-ready figures in PNG/PDF for retrieval deltas and baseline/control comparison",
+        "Claim-status JSON mapping each major paper claim to supported, descriptive, or unsupported",
+        "Short appendix-style statistics summary with test choices, units of inference, and exact sample counts"
+      ],
+      "success_criteria": "The script produces a self-contained results bundle that can be dropped into the paper revision, with auditable sample accounting and explicit claim discipline aligned to the reviewer blockers.",
+      "estimated_compute": "minimal",
+      "code_hint": "Read prior task outputs; assemble pandas tables; render seaborn/matplotlib figures; compute final formatted confidence-interval strings; export a concise JSON/text summary that states the narrowest defensible conclusion if effects are mixed."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "jsonschema"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts for the structured failure-memory paper",
+      "Existing benchmark query/memory dataset already used in the paper",
+      "Public source data only if a missing benchmark file must be re-fetched, preferably the original dark-reactions-style dataset or its cached local copy"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 80
+  }
+}

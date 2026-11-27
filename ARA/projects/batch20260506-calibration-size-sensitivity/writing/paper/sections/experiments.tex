@@ -1,0 +1,115 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+This empirical study is deliberately benchmark-conditional. It evaluates a lightweight calibration-selection policy on 15 OpenML-style multiclass tabular tasks: 6-letter, 28-optdigits, 32-pendigits, 182-satimage, 30-page-blocks, 181-yeast, 12-mfeat-factors, 14-mfeat-fourier, 16-mfeat-karhunen, 60-waveform-5000, 36-segment, 40670-dna, 41027-jungle-chess-2pcs-raw-endgame-complete, 40499-texture, and 554-mnist-784. These tasks were curated from a larger OpenML candidate list using simple manifest-level filters: 1,000--100,000 rows, at least three classes, at least two predictive features, and overall missing-value fraction at most 0.2. The resulting benchmark spans 1,484--70,000 rows and 3--26 classes. This is a narrow but reproducible tabular regime in the sense emphasized by \citet{vanschoren2013openml} and later benchmark-oriented OpenML work \citep{casalicchio2019openml}, and the claims in this section are confined to that regime and to the two studied post-hoc calibrators.
+
+The split protocol has two stages. Each dataset is first stratified with seed 42 into a fixed proper-train/test decomposition equivalent to the released 60/20/20 train/calibration/test manifest split. The downstream calibration sweep then re-partitions the non-test pool for each resample: for calibration fractions \(f \in \{0.01, 0.02, 0.05, 0.10, 0.20\}\) and resamples \(r \in \{0,1,2\}\), a calibration subset of size \(f\) times the proper-train pool is reserved and the remainder is used to fit the base learner, while the 20\% test split is held fixed. Thus the calibration size varies from 16 to 320 examples on 12-mfeat-factors, from 25 to 510 on 40670-dna, and from 160 to 3200 on 6-letter. Combining 15 datasets, 3 base-model families, 5 calibration fractions, and 3 resamples yields 675 planned base cases.
+
+The base-model artifacts cover three off-the-shelf learner families, identified in the stored prediction directories as logistic regression, random forest, and histogram-based gradient boosting. The released benchmark artifacts preserve the model-family labels but not a fuller hyperparameter ledger for these raw predictors, so the empirical claims are tied to these fixed artifactized base models rather than to a separately retuned learner suite. Each completed base case is evaluated in raw form and after two post-hoc calibrators. Temperature scaling is implemented as a scalar temperature on log probabilities, with \(T\) chosen by golden-section search over \(T \in [0.05,20]\) for up to 48 iterations. Dirichlet calibration is implemented as a classwise affine transform of log probabilities followed by softmax, optimized for 40 gradient steps with learning rate 0.05 and \(L_2\) shrinkage \(10^{-4}\) toward unit scales. Because every dataset in the benchmark has more than two classes, both calibrators are available throughout. Figure~\ref{fig:experiment-setup} summarizes the resulting pipeline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for conditional post-hoc calibration on the OpenML tabular benchmark. Each task contributes a fixed held-out test split, a resampled proper-train pool, raw predictions from a stored base learner, and up to two candidate calibration transforms before final evaluation under NLL and AURC.}
+\label{fig:experiment-setup}
+\end{figure}
+
+Of the 675 planned base cases, 652 complete successfully, yielding 1,304 non-raw candidate-transition rows and 652 raw companions. The 23 missing case pairs are not treated as innocuous missing-at-random noise: the audit shows that they are concentrated in later-fraction 554-mnist-784 runs, so all aggregate claims below are conditional on the 652 completed base cases rather than on the full nominal design. Within that completed set, both NLL and AURC are available for all 1,304 non-raw rows. By contrast, the repaired artifacts do not expose \texttt{risk\_at\_cov\_*}, \texttt{coverage\_*}, or threshold summaries, so fixed-coverage selective-risk analysis cannot be reported from this benchmark record. The selective-classification evidence is therefore limited to AURC and oracle-regret summaries rather than operating-point-specific risk curves.
+
+At the decision level the benchmark compares two families of selectors. The first is a transparent rule-based baseline evaluated leave-one-dataset-out: for each held-out task, the rule is tuned on the remaining tasks over three calibration-split diagnostics for a specific calibrator, namely minimum samples per observed class, the upper endpoint of a 200-round bootstrap interval for calibration-split \(\Delta\)NLL, and the Spearman correlation between raw and calibrated confidence scores. Candidate thresholds are drawn from empirical quantiles and endpoints, and the selected rule minimizes training-set mean \(\Delta\)NLL, then mean NLL regret to oracle, then NLL harm rate, and finally mean \(\Delta\)AURC. The second family is a learned meta-policy, also evaluated leave-one-dataset-out, on the 1,304 non-raw rows. Each row corresponds to a particular raw-to-calibrator transition for one \((\text{dataset}, \text{base model}, f, r)\) case, so the learned gate first predicts whether that specific transition should be executed. A separate case-level deployment reduction then chooses exactly one action per base case: raw if neither candidate is accepted, otherwise the accepted calibrator with the larger out-of-fold probability for the mode under evaluation. This reduction is reported separately because it is the action space that a deployed calibration-selection policy would actually use.
+
+The learned meta-policy uses 45 numeric and 3 categorical calibration-split descriptors. The numeric inventory comprises fraction, resample, calibration size, calibration rows, proper-train size, test size, task row count, task class count, task feature counts, task missing fraction, class count, classes observed in calibration, minimum/mean/maximum class counts, minimum/mean/maximum samples per observed class, imbalance ratio, missing-class fraction in calibration, raw and calibrated calibration-split NLL and AURC, calibration-split \(\Delta\)NLL and \(\Delta\)AURC, the observed, bootstrap-mean, bootstrap-standard-deviation, bootstrap-95\% interval, and bootstrap harm/improvement probabilities for calibration-split \(\Delta\)NLL, raw-versus-calibrated confidence Pearson and Spearman correlations, mean/median/maximum absolute confidence shift, mean/median rank distortion, top-1 prediction change rate, top-10 confidence Jaccard overlap, and the count of renormalized calibration-probability rows. The categorical fields are calibrator identity, base-model family, and task type. Numeric missingness is represented by feature-specific missing indicators, categorical missingness by a dedicated missing level, and the categorical variables are one-hot encoded.
+
+Among candidate meta-models, logistic regression and a shallow decision tree are tested. The logistic gate uses a one-hot vectorizer, max-abs scaling, balanced class weights, the \texttt{liblinear} solver, a default \(L_2\) penalty with \(C=1\), and \(\texttt{max\_iter}=2000\). The tree uses balanced class weights, \(\texttt{max\_depth}=3\), and \(\texttt{min\_samples\_leaf}=10\). Three decision targets are considered. The NLL and AURC targets are binary labels indicating whether calibration yields \(\Delta\)NLL \(<0\) or \(\Delta\)AURC \(<0\) on the test set. The joint target is defined through casewise normalized regret. For a case \(c\) and action \(a \in \{\mathrm{raw}, \mathrm{temperature}, \mathrm{Dirichlet}\}\), let
+\[
+r_{\mathrm{NLL}}(a;c)=\mathrm{NLL}(a;c)-\min_{a'}\mathrm{NLL}(a';c), \qquad
+r_{\mathrm{AURC}}(a;c)=\mathrm{AURC}(a;c)-\min_{a'}\mathrm{AURC}(a';c).
+\]
+These regrets are scaled within case by \(s_{\mathrm{NLL}}(c)=\max_{a'} r_{\mathrm{NLL}}(a';c)\vee 10^{-12}\) and \(s_{\mathrm{AURC}}(c)=\max_{a'} r_{\mathrm{AURC}}(a';c)\vee 10^{-12}\), and the joint regret is
+\[
+J(a;c)=\frac{r_{\mathrm{NLL}}(a;c)}{s_{\mathrm{NLL}}(c)}+\frac{r_{\mathrm{AURC}}(a;c)}{s_{\mathrm{AURC}}(c)}.
+\]
+The joint label is one when the calibrated action has smaller \(J(a;c)\) than raw, and mean joint regret is the corresponding average selected value over evaluation rows. This construction keeps the two regret components comparable even though the absolute scales of NLL and AURC differ sharply across datasets and model families.
+
+Because several of these features, especially rank distortion and bootstrap \(\Delta\)NLL diagnostics, are computed only after fitting and applying a candidate calibrator on the calibration split, the selector should be interpreted as a lightweight calibration-selection policy after probe fitting, not as a zero-cost pre-calibration screen. The computational saving comes from avoiding downstream use of unhelpful calibrators and from using a simple selector, not from eliminating the need to inspect the candidate transform altogether.
+
+\subsection{Main Results}
+
+Within this benchmark and for these two calibrators, unconditional calibration improves probability fit on average but does not improve abstention quality on average. Across the 652 completed base cases, Dirichlet calibration achieves mean \(\Delta\)NLL of \(-0.0337\) and temperature scaling achieves mean \(\Delta\)NLL of \(-0.0450\), both relative to the corresponding raw model output, yet their mean \(\Delta\)AURC values are \(+8.83\times 10^{-4}\) and \(+3.96\times 10^{-4}\), respectively. The same tension appears in harm frequencies. Dirichlet calibration worsens NLL in 21.3\% of cases and worsens AURC in 46.0\% of cases, while temperature scaling worsens NLL in 29.1\% of cases and worsens AURC in 52.3\% of cases. These numbers support a narrower claim than a generic anti-calibration story: on these OpenML tabular tasks, and for these two calibrators, improvements in log-loss do not reliably transfer to the ranking-sensitive selective-classification objective \citep{elyaniv2010foundations, geifman2017selective, chen2019confidence}.
+
+\begin{table}[t]
+\centering
+\caption{Main experimental summaries. Negative \(\Delta\)NLL and \(\Delta\)AURC indicate improvement relative to raw probabilities on the same evaluation unit. The first block is case-level (\(652\) completed base cases); the second is candidate-transition level (\(1304\) non-raw rows), where each base case contributes one row per calibrator.}
+\label{tab:main-results}
+\begin{tabular}{lccccc}
+\hline
+Method & Rows & Mean \(\Delta\)NLL & NLL harm (\%) & Mean \(\Delta\)AURC & AURC harm (\%) \\
+\hline
+\multicolumn{6}{l}{Case-level baselines} \\
+Always raw & 652 & \(0\) & 0.0 & \(0\) & 0.0 \\
+Rule-based skip & 652 & \(-0.0136\) & 19.6 & \(+4.76\times 10^{-4}\) & 34.5 \\
+Always temperature scaling & 652 & \(-0.0450\) & 29.1 & \(+3.96\times 10^{-4}\) & 52.3 \\
+Always Dirichlet calibration & 652 & \(-0.0337\) & 21.3 & \(+8.83\times 10^{-4}\) & 46.0 \\
+Oracle selector & 652 & \(-0.0836\) & 0.0 & \(-7.38\times 10^{-4}\) & 0.0 \\
+\hline
+\multicolumn{6}{l}{Learned leave-one-dataset-out gates} \\
+Logistic gate, NLL objective & 1304 & \(-0.0398\) & 6.5 & \(+1.33\times 10^{-4}\) & 26.1 \\
+Decision tree gate, NLL objective & 1304 & \(-0.0265\) & 7.0 & \(+1.87\times 10^{-5}\) & 25.9 \\
+Logistic gate, AURC objective & 1304 & \(-0.0148\) & 4.9 & \(-9.25\times 10^{-5}\) & 13.0 \\
+Decision tree gate, AURC objective & 1304 & \(-0.0129\) & 8.0 & \(-1.72\times 10^{-5}\) & 13.1 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:main-results} also clarifies the baseline landscape. The rule-based skip baseline reduces NLL harm relative to unconditional calibration, but it gives back much of the average NLL benefit and still worsens AURC on average. Always raw trivially avoids harm relative to itself, but it incurs the largest regret to the NLL oracle among the case-level deployment baselines. The learned gates therefore matter only if they can sit between those two extremes: closer to unconditional calibration on average NLL, but closer to always raw on failure control.
+
+On the candidate-transition frame, the learned leave-one-dataset-out policy is predictable enough to recover most of calibration's NLL benefit while sharply reducing its failure rate. The NLL-targeted logistic gate selects calibration in 61.4\% of non-raw rows and reaches mean selected \(\Delta\)NLL of \(-0.0398\), nearly matching the \(-0.0393\) mean attained by always calibrating on the same 1,304-row frame, but with NLL harm reduced from 25.2\% under always calibrate to 6.5\%. When the objective is switched to AURC, the same logistic family selects calibration in 40.3\% of rows and attains mean selected \(\Delta\)AURC of \(-9.25\times 10^{-5}\), while AURC harm falls to 13.0\% from 49.2\% under unconditional calibration. Because the absolute AURC deltas are small, they are more informative when read together with oracle regret than in isolation: under the AURC-targeted mode, mean AURC regret to oracle falls from \(1.38\times 10^{-3}\) for always calibrate to \(6.45\times 10^{-4}\), and under the joint criterion mean joint regret falls from 0.9431 to 0.9047. These are descriptive benchmark gains, not evidence for a universal abstention improvement guarantee.
+
+The action-matched case-level reduction preserves the same qualitative picture while removing the ambiguity of two independent binary gates. Table~\ref{tab:case-level-results} reports one-action-per-case summaries over the 652 completed base cases. The joint case-level selector chooses a calibrator in 55.8\% of cases, with 46.6\% assigned to temperature scaling and 9.2\% assigned to Dirichlet calibration. It attains mean \(\Delta\)NLL \(-0.0404\), slightly better than always-Dirichlet and close to always-temperature, while reducing NLL harm to 6.1\% compared with 29.1\% for always-temperature and 21.3\% for always-Dirichlet. It also attains a small negative mean \(\Delta\)AURC of \(-1.20\times10^{-4}\). The AURC-focused case-level selector is safer on AURC harm, at 14.6\%, and reaches mean \(\Delta\)AURC \(-1.60\times10^{-4}\), but gives back more NLL improvement. These case-level results validate the deployed action space more directly than the row-level gate: the learned approach is not merely making independent accept/reject decisions for each calibrator, but can be converted into a single action over \(\{\mathrm{raw},\mathrm{temperature},\mathrm{Dirichlet}\}\) with bounded regret to the case-level oracle.
+
+\begin{table}[t]
+\centering
+\caption{Case-level action-matched policy summaries over the 652 completed base cases. Each policy chooses exactly one action from raw, temperature scaling, and Dirichlet calibration. Negative deltas indicate improvement relative to raw.}
+\label{tab:case-level-results}
+\begin{tabular}{lccccc}
+\hline
+Policy & Non-raw (\%) & Mean \(\Delta\)NLL & NLL harm (\%) & Mean \(\Delta\)AURC & AURC harm (\%) \\
+\hline
+Always raw & 0.0 & 0 & 0.0 & 0 & 0.0 \\
+Always temperature & 100.0 & \(-0.0450\) & 29.1 & \(+3.96\times10^{-4}\) & 52.3 \\
+Always Dirichlet & 100.0 & \(-0.0337\) & 21.3 & \(+8.83\times10^{-4}\) & 46.0 \\
+Case-level NLL selector & 68.3 & \(-0.0271\) & 7.8 & \(+5.62\times10^{-4}\) & 31.4 \\
+Case-level AURC selector & 46.9 & \(-0.0235\) & 7.8 & \(-1.60\times10^{-4}\) & 14.6 \\
+Case-level joint selector & 55.8 & \(-0.0404\) & 6.1 & \(-1.20\times10^{-4}\) & 22.7 \\
+\hline
+\end{tabular}
+\end{table}
+
+Among the two tested meta-model families, logistic regression is the stronger and more stable candidate. In the NLL mode it outperforms the decision tree on the primary objective, achieving mean selected \(\Delta\)NLL of \(-0.0398\) against \(-0.0265\), lower mean joint regret (0.8683 against 0.9096), and higher out-of-fold AUC (0.8118 against 0.7587). In the AURC mode it again produces the better primary objective value, with mean selected \(\Delta\)AURC of \(-9.25\times 10^{-5}\) compared with \(-1.72\times 10^{-5}\), and it also yields lower AURC regret to oracle, \(6.45\times 10^{-4}\) versus \(7.20\times 10^{-4}\). The joint criterion points in the same direction: logistic regression reaches mean joint regret 0.9047, whereas the decision tree reaches 0.9303. The ranking is therefore not that linear models win every secondary statistic, but that the simpler regularized gate is the better primary selector in all three optimization modes tested here.
+
+The robustness evidence is stronger for NLL than for AURC. A separate case-level leave-one-dataset-out audit of the logistic selector improves mean \(\Delta\)NLL on 14 of the 15 held-out datasets, but mean \(\Delta\)AURC is negative on only 8 of 15, with median held-out mean \(\Delta\)AURC \(-1.81\times 10^{-5}\). The available uncertainty summaries point in the same direction without justifying stronger inferential language: bootstrap summaries by calibration fraction show persistent negative mean \(\Delta\)NLL for Dirichlet calibration and more fragile temperature-scaling gains at the smallest fractions, whereas the AURC intervals remain small in raw units and sometimes overlap zero. The released artifacts therefore support the descriptive conclusion that conditional calibration is useful for managing failure rates and oracle regret, but they do not support a stronger claim that AURC improvements are large or uniformly stable across operating regimes. Figure~\ref{fig:quality-by-task} shows that the underlying NLL/AURC trade-off is distributed across tasks rather than driven by a single outlier.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Task-level changes in NLL and AURC induced by calibration and skip policies across the 15 OpenML benchmarks. The selective-classification evidence is necessarily AURC-based here because fixed-coverage risk summaries are not available in the supplied artifacts.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis is descriptive rather than causal. It addresses why NLL can improve while AURC worsens by tracking how post-hoc calibration perturbs the confidence ordering that generates the risk--coverage curve \citep{chow1970reject, elyaniv2010foundations, geifman2017selective}. Selective classification depends on that ordering because abstention is implemented by thresholding confidence scores. Post-hoc calibration, by contrast, is optimized for probability fidelity and can reshape score geometry in ways that are benign for NLL but harmful for ranking-sensitive abstention quality \citep{niculescumizil2005predicting, guo2017calibration, kull2019beyond}. The benchmark diagnostics make that trade-off visible on the calibration split before test outcomes are consulted.
+
+For Dirichlet calibration, the Spearman association between mean rank distortion and \(\Delta\)AURC is 0.218, while the corresponding association for temperature scaling is 0.212; larger rank distortion is therefore systematically associated with worse selective performance for both calibrators. Calibration size and mean samples per class move in the opposite direction. For Dirichlet calibration, their Spearman associations with \(\Delta\)AURC are \(-0.238\) and \(-0.229\), and for temperature scaling they are \(-0.150\) and \(-0.135\). The descriptive pattern is therefore consistent across the two calibrators studied here: larger calibration support tends to reduce abstention harm, whereas transformations that more strongly disturb confidence ranking tend to increase it. This does not establish a causal mechanism, but it does show that the NLL/AURC disagreement is structured rather than idiosyncratic.
+
+The learned gate internalizes the same structure. In the NLL-targeted logistic model, some of the largest-magnitude positive coefficients are attached to histogram-based gradient boosting as the base-model family (\(+2.819\)), calibration fraction (\(+1.528\)), top-1 prediction change rate (\(+1.062\)), and calibration size (\(+0.841\)); some of the largest negative coefficients are attached to bootstrap uncertainty in calibration-split \(\Delta\)NLL (\(-2.092\)), bootstrap harm probability (\(-1.592\)), mean rank distortion (\(-1.573\)), and calibration-split calibrated NLL (\(-1.438\)). The signs are informative. The selector becomes more willing to retain calibration when support is larger, and more reluctant when the estimated gain is unstable or when the raw-to-calibrated transformation appears rank-distorting on the calibration split. Because these are probe-fit diagnostics, the operational interpretation is again conditional selection after a cheap calibration probe rather than a pure pre-screening test.
+
+These diagnostics sharpen the interpretation of the main results. The benchmark does not imply that post-hoc calibration is generally harmful, nor does it imply that probability quality and abstention quality are unrelated. Instead, it shows that their relationship is regime-dependent on these tabular tasks: smaller calibration subsets, thinner per-class support, and larger calibration-induced ranking changes are precisely the conditions under which the universal-calibrate heuristic becomes unreliable. That conclusion is consistent with the broader calibration literature, which has long emphasized that different post-hoc methods behave differently across sample regimes and model families \citep{zadrozny2002transforming, naeini2015bayesian, guo2017calibration, kull2017beta, kull2019beyond}, but the present results extend that point to selective classification, where rank preservation is itself part of the objective. On this benchmark, the practical lesson is therefore narrow but defensible: calibration is best treated as a conditional intervention selected by a lightweight probe-fit rule, not as a mandatory final step in the prediction pipeline.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Descriptive mechanism diagnostics for calibration-induced abstention harm. Larger rank distortion is associated with worse AURC outcomes, whereas larger calibration support and more samples per class are associated with safer calibration decisions.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

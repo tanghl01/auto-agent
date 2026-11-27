@@ -1,0 +1,247 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript clearly separates probability calibration, confidence ranking, and top-1 accuracy, which are often conflated in selective-classification work.",
+    "The treatment of fixed outer test partitions is appropriately cautious: calibration repetitions are correctly interpreted as conditional calibration-subsample variation rather than independent train/test repetitions.",
+    "The proposed reporting framework is thoughtful, including fixed-action baselines, action feasibility, confidence ties, family-level aggregation, multiplicity, and paired endpoint reporting.",
+    "The paper is unusually transparent about the absence of evidence for efficacy and does not convert dataset counts or action frequencies into unsupported performance claims.",
+    "The mathematical definitions of the action set, discrete optimal AURC, accuracy-adjusted excess AURC, and the conditional family estimand are generally clear and useful."
+  ],
+  "weaknesses": [
+    "The central audit is not independently auditable. Task and case ledgers, dataset-to-family assignments, fold manifests, calibrator configurations, failure records, case-level losses, and claim mappings are not included in the manuscript.",
+    "The manuscript conflicts with its supplied evidence summaries. Those summaries identify the three base models, contain numerical fixed-policy and selector metrics, and assert that fallback statuses and MNIST omissions were classified. The paper instead states that model names, numerical baseline comparisons, fallbacks, and omission explanations are unavailable. These conflicts must be reconciled through versioned provenance rather than prose assertions.",
+    "The 630-versus-191 raw-selection discrepancy is reported but not explained. Since the two reconstructions apparently differ in several dimensions, calling their outputs contradictory is not yet an informative scientific finding. A controlled reconstruction must isolate fit size, evaluation size, folds, resampling depth, feasibility rules, objective, and fallback behavior.",
+    "No case-level or family-level paired policy effects are presented. Consequently, readers cannot assess effect magnitude, heterogeneity, action-selection regret, or whether the disputed action decisions matter for selective risk.",
+    "The characterization of the scalar transformation is too categorical. For strictly positive normalized probabilities p generated as softmax(z), log p equals z up to an example-specific additive constant, so softmax(log p divided by T) exactly equals softmax(z divided by T). Clipping, rounding, zeros, and non-softmax probability semantics are the substantive qualifications.",
+    "Several implementation-defining choices remain unspecified, including probability validation and renormalization, diagonal constraints and regularization, confidence-tie equality, fixed-coverage interpolation, class-tie handling, optimizer acceptance, and the treatment of undefined AUROC.",
+    "The fold-weighted mean of fold-specific AURCs is a particular estimand and is not equivalent to AURC computed from pooled out-of-fold predictions. The choice is not justified, and its relation to performance after refitting on the full calibration set is not studied.",
+    "The methodological novelty is limited. Including the identity transformation in cross-validated model selection is straightforward; the potentially valuable contribution is the forensic audit, but that contribution currently lacks sufficient artifacts and reconciled evidence for a top-tier venue."
+  ],
+  "section_feedback": {
+    "conclusion": "The conclusion accurately avoids an efficacy claim, but it leaves the paper with little demonstrated result beyond incompleteness of an unspecified record. Replace assertions that information is absent when the supplied summaries appear to contain it, or explain why those summaries are noncanonical or inadmissible. The conclusion should identify the audit artifact and version, summarize one or more reproducible case-level findings, and distinguish the evidence-supported negative conclusion from recommendations for a future efficacy study.",
+    "discussion": "The limitations are unusually candid and largely correct, especially regarding fixed test partitions and sign-flip assumptions. However, the section mostly repeats requirements for a future study. It should distinguish issues resolvable using existing cached outputs from those requiring new outer splits. It should also quantify the consequence of the disputed 439 decisions: disagreement frequency alone is not enough if the policies have negligible test-metric differences. Discuss the evidential status of the numerical supplemental summaries and explain precisely why any available results are excluded from the manuscript. The computational discussion should report actual calibrator fits and runtime if the cached analysis is retained.",
+    "experiments": "This is the main scientific blocker. The section reports scope counts and missing evidence but no reproducible audit trail or paired endpoint table. At minimum, publish the 630 case keys, task IDs, family map, model and calibration grid, fold hashes, per-action feasibility, cross-fitted losses, selected actions, final-test endpoints, and omission reasons. Reconcile the manuscript with the supplied summaries that already list model identities and macro metrics for always-raw, always-temperature, always-diagonal, validation, and learned policies. Self-reported success booleans in JSON do not substitute for the referenced CSV records. Run a controlled ablation that changes one reconstruction choice at a time until the 630-versus-191 difference is explained. Report tie-averaged metrics, paired selected-minus-raw effects, per-family heterogeneity, all three action frequencies, and sensitivity to fallback rules.",
+    "introduction": "The motivation is clear and appropriately distinguishes calibration from selective ranking. However, the object of the audit is never adequately identified: the paper should state which study, artifact versions, repositories, files, and recovery dates are being audited, and whether the reconstructions were produced by the authors or recovered from an earlier pipeline. Terms such as primary reconstruction and matched diagnostic reconstruction appear before readers can understand their provenance. The contribution should also be positioned explicitly as a forensic artifact audit rather than as evidence about the effectiveness of calibration-action selection. The OpenML task and suite references present in the bibliography should be connected to a documented task-selection rule.",
+    "method": "The setup is mostly lucid, but it is not a complete executable protocol. Provide pseudocode covering fold construction, action fitting, feasibility, loss aggregation, tie resolution, final refitting, and evaluation. Correct the discussion of log-probability temperature scaling: for positive softmax probabilities it is exactly equivalent to scaling the original logits, while clipping, rounding, zeros, and model semantics may break that interpretation. State that the scalar power map preserves the predicted class for positive T; for binary normalized probabilities it also preserves maximum-confidence ordering and therefore cannot change AURC, which is a useful parity check. The claim that class support is necessarily required for fitting is implementation-dependent, especially with regularization, and should be replaced by an operational feasibility definition. Justify fold-wise AURC averaging versus pooled out-of-fold AURC. Define noninteger coverage, exact versus tolerance-based confidence ties, undefined AUROC handling, and a computable closed form for tie-averaged AURC.",
+    "related_work": "The survey covers classical rejection, calibration, and benchmark inference, but it does not establish the nearest methodological comparison. The authors should discuss ordinary validation-based algorithm selection, nested cross-validation, post-selection optimism, and reproducibility or artifact-audit methodology. The paper should explain what is new relative to applying standard model-selection practice to three transformations. More direct treatment of tie-aware ranking metrics and calibration methods optimized for decision or ranking objectives would also sharpen the positioning."
+  },
+  "required_changes": [
+    "Define and version the exact object of the audit, including artifact provenance, inclusion and recovery rules, and the relationship among all reconstructions.",
+    "Release the canonical case ledger, task and family mappings, calibration grid, fold manifest, calibrator configurations, checksums, feasibility and fallback ledger, and row-level claim ledger.",
+    "Reconcile the manuscript's claims of unavailable information with the numerical and metadata summaries supplied in the evidence packet.",
+    "Reconstruct the 630-case selector under one fully specified implementation and perform controlled analyses that explain the 630-versus-191 raw-selection discrepancy.",
+    "Report complete action frequencies and paired, tie-invariant endpoint results for always raw, always scalar, always diagonal, the cross-fitted selector, and a simple validation selector.",
+    "Provide dataset- and family-level effects with clearly conditional uncertainty, or explicitly remove inferential framing that cannot be supported by the fixed-test design.",
+    "Correct and qualify the relationship between log-probability power scaling and conventional logit temperature scaling.",
+    "Fully specify AURC aggregation, confidence-tie computation, fixed-coverage cutoffs, action feasibility, optimization acceptance, and undefined-metric handling.",
+    "Either retain a narrowly scoped forensic-audit claim or conduct genuinely repeated outer-partition experiments before making any efficacy or OpenML-population claim."
+  ],
+  "change_requests": [
+    {
+      "request": "Publish a versioned canonical audit manifest containing every dataset, OpenML task ID, family assignment, model, calibration fraction, repetition, split hash, action, and source artifact.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The scope counts and family estimand cannot currently be reproduced or checked against the source record.",
+      "text_only": false
+    },
+    {
+      "request": "Re-run both selector reconstructions on identical case keys and vary fit size, evaluation size, fold assignments, resampling depth, objective, feasibility criteria, and fallback rule one factor at a time.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The unexplained difference of 439 action decisions is the paper's central empirical observation, but incomparable implementations do not establish a meaningful contradiction.",
+      "text_only": false
+    },
+    {
+      "request": "Report matched results for always raw, always scalar, always diagonal, cross-fitted selection, same-split validation selection, and a clearly labeled outer-label oracle.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These comparisons are necessary to determine whether selection adds value over a fixed action and whether cross-fitting adds value over ordinary validation.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute AURC and fixed-coverage risk using the stated tie-averaged estimand, and report sensitivity relative to stable row ordering and random within-tie permutations.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Tie invariance is presented as a central methodological requirement, yet none of the reported evidence implements it.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a case-action failure ledger for all 360 infeasible rows and a case-level account of all 23 MNIST omissions, including the resulting selection fallback.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Missingness and fallback behavior can mechanically bias the selector toward raw probabilities.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the temperature-scaling discussion to state the exact equivalence for positive softmax probabilities and identify clipping, rounding, zeros, and non-softmax probability semantics as the relevant qualifications.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "method",
+        "discussion"
+      ],
+      "rationale": "The present claim that genuine stored logits are required is mathematically too strong and may mislead readers about what can be recovered from normalized probabilities.",
+      "text_only": true
+    },
+    {
+      "request": "Supply executable pseudocode and every implementation-defining setting, including probability checks, epsilon, parameter constraints, regularization, optimizer, fold construction, convergence, tie rules, loss aggregation, and final refitting.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The proposed protocol cannot currently be implemented uniquely, and the missing choices plausibly explain the observed selector disagreement.",
+      "text_only": false
+    },
+    {
+      "request": "Add a table of dataset- and family-level selected-minus-raw effects, action frequencies, denominators, and conditional uncertainty for every primary endpoint.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Macro action counts and pooled metric means conceal heterogeneity and do not support the stated equal-family estimand.",
+      "text_only": false
+    },
+    {
+      "request": "Add a case-disagreement visualization organized by dataset family, model, calibration fraction, and feasibility status.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A structured visualization would reveal whether the 439 disputed decisions arise from a small number of families or systematic implementation differences.",
+      "text_only": false
+    },
+    {
+      "request": "Identify the audited artifact and its version in the title and abstract, and explicitly label the contribution as a conditional forensic audit unless a reconciled efficacy evaluation is added.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current title suggests a general protocol and evidence audit without identifying what evidence was audited or the narrow population to which the findings apply.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work comparison to nested model selection, post-selection optimism, artifact auditing, and the closest methods that select calibration transformations for downstream decision metrics.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current survey provides background but does not establish the novelty of the proposed wrapper or audit methodology.",
+      "text_only": true
+    },
+    {
+      "request": "If an efficacy or population-level claim is desired, evaluate the entire procedure over genuinely repeated outer partitions with base-model refitting and strictly nested action selection.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current design cannot estimate variation across fitted models or test samples and therefore cannot support general claims over OpenML tasks.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is well written and commendably cautious, but its principal empirical contribution is not reproducible, its two central reconstructions remain incomparable, and the supplied metadata conflict with several claims of unavailable evidence. The proposed selection wrapper has limited standalone novelty, while the potentially significant forensic audit lacks the artifacts and quantitative reconciliation needed for a selective conference.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A rigorous artifact-audit paper could become publishable, but the required repair is foundational: reconstructing provenance, releasing the case-level audit, resolving contradictory selector implementations, integrating available baseline results, and recomputing tie-invariant paired analyses. These changes would substantially alter the evidential core and require a new review cycle.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central audit findings cannot be independently verified or reconciled from the submitted artifacts, and the available paired quantitative evidence is not integrated."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 8,
+      "soundness": 5,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper is well written and commendably cautious, but its principal empirical contribution is not reproducible, its two central reconstructions remain incomparable, and the supplied metadata conflict with several claims of unavailable evidence. The proposed selection wrapper has limited standalone novelty, while the potentially significant forensic audit lacks the artifacts and quantitative reconciliation needed for a selective conference.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A rigorous artifact-audit paper could become publishable, but the required repair is foundational: reconstructing provenance, releasing the case-level audit, resolving contradictory selector implementations, integrating available baseline results, and recomputing tie-invariant paired analyses. These changes would substantially alter the evidential core and require a new review cycle.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

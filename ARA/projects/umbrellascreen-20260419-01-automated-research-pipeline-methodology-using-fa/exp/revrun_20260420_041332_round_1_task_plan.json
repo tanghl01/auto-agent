@@ -1,0 +1,88 @@
+{
+  "project_title": "Targeted Revision Remediation for Failure-Aware Triage in Automated Research Pipelines",
+  "research_question": "Do the paper's main triage conclusions remain credible after controlling for score-derived label bias, emphasizing project-level robustness, and comparing against a stronger sequential baseline under leave-one-project-out evaluation?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Alternative Label Audit and Project-Level Evaluation Dataset",
+      "type": "ablation",
+      "description": "Build a compact retrospective evaluation table from existing ARA project artifacts, then recompute labels and metrics under less score-entangled targets. The script should extract one row per project state, derive the original score-based target, define at least one alternative target that is less directly score-derived (for example intervention-outcome labels from revision success, blocker resolution, or evidential-improvement judgments encoded from logs), and create project-level subsets such as earliest actionable state only and one-state-per-project views.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA project directories with reviews, revision plans, experiment outcomes, budget guardrails, and score trajectories",
+        "Current triage feature tables or prior evaluation artifacts if available",
+        "Manual label-construction rules encoded in the paper or repo documentation"
+      ],
+      "outputs": [
+        "Unified CSV/JSONL dataset of project states with structured features and multiple target definitions",
+        "Derived evaluation splits for leave-one-project-out, earliest-state-only, and one-state-per-project analyses",
+        "Summary report of label agreement/disagreement between original and alternative targets"
+      ],
+      "success_criteria": "The script produces a reproducible dataset covering all eligible projects, includes both original and alternative labels, and yields enough held-out project folds to support project-level macro-F1 and utility analyses without manual postprocessing.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that walks the repo, parses JSON/Markdown/status files, normalizes project-state records, applies deterministic retrospective labeling rules, creates alternative targets less tied to review scores, and saves fold definitions plus audit summaries."
+    },
+    {
+      "id": "task_02",
+      "name": "Strong Sequential Baseline and Fair Fold-Tuned Comparisons",
+      "type": "baseline",
+      "description": "Run leave-one-project-out comparisons between the current score-threshold baseline, one stronger sequential baseline, and minimally tuned learned models using only training-fold tuning. The sequential baseline should use trajectory-aware signals such as review deltas, blocker persistence, failed repair count, or score-variance trend, but remain simple and interpretable. The script should report project-averaged macro-F1 as the primary classification metric and include a cost/utility sweep that trades off missed promising projects against saved repair effort.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Dataset and folds from task_01",
+        "Existing baseline definitions from the current paper or repo",
+        "Feature lists for score-only and failure-aware models"
+      ],
+      "outputs": [
+        "Per-fold prediction files for all baselines and learned models",
+        "Aggregate metrics table including project-averaged macro-F1, recall for promising projects, calibration summary, and utility/cost-sweep results",
+        "Model comparison artifact showing whether conclusions change under alternative labels and project-level subsets"
+      ],
+      "success_criteria": "All models are evaluated under identical leave-one-project-out folds with tuning restricted to training data, at least one trajectory-aware baseline is included, and the resulting tables directly address missing-baseline, robustness, and utility-review concerns.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a single evaluation script using pandas and scikit-learn. Include fixed heuristics, a sequential baseline built from trajectory features, and lightweight models such as logistic regression and gradient-boosted trees with minimal grid search nested inside each training fold. Save predictions and metrics for each target/view."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Figure/Table Pack and Claim-Narrowing Summary",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into paper-ready tables and figures, then generate a compact claim-discipline summary that separates confirmatory findings from descriptive ones. The script should produce the final comparison table, utility curve or cost sweep figure, label-sensitivity table, and project-level robustness figure, plus a machine-readable summary of which claims are supported only conditionally.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Prediction files and metric tables from task_02",
+        "Label audit outputs from task_01",
+        "Current paper claims or review-summary notes"
+      ],
+      "outputs": [
+        "Publication-ready CSV tables and PNG/PDF figures",
+        "One JSON summary of headline conclusions, supported conditions, and downgraded descriptive-only findings",
+        "Final artifact index mapping each reviewer blocker to produced evidence"
+      ],
+      "success_criteria": "The script emits a minimal set of usable figures/tables that directly answer the four review blockers and makes it clear whether the paper now supports a narrower benchmark-conditional claim versus the original broader claim.",
+      "estimated_compute": "low",
+      "code_hint": "Use one Python script with pandas, matplotlib, and seaborn to merge result files, compute reviewer-facing summaries, generate final plots/tables, and export a structured evidence-to-reviewer-blocker mapping for the paper revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "xgboost",
+      "matplotlib",
+      "seaborn",
+      "pyyaml"
+    ],
+    "data_sources": [
+      "Existing local ARA repository artifacts: review JSON/Markdown files, revision histories, experiment status logs, budget guardrails, and score trajectories",
+      "No new external dataset collection required; all analyses reuse current local project traces"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

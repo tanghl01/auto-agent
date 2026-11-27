@@ -1,0 +1,127 @@
+% Template version: ara.finite_sample_propositions.v1.0.0
+\section{Finite-sample certification propositions}
+\label{app:finite-sample-certification}
+\makeatletter
+\@ifundefined{proposition}{\newtheorem{proposition}{Proposition}}{}
+\makeatother
+
+\paragraph{Standing assumptions and conventions.}
+Let $(S_i,E_i)$ be iid copies of $(S,E)$, where $E\in\{0,1\}$ is
+the prediction-error indicator.  Larger scores are more confident, acceptance
+at threshold $t$ is defined inclusively by $A_t=\mathbf{1}\{S\ge t\}$,
+and every tie among eligible thresholds is resolved by a deterministic rule
+fixed before certification.  Write
+\[
+ Q(t)=\Pr(S\ge t),\qquad
+ R(t)=\Pr(E=1\mid S\ge t),\qquad
+ N_t=\sum_i A_{t,i},\qquad K_t=\sum_i E_iA_{t,i}.
+\]
+For $Q(t)>0$, iid sampling implies
+$K_t\mid(t,N_t=n)\sim\operatorname{Binomial}(n,R(t))$ for every $n>0$.
+Let $U_\beta(k,n)$ be a one-sided binomial upper bound satisfying
+\[
+ \sup_{p\in[0,1]}\Pr_{K\sim\operatorname{Binomial}(n,p)}
+ \!\left\{p>U_\beta(K,n)\right\}\le\beta
+ \quad\text{for every fixed }n>0.
+\tag{A.1}
+\]
+The one-sided Clopper--Pearson endpoint has this property.  A certification
+sample with $N_t=0$ is never deployed: operationally $U_\beta(0,0)=1$ and the
+procedure returns the zero-acceptance abstain-all action.  No monotonicity of
+$R(t)$ is assumed.
+
+\begin{proposition}[Threshold fixed independently of calibration data]
+\label{prop:fixed-threshold}
+Let $T$ be fixed or random but independent of the iid calibration sample, and
+suppose its score rule and inclusive acceptance convention are also fixed
+independently of that sample.  For target risk $r<1$, deploy $T$ only when
+$N_T>0$ and $U_\alpha(K_T,N_T)\le r$.  Then
+\[
+ \Pr\!\left\{\textnormal{deploy }T\textnormal{ and }R(T)>r\right\}
+ \le \alpha .
+\]
+\end{proposition}
+
+\begin{proof}
+Condition on $T=t$ and then on $N_t=n>0$.  By iid sampling, the $n$ accepted
+errors are iid Bernoulli with parameter $R(t)$, so (A.1) gives
+$\Pr\{R(t)>U_\alpha(K_t,n)\mid T=t,N_t=n\}\le\alpha$.
+If deployment occurs while $R(t)>r$, then
+$R(t)>r\ge U_\alpha(K_t,n)$; hence target-risk failure is contained in the
+noncoverage event.  Averaging over $N_t$ and the independent $T$ preserves the
+bound.  When $N_t=0$ the procedure abstains, so that stratum contributes zero.
+\end{proof}
+
+\begin{proposition}[Selection from a fixed finite family]
+\label{prop:finite-family}
+Let $\mathcal T=\{t_1,\ldots,t_M\}$ be a finite family, with $M<\infty$,
+fixed independently of all calibration observations and labels.  Construct
+$U_{\alpha/M}(K_t,N_t)$ for every $t\in\mathcal T$ with $N_t>0$, and select by
+any measurable rule---including maximum accepted coverage with the
+predeclared deterministic tie break---only among thresholds satisfying
+$U_{\alpha/M}(K_t,N_t)\le r$.  If none is eligible, abstain.  Then
+\[
+ \Pr\!\left\{\textnormal{a selected threshold is deployed and has }
+ R(t)>r\right\}\le\alpha .
+\]
+\end{proposition}
+
+\begin{proof}
+For each fixed $t_j$, Proposition~\ref{prop:fixed-threshold} with local
+error $\alpha/M$ implies
+\[
+ \Pr\!\left\{R(t_j)>U_{\alpha/M}(K_{t_j},N_{t_j}),\ N_{t_j}>0\right\}
+ \le\alpha/M .
+\]
+The $M$ statistics may be arbitrarily dependent; in particular, nested
+accepted sets need not be independent.  The union bound nevertheless makes
+the probability of any noncoverage event at most
+$\sum_{j=1}^M\alpha/M=\alpha$.  On the complementary simultaneous-coverage
+event, every eligible threshold has
+$R(t)\le U_{\alpha/M}(K_t,N_t)\le r$, so any deterministic data-dependent
+selection among them is safe.  Empty accepted subsets are ineligible and an
+empty eligible family produces abstention.
+\end{proof}
+
+\begin{proposition}[Independent nomination followed by one certificate]
+\label{prop:split-certificate}
+Partition iid observations into mutually independent search and validation
+samples.  Let $\widehat T$ be any threshold nominated using only the search
+sample, from a score rule and candidate protocol fixed before validation;
+its nomination rule may use search labels, accepted counts, and deterministic
+tie handling.  On validation, inspect only $\widehat T$, and deploy only when
+$N^{\mathrm{val}}_{\widehat T}>0$ and
+$U_\alpha(K^{\mathrm{val}}_{\widehat T},
+N^{\mathrm{val}}_{\widehat T})\le r$.  Then
+\[
+ \Pr\!\left\{\textnormal{deploy }\widehat T
+\textnormal{ and }R(\widehat T)>r\right\}\le\alpha .
+\]
+\end{proposition}
+
+\begin{proof}
+Conditional on the entire search sample, $\widehat T$ is fixed and is
+independent of the validation observations.  Conditional further on
+$N^{\mathrm{val}}_{\widehat T}=n>0$, the validation error count is
+$\operatorname{Binomial}(n,R(\widehat T))$.  Applying (A.1) once at level
+$\alpha$ shows that its validation noncoverage probability is at most
+$\alpha$.  A deployed threshold with $R(\widehat T)>r$ must be a noncoverage
+event because its reported bound is at most $r$.  Integrating over the search
+sample and validation accepted count proves the result; zero validation
+acceptances cause abstention.
+\end{proof}
+
+\paragraph{Protocol limitations.}
+These are marginal finite-sample guarantees over iid calibration sampling,
+not bounds on failure probability conditional on deployment.  They require
+the certification observations to be independent of threshold construction
+in Propositions~\ref{prop:fixed-threshold} and
+\ref{prop:split-certificate}, and require both the family and its size $M$
+to be fixed before calibration in Proposition~\ref{prop:finite-family}.
+Post-hoc family enlargement, validation-label reuse, data-dependent score
+direction, or an undeclared tie rule can invalidate the proofs.  Conditioning
+on the accepted count is essential; zero accepted validation observations
+provide no binomial information and therefore trigger abstention.  The
+results certify accepted-set risk only and make no claim about utility,
+conditional-on-deployment risk, non-iid shift, or generalization across model
+and dataset clusters.

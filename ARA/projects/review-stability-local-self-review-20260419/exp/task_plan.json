@@ -1,0 +1,82 @@
+{
+  "project_title": "Repeated Local Review for Stable Acceptance Decisions",
+  "research_question": "How unstable are single-shot local paper reviews in ARA, and do repeated local reviews with simple aggregation materially improve decision stability?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Harvest local review corpus",
+      "type": "data",
+      "description": "Collect review JSON files from review_batches and revision histories, align them by project and paper version where possible, and build a tidy corpus of score vectors and decision-relevant metadata.",
+      "dependencies": [],
+      "inputs": [
+        "review_batches/*/*/review.json",
+        "projects/*/writing/revisions/history.json"
+      ],
+      "outputs": [
+        "review_corpus.csv",
+        "project_version_manifest.json"
+      ],
+      "success_criteria": "The script constructs a non-trivial corpus spanning many projects and identifies at least one repeated-review subset for stability analysis.",
+      "estimated_compute": "low",
+      "code_hint": "Parse local JSON only; derive project name, review source, overall and dimension scores, threshold decisions, and coarse paper-version grouping."
+    },
+    {
+      "id": "task_02",
+      "name": "Instability and aggregation analysis",
+      "type": "experiment",
+      "description": "Quantify score variance, threshold flip rates, and the stability gains from median, majority-vote, and trimmed-mean aggregation on repeated local reviews.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "review_corpus.csv",
+        "project_version_manifest.json"
+      ],
+      "outputs": [
+        "instability_metrics.json",
+        "aggregation_simulation.csv",
+        "boundary_band_summary.csv"
+      ],
+      "success_criteria": "The script reports instability metrics and aggregation results for overall scores and thresholded decisions such as >=6.",
+      "estimated_compute": "low",
+      "code_hint": "Use bootstrap or resampling where useful, but keep the analysis simple and fully reproducible."
+    },
+    {
+      "id": "task_03",
+      "name": "Final figures and summary tables",
+      "type": "analysis",
+      "description": "Render publication-ready figures and tables showing instability by score band, single-review versus aggregated flip rates, and concise case studies for boundary papers.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "instability_metrics.json",
+        "aggregation_simulation.csv",
+        "boundary_band_summary.csv"
+      ],
+      "outputs": [
+        "results.json",
+        "summary_tables.csv",
+        "publication-ready figures"
+      ],
+      "success_criteria": "The analysis writes a complete results.json and at least three clear figures/tables for the paper.",
+      "estimated_compute": "low",
+      "code_hint": "Highlight acceptance-flip risk near the 5-6 boundary and show where repeated reviews pay off most."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "matplotlib",
+      "seaborn",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Local ARA review artifacts only"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 20
+  }
+}

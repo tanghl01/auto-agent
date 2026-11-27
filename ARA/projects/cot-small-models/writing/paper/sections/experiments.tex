@@ -1,0 +1,109 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+This study is best understood as an infrastructure audit of benchmark-loader compatibility in a compressed chain-of-thought evaluation pipeline, not as a successful measurement of compressed reasoning performance. The intended design targeted sub-1B causal language models on arithmetic and logical reasoning benchmarks, with the aim of comparing direct prompting, verbose chain-of-thought prompting, and compressed chain-of-thought prompting under matched decoding conditions \citep{wei2022chain, kojima2022zeroshot, nye2021show, wei2022emergent}. In the archived materials, the primary audit covers 18 model--task--prompt conditions spanning \texttt{EleutherAI/pythia-160m}, \texttt{EleutherAI/pythia-410m}, and \texttt{gpt2} on GSM8K and a syllogism suite, yielding 14{,}400 per-example records and 90 per-seed aggregates. GSM8K was selected because it is a canonical benchmark for answer-exact arithmetic reasoning \citep{cobbe2021training, lewkowycz2022solving}, while syllogisms isolate logical consistency under constrained output semantics and therefore complement free-form mathematical generation \citep{tafjord2021proofwriter}. The primary audit uses only base, non-instruction-tuned models, which limits what can be inferred about prompt-following versus reasoning capacity. This matters because prior work suggests that chain-of-thought effects interact with model size, training allocation, and decoding policy in ways that do not transfer cleanly from larger models to compact ones \citep{kaplan2020scaling, hoffmann2022training, chowdhery2022palm}.
+
+Table~\ref{tab:condition-grid} summarizes the condition-level audit grid used in the primary study. It records the model, dataset, prompt style, decoding regime, example count, and earliest failure point. In the audited runs, the failure occurred upstream of scoring: the benchmark loader raised a dataset-schema error before generation could produce non-empty outputs. The reproduction package should therefore be read as a loader-compatibility audit with downstream metrics recorded only after the failure boundary was reached.
+
+Across all runs, evaluation was organized around schema-sensitive metrics rather than exact match alone, because the key question was whether model outputs were recoverable as valid benchmark answers. Exact match is the standard benchmark score; answer rate counts examples for which the extractor returned a benchmark-usable answer; parseability counts outputs that could be parsed into the benchmark's answer format; marker rate counts outputs that included the required answer marker; and exact schema compliance counts outputs that satisfied all required surface-form constraints. Zero-token anomalies denote examples for which generation returned an empty completion, and generation errors denote examples for which decoding or downstream handling failed before a usable string was recorded. When output is empty, parseability, marker rate, and schema compliance are all defined to be 0.0 by construction, and the corresponding zero-token anomaly and generation-error counters increment for that example. The pipeline recorded these quantities per example and then aggregated them by condition and random seed. This protocol separates failures of reasoning quality from failures of dataset interpretation, output formatting, or generation invocation, which is important given prior evidence that benchmark performance can be fragile under modest changes in prompting or answer extraction \citep{wang2023selfconsistency, zhou2023leasttomost, srivastava2023beyond}.
+
+A second experiment was intended to test whether decoding budget alone could alter the observed outcome. The recovered archive contains 24 additional conditions and 7{,}740 per-example rows for \texttt{EleutherAI/pythia-410m} and \texttt{Qwen/Qwen2.5-0.5B-Instruct} under matched-budget greedy and self-consistency decoding. However, the archive does not reconstruct a complete matched direct/verbose/compressed triad with consistent seed or split coverage, so this extension is best treated as a partial reconstruction rather than a fully confirmed budget-parity study. The available artifact set is still useful for bounding the claim: it does not provide a functioning self-consistency baseline under the same protocol, and it therefore cannot support a stronger inference-time comparison than the descriptive comparison reported here. This narrower reading is consistent with the broader literature that treats decoding strategy as part of the effective reasoning budget rather than a purely post hoc scoring choice \citep{wang2023selfconsistency, zelikman2022star}. Figure~\ref{fig:experiment-setup} summarizes the end-to-end pipeline from dataset load through prompt construction, generation, schema validation, and aggregate reporting.
+
+\begin{table}[t]
+    \centering
+    \caption{Condition grid for the primary audit. The failure point is reported at the earliest stage at which execution stopped.}
+    \label{tab:condition-grid}
+    \begin{tabular}{llllrrl}
+        \hline
+        Model & Dataset & Prompt & Decoding & Examples & Seeds & Failure point \\
+        \hline
+        \texttt{gpt2} & GSM8K & compressed\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{gpt2} & GSM8K & direct & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{gpt2} & GSM8K & verbose\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{gpt2} & syllogisms & compressed\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{gpt2} & syllogisms & direct & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{gpt2} & syllogisms & verbose\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & GSM8K & compressed\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & GSM8K & direct & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & GSM8K & verbose\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & syllogisms & compressed\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & syllogisms & direct & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-160m} & syllogisms & verbose\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & GSM8K & compressed\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & GSM8K & direct & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & GSM8K & verbose\_cot & greedy & 1{,}000 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & syllogisms & compressed\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & syllogisms & direct & greedy & 600 & 5 & dataset load / schema error \\
+        \texttt{EleutherAI/pythia-410m} & syllogisms & verbose\_cot & greedy & 600 & 5 & dataset load / schema error \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experiment pipeline used in the audit. The pipeline separates dataset loading, prompt assembly, generation, schema validation, and metric aggregation so that reasoning errors can be distinguished from benchmark-schema failures and zero-token generation anomalies.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+\subsection{Main Results}
+
+The central empirical result is that the audited experiment suite did not produce usable benchmark evidence for reasoning performance. In the primary audit, all 18 conditions reported exact match of 0.0, answer rate of 0.0, parseability of 0.0, marker rate of 0.0, and exact schema compliance of 0.0, while generated output tokens were fixed at 0.0 for every condition. These zeros were not isolated outliers but condition-wide constants across 14{,}400 per-example rows and 90 per-seed rows. The anomaly profile was equally uniform: each GSM8K condition accumulated 1{,}000 zero-token anomalies and 1{,}000 generation errors, while each syllogism condition accumulated 600 zero-token anomalies and 600 generation errors. Because these counts exactly match the per-condition dataset cardinalities, the failure mode is exhaustive rather than intermittent. The primary audit therefore does not support claims about weak compressed reasoning; it shows that the evaluation stack never reached a state in which task competence could be measured.
+
+The budget-parity extension exhibits the same null pattern, but only as a partially reconstructed comparison rather than a fully confirmed matched-budget study. Across the recovered 24 conditions and 7{,}740 per-example rows, \texttt{EleutherAI/pythia-410m} and \texttt{Qwen/Qwen2.5-0.5B-Instruct} both yielded exact match, answer rate, parseability, and exact schema compliance of 0.0 under greedy decoding and self-consistency decoding, with total generated tokens again fixed at 0.0. The paired comparison therefore yields zero deltas across the matched reported cells, but the archive does not support a stronger claim about a fully realized budget-parity protocol because the matched direct/verbose/compressed triad is incomplete. This result is informative only in a narrow methodological sense: self-consistency can improve reasoning accuracy when models emit candidate rationales or answer traces \citep{wang2023selfconsistency}, but here the method has no surface on which to operate because the pipeline does not obtain parseable generations. Table~\ref{tab:main-results} consolidates the audit at the study level, and Figure~\ref{fig:quality-by-task} shows the task-stratified quality profile, where the uniform floor at 0.0 across both GSM8K and syllogisms underscores that the dominant problem is not task difficulty in the usual sense. Taken together, the main results support only the narrower conclusion that the current experimental stack cannot be used to compare compressed reasoning strategies until the schema and generation interface are repaired.
+
+\begin{table}[t]
+    \centering
+    \caption{Study-level summary of the audited experiment suites. All reported maxima and means are exactly zero because no condition produced non-empty, schema-compliant generations. The budget-parity row reflects a partial reconstruction from recovered artifacts rather than a fully confirmed matched-budget run.}
+    \label{tab:main-results}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{lrrrrrrrr}
+        \hline
+        Suite & Conditions & Example Rows & Seed Rows & Max EM & Max Answer & Max Parse & Max Schema & Tokens \\
+        \hline
+        Primary audit & 18 & 14{,}400 & 90 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+        Budget-parity audit & 24 & 7{,}740 & -- & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+        Combined synthesis & 42 & 22{,}140 & 90 & 0.0 & 0.0 & 0.0 & 0.0 & 0.0 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Task-level anomaly counts in the primary audit. The error counts equal the full per-condition dataset size for each task, showing that failures were exhaustive rather than intermittent.}
+    \label{tab:task-anomalies}
+    \begin{tabular}{lrrr}
+        \hline
+        Task & Conditions & Zero-token anomalies per condition & Generation errors per condition \\
+        \hline
+        GSM8K & 9 & 1{,}000 & 1{,}000 \\
+        Syllogisms & 9 & 600 & 600 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{quality_by_task.png}
+    \caption{Task-stratified quality metrics across audited conditions. Both GSM8K and syllogism evaluations remain pinned at zero for exact match, answer rate, parseability, and schema compliance, indicating a benchmark-interface failure that is invariant to task family.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis localizes the failure to benchmark-schema incompatibility rather than to compressed reasoning quality or model incapacity. A targeted rerun reproduced a dataset-load \texttt{RuntimeError} triggered by a legacy dataset script, and the reappearance of this error under controlled rerun conditions provides direct evidence that the dominant failure occurs upstream of answer generation. The rerun log records the failure as ``Dataset scripts are no longer supported, but found \texttt{piqa.py},'' which is consistent with the complete collapse of marker rate, parseability, and token counts observed in the aggregate tables. The appearance of a PIQA script error in a GSM8K/syllogism audit indicates that the benchmark source or loader dispatch path is resolving through a legacy dataset module, rather than through a task-specific static split. If the dataset interface fails before examples are delivered in the expected schema, downstream prompting and decoding cannot produce valid benchmark traces. The combined synthesis artifact over 42 total conditions reinforces this interpretation by reporting maximum exact match of 0.0, maximum schema compliance of 0.0, and total generated tokens always equal to 0.0, a signature that is more consistent with systemic pipeline incompatibility than with model-by-model reasoning variation. The mechanism analysis therefore does not reveal a nuanced small-model deficit in chain-of-thought compression; it reveals that the measurement apparatus never successfully instantiated the task. Figure~\ref{fig:mechanism-diagnostics} visualizes this diagnostic pattern and highlights the concentration of failures at schema validation and generation entry points.
+
+This diagnosis matters for the broader chain-of-thought literature because many influential results presuppose a functioning interface between benchmark instances, prompts, generations, and answer extractors \citep{wei2022chain, kojima2022zeroshot, nye2021show, zhou2023leasttomost}. When that interface breaks, methods that ordinarily separate direct answering from explicit reasoning traces, or greedy decoding from self-consistency aggregation, become observationally indistinguishable because every path terminates in the same null outcome \citep{wang2023selfconsistency, zelikman2022star}. The present audit therefore supports a narrower but methodologically stronger conclusion than a conventional performance study: for compact models on GSM8K and syllogistic reasoning, schema validation is a prerequisite for any credible claim about the efficacy or inefficacy of compressed chain-of-thought prompting. This point also aligns with lessons from scaling studies, where apparently model-centric conclusions can be artifacts of data pipelines, training allocation, or evaluation design rather than intrinsic capability thresholds \citep{kaplan2020scaling, hoffmann2022training, wei2022emergent}. By showing that zero-token generations and schema failures were universal across legacy and newer architectures alike, including \texttt{gpt2}, \texttt{Pythia}, and \texttt{Qwen/Qwen2.5-0.5B-Instruct}, the mechanism analysis redirects interpretation away from reasoning competence and toward experimental validity. The substantive implication is straightforward: before compact-model reasoning can be compared across prompt compression strategies, the benchmark reader, schema contract, and generation handshake must first be shown to produce non-empty, parseable outputs under the exact evaluation configuration used.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for the audited runs. The concentration of zero-token outputs, generation errors, and schema-validation failures indicates that the dominant breakdown occurs at the dataset and interface level rather than in downstream reasoning quality.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}
+
+\subsection{Limitations}
+
+These experiments do not support substantive claims about whether compressed chain-of-thought helps or hurts reasoning performance in sub-1B models. The audited archive indicates that the core comparison failed at the data-loading and schema stage, and the resulting zero-valued metrics are therefore best understood as evidence of pipeline invalidation rather than model behavior. The model set is also limited to base architectures in the primary audit; while the budget-parity extension includes a compact instruction-tuned model, the archive does not provide a complete matched-budget reconstruction and therefore cannot separate prompt-following capacity from reasoning capacity with confidence. In addition, the confirmatory archive does not include a functioning self-consistency baseline under the same protocol, so no stronger inference-time comparison is available from the audited runs themselves. The most defensible reading of the current section is therefore methodological: it documents an experimental stack that needs repair before any claim about compressed reasoning can be adjudicated.

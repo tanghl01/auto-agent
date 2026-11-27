@@ -1,0 +1,160 @@
+\section{Preliminaries and Proof}
+
+All graphs in the paper are finite and simple. For $X\subseteq V(G)$, write $G[X]$ for the subgraph induced by $X$. A set $X$ is independent if no two vertices of $X$ are adjacent. The girth $\girth(G)$ is the length of a shortest cycle when a cycle exists. Accordingly, every statement below involving girth is understood for graphs that contain a cycle.
+
+We use the following notation throughout. The tree number $\tree(G)$ means the maximum order of an induced tree in $G$, that is,
+\[
+  \tree(G)=\max\{|X|: G[X]\text{ is a tree}\}.
+\]
+For $v\in V(G)$, the local independence number at $v$ is
+\[
+  \ell(v)=\alpha(G[N(v)]).
+\]
+The maximum local independence is denoted by
+\[
+  L(G)=\max_{v\in V(G)}\ell(v).
+\]
+
+\begin{lemma}\label{lem:star}
+For every vertex $v$ of a graph $G$,
+\[
+  \ell(v)+1\le \tree(G).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $S\subseteq N(v)$ be an independent set of size $\ell(v)$ in $G[N(v)]$. Then $G[S\cup\{v\}]$ is a star centered at $v$, hence a tree on $\ell(v)+1$ vertices. Therefore $\tree(G)\ge \ell(v)+1$.
+\end{proof}
+
+\begin{lemma}\label{lem:neighborhood-independent}
+If $\girth(G)\ge 4$, then $N(v)$ is independent for every $v\in V(G)$.
+\end{lemma}
+
+\begin{proof}
+If two distinct neighbors $x,y$ of $v$ were adjacent, then $vxyv$ would be a triangle, contrary to $\girth(G)\ge 4$.
+\end{proof}
+
+\begin{lemma}\label{lem:girth-arithmetic}
+Let \(g\ge 3\) and put \(r=\ceil{g/2}-1\).  If \(r\ge 2\), then \(g\ge 5\) and
+\[
+  2r-1\le g-2<g,\qquad r+1<g,\qquad r+2<g.
+\]
+\end{lemma}
+
+\begin{proof}
+The condition \(r\ge 2\) forces \(\ceil{g/2}\ge 3\), hence \(g\ge 5\).  The
+first inequality is
+\[
+  2r-1=2\ceil{g/2}-3\le g-2,
+\]
+with equality when \(g\) is odd.  The remaining two inequalities follow from
+\(\ceil{g/2}<g\) and \(\ceil{g/2}+1<g\) for every \(g\ge 5\).
+\end{proof}
+
+The next lemma is the only place where connectedness and girth enter in a substantial way. It is best read as a lower bound on how far a prescribed vertex can be from the rest of a spanning tree; the left panel of \cref{fig:c141-path-star} illustrates the contradiction if every vertex were too close to the root.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/girth_path_and_induced_tree.tikz.tex}}
+  \caption{The two structural steps in the proof.  Left: a non-tree edge
+  \(xy\), together with the spanning-tree path between \(x\) and \(y\), would
+  create a cycle shorter than the girth if every vertex were within distance
+  \(r-1\) of \(v\).  Right: once a path \(P\) of length \(r\) is found,
+  \(N(v)\cup V(P)\) induces a tree because every forbidden extra edge would
+  again create a short cycle.}
+  \label{fig:c141-path-star}
+\end{figure}
+
+\begin{lemma}\label{lem:long-path}
+Let $G$ be a finite connected graph containing a cycle, let $T$ be a spanning tree of $G$, and fix $v\in V(G)$. Put
+\[
+  r=\ceil{\frac{\girth(G)}{2}}-1.
+\]
+If $r\ge 2$, then some vertex of $T$ has $T$-distance at least $r$ from $v$. Equivalently, $T$ contains a path starting at $v$ of length at least $r$.
+\end{lemma}
+
+\begin{proof}
+The hypothesis that \(G\) contains a cycle is used here exactly to guarantee an
+edge of \(G\) outside the spanning tree.  No inducedness assertion is being
+made about the spanning tree itself; the tree is only a device for forcing a
+path of sufficient length from the prescribed root \(v\).
+Suppose instead that every vertex of $T$ has $T$-distance at most $r-1$ from $v$. Since $G$ contains a cycle, there is an edge $xy$ of $G$ that is not an edge of $T$. The unique $x$-$y$ path in $T$, together with the edge $xy$, forms a cycle in $G$. Its length is
+\[
+  \dist_T(x,y)+1
+  \le \dist_T(x,v)+\dist_T(v,y)+1
+  \le (r-1)+(r-1)+1
+  =2r-1.
+\]
+Since
+\[
+  2r-1\le \girth(G)-2<\girth(G),
+\]
+by \cref{lem:girth-arithmetic}.  This contradicts the definition of girth.
+\end{proof}
+
+\begin{lemma}[Path-star construction]\label{lem:path-star}
+Let $G$ be a finite simple graph containing a cycle, let $g=\girth(G)$, and let $r\ge 2$ satisfy $r+2<g$. Suppose $P=(v=x_0,x_1,\ldots,x_r)$ is a path in $G$ and that $N(v)$ is independent. Set
+\[
+  X=N(v)\cup V(P).
+\]
+Then $G[X]$ is an induced tree on $|N(v)|+r$ vertices.
+\end{lemma}
+
+\begin{proof}
+The proof checks inducedness by exhausting all possible extra edges in
+\(G[X]\).  This is the step that converts a path-plus-neighborhood set into an
+induced tree, rather than merely into a connected subgraph.
+We first determine the overlap of the path and the neighborhood. Certainly $x_1\in N(v)\cap V(P)$. If $x_i\in N(v)$ for some $i\ge 2$, then the path $v=x_0,x_1,\ldots,x_i$ together with the edge $x_iv$ would form a cycle of length $i+1\le r+1<g$, a contradiction. Hence
+\[
+  N(v)\cap V(P)=\{x_1\},
+\]
+and therefore $|X|=|N(v)|+|V(P)|-1=|N(v)|+r$.
+
+It remains to check that no extra induced edges appear. These are exactly the forbidden dashed edges in the right panel of \cref{fig:c141-path-star}. There is no edge with both ends in $V(P)$ other than the path edges: if $x_ix_j$ were an edge with $j\ge i+2$, then the subpath $x_i,x_{i+1},\ldots,x_j$ together with $x_ix_j$ would form a cycle of length $j-i+1\le r+1<g$. There is no edge with both ends in $N(v)$ by the independence hypothesis. Finally, let $u\in N(v)\setminus\{x_1\}$. The vertex $u$ is not adjacent to $x_1$, again by independence of $N(v)$; and if $u$ were adjacent to $x_i$ for some $i\ge 2$, then the path $v=x_0,x_1,\ldots,x_i$ together with the edges $uv$ and $ux_i$ would form a cycle of length $i+2\le r+2<g$. Thus every vertex of $N(v)\setminus\{x_1\}$ is adjacent in $G[X]$ only to $v$.
+
+Consequently $G[X]$ consists of the path $P$ together with leaves attached at $v$, as shown in \cref{fig:c141-path-star}. It is connected and acyclic, hence an induced tree.
+\end{proof}
+
+\subsection{Proof of the main theorem}
+
+We now prove \cref{thm:main}. Let $G$ be a finite simple connected graph containing a cycle, and let $g=\girth(G)$. Put
+\[
+  r=\ceil{\frac{g}{2}}-1.
+\]
+If $r\le 1$, then \cref{lem:star}, applied to a vertex realizing $L(G)$, gives
+\[
+  \tree(G)\ge L(G)+1\ge L(G)+r,
+\]
+which is the desired bound.
+
+Assume from now on that $r\ge 2$. Then $g\ge 5$, and
+\[
+  2r-1=2\ceil{\frac{g}{2}}-3\le g-2<g,\qquad
+  r+1=\ceil{\frac{g}{2}}<g,\qquad
+  r+2=\ceil{\frac{g}{2}}+1<g.
+\]
+These inequalities are exactly those recorded in \cref{lem:girth-arithmetic};
+they are the estimates needed for the spanning-tree obstruction in
+\cref{lem:long-path} and for the induced path-star construction in
+\cref{lem:path-star}.
+
+Because \(r\ge 2\), the same lemma gives \(g\ge 5\).  By
+\cref{lem:neighborhood-independent}, every neighborhood is independent, and therefore
+\[
+  \ell(v)=|N(v)|
+\]
+for every vertex $v$. Choose a vertex $v$ such that $|N(v)|=L(G)$. Let $T$ be a spanning tree of $G$. By \cref{lem:long-path}, some vertex of $T$ is at $T$-distance at least $r$ from $v$, so $T$ contains a path from $v$ of length at least $r$. Let
+\[
+  P=(v=x_0,x_1,\ldots,x_r)
+\]
+be the initial segment of length $r$ of such a path.  This segment need not be
+a diameter path and need not be induced a priori; all needed inducedness is
+proved in \cref{lem:path-star} from the girth inequalities.  Define
+\[
+  X=N(v)\cup V(P).
+\]
+By \cref{lem:path-star}, $G[X]$ is an induced tree on $|N(v)|+r$ vertices. Thus
+\[
+  \tree(G)\ge |X|=|N(v)|+r=L(G)+\ceil{\frac{g}{2}}-1,
+\]
+which proves the theorem.

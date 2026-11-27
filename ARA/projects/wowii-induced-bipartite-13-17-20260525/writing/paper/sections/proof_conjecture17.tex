@@ -1,0 +1,52 @@
+\section{Proof of the Independence--Diameter Bound}
+
+We now give a compact proof of \Cref{thm:conj17}.  The argument uses only the no-chord property of shortest paths.
+
+\begin{lemma}\label{lem:no-chord}
+Let \(P=v_0v_1\cdots v_D\) be a geodesic in a graph \(G\). If \(0\le i<j\le D\) and \(i+1<j\), then \(v_i\) is not adjacent to \(v_j\).
+\end{lemma}
+
+\begin{proof}
+If \(v_i v_j\) were an edge, then replacing the subpath \(v_i v_{i+1}\cdots v_j\) by the single edge \(v_iv_j\) would give a walk from \(v_0\) to \(v_D\) shorter than \(P\).  Deleting repeated vertices from that walk would give a path shorter than \(P\), contradicting that \(P\) is geodesic.
+\end{proof}
+
+\begin{lemma}\label{lem:selection}
+Let \(I\) be an independent set in \(G\), and let \(P=v_0v_1\cdots v_D\) be a geodesic.  Put
+\[
+  k=\left\lceil\frac{D}{3}\right\rceil .
+\]
+There is an independent set \(S\subseteq V(P)\setminus I\) with \(|S|=k\).
+\end{lemma}
+
+\begin{proof}
+If \(D=0\), then \(k=0\) and \(S=\varnothing\) works.  Assume \(D>0\).  We first check that the adjacent pairs used below are defined.  If \(D=3q\), then \(k=q\), so every \(j<k\) satisfies \(j\le q-1\) and hence \(3j+1\le 3q-2<D\).  If \(D=3q+1\), then \(k=q+1\), so \(j\le q\) and \(3j+1\le 3q+1=D\).  If \(D=3q+2\), then \(k=q+1\), so \(j\le q\) and \(3j+1\le 3q+1<D\).  Thus, for every integer \(j\) with \(0\le j<k\), both positions \(3j\) and \(3j+1\) occur on the path.
+
+The vertices \(v_{3j}\) and \(v_{3j+1}\) are adjacent, so the independent set \(I\) cannot contain both.  Choose one endpoint outside \(I\), and call it \(s_j\).
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/diameter_pair_selection.tikz.tex}}
+  \caption{For Conjecture 17, one vertex outside the fixed independent set is chosen from each adjacent pair \((v_{3j},v_{3j+1})\).  Different choices are separated by at least one unused path vertex, so the geodesic no-chord property makes them mutually nonadjacent.}
+  \label{fig:diameter-pair-selection}
+\end{figure}
+
+Let \(S=\{s_j:0\le j<k\}\).  The choices are distinct because they lie in disjoint path-position blocks.  If \(i<j\), then a choice from the \(i\)th pair has index at most \(3i+1\), while a choice from the \(j\)th pair has index at least \(3j\).  The later index exceeds the earlier index by at least two, so \Cref{lem:no-chord} shows that the two chosen vertices are nonadjacent.  Hence \(S\) is independent, disjoint from \(I\), and has cardinality \(k\).  The construction also explains the factor \(1/3\): one adjacent pair is used in every block of three consecutive path positions, and the unused position separates choices made in consecutive blocks.
+\end{proof}
+
+ \begin{proof}[Proof of \Cref{thm:conj17}]
+Let \(I\) be a maximum independent set in \(G\), so \(|I|=\alpha(G)\).  Choose vertices \(x,y\) with \(\dist(x,y)=\diam(G)\), and let
+\[
+  P=v_0v_1\cdots v_D
+\]
+be a geodesic from \(x\) to \(y\).  Then \(D=\diam(G)\).  By \Cref{lem:selection}, there is an independent set \(S\subseteq V(P)\setminus I\) such that
+\[
+  |S|=\left\lceil\frac{D}{3}\right\rceil
+  =\left\lceil\frac{\diam(G)}{3}\right\rceil .
+\]
+ The sets \(I\) and \(S\) are disjoint and both are independent by construction.  Therefore every edge of \(G[I\cup S]\) has one endpoint in \(I\) and one endpoint in \(S\), so \(G[I\cup S]\) is bipartite, with bipartition \((I,S)\).  Thus
+\[
+  \bip(G)\ge |I\cup S|
+  =\alpha(G)+\left\lceil\frac{\diam(G)}{3}\right\rceil ,
+\]
+as required.
+\end{proof}

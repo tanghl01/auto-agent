@@ -1,0 +1,159 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually explicit about the mismatch between earlier broader claims and the currently auditable artifact, and the introduction/conclusion mostly try to narrow scope accordingly.",
+    "The core practical question is relevant: how compression strategy and realized token budget affect downstream performance and efficiency on small-model QA and summarization.",
+    "The paper emphasizes realized token ratios rather than nominal targets, which is an important and practically meaningful evaluation choice.",
+    "The discussion offers plausible mechanism-level intuitions about extractive versus abstractive versus hybrid failure modes, and these are useful for practitioners if properly grounded."
+  ],
+  "weaknesses": [
+    "The manuscript remains internally inconsistent about scope: several sections still describe a four-task, 144-condition factorial study and report ANOVA statistics that appear to come from the broad simulation rather than the released two-task artifact.",
+    "The experimental evidence is too limited for many of the stated conclusions: only one small model, 48 prompt instances, and highly uneven per-bin sample counts are available, with some cells extremely small.",
+    "The paper does not sufficiently specify how prompts, datasets, compression methods, density regimes, and evaluation metrics were constructed, making reproduction and validity assessment difficult.",
+    "Key quantitative claims are fragile or potentially misleading because retained-performance summaries aggregate across heterogeneous metrics and small samples, while uncertainty estimates are minimal or absent.",
+    "Baseline comparisons are underdeveloped: although truncation/select-first/score baselines are mentioned, the main narrative emphasizes only the three compressor families and does not consistently compare against simple matched-budget alternatives.",
+    "Novelty is limited because the work is framed as a case study rather than a new method, yet it does not provide enough rigor or breadth to substitute for methodological novelty."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and commendably candid about the artifact mismatch, which is a strength. However, it still leaves ambiguity about what is actually claimed in the paper versus what comes from earlier unreleased drafts. The final paragraph is appropriately scoped, but the reader needs a sharper upfront statement that all scientific claims in this version must come only from the 624-run, two-task, single-model artifact. I would also recommend moving the main limitations into a short explicit bullet-style contribution list: what is included, what is excluded, and what can and cannot be concluded.",
+    "related_work": "The related work is reasonably broad, but it is not well aligned with the actual contribution. In particular, the final sentence of the first paragraph still positions the paper as comparing compression families under a 144-condition design plus an implementation sweep, which contradicts the stated scope elsewhere. The section should instead position the work as a small audit-oriented case study, and it should differentiate more clearly between prior method papers (e.g., LLMLingua-like systems) and this paper's empirical contribution. It would also help to discuss evaluation pitfalls in prompt compression more directly, since that is central to this manuscript's motivation.",
+    "method": "This section has the right intent but is not yet sufficient for a top-tier conference paper. It needs concrete details on the actual data sources, number of QA and summarization examples per dataset, prompt templates, how information density was defined or labeled, how each compression family was implemented, what 'hybrid' specifically means, what seeds were used, and how latency was measured. The statement that summarization used 'the corresponding task metrics reported in the released tables' is too vague. The method section should be fully self-contained and should not rely on external tables as a substitute for definitions. It also needs to reconcile the realized-ratio binning with the nominal target budgets and explain why sample counts differ substantially across methods and bins.",
+    "experiments": "This is the weakest section. It still describes a broad four-task factorial design and reports ANOVA statistics over strategy, ratio, task type, and density, even though the rest of the paper says those broader results are not the auditable basis of the manuscript. That is a major soundness problem. The section needs to be rewritten so that every table, figure, and statistic is directly supported by the released artifact. In addition, several cells in the provided summary have very small n (e.g., some summarization bins with n=3), which makes comparative claims unstable; uncertainty intervals or bootstrap confidence intervals are needed. The paper should also show the uncompressed absolute scores and matched-budget simple baselines more prominently, because some compressed settings appear worse than simple alternatives. Finally, the experiments should separate qualitative mechanism interpretation from quantitative evidence more carefully.",
+    "discussion": "The discussion is readable and contains useful practitioner-oriented insights, but it overstates the evidential basis in several places. Phrases such as 'across the full design' and references to dominant ANOVA effects are not appropriate if those numbers come from an unaudited broad simulation rather than the released two-task study. The claims about task-specific best strategies are plausible, but with the current sample sizes they should be phrased more cautiously. This section would be stronger if it explicitly distinguished observations directly supported by the artifact from hypotheses suggested by the data.",
+    "conclusion": "The conclusion is one of the better sections because it largely respects the limited scope and avoids strong overclaiming. That said, it would be more convincing if the body of the paper were consistently aligned with this cautious framing. As written, the conclusion promises a narrower, better-audited paper than the experiments section actually delivers. Once the experimental claims are fully reconciled, the conclusion will work well."
+  },
+  "required_changes": [
+    "Remove or fully quarantine all claims, figures, tables, and statistics that depend on the unreleased four-task/144-condition study, including ANOVA results not directly supported by the released artifact.",
+    "Rewrite the experiments section so that every quantitative claim is traceable to the 624-run, two-task, single-model artifact, with explicit sample sizes and uncertainty estimates.",
+    "Make the method section self-contained by specifying datasets, prompt construction, compression implementations, density definitions, metrics, seed handling, and latency measurement.",
+    "Add stronger matched-budget comparisons against simple baselines and report absolute as well as relative performance to avoid misleading retention summaries.",
+    "Tone down task-general or strategy-general claims throughout the paper, including title/abstract/body language where necessary, so the scope is consistently a small case study."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, related work, experiments, and discussion so that the paper consistently presents itself as a two-task, single-model case study, and remove residual wording that implies a validated four-task benchmark or general laws.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paper's main current problem is overhang from a broader unreleased study. Scope inconsistency directly undermines credibility and makes it unclear what evidence supports which claims.",
+      "text_only": true
+    },
+    {
+      "request": "Delete or explicitly relabel the ANOVA-style statistics and any other results that are not computed from the released two-task artifact, unless the authors provide the full auditable basis for those analyses.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Unsupported inferential statistics are a blocking soundness issue. If the analyses are retained, they need an auditable data basis; otherwise they should be removed.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the method section with precise descriptions of the actual datasets/tasks used, the number of examples per task, the compression pipelines for extractive/abstractive/hybrid methods, the definition of information density, and the exact evaluation metrics for each task.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "At present, the experimental setup cannot be reliably reproduced or critically assessed because core methodological details are omitted or deferred to artifact tables.",
+      "text_only": true
+    },
+    {
+      "request": "Report confidence intervals or bootstrap uncertainty for all main comparisons, especially for per-bin/per-method results with very small sample counts, and revise claims whose support is statistically weak.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Several cells have extremely small n, making claims about relative method superiority unstable. Uncertainty quantification is necessary for a credible empirical paper.",
+      "text_only": false
+    },
+    {
+      "request": "Present absolute task metrics alongside retained-performance ratios, and explain how retention is aggregated across heterogeneous metrics such as QA exact match/F1 and summarization ROUGE.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Relative retention alone can obscure poor absolute performance and makes cross-task aggregation hard to interpret.",
+      "text_only": true
+    },
+    {
+      "request": "Strengthen the comparison to simple matched-budget baselines by foregrounding truncation, select-first, and score-based baselines in the main results, not only in artifact tables.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "For a case study without a novel method, the central scientific value lies in fair comparative evaluation. Simple baselines are essential to determine whether complex compressors add value.",
+      "text_only": false
+    },
+    {
+      "request": "Add a table that explicitly enumerates the realized sample count in each task × method × ratio bin and flags bins with insufficient support for strong conclusions.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current narrative obscures severe imbalance across bins. A transparent accounting table would materially improve interpretability and auditability.",
+      "text_only": false
+    },
+    {
+      "request": "Separate direct empirical findings from speculative mechanism explanations, using more cautious language when attributing failures to evidence ordering, paraphrastic drift, or density-induced cliffs.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Some mechanism claims are plausible but currently read as established findings rather than interpretations from limited evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Clarify whether information-density analyses are part of the released artifact; if not, remove density-regime claims or provide the exact artifact-based derivation and annotation protocol.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Density is central to the paper's narrative, but its operationalization and auditable basis are not currently clear.",
+      "text_only": true
+    },
+    {
+      "request": "If the authors want broader scientific claims, extend the study to at least one additional model and preferably one additional task family; otherwise keep the claims tightly bounded to the current artifact.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Single-model, small-sample evidence can still support a case study, but it cannot support broader statements about prompt compression behavior across LLM applications.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The paper's core blocker is soundness: the manuscript still mixes a narrowly auditable two-task artifact with broader four-task claims and unsupported ANOVA-style analyses, so the current evidence base does not cleanly support the stated results."
+  }
+}

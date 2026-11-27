@@ -1,0 +1,196 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper asks a practically relevant question and correctly emphasizes that decoding choices should be conditioned on task and evaluation objective.",
+    "The balanced nominal design of 60 prompts, six temperatures, and 20 outputs per prompt-temperature cell is easy to understand and supports within-prompt comparisons in principle.",
+    "The manuscript explicitly distinguishes quality-optimal from utility-optimal temperature and appropriately acknowledges that U=QD is only one possible preference specification.",
+    "The high-complexity creative example is concrete, numerically transparent, and illustrates how optimizing quality alone can produce a different recommendation from optimizing a joint score.",
+    "The discussion contains several appropriately cautious statements about simulator specificity, resampling instability, and the limited evidential value of the auxiliary real-model runs."
+  ],
+  "weaknesses": [
+    "The simulator does not isolate ordinary decoding temperature: temperature also directly controls hand-designed, family-specific error processes, including numeric perturbation and JSON corruption. Consequently, much of the reported task dependence is encoded into the simulator rather than discovered empirically.",
+    "The paper simultaneously presents a standard token-level softmax model and a simulator that is not actual next-token decoding. It never specifies how logits, generated text, family-specific perturbations, latent quality, and observed scores are connected, making the generative process impossible to reproduce or validate.",
+    "There are serious internal and artifact-level inconsistencies. The manuscript reports creative/high utility as maximized at 0.0, while an included comparison artifact reports a different utility scale and a maximum at 0.6. Other artifacts recommend changed temperatures in 11 of 12 conditions. These appear to involve different datasets, metrics, or aggregation rules, but the paper does not identify which analysis is authoritative.",
+    "The treatment of temperature zero is conceptually inconsistent. Deterministic decoding should yield identical outputs for a fixed prompt unless there is another random mechanism, yet creative and many JSON cells have substantial diversity at temperature 0.0. The manuscript attributes this to simulator noise without defining that noise or explaining why it remains active in the deterministic condition.",
+    "Metric definitions are incomplete and inconsistent. The method defines diversity as normalized cosine distance between unspecified representations, whereas the experiments describe an archived condition-level dispersion statistic. The creative quality score is a latent rubric with no operational definition, validation, or reliability analysis.",
+    "The product utility is not justified as a meaningful application objective and strongly privileges any simulator-side residual diversity. In particular, exact, deterministic math receives U=0 despite perfect correctness, which makes positive-temperature errors preferable by construction in several conditions.",
+    "The statistical unit is the prompt, not the generated output, so each family-complexity-temperature mean appears to have only five independent prompt units. Reporting six decimal places and selecting maxima from small differences substantially overstates precision.",
+    "Uncertainty reporting is contradictory and insufficient. Some passages cite bootstrap frequencies and repeated-split results, while the discussion later says the evidence is reported without uncertainty quantification and refers to bootstrap analysis as future work. The resampling unit, number of replicates, confidence intervals, and multiplicity treatment are absent.",
+    "Missing prompt-temperature cells are excluded without a missingness analysis. If missingness varies by condition, family-level rankings can be confounded by changes in prompt composition.",
+    "The auxiliary Qwen and TinyLlama study is too underspecified to support even qualitative corroboration: prompts, sample counts, seeds, decoding parameters, outputs, metric definitions, and quantitative results are not reported. It also changes top-p jointly with the decoding regime.",
+    "There are no meaningful baselines beyond fixed temperatures, despite claims relevant to calibration. Reasonable comparisons include task-agnostic fixed temperature, validation-selected temperature, simple task-conditioned selection, and adaptive decoding methods.",
+    "The contribution is largely a descriptive analysis of a bespoke simulator whose mechanisms already impose different temperature responses by task. Without real-model validation or a principled simulator-calibration argument, its significance for NeurIPS, ICML, or ACL is limited."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is readable, but the claimed gap and contribution are broader than the evidence warrants. The introduction should state immediately that temperature indexes hand-designed task-specific perturbations rather than only softmax scaling. The assertion that the study measures temperature-task interaction effects is potentially misleading because those interactions are built into sigma(tau,c). Distinguish hypotheses specified before simulation from patterns observed afterward, and avoid presenting the simulator as evidence about practical LLM decoding until it is calibrated against real models. The family-level statement that creative quality is optimal at 0.2 also needs a clearly defined aggregation rule and uncertainty.",
+    "related_work": "The section summarizes general decoding literature but does not sufficiently position the work relative to simulation studies, hyperparameter selection, multi-objective optimization, Pareto-front analysis, or statistical evaluation of stochastic generators. Several adaptive methods are mentioned without corresponding citations. More importantly, related work should explain why a bespoke simulator is scientifically useful and identify prior methods for validating such simulators. The novelty relative to simply sweeping temperature and multiplying two metrics remains unclear.",
+    "preliminaries": "The method/setup is not reproducible. Provide pseudocode or equations for the complete simulator, including prompt construction, complexity labeling, logits or response templates, sigma(tau,c), all perturbation distributions, random seeds, missing-cell causes, representation model, normalization of cosine distances, and exact quality functions. Clarify whether U is computed per prompt as Q_cD_c and then averaged, or from family-level mean Q and mean D; these are not equivalent. Define the estimand and independent unit. Explain why non-decoding stochasticity is active at tau=0 and include an ablation that removes it. The paper has no separate preliminaries section, so this feedback applies primarily to method and experiments.",
+    "proof": "The paper is empirical and contains no theorem or proof, so a proof assessment is not applicable. However, several explanatory statements are written as if mechanism had been established. The observed curves cannot prove the proposed two-regime account because the simulator rules directly generate the behavior and no competing mechanisms or ablations are tested.",
+    "formalization": "The softmax equation does not formalize the actual simulator. A valid formalization must specify a complete probabilistic graphical or algorithmic relationship among task, complexity, temperature, latent response, perturbation, output text, quality, and diversity. It should separate standard decoding temperature from simulator-side corruption. The utility formalization should state its normative assumptions and compare it with Pareto reporting and plausible alternative utilities. Reconcile all artifact versions and document a single immutable analysis pipeline.",
+    "sharpness": "The limitations are unusually candid, but the scope remains internally inconsistent. The title appropriately says simulator-based, yet the abstract and practical implications still suggest task-conditioned calibration for language models more generally. The strongest defensible result is narrower: under one engineered simulator and one multiplicative score, different strata have different descriptive maximizers. Even that claim requires resolution of conflicting artifact tables, complete uncertainty analysis, and consistent metric definitions. Examples with gaps around 0.001 should not be described as optima without equivalence or uncertainty testing.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconcile every reported result with one authoritative dataset and analysis pipeline, explaining why the supplied artifacts contain incompatible utility values and best-temperature recommendations.",
+    "Fully specify and release the simulator protocol, scoring rules, prompt bank, complexity labels, missingness pattern, representation model, normalization, seeds, and aggregation code sufficient for exact reproduction.",
+    "Separate ordinary softmax temperature from family-specific corruption mechanisms, and add ablations showing results with no residual stochasticity at tau=0 and with perturbation rules held comparable across task families.",
+    "Conduct prompt-level uncertainty analysis using an appropriate hierarchical or clustered bootstrap, report intervals and selection stability for every claimed optimum, and avoid treating 7,200 outputs as independent observations.",
+    "Perform sensitivity analysis over utility definitions, including quality-only, weighted utilities, and Pareto-front reporting; justify any recommendation derived from U=QD.",
+    "Add a controlled real-model temperature sweep with multiple credible models, matched prompts, fixed non-temperature decoding parameters, multiple seeds or repeated samples, and task-appropriate validated metrics.",
+    "Add relevant selection baselines, including a global fixed temperature, validation-selected global temperature, task-conditioned selection, and at least one adaptive decoding or temperature policy.",
+    "Rewrite the abstract, introduction, discussion, and conclusion so that all claims match the validated evidence and so simulator-imposed behavior is not presented as discovered token-level LLM behavior."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the manuscript tables with the conflicting evidence artifacts and regenerate all summaries from a single versioned analysis source.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Different supplied analyses report incompatible utility scales and temperature optima, so the central empirical claim is presently unverifiable.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a complete algorithmic specification of the simulator and exact operational definitions of every quality and diversity metric.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description does not reveal how outputs and scores are generated and inconsistently identifies the diversity metric.",
+      "text_only": true
+    },
+    {
+      "request": "Add ablations separating softmax temperature, family-specific perturbation magnitude, and residual simulator randomness at temperature zero.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without these ablations, task-conditioned temperature sensitivity is largely a consequence of the simulator design and cannot be interpreted causally.",
+      "text_only": false
+    },
+    {
+      "request": "Report clustered prompt-level confidence intervals, bootstrap selection frequencies, rank-reversal rates, and sensitivity to missing cells for all conditions.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Only five prompts appear in each stratum, and several selected utility gaps are extremely small; uncertainty is essential to distinguish stable effects from sampling noise.",
+      "text_only": false
+    },
+    {
+      "request": "Compare U=QD against weighted sums, constrained optimization, quality-only selection, and Pareto-front conclusions.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The headline temperature recommendations are induced by an arbitrary utility that can reward incorrect but diverse outputs over perfectly correct deterministic ones.",
+      "text_only": false
+    },
+    {
+      "request": "Run a matched real-model evaluation on multiple models with temperature as the only changed decoding variable and publish the full quantitative results.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current auxiliary check changes decoding regimes, is underdocumented, and cannot validate whether the simulator reflects actual LLM behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Add global, validation-selected, task-conditioned, and adaptive decoding baselines evaluated on held-out prompts.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Demonstrating heterogeneous in-sample maxima does not establish that task-conditioned calibration improves generalization or outperforms simpler policies.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the headline claims to an engineered-simulator case study unless stronger real-model evidence is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The present evidence does not support practical temperature prescriptions for language models beyond the specific simulator.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the related-work section to cover simulator validation, multi-objective/Pareto evaluation, and temperature-policy selection, while adding citations for currently uncited adaptive methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current comparison set does not establish the methodological novelty or scientific role of the simulator.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question is relevant and the presentation is reasonably clear, but the central result is confounded by hand-designed task-specific perturbations, key metrics and simulator mechanisms are not reproducible, uncertainty is inadequate, and supplied artifacts contradict the reported optima. The small, uncontrolled real-model check does not repair these problems. Substantial new analysis and experimentation are required for a selective conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable simulator case study may be possible, but repair requires a new review cycle: the authors must reconcile the data provenance, formalize and validate the simulator, conduct prompt-level statistical analysis and utility sensitivity tests, add mechanism ablations and baselines, and substantially strengthen real-model evaluation.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central temperature-task conclusion is confounded by engineered simulator rules and contradicted by supplied analyses, with insufficient reproducibility, uncertainty quantification, baselines, and real-model validation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

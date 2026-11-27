@@ -1,0 +1,193 @@
+{
+  "project_title": "Deterministic Failure Taxonomy for Local-Only Replay Verification of DeFi Exploits",
+  "research_question": "Can local replay failures for historical DeFi exploits be partitioned into a deterministic taxonomy that better explains reproducibility outcomes and predicts the correct next research action than a coarse success/failure status alone?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Inventory and Normalization",
+      "type": "data",
+      "description": "Load and normalize all local replay artifacts into a single case-level dataset spanning the 12 shortlisted incidents. Parse replay_results.csv, replay_blocker_matrix.csv, replay verification reports, archive-state validation notes, deeper replay plan notes, and available .replay.log files. Extract canonical case identifiers, chain, attack family, fork block, implementation status, current replay status, blocker labels, and raw log paths.",
+      "dependencies": [],
+      "inputs": [
+        "/home/biostar/work/projects/blockchain-security/data/processed/replay_results.csv",
+        "/home/biostar/work/projects/blockchain-security/data/processed/replay_blocker_matrix.csv",
+        "/home/biostar/work/projects/blockchain-security/reports/27_replay_verification_results.md",
+        "/home/biostar/work/projects/blockchain-security/reports/26_archive_rpc_validation_attempts.md",
+        "/home/biostar/work/projects/blockchain-security/reports/28_deeper_replay_experiment_plan.md",
+        "/home/biostar/work/projects/blockchain-security/reports/replay_runs/20260513_152704/*.replay.log"
+      ],
+      "outputs": [
+        "normalized_cases.csv with one row per shortlisted incident",
+        "parsed_logs.json with extracted log signatures and provenance",
+        "data_quality_report.json summarizing missing fields, unmatched cases, and source coverage"
+      ],
+      "success_criteria": "All 12 shortlisted incidents are present in normalized_cases.csv with stable case IDs, source provenance, and explicit flags for whether replay logs exist.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas plus regex-based Markdown/log parsing. Build a canonical incident-name normalizer, merge CSV fields, attach report-derived annotations, and emit provenance columns for every normalized field.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/*.csv",
+          "outputs/task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Coarse Label Baseline Construction",
+      "type": "baseline",
+      "description": "Construct the two baseline labeling schemes described in the proposal: the coarse replay status baseline and the existing blocker-field baseline. Quantify how many cases each baseline can distinguish, how many unique remediation actions each baseline can support, and where labels collapse materially different failure states.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "normalized_cases.csv from task_01"
+      ],
+      "outputs": [
+        "baseline_labels.csv containing baseline_1_status and baseline_2_blocker labels for all cases",
+        "baseline_metrics.json with coverage, specificity proxy, and actionability proxy for each baseline",
+        "baseline_confusion_notes.md summarizing known collapse cases such as Euler, BonqDAO, and Lendf.Me"
+      ],
+      "success_criteria": "Both baselines are generated for every case with explicit counts of distinct labels, assigned cases, and remediation ambiguity.",
+      "estimated_compute": "minimal",
+      "code_hint": "Map raw normalized fields into baseline label sets, define simple next-action mappings for each baseline, and compute comparable metrics that can later be contrasted against the proposed taxonomy.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/*.csv",
+          "outputs/task_02/*.json",
+          "outputs/task_02/*.md"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Deterministic Taxonomy Rule Engine",
+      "type": "experiment",
+      "description": "Define the deterministic blocker taxonomy and implement rule-based classification from normalized metadata and log signatures. The script should encode explicit precedence rules for verified replay, archive-state failure, fork/backend failure, post-fork execution revert, assertion or harness gap, replay not implemented, and non-EVM or harness out-of-scope cases.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "normalized_cases.csv from task_01",
+        "parsed_logs.json from task_01"
+      ],
+      "outputs": [
+        "taxonomy_rules.json documenting classifier rules and precedence",
+        "taxonomy_labels.csv with one taxonomy label per incident",
+        "taxonomy_evidence.json linking each assigned label to exact source fields and matched log signatures"
+      ],
+      "success_criteria": "Every case receives exactly one taxonomy label, every assigned label is traceable to source evidence, and no case is left unlabeled or multiply labeled.",
+      "estimated_compute": "minimal",
+      "code_hint": "Implement a deterministic classifier as ordered rules over status fields, blocker fields, chain metadata, implementation status, and regex matches over log text. Emit both label and evidence trace to support paper-ready provenance.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/*.csv",
+          "outputs/task_03/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "Repair Action Mapping and Consistency Audit",
+      "type": "experiment",
+      "description": "Map each taxonomy class to a repair-oriented next action and audit whether taxonomy assignments agree with claims already made in local reports. This task converts diagnosis into methodological guidance and identifies any disputed or weakly supported assignments that need wording constraints in the paper.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "taxonomy_labels.csv from task_03",
+        "taxonomy_evidence.json from task_03",
+        "/home/biostar/work/projects/blockchain-security/reports/27_replay_verification_results.md",
+        "/home/biostar/work/projects/blockchain-security/reports/26_archive_rpc_validation_attempts.md",
+        "/home/biostar/work/projects/blockchain-security/reports/28_deeper_replay_experiment_plan.md"
+      ],
+      "outputs": [
+        "repair_actions.csv mapping each incident to a unique next-step label",
+        "consistency_audit.csv comparing taxonomy labels against prior report language",
+        "disputed_cases.json listing cases where evidence is insufficient to cleanly separate execution failure from assertion or harness gap"
+      ],
+      "success_criteria": "Each incident has a single next-step label, and all taxonomy labels are marked either consistent, weakly supported, or inconsistent relative to prior local reports.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use a fixed class-to-remediation mapping, then parse report text for indicative phrases to compare prior narrative claims against assigned taxonomy labels. Flag ambiguous cases rather than forcing overconfident distinctions.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_04/*.csv",
+          "outputs/task_04/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Metric Synthesis, Tables, and Figure Generation",
+      "type": "analysis",
+      "description": "Compute final evaluation metrics and generate the paper-ready evidence products. Compare the proposed taxonomy against both baselines on coverage, specificity, actionability, and consistency. Produce a full replay-evidence table, blocker-summary table stratified by chain and implementation status, a shortlist-to-replay-outcome flow figure, and compact exemplar summaries for Euler, BonqDAO, and Lendf.Me.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "baseline_labels.csv from task_02",
+        "baseline_metrics.json from task_02",
+        "taxonomy_labels.csv from task_03",
+        "taxonomy_evidence.json from task_03",
+        "repair_actions.csv from task_04",
+        "consistency_audit.csv from task_04"
+      ],
+      "outputs": [
+        "final_metrics.json with baseline-vs-taxonomy comparisons",
+        "replay_evidence_table.csv",
+        "blocker_summary_table.csv",
+        "replay_taxonomy_flow.png",
+        "case_exemplars.json",
+        "paper_claim_rewrites.md with evidence-specific wording for experiments and discussion sections"
+      ],
+      "success_criteria": "Final metrics are computed for all proposed criteria, at least one figure and two summary tables are generated without manual editing, and the outputs clearly show whether the taxonomy improves interpretability and remediation specificity over both baselines.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas for metric aggregation and matplotlib or seaborn for the flow and summary figures. Generate comparison tables directly from the labeled case dataset and emit concise text snippets for paper integration.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_05/*.csv",
+          "outputs/task_05/*.json",
+          "outputs/task_05/*.png",
+          "outputs/task_05/*.md"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 5,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "python-dateutil"
+    ],
+    "data_sources": [
+      "Local replay artifacts under /home/biostar/work/projects/blockchain-security/data, /reports, /reports/replay_runs, /writing/paper/sections, and /revision",
+      "No network access required; all evidence is derived from existing local CSV, Markdown, and log files"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 20
+  }
+}

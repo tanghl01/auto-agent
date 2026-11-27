@@ -1,0 +1,406 @@
+\section{Method}
+\label{sec:method}
+
+\subsection{Benchmark estimand, datasets, and shifts}
+
+Let \(P_S\) and \(P_T\) denote the source and target distributions of a
+binary classification problem.  A probabilistic predictor is fit using
+source-domain data, while its prediction sets are evaluated on a held-out
+target domain.  Our estimand is the average behavior of this fixed workflow
+over the capped, unweighted analytic rows in the benchmark.  It is not a
+survey-weighted population estimand for BRFSS or NHANES.  The primary
+operating point is \(1-\alpha=0.9\); a fully outcome-blind sensitivity also
+evaluates \(1-\alpha\in\{0.95,0.90,0.80\}\).
+
+The benchmark contains 528,458 analytic records from three public sources:
+420,000 capped BRFSS respondent-year records, 36,943 NHANES
+participant-cycle records, and 71,515 patient-first UCI diabetes
+hospitalizations.  Table~\ref{tab:cohort_definitions} gives the outcome and
+cohort definitions.  Within each dataset, source and target rows share the
+same task-specific feature representation; we do not transfer a model
+between incompatible datasets.
+
+\input{tables/cohort_definitions}
+\FloatBarrier
+
+The two survey tasks classify prevalent self-reported diabetes at the survey
+measurement; they are not prospective incidence models.  The UCI task uses
+variables recorded for an index inpatient encounter to classify whether the
+public record marks readmission within 30 days.  It is likewise a
+retrospective benchmark, not a bedside validation study.  The exact 4/21,
+6/12, and 9/16 numeric/categorical feature lists for BRFSS, NHANES, and UCI,
+respectively, are given in Appendix Table~\ref{tab:feature-inventory}.
+All transformations are fitted only on the source-training partition.
+
+We define 12 non-pseudo source--target boundaries.  BRFSS contributes future
+calendar years, South versus other US regions, age 65 or older, obesity, and
+Black versus White respondent shifts.  NHANES contributes future cycles, age
+65 or older, obesity, and Black versus White participant shifts.  UCI
+readmission contributes age over 70, African American versus Caucasian
+patient, and emergency versus non-emergency admission shifts.  These are
+deployment-style joint-distribution changes: outcome prevalence and score
+distributions may change together with covariates.  Consequently, the
+source and target assignment supports are disjoint in the complete
+shift-defining feature space for every one of the 12 deterministic
+boundaries. The weighted comparator below deliberately removes those
+variables and has only a coarsened-feature empirical interpretation.
+Appendix Table~\ref{tab:shift-definitions-full} gives every source/target
+value, union size, prevalence, and shift-specific feature exclusion.
+
+\subsection{Fixed predictive pipeline and disjoint partitions}
+
+For each shift and each seed in \(\{0,\ldots,4\}\), we split the source domain
+by label into 70\% proper training and 30\% source calibration.  We split the
+target domain by label into a 30\% calibration pool and a 70\% target test
+set.  The split is repeated for five seeds, giving 60 shift--seed pairs.
+Target labels in the calibration pool are hidden from model fitting and are
+revealed only when a target recalibration draw is formed; target-test labels
+are used only for evaluation.
+
+This original role assignment fixes class counts and therefore does not
+directly instantiate the ordinary pooled exchangeability argument for target
+split conformal.  We consequently treat it as the benchmark lineage protocol
+and add an outcome-blind target-role experiment below.  No transported
+finite-sample target guarantee is asserted for the label-stratified source
+baseline.
+
+The same predictive pipeline is used for every conformal comparison within a
+pair.  Numeric variables are median-imputed and standardized.  Categorical
+variables are mode-imputed and one-hot encoded, with unseen levels ignored
+and categories occurring fewer than 20 times pooled by the encoder.  The
+classifier is
+\begin{center}
+\small\texttt{SGDClassifier(loss="log\_loss", penalty="elasticnet",}\\
+\texttt{l1\_ratio=0.10, alpha=1e-4, class\_weight="balanced")}.
+\end{center}
+with at most 1,000 iterations, tolerance \(10^{-3}\), and the split seed
+passed to the optimizer.  There is no target-dependent hyperparameter search
+and no target-domain model retraining.
+
+To test whether the conclusions depend on this linear backbone, a prespecified
+sensitivity replaces it with LightGBM using the same source partitions,
+one-hot preprocessing, score, target-role hashes, and calibration draws.
+The nonlinear model uses 120 trees, 31 leaves, learning rate 0.05, and no
+target-dependent tuning.  We report both source split/Mondrian and 10\%
+outcome-blind target split/Mondrian results on all 60 pairs.
+
+For the remediation experiment, we regenerated candidate-label probabilities
+for every source-calibration, target-pool, and target-test row.  Dataset-local
+stable identifiers were attached before splitting.  The resulting evidence
+layer contains 6,176,410 partition-role records: 2,294,365 source-calibration,
+1,164,590 target-pool, and 2,717,455 target-test records over the 60 pairs.
+The audit requires uniqueness of
+\((\text{dataset},\text{shift},\text{seed},\text{row ID})\), all three roles
+in every pair, finite binary probabilities, and pairwise disjoint role
+identifiers.  All checks passed, including zero target-pool/test overlap.
+Repeated appearances of the same underlying public record under different
+shift definitions or seeds are part of the benchmark design; this dependence
+is handled in the aggregation policy below rather than treated as independent
+sampling.
+
+\subsection{Conformal scores and prediction sets}
+
+For candidate class \(c\in\{0,1\}\), the nonconformity score is
+\begin{equation}
+    s(x,c)=1-\widehat P(Y=c\mid X=x).
+\end{equation}
+Given \(n\) calibration scores, define the one-based finite-sample rank
+\begin{equation}
+    k_n=\left\lceil(n+1)(1-\alpha)\right\rceil .
+\end{equation}
+The threshold \(\widehat q\) is the \(k_n\)-th ordered score.  If \(n=0\) or
+\(k_n>n\), we set \(\widehat q=+\infty\).  A class is included exactly when
+\(s(x,c)\leq\widehat q_c\); no argmax fallback is inserted when a set is
+empty.  With a common threshold for both classes this is ordinary split
+conformal.  With separate thresholds computed from the true-class calibration
+scores in each label stratum it is the Mondrian variant.  A missing stratum
+or a stratum whose finite-sample rank overflows receives threshold
+\(+\infty\).  These conventions make the small-sample behavior conservative
+and explicit rather than silently substituting a pooled threshold.
+
+The lineage analysis evaluates four threshold sources:
+\begin{enumerate}
+    \item source split, using all source-calibration scores;
+    \item source Mondrian, using label-specific source-calibration scores;
+    \item target marginal recalibration, using a labeled target-pool draw; and
+    \item target Mondrian recalibration, using label-specific scores from the
+          same target-pool draw.
+\end{enumerate}
+The outcome model and target test set are identical across these methods.
+Thus, target recalibration changes only the conformal threshold.
+
+\subsection{Unstratified target-label budgets}
+
+We evaluate target-label fractions
+\[
+    f\in\{0.005,0.01,0.02,0.05,0.10,0.20\}.
+\]
+The denominator is the full target-domain size,
+\(N_T=n_{\mathrm{pool}}+n_{\mathrm{test}}\), and the requested calibration
+count is
+\[
+    n_f=\max\{1,\lfloor fN_T+0.5\rfloor\}.
+\]
+The run fails rather than truncates the budget if the fixed target pool cannot
+supply \(n_f\) rows.  For every shift, model seed, and budget, we take 100
+simple random samples without replacement from the target pool.  Sampling is
+not label-stratified.  A SHA-256-derived deterministic seed depends on
+dataset, shift, model seed, budget, replicate, and script version.  Selected
+row identifiers are themselves hashed in the audit.
+
+This design produces \(12\times5\times6\times100=36{,}000\) target
+calibration draws.  It exposes the actual positive, negative, and minority
+counts available at each nominal percentage and permits direct measurement of
+class absence and finite-sample rank overflow.  It also prevents the
+small-budget results from receiving an artificial stability advantage through
+label stratification.
+
+\subsection{Outcome-blind target roles and hybrid calibration}
+\label{sec:outcome-blind}
+
+To test whether the lineage result is created by label-stratified target
+roles, we hold the fitted predictor and source partition fixed and recombine
+the original target pool and target test into one target union.  Within each
+shift--seed pair, every stable row identifier receives the SHA-256 digest of
+a fixed namespace, dataset, shift, model seed, and row identifier.  The
+lowest digests fill exactly the original pool count; the remainder form the
+test set.  The assignment function never reads the outcome, score, or
+covariates.  All 60 blind pool/test pairs are disjoint.  The largest empirical
+pool--test prevalence difference is 0.0153.
+
+We repeat all six budgets and 100 simple random calibration draws on these
+blind roles, producing another 36,000 draws. Conditional on the fixed
+predictor and target union, the calibration and evaluation roles are assigned
+without reading their labels or scores. The hash rule establishes
+outcome-blind, disjoint roles; it does not itself prove that the target-union
+observations are iid or exchangeable. Ordinary target split-conformal
+interpretation therefore additionally assumes exchangeability of the
+target-union rows and absence of dependence not represented by the benchmark.
+The label-conditional statement applies analogously within Mondrian strata
+under the corresponding conditional assumption.
+
+One deterministic namespace is the primary outcome-blind analysis.  To
+measure sensitivity to that otherwise arbitrary hash partition, we repeat
+the 10\% target experiment under ten independently namespaced hash rules.
+This produces 600 disjoint pool/test assignments and 60,000 target
+calibration draws.  Each namespace fixes the same pool count before any
+label, score, or covariate is inspected.
+
+The preceding experiment keeps the lineage source train/calibration roles
+fixed.  We therefore add a second, stronger role audit that starts from each
+raw source and target domain and refits all 60 predictors.  Within a domain,
+a namespaced PCG64 permutation is generated without reading labels, scores,
+or features.  It assigns 70/30 source train/calibration roles and 30/70
+target pool/test roles with exactly the lineage counts.  Dataset-local stable
+identifiers are the dataset name plus the zero-padded row position after
+deterministic preprocessing; they are used to audit disjointness, not to
+determine this permutation.  The 120 source/target partition audits record
+the seed, role hashes, counts, prevalences, and zero overlap.  This experiment
+changes the fitted model because the source proper-training sample changes,
+but retains the model family, preprocessing, shift definition, and sample
+fractions.
+
+Two empirical hybrid baselines use exactly the same target labels.  Pooled
+calibration concatenates the full source-calibration sample with the selected
+target draw before taking the finite-sample quantile.  The shrinkage baseline
+interpolates source and target thresholds,
+\begin{equation}
+ \widehat q_{\rm sh}
+ =(1-\lambda_n)\widehat q_S+\lambda_n\widehat q_T,
+ \qquad
+ \lambda_n=\frac{n}{n+50},
+\end{equation}
+using \(n\) marginally or the target class count within a Mondrian stratum.
+An infinite target threshold remains infinite.  Pooling and threshold
+interpolation are practical borrowing rules, not exact conformal procedures
+under source--target shift, and are reported only as empirical comparators.
+
+We additionally evaluate a nested capped-source Mondrian comparator under
+the fully outcome-blind refit.  At the 10\% target budget, the labeled target
+draw is split internally into calibration and selection halves.  Candidate
+source caps are
+\[
+  m_S\in\{0,25,50,100,250,500,1000\}.
+\]
+The source prefix is fixed by an outcome- and feature-blind permutation.
+For each cap, class-conditional thresholds are estimated from the internal
+target-calibration half plus that source prefix and evaluated on the internal
+target-selection half.  Among caps attaining the nominal internal coverage,
+we choose the smallest set size, breaking ties toward fewer source rows; if
+none qualify, the rule falls back to \(m_S=0\).  The final thresholds are
+then recomputed using all labeled target rows plus the selected source prefix
+and evaluated on the untouched target test.  This is a nested empirical
+borrowing comparator with the same target-label budget, not a
+shift-robust conformal guarantee.
+Table~\ref{tab:information-budgets} states the labeled and unlabeled
+information available to every strategy.
+
+\input{tables/information_budgets}
+\FloatBarrier
+
+\subsection{In-domain implementation control and multiple nominal levels}
+
+For every fully outcome-blind refit, we form a no-shift control from the
+independent source-calibration domain.  A fresh outcome- and feature-blind
+permutation assigns exactly \(n_{0.10}\) rows---the same absolute calibration
+count used by that pair's 10\% target budget---to calibration and leaves the
+remainder as a source-domain pseudo-test set.  The already source-trained
+model is held fixed.  We evaluate split and Mondrian thresholds at
+\(\alpha\in\{.05,.10,.20\}\).  This control asks whether the complete score,
+rank, set-construction, and metric implementation attains its operating point
+when calibration and test rows come from the same domain, before attributing
+target failures to transport.
+
+On the shifted target at the same three levels, we run 20 simple-random target
+calibration draws per shift--seed pair and compare target split, target
+Mondrian, and nested capped-source Mondrian.  Threshold selection reads only
+the labeled calibration draw; the target test remains untouched.  Coverage,
+set size, full/empty-set rates, both class coverages, and subgroup diagnostics
+are recomputed separately at every level.
+
+\subsection{Overlap-gated coarsened-feature weighting}
+\label{sec:weighting}
+
+As a target-unlabeled empirical comparator, we implement test-point-aware
+weighted split conformal using the weighted-quantile construction motivated
+by \citet{tibshirani2019conformal}. For each shift--seed pair, a logistic
+domain classifier distinguishes source-calibration rows from the unlabeled
+target pool after removing the assignment-defining variables described
+below. Numeric covariates are median-imputed and standardized; categorical
+covariates are mode-imputed and one-hot encoded. Three-fold stratified
+cross-fitting yields out-of-fold domain propensities for source and
+target-pool rows. Each fold assigns equal total fitting mass to the two
+domains. Source weights are posterior odds in this reduced feature space.
+For a target test point, the three fold-specific log odds are averaged and
+exponentiated to obtain its test-point weight. No weight clipping is used
+beyond protecting probabilities at machine epsilon.
+
+Each deterministic shift assigns source and target by disjoint values of a
+recorded group function, such as age group or survey period. Thus retaining
+the defining variable makes full-space assignment support disjoint by
+construction, not merely poorly overlapped. Appendix
+Table~\ref{tab:shift-definitions-full} lists the exact source and target
+values and exclusions. We remove the defining variables so that the domain
+classifier cannot simply read the assignment rule. The resulting odds
+estimate only a ratio on the projected, coarsened features; the gates below
+diagnose only that projected overlap. We do not identify or estimate the full
+\(dP_T(X)/dP_S(X)\). Separately, we refit the outcome model after dropping
+the same defining variables to test whether target recalibration depends on
+retaining them.
+
+Let \(w_i\) be the source-calibration weights and \(w(x)\) the test-point
+weight.  The threshold for \(x\) is the first ordered calibration score whose
+cumulative weight reaches
+\begin{equation}
+    (1-\alpha)\left\{\sum_{i=1}^{n_S}w_i+w(x)\right\}.
+\end{equation}
+If the requested mass exceeds the total calibration weight, the threshold is
+\(+\infty\).  This construction reduces exactly to the ordinary finite-sample
+split threshold when all calibration and test weights equal one; the
+implementation includes a randomized equality check for that property.
+
+Weighted estimates enter the primary comparison only if all prespecified
+overlap gates pass:
+\begin{align}
+    \mathrm{ESS} &=
+    \frac{(\sum_i w_i)^2}{\sum_i w_i^2}
+    \geq \max(100,0.1n_S),\\
+    \max_i \frac{w_i}{\sum_j w_j} &\leq 0.05,\\
+    \frac{1}{n_{\mathrm{pool}}}\sum_j
+    \mathbf 1\{\widehat e_j^T\in
+    [Q_{.01}(\widehat e^S),Q_{.99}(\widehat e^S)]\}
+    &\geq 0.90 .
+\end{align}
+Here \(\widehat e\) is the cross-fitted target-domain propensity.  Failure of
+any gate makes that pair ineligible rather than a negative weighting result.
+We report both all-seed eligibility and partially eligible shifts so that the
+scope of the comparator is visible.
+As a gate sensitivity, we evaluate the Cartesian grid
+\[
+ \mathrm{ESS}/n_S\in\{.02,.05,.10,.20\},\quad
+ \max_i w_i/\textstyle\sum_jw_j\in\{.02,.05,.10\},\quad
+ \mathrm{support}\in\{.80,.90,.95\},
+\]
+while retaining the absolute ESS minimum of 100.  The already fitted weights
+are held fixed, and weighted results are compared with source controls on
+exactly the pairs admitted by each of the 36 rules.
+The lineage version uses its original target pool. We separately recombine
+the target union, assign outcome-blind pool/test roles by the rule in
+Section~\ref{sec:outcome-blind}, refit every domain classifier without target
+labels, and compare weighted, source-split, and source-Mondrian results on
+the identical blind test rows. This audit also records which pairs retain
+eligibility under both role protocols.
+The finite-sample weighted-conformal result assumes appropriate importance
+weights.  We do not assert that it transfers unchanged to these estimated,
+fold-specific logistic odds or across the omitted assignment dimension; the
+implemented weighting method is a coarsened-feature, target-unlabeled
+comparator with explicit diagnostics rather than a transport guarantee.
+
+\subsection{Metrics, aggregation, and mechanism diagnostic}
+
+For each method we report marginal coverage, nonnegative coverage shortfall
+\(\max(0,1-\alpha-\widehat{\mathrm{coverage}})\), mean prediction-set size, and
+the absolute gap between class-0 and class-1 coverage. Coverage is accompanied
+by adjacent set-size utility in the headline and primary method comparisons.
+The legacy shift-feature outcome-model ablation is a coverage-only
+implementation sensitivity and is not used to make a comparative utility
+claim. We also report both
+label-conditional coverages, the minimum eligible subgroup coverage, empty,
+singleton, and full-set rates, and target-test AUROC/AUPRC.  Subgroups are
+prespecified dataset-local sex, age, and race summaries and require at least
+50 target-test rows; these are diagnostics rather than simultaneous
+conditional-coverage guarantees.
+
+Every nonlinear diagnostic is formed before aggregation: for each calibration
+draw we compute the absolute class gap and the minimum over eligible
+subgroups.  We then average draws within a model seed, seeds within a shift,
+and shifts within a dataset.  Thus the reported ``class gap'' is the mean
+within-draw absolute gap, not the absolute difference between two already
+averaged class coverages.  The benchmark headline gives BRFSS, NHANES, and
+UCI equal weight, preventing the capped BRFSS table from dominating the
+result.  We also report dataset-specific and leave-one-dataset-out summaries.
+Empirical nearest-rank 5th--95th percentile ranges over seeds and, for target
+methods, calibration draws describe algorithmic variability; they are not
+confidence intervals for a population.  Because several shifts reuse records
+and shift-defining variables, we do not treat 12 shifts or 60 seed runs as
+independent deployments and report no pooled shift-level \(p\)-values.
+
+Finally, we retain an exploratory disjoint mechanism diagnostic.  For each
+shift--seed pair and budget, its predictor is the target-calibration-only
+marginal threshold minus the source-calibration threshold, averaged over
+calibration draws.  Its response is source-split coverage shortfall on the
+held-out target test set.  The predictor therefore uses no target-test labels.
+We report shift-level and within-dataset Pearson and Spearman associations
+without significance tests.  This diagnostic asks whether a large
+calibration-threshold mismatch ranks shifts with severe source undercoverage;
+it is not a causal analysis.
+
+\subsection{Reproducibility and publication gates}
+
+The remediation is divided into independently auditable stages:
+row-level partition and budget analysis, corrected target-unlabeled
+baselines, outcome-blind target-role sensitivity, nonlinear-backbone and
+gate/feature sensitivities, and paper-table reconciliation.  Manifests record
+file hashes, package versions, column mappings, input schemas, and all
+analysis decisions.  The first stage requires exactly 12 non-pseudo shifts,
+60 shift--seed pairs, 100 draws per pair and budget, and zero target-pool/test
+overlap.  The second requires all implementation tests, source Mondrian
+results for all 60 pairs, a diagnostic for every weighted pair, and exclusion
+of ineligible pairs from the primary weighted comparison.  The added
+sensitivities require 60 nonlinear pairs, ten complete blind-role namespaces,
+reproduction of the archived 25-pair lineage gate, 60 outcome-blind weighting
+pairs, structural full-space disjointness for all 12 shifts, and finite
+metrics throughout.  The fully blind extension additionally requires 60
+successful model refits, 120 disjoint feature- and outcome-blind role
+partitions, matched-calibration in-domain controls at three nominal levels,
+the same labeled-target count across all multilevel methods, and complete
+nested-source-cap selection logs.
+The final stage checks that every paper claim is tied to a validated CSV or
+figure, that no dependence-invalid \(p\)-value survives, and that
+survey-population extrapolations are absent.  All completed gates passed.
+An authoritative validation manifest normalizes the synonymous
+\texttt{success}/\texttt{complete}/\texttt{completed} status values and
+separates orchestration timeout recovery from scientific task status.  It
+also regenerates the legacy 0.8620 source headline and current 0.8091
+headline from the same 60 source rows, documenting that the former is the
+pair median and the latter is an equal-dataset mean.

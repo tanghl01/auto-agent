@@ -1,0 +1,68 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+We evaluate whether structuring low-solubility ESOL records changes retrieval-conditioned hypothesis generation relative to unstructured or compression-matched representations. The benchmark is built from the Delaney ESOL solubility dataset \citep{delaney2004esol} and contains 1{,}128 molecular-property records. Using a solubility threshold of $-2.86$, we designate 563 records as low-solubility and 565 as high-solubility; these labels are then split into 904 training, 112 validation, and 112 test instances.
+
+The retrieval archive is constructed from the same 904 training records for all conditions. We compare three representations: raw training text, structured low-solubility records, and compression-matched summaries. The structured format decomposes each low-solubility record into setup, failure mode, outcome, causal guess, reactivation conditions, metadata, and uncertainty. Source text and metadata are then normalized with fixed transformation rules. The summarized condition shortens the low-solubility raw text to match summary length characteristics without introducing fielded schema boundaries.
+
+Relevance judgments are defined at the record level. For each test query, a training record is considered relevant only under the fixed query-side slice criterion and the same-solubility-side condition used in the protocol scripts; validation and test records are excluded by construction. Under this protocol, success queries have no positive labels, so their retrieval metrics are intentionally degenerate (all-zero). The study therefore uses only the 56 failure-slice queries for paired statistical inference. Across the full 112 queries, success and failure slices are balanced (56 each), but only the failure slice contributes informative retrieval evidence.
+
+The same retrieval stack is shared across conditions. Query and memory encoding are identical except for the archive representation variant. A matched token budget is used for downstream generation across all conditions. Retrieval performance is measured with MRR, NDCG@5, NDCG@10, Recall@5, and Recall@10. Statistical comparison is reported on the non-degenerate slice with paired sign tests, paired permutation tests, and condition-level 95\% confidence intervals on structured-minus-raw deltas (negative values indicate worse structured performance).
+
+\subsection{Main Results}
+
+The principal empirical result is negative: the structured representation underperforms the raw baseline on every reported retrieval metric. Across all 112 test queries, MRR declines from 0.313 to 0.141, NDCG@5 from 0.184 to 0.062, NDCG@10 from 0.149 to 0.074, Recall@5 from 0.044 to 0.017, and Recall@10 from 0.060 to 0.041, so structured-minus-raw MRR is $-0.172$. A paired sign-test and permutation test on all queries give a structured-minus-raw paired permutation \(p=2.499\times10^{-4}\) and 95\% interval $[-0.2426,-0.1042]$, but these all-query values are descriptive because half of the queries are success-slice and degenerate under the current qrels.
+
+The inferential target is the 56 failure queries, where positive relevance is non-degenerate: failure-query MRR drops from 0.625 to 0.281, failure-query NDCG@10 drops from 0.297 to 0.147, and failure-query Recall@10 drops from 0.120 to 0.081, with a failure-query structured-minus-raw MRR delta of $-0.344$ and 95\% interval $[-0.467,-0.220]$. A compression-matched summarized baseline is also included as a control for length; on the failure slice it achieves MRR and NDCG values close to the raw baseline and materially exceeds the structured condition. Table~\ref{tab:retrieval-results} summarizes the core retrieval comparisons, and Figure~\ref{fig:quality-by-task} visualizes the per-query distribution.
+
+\begin{table}[t]
+    \centering
+    \caption{Retrieval results for the raw-log baseline, structured memory, and compression-matched summarized baseline.}
+    \label{tab:retrieval-results}
+    \begin{tabular}{llccc}
+        \hline
+        Slice & Metric & Raw & Structured & Summarized \\
+        \hline
+        All queries & MRR & 0.313 & 0.141 & 0.309 \\
+        All queries & NDCG@5 & 0.184 & 0.062 & 0.180 \\
+        All queries & NDCG@10 & 0.149 & 0.074 & 0.151 \\
+        All queries & Recall@5 & 0.044 & 0.017 & 0.044 \\
+        All queries & Recall@10 & 0.060 & 0.041 & 0.062 \\
+        Failure queries & MRR & 0.625 & 0.281 & 0.618 \\
+        Failure queries & NDCG@10 & 0.297 & 0.147 & 0.302 \\
+        Failure queries & Recall@10 & 0.120 & 0.081 & 0.124 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Downstream Hypothesis Evaluation}
+
+Downstream hypothesis generation is evaluated with count, novelty proxy, and utility proxy at both all-query and failure-slice levels. The structured condition produces more hypotheses than the raw baseline, 221 versus 176, and its outputs differ from baseline on 100 of 112 queries (distinct-output rate 0.893). That increase in quantity is not accompanied by stronger proxy quality: mean novelty falls from 0.801 to 0.748, mean utility falls from 0.107 to 0.085, and utility per 1{,}000 tokens falls from 1.916 to 1.557, while the mean token budget is slightly lower for structured (54.34 versus 55.88). On failure queries, the summarized baseline nearly matches the raw system and clearly exceeds structured on NDCG@10 and Recall@10 (0.302 vs. 0.147 and 0.124 vs. 0.081, respectively).
+
+\begin{table}[t]
+    \centering
+    \caption{Downstream generation summary for the raw baseline and structured failure-memory representation.}
+    \label{tab:downstream-results}
+    \begin{tabular}{lcc}
+        \hline
+        Measure & Raw & Structured \\
+        \hline
+        Hypothesis count & 176 & 221 \\
+        Novelty proxy mean & 0.801 & 0.748 \\
+        Utility proxy mean & 0.107 & 0.085 \\
+        Mean token budget & 55.88 & 54.34 \\
+        Utility per 1k tokens & 1.916 & 1.557 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis is descriptive: the stronger baselines are more compact while preserving lexical signals that are likely retrieval-relevant in this benchmark. The summarized baseline, which controls for compression without imposing a fielded schema, nearly reproduces raw performance on all-query retrieval and exceeds it on parts of the failure slice. Both therefore outperform the structured system. The observed pattern is consistent with a representation-level reduction in lexical cue concentration when structure is introduced under this protocol.
+
+The failure-mode audit supports this interpretation. The same-dataset top-5 rate is the fraction of top-5 retrieved items drawn from the same source dataset as the query; this rate is 1.000 in this benchmark for both failure and success queries. The same-dataset bias flag is a binary indicator that the retrieved neighborhood is dominated by items from that dataset, and it is also 1.000 for the success slice. The overretrieval flag marks queries for which the retriever returns more low-solubility-heavy neighborhoods than the downstream task slice requires; its success-query rate is 0.071. Together these checks imply a retrieval environment dominated by within-dataset lexical regularity, where compact lexical cues can dominate over structural abstraction. In such a regime, compression can be more beneficial than strict template decomposition.
+
+Ablation evidence clarifies which simplified designs retain retrieval signal. In a field-only condition, \texttt{setup\_only} attains MRR 0.151 and \texttt{metadata\_only} reaches 0.124, while \texttt{causal\_guess\_only} falls to 0.045 and \texttt{outcome\_only} to 0.015. This ordering indicates that contextual configuration drives most of the signal, which helps explain the competitive behavior of the summarized baseline: it preserves short, query-matching context without the same schema overhead. Complementary drop-field diagnostics show only marginal variation around the weak full-structured regime, with \texttt{drop\_setup} yielding retrieval MRR 0.164 and proxy NDCG 0.130, \texttt{drop\_reactivation\_conditions} yielding MRR 0.163 and proxy NDCG 0.124, and the full structured representation itself remaining near MRR 0.161. These values are not intended as a field-level causal decomposition; they are best read as exploratory diagnostics.
+
+The most defensible interpretation is therefore narrow: explicit low-solubility structuring can alter the kinds of hypotheses generated, yet in this single-benchmark setting with strict slice-based qrels and strong same-dataset lexical regularity, structure alone is insufficient to improve the retrieval stage that conditions those hypotheses. This result is protocol-specific, and does not generalize to alternative thresholds, splits, retrieval stacks, or chemistry-native baselines that were not evaluated here. It also does not invalidate the motivation to preserve boundary outcomes \citep{rosenthal1979filedrawer, fanelli2012negative, raccuglia2016failed}; it indicates that retrieval-oriented design choices should be benchmarked against strong length controls and explicit relevance definitions.

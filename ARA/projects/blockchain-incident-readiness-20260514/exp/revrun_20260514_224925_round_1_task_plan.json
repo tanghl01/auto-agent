@@ -1,0 +1,159 @@
+{
+  "project_title": "Targeted Revision Remediation: Two-Axis Replay-Readiness for DeFi Incident Corpora",
+  "research_question": "Can replay-readiness for DeFi incidents be defended as a two-axis construct that separates implementation completeness from environment executability, and does that representation yield a more faithful and auditable explanation of replay outcomes than the current scalar readiness score on the repaired 12-case local corpus?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Provenance and scoring audit of the 12-case corpus",
+      "type": "data",
+      "description": "Build a single auditable case-level table by reconciling the existing local replay, readiness, and verification artifacts, then run a provenance sanity check and scoring-method audit. The script should verify whether source URLs and hashes were duplicated across cases, emit per-case linkage decisions, and reconstruct the exact feature/weight path for the scalar score and the proposed two-axis coordinates so the method matches the implemented pipeline.",
+      "dependencies": [],
+      "inputs": [
+        "projects/blockchain-local-readiness-ara-20260514/exp/results_summary.json",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_01/cleaned_incident_table.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_01/cleaned_replay_results.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_01/provenance_manifest.json",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_03/per_case_replay_readiness_scores.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_03/replay_readiness_rubric_spec.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_05/final_comparison_table.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_01/linkage_audit.json",
+        "projects/blockchain-local-replay-ara-20260514/exp/results_summary.json",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_01/normalized_cases.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_05/final_case_evidence_table.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_04/evidence_transition_table.csv",
+        "projects/blockchain-replay-verification-20260514/exp/results_summary.json",
+        "projects/blockchain-replay-verification-20260514/exp/task_01/normalized_cases.csv",
+        "projects/blockchain-replay-verification-20260514/exp/task_02/incident_anchor_table.csv",
+        "projects/blockchain-replay-verification-20260514/exp/task_02/validation_report.json"
+      ],
+      "outputs": [
+        "exp/task_01/case_provenance_audit.csv",
+        "exp/task_01/case_provenance_anomalies.json",
+        "exp/task_01/case_linkage_decisions.csv",
+        "exp/task_01/scoring_spec_reconciled.json",
+        "exp/task_01/two_axis_case_table.csv",
+        "exp/task_01/method_reproducibility_report.md"
+      ],
+      "success_criteria": "All 12 cases are represented exactly once in a merged table; duplicated or shared provenance entries are either repaired or explicitly flagged with case-level explanations; the script emits the exact feature lists, weights, lambda/gamma values if present, and per-case scalar and two-axis calculations needed to reproduce the reported scores.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas/json/hashlib to join the three local project outputs on normalized case identifiers, inspect URL and SHA fields for duplication, compare reported versus recomputed scalar scores, derive implementation and executability columns from existing fields, and write a machine-readable reconciled scoring spec plus an audit report.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/task_01/*.csv",
+          "exp/task_01/*.json",
+          "exp/task_01/*.md"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Strong baseline and controlled two-axis validation",
+      "type": "baseline",
+      "description": "Evaluate whether the two-axis representation adds information beyond a non-degenerate baseline. The script should compare three representations on the repaired 12-case table: the existing scalar readiness score, one stronger baseline tied directly to replay outcome or manually verified replayability strata from local evidence, and the proposed two-axis representation. It should also run a compact controlled counterfactual analysis that independently perturbs implementation-completeness and executability features to test whether the two axes separate cases when separation is possible.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "exp/task_01/two_axis_case_table.csv",
+        "exp/task_01/scoring_spec_reconciled.json",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_04/counterfactual_scenario_table.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_04/counterfactual_threshold_coverage_summary.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_04/ablation_variant_table.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_02/uncertainty_summary.json",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_03/three_case_contrast_table.csv",
+        "projects/blockchain-replay-verification-20260514/exp/task_02/baseline_labels.csv",
+        "projects/blockchain-replay-verification-20260514/exp/task_02/validation_report.json"
+      ],
+      "outputs": [
+        "exp/task_02/baseline_metrics.csv",
+        "exp/task_02/two_axis_vs_scalar_metrics.csv",
+        "exp/task_02/paired_case_differences.csv",
+        "exp/task_02/counterfactual_axis_separation.csv",
+        "exp/task_02/uncertainty_summary.json",
+        "exp/task_02/nondegenerate_validation_report.md"
+      ],
+      "success_criteria": "The script produces quantitative comparisons for the stronger baseline, scalar score, and two-axis representation on the repaired corpus; includes at least one uncertainty estimate or exact small-sample interval tied to the review blockers; and reports whether counterfactual manipulations independently move the implementation and executability axes in the intended directions.",
+      "estimated_compute": "medium",
+      "code_hint": "Treat replay verification or verified replayability strata as the main target, compute compact metrics such as balanced accuracy, exact-binomial intervals, leave-one-out sensitivity, partition purity only where labels are non-singleton, and generate a small synthetic/counterfactual grid by flipping existing feature blocks independently to test axis disentanglement without new data collection.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/task_02/*.csv",
+          "exp/task_02/*.json",
+          "exp/task_02/*.md"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-ready remediation synthesis",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final tables, figures, and claim-discipline outputs for the paper. The script should convert the task_01 audit and task_02 validation results into one main results table, one provenance appendix table, and a small figure set that makes confirmatory versus descriptive findings explicit and narrows the claim if the evidence remains mixed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "exp/task_01/case_provenance_audit.csv",
+        "exp/task_01/case_provenance_anomalies.json",
+        "exp/task_01/scoring_spec_reconciled.json",
+        "exp/task_01/two_axis_case_table.csv",
+        "exp/task_02/baseline_metrics.csv",
+        "exp/task_02/two_axis_vs_scalar_metrics.csv",
+        "exp/task_02/paired_case_differences.csv",
+        "exp/task_02/counterfactual_axis_separation.csv",
+        "exp/task_02/uncertainty_summary.json"
+      ],
+      "outputs": [
+        "exp/task_03/final_main_table.csv",
+        "exp/task_03/final_provenance_appendix.csv",
+        "exp/task_03/final_claim_ledger.json",
+        "exp/task_03/figure_two_axis_map.svg",
+        "exp/task_03/figure_baseline_comparison.svg",
+        "exp/task_03/figure_counterfactual_separation.svg",
+        "exp/task_03/remediation_summary.md"
+      ],
+      "success_criteria": "The task emits a paper-usable main table and figure set, maps each blocking review item to concrete repaired evidence, and explicitly labels which conclusions are confirmatory versus descriptive so the paper can defensibly target an overall self-review score of at least 5.0.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas and matplotlib/seaborn to build compact publication-ready outputs: a per-case audit appendix, a metric comparison table, a two-axis scatter with outcome labels, and a short claim ledger that records what changed, what remains limited, and the benchmark-conditional final claim.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "exp/task_03/*.csv",
+          "exp/task_03/*.json",
+          "exp/task_03/*.md",
+          "exp/task_03/*.svg"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local artifacts under projects/blockchain-local-readiness-ara-20260514/exp",
+      "Existing local artifacts under projects/blockchain-local-replay-ara-20260514/exp",
+      "Existing local artifacts under projects/blockchain-replay-verification-20260514/exp",
+      "No external downloads; optional synthetic counterfactual cases generated from existing local case tables only"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

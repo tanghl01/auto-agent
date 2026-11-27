@@ -1,0 +1,203 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 2,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 2
+  },
+  "strengths": [
+    "The paper clearly distinguishes requested compression from the reader-visible token budget and correctly makes realized retention tokenizer-specific.",
+    "Assigning all variants of an example to the same split is appropriate and avoids a major source of train-test leakage.",
+    "The manuscript usefully distinguishes reconstructable split assignments from a complete materialized manifest.",
+    "The discussion recognizes that token quantity cannot replace evidence recall, position, retrieval quality, calibration, or seed-level robustness.",
+    "The prose is generally readable, and the manuscript is unusually candid that its presented counts do not establish predictive superiority."
+  ],
+  "weaknesses": [
+    "The central scientific question is not answered. No numerical AUROC, log-loss, calibration, confidence interval, or paired predictor comparison appears in the manuscript; the main results table is an inventory of records rather than an empirical result.",
+    "The supplied evidence packet contradicts the manuscript's premise that numerical comparisons are unavailable. The latest fixed-hash result reports exact-minus-nominal AUROC of -0.1265 with a confidence interval of [-0.1883, -0.0651] and log-loss difference of +0.00844 with a confidence interval of [0.00472, 0.01230]. The same ordering holds across ten grouped splits. This is a substantive negative result that must be analyzed rather than omitted.",
+    "The reader evaluation appears severely confounded by prompt truncation: only 11.7% of 17,600 prompts retained the complete Answer cue. Until prompts are rebuilt with reserved space for the question, instructions, and answer cue, measured regressions cannot reliably be attributed to evidence compression.",
+    "The statement that the control panel contains zero rows is inconsistent with the evidence packet, which contains head-truncation, random-sentence-retention, no-compression, and BM25-related outputs. The manuscript needs a coherent versioned data lineage explaining which artifacts belong to the claimed experiment.",
+    "Run status is unresolved: one recent task failed and the risk-analysis task completed with a dependency blocker. These conditions are incompatible with presenting the current analysis as a completed empirical study.",
+    "The experimental system is not reproducible from the paper. It does not clearly name the two datasets, reader model, retriever, compressor implementations, prompt template, context cap, generation settings, nominal ratios, random seeds, or the exact factorial construction of the 54 models.",
+    "The hash split is described only symbolically. The namespace, identifier canonicalization, byte encoding, digest-to-split mapping, full identifier manifest, and artifact checksum are absent.",
+    "Grouped splitting prevents leakage but does not solve within-example dependence. Row-level logistic regression and ordinary DeLong inference are insufficient when several predictions come from each example; uncertainty should be clustered or bootstrapped at the example level.",
+    "The regression endpoint treats every strictly negative score change as the same event. For continuous F1, arbitrarily small changes are equated with complete failures, while examples with an incorrect uncompressed answer may be structurally unable to regress under exact match. Event prevalence, transition counts, baseline correctness, and sensitivity to thresholds are not reported.",
+    "The 162 risk-estimate rows are described as three schema summaries per model, not as predictions for held-out observations. Such summary rows cannot support AUROC or calibration analysis without the underlying paired scores and labels.",
+    "Earlier artifacts report conflicting conclusions, including a +0.011 AUROC advantage for realized retention and severe held-out instability of a combined model. Differences in data versions, visibility definitions, truncation, adjustments, and model selection must be reconciled.",
+    "The definition does not straightforwardly extend to latent gist vectors or soft prompts, despite the manuscript discussing such methods as if reader-tokenized textual retention were uniformly applicable.",
+    "The conceptual novelty is limited: counting the final input with the reader tokenizer is an important audit practice, but the paper currently offers neither a new estimator nor sufficient empirical evidence to elevate this practice into a top-tier contribution."
+  ],
+  "section_feedback": {
+    "introduction": "The intended-versus-realized-budget distinction is motivated clearly, but the contribution statement is too strong relative to the presented evidence. The introduction should identify HotpotQA and TriviaQA, the FLAN-T5-base reader indicated by the artifacts, the evaluated compressors and controls, and the exact scope of the case study. It should also foreground the available negative result and the prompt-truncation failure. Claims that realized retention is a necessary or more faithful risk predictor are unsupported; at present, only its value as an accounting variable is defensible.",
+    "related_work": "The section covers major RAG and prompt-compression systems, but it is mostly descriptive and does not establish what is novel beyond reader-tokenizer budget accounting. Add a focused comparison to prior evaluations that report achieved compression ratios, information or evidence preservation, context truncation artifacts, and clustered prediction evaluation. Clarify that textual retention is not directly comparable to latent compression without defining how soft or gist tokens contribute to reader cost.",
+    "method": "The equations are understandable, but essential operational details are missing. Specify datasets and versions, retrieval sources, reader and tokenizer revisions, compressor implementations, prompt construction, context truncation order, maximum input length, generation settings, ratios, seeds, missing-data rules, and every adjustment set. Fully enumerate the 54 models instead of referring to unspecified combinations. Provide the executable hash rule and full manifest. Define whether retention is measured before prompt assembly, after tokenizer special tokens, or on the final truncated model input; only the last quantity supports the term reader-visible. Replace ordinary row-level inference with a prespecified clustered or hierarchical procedure.",
+    "experiments": "This section is the main blocker. It reports counts while withholding the quantities needed to test the paper's question. Rebuild and rerun malformed prompts, then report paired held-out predictions and per-dataset/per-compressor results for nominal and realized retention. The available fixed-split negative result, ten repeated grouped splits, control outputs, and contradictory earlier runs must be reconciled. Report event prevalence, uncompressed performance, AUROC, AUPRC, log loss, Brier score, calibration intercept and slope, confidence intervals, and paired differences. Replace count-oriented figures with nominal-versus-final-visible-retention distributions, cap-saturation diagnostics, calibration plots, and uncertainty-bearing performance comparisons.",
+    "discussion": "The limitations are thoughtful but repetitive and rest on the outdated assertion that no numerical metrics or controls are available. Discuss the observed negative ordering, why cap saturation may erase useful retention variation, and how the missing Answer cue can generate apparent regressions. Separate three claims explicitly: realized retention is auditable, it predicts regression, and it adds information conditional on compressor, dataset, nominal ratio, and context cap. Current evidence supports only the first claim.",
+    "conclusion": "The opening statement that the study establishes realized retention as a control variable is stronger than warranted by an invalid and incomplete evaluation. The conclusion should report the actual negative comparison with uncertainty, state that the reader results require rerunning after prompt repair, and avoid implying generality beyond the evaluated textual compressors, datasets, reader, and tokenizer."
+  },
+  "required_changes": [
+    "Repair prompt construction so that instructions, question, and complete Answer cue always survive truncation, and rerun all affected reader evaluations.",
+    "Freeze and document one authoritative experiment version, reconcile the 8,000-row and 17,600-row artifacts, resolve failed or dependency-blocked tasks, and provide checksums and a complete split manifest.",
+    "Report the available matched numerical comparison between realized and nominal retention, including the fixed-split negative result and repeated grouped-split sensitivity analysis.",
+    "Use example-clustered paired uncertainty and report AUROC, AUPRC, log loss, Brier score, calibration statistics, event prevalence, and sample counts for every comparison.",
+    "Incorporate the available no-compression, head-truncation, random-retention, and BM25 controls, or narrow the paper explicitly to an artifact audit without comparative performance claims.",
+    "Fully specify the datasets, reader, tokenizer, retriever, compressors, prompt, caps, generation settings, model specifications, preprocessing, and hash assignment algorithm.",
+    "Analyze outcome-definition sensitivity using continuous EM/F1 changes, meaningful regression thresholds, and baseline-correct subsets.",
+    "Rewrite the title framing, abstract claims, introduction, discussion, and conclusion around the validated negative result and sharply limited scope."
+  ],
+  "change_requests": [
+    {
+      "request": "Reserve model-input space for the instruction, question, and complete Answer cue; verify template survival at 100%; then rerun every affected QA evaluation and downstream risk model.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "With only 11.7% Answer-cue survival, the current outcome can reflect malformed prompts rather than compression-induced evidence loss.",
+      "text_only": false
+    },
+    {
+      "request": "Make the latest fixed-hash comparison a primary result and reconcile it with earlier artifacts that reported the opposite AUROC ordering.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The evidence packet already shows a statistically clear negative result, while earlier runs disagree. Version, truncation, feature, and adjustment differences must be resolved before any scientific conclusion is credible.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate nominal retention, final-visible retention, and native saliency against matched no-compression, head-truncation, random-retention, and BM25 conditions on common examples.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Available artifacts contain nonempty controls, and these baselines are needed to distinguish token-budget effects from evidence selection and retrieval quality.",
+      "text_only": false
+    },
+    {
+      "request": "Use paired cluster bootstrapping over benchmark identifiers, or another justified cluster-aware method, for all predictor differences; report AUROC, AUPRC, log loss, Brier score, calibration intercept and slope, confidence intervals, prevalence, and effective sample sizes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Multiple configurations per question violate independent-row assumptions, and likely low event prevalence makes AUROC alone inadequate.",
+      "text_only": false
+    },
+    {
+      "request": "Provide an authoritative data and model specification, the complete identifier-level split manifest, executable hash parameters, artifact checksums, and an explicit table enumerating all 54 model specifications.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current symbolic split rule and aggregate counts are insufficient to reconstruct the cohort, models, or analysis, especially given conflicting artifact versions and blocked tasks.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the analysis for continuous EM and F1 deltas, several practically meaningful regression thresholds, and the subset on which the uncompressed reader is correct.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current any-decrease event discards magnitude, is sensitive to negligible score changes, and is structurally affected by baseline answerability.",
+      "text_only": false
+    },
+    {
+      "request": "Add quantitative figures showing nominal versus final-visible retention, cap-induced saturation, predictor distributions by dataset and compressor, paired metric differences with clustered intervals, and calibration curves.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The existing pipeline diagrams and audit-count table do not reveal budget variation, failure mechanisms, discrimination, or calibration.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title framing and all summary claims to distinguish auditable accounting from predictive usefulness and to state the validated negative result and evaluation caveat prominently.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The available evidence indicates that exact visible retention is worse as a standalone predictor in the audited legacy runs, while the prompt bug prevents a broad scientific claim.",
+      "text_only": true
+    },
+    {
+      "request": "After correcting the pipeline, replicate the comparison with at least one additional reader/tokenizer and clearly separate textual compressors from latent compression methods.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Reader-visible retention is tokenizer- and context-cap-dependent, so results from one reader cannot support the manuscript's broad claims across compression paradigms.",
+      "text_only": false
+    },
+    {
+      "request": "Strengthen the related-work positioning around achieved-budget adherence, final-input auditing, evidence preservation, evaluation artifacts, and clustered predictive comparisons.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current survey lists compression methods but does not establish the novelty of the proposed audit or its relationship to established evaluation practice.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "strong_reject",
+        "label": "Strong Reject",
+        "confidence": "high",
+        "rationale": "The paper does not present the numerical evidence needed to answer its central question, omits directly available contradictory results, and relies on reader evaluations affected by a severe prompt-truncation failure. Resolving these problems requires a corrected experimental run, new analysis, and substantial reframing rather than ordinary rebuttal-stage clarification.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The audit question could support a useful negative-result paper, but the current submission needs a complete prompt-corrected evaluation, version reconciliation, clustered statistical analysis, integrated controls, and rewritten claims. Those changes constitute a fundamentally new review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The reader evaluation is confounded by malformed truncated prompts, while the manuscript omits and contradicts the available matched performance evidence."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

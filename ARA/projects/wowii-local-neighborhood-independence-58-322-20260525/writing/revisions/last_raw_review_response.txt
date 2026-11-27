@@ -1,0 +1,149 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 8,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 5
+  },
+  "strengths": [
+    "The counterexample family is explicit, connected, and easy to verify. The arguments establishing b(G_k)=6, f(G_k)=5, and ell_avg(G_k)=(k+18)/(k+6) are essentially correct.",
+    "The threshold calculation k>=55 is exact within the stated family, and the manuscript appropriately avoids claiming global minimality.",
+    "The complement-local lemma is correct and proves the stronger statement that every edge is a two-vertex total dominating set.",
+    "The formalization section is unusually transparent about scope: only G_55, rather than the parameterized family, is certified, and the native_decide trust boundary is disclosed."
+  ],
+  "weaknesses": [
+    "The manuscript repeatedly presents WOWII 58 as a statement for arbitrary nonempty finite graphs, whereas the currently documented formulation is for connected, nontrivial graphs. Nonemptiness alone also does not make b(G)/ell_avg(G) defined, since a nonempty edgeless graph has ell_avg(G)=0.",
+    "The novelty discussion omits a directly competing public counterexample. The current [Formal Conjectures entry for WOWII 58](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture58.lean) records a 79-vertex K_{3,3}-plus-clique construction, credits Moritz Firsching and Goran Žužić, and links a formal proof. Its mechanism is very close to that of this manuscript.",
+    "The claim that the complement-local condition is the original WOWII 322 formulation is not supported by a primary archival citation. The current [Formal Conjectures entry for WOWII 322](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture322.lean) instead places the condition on G itself.",
+    "Figure 2 is inconsistent with t=|X∩Q|: a panel labeled t=2 displays two C-vertices and a_0, all three of which lie in Q, while the panel labeled t=0 displays a_0 and b_0, both of which lie in Q.",
+    "The complement-local result is structurally elementary: its hypothesis says that the complement is a disjoint union of cliques, equivalently that G is complete multipartite. The manuscript does not relate this observation adequately to the well-total-domination literature."
+  ],
+  "section_feedback": {
+    "introduction": "The contribution and its limitations are stated clearly, but the purportedly precise WOWII 58 domain must be corrected to connected nontrivial graphs, or at least to graphs with ell_avg(G)>0. The introduction must also acknowledge the currently public 79-vertex counterexample and state exactly what remains new here: the 61-vertex instance, the particular infinite family, or an independently obtained construction. The wording concerning WOWII 322 should distinguish an archival source claim from the authors' chosen alternative formulation.",
+    "related_work": "The bounded-search disclaimer is responsible, but the search is now materially incomplete. The current Formal Conjectures WOWII 58 file gives a closely related counterexample and attribution, so chronology and mathematical comparison are required. The section should also cite research specifically on well-totally-dominated graphs, such as [Bahadır, Ekim, and Gözüpek (2021)](https://doi.org/10.26493/1855-3974.2465.571), rather than relying mainly on general domination books. It would help to observe that the complement-local hypothesis characterizes complete multipartite graphs after taking complements.",
+    "preliminaries": "The construction is precise and Q=C union {a_0,b_0} is indeed a clique. Proposition 1 is correctly stated for k>=55. The source formulation preceding it is not precise, however: nonemptiness makes the average itself defined but does not make division by that average valid. Restoring connectedness and at least two vertices resolves this issue. The appendix and preliminaries should use the same domain and explain whether they reproduce the source or intentionally prove a broader falsification.",
+    "proof": "The main invariant calculations check out. The five-vertex witness induces the tree with edges c_1a_0, a_0b_1, b_1a_1, and b_1a_2. The six-vertex obstruction is also valid, and the upper bound for larger forests follows by heredity, although that step should be stated explicitly. In the total-domination argument, the inference from 'a singleton cannot totally dominate' to |S|>=2 omits the separate observation that a total dominating set in a nonempty graph cannot be empty. This is easily repaired. Figure 2 must be redrawn because its t-labels contradict the definition used in the proof.",
+    "formalization": "The [pinned Lean sources](https://github.com/chainstart/formal_proof/tree/9c22fc7326329d9bc1e6c453a9559afad73ee63e/wowii_local_independence_58_322) expose declarations whose displayed types are consistent with the manuscript's principal certificate map. No uniform family formalization is needed because the prose proof is complete. Reproducibility metadata nevertheless needs reconciliation: the supplied support manifest has null build fields, the public artifact manifest records a focused verification command building only the WOWII 322 module, and AxiomAudit.lean was not identifiable at the package root of the cited commit. Give its exact archive path, ensure it is included in the citable release, and provide one clean verification record covering both target modules and the reported axiom audit.",
+    "sharpness": "The family-specific threshold is correct: the ratio is below 6 for all k and exceeds 5 exactly for k>54. The section appropriately disclaims global minimality. It should compare the 61-vertex example with the currently documented 79-vertex counterexample and explain whether the reduction has an extremal or structural interpretation. Correct the literal TeX expressions '(5)' and '(k>54)' to mathematical notation."
+  },
+  "required_changes": [
+    "Correct and synchronize the domains and quantifiers of both attributed WOWII formulations, including the positivity requirement implicit in division by ell_avg.",
+    "Acknowledge and compare the currently public K_{3,3}-plus-K_{73} counterexample, establish the relevant chronology, and revise the novelty claim accordingly.",
+    "Provide primary archival evidence for the complement-local WOWII 322 transcription or present it explicitly as an alternative formulation; also state and prove the G-local transcription if claiming resolution of the currently documented item.",
+    "Correct Figure 2 and add the two short omitted logical steps concerning hereditary acyclicity and nonemptiness of a total dominating set.",
+    "Reconcile the Lean build, axiom-audit, and manifest information in the exact citable artifact."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the 'nonempty finite simple graph' domain for WOWII 58 by the documented connected, nontrivial domain, or explicitly distinguish a broader reformulation; ensure ell_avg(G)>0 before forming the quotient.",
+      "category": "theorem_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "preliminaries",
+        "wowii_formulations"
+      ],
+      "rationale": "The current documented formulation quantifies over connected nontrivial graphs, and nonemptiness alone does not prevent division by zero. The counterexample remains valid after this correction because every G_k is connected and has more than one vertex.",
+      "text_only": true
+    },
+    {
+      "request": "Cite and compare the currently public Formal Conjectures counterexample consisting of K_{3,3}, K_{73}, and a one-vertex attachment; credit its named discoverers and establish the chronology relative to this manuscript and its artifact.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "sharpness"
+      ],
+      "rationale": "The [current WOWII 58 entry](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/WrittenOnTheWallII/GraphConjecture58.lean) is a concrete competing result using a closely related mechanism. Without comparison, novelty cannot be assessed reliably.",
+      "text_only": true
+    },
+    {
+      "request": "Give a verifiable primary or archived source for the assertion that WOWII 322 originally used complement neighborhoods. If that evidence is unavailable, label the complement-local theorem as an alternative transcription and include a natural-language theorem and proof for the G-local formulation currently documented publicly.",
+      "category": "theorem_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "preliminaries",
+        "rigidity",
+        "wowii_formulations",
+        "formalization"
+      ],
+      "rationale": "The currently public WOWII 322 formalization places indepNeighborsCard <=1 on G, not its complement. The two hypotheses yield different structural results, so an author-controlled support package is not sufficient evidence that one is the original source statement.",
+      "text_only": false
+    },
+    {
+      "request": "State explicitly that any induced forest with more than six vertices would contain a six-vertex induced forest, and prove S is nonempty before inferring |S|>=2 in the minimal-total-domination lemma.",
+      "category": "proof_exposition",
+      "priority": "medium",
+      "targets": [
+        "proof",
+        "rigidity"
+      ],
+      "rationale": "Both conclusions are correct, but the written inferences omit elementary necessary steps. Adding them makes the proofs formally complete.",
+      "text_only": true
+    },
+    {
+      "request": "Redraw Figure 2 as the two cases actually used: three generic vertices of Q forming a triangle, and the four vertices a_1,a_2,b_1,b_2 forming a 4-cycle when |X∩Q|=2.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "proof"
+      ],
+      "rationale": "Several existing panel labels give values of t that are incompatible with the displayed vertices and with Q=C union {a_0,b_0}.",
+      "text_only": false
+    },
+    {
+      "request": "Publish or identify the exact AxiomAudit.lean file, provide its reproducible command and output, and make the machine-readable manifest record a successful clean build of both cited modules at the pinned commit.",
+      "category": "formalization_artifact",
+      "priority": "medium",
+      "targets": [
+        "formalization"
+      ],
+      "rationale": "The theorem sources are present, but the artifact metadata supplied for review does not consistently substantiate the joint-build and axiom-audit claims.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the well-total-domination context and explain the structural equivalence between the complement-local hypothesis and G being complete multipartite.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "rigidity"
+      ],
+      "rationale": "This places the elementary edge-domination proof in its natural graph-class context and permits a fair assessment of the companion result's novelty.",
+      "text_only": true
+    },
+    {
+      "request": "After comparison with the competing counterexample, substantiate a contribution beyond a numerical reduction of the example size, for example through an extremal statement within a defined attachment class or a genuinely broader construction principle.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "sharpness"
+      ],
+      "rationale": "For a selective venue, a second closely related clique-attachment example and an elementary complete-multipartite observation may be insufficient unless the manuscript establishes a mathematically meaningful distinction.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "confidence": "medium",
+        "rationale": "The central graph calculations are correct, but a fixed-cycle selective venue cannot presently assess novelty because a closely related public counterexample is omitted and the source formulation of WOWII 322 is unresolved."
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "confidence": "medium",
+      "rationale": "The paper is potentially publishable as a concise note because its main family proof is sound, but substantial revision is needed to establish source accuracy, attribution, distinct novelty, and artifact consistency. If comparison shows that the only advance is a modest size reduction without structural significance, the contribution would remain below the threshold of a selective journal."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "A concrete competing counterexample and unresolved source-transcription issues currently prevent a reliable novelty and scope assessment."
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper isolates a practically important but often overlooked component of selective prediction: one-sided inference after thresholding has reduced the accepted calibration set to a handful of observations.",
+    "The fixed-versus-adaptive decomposition is conceptually useful. Separating pointwise binomial behavior from the additional effect of threshold search is more informative than reporting only an end-to-end aggregate.",
+    "The comparison includes exact, score-based, Bayesian, ordinary bootstrap, BCa, and smoothed constructions, and it retains diagnostic failures such as degenerate resamples and flat jackknife corrections instead of silently discarding them.",
+    "The authors appropriately acknowledge a validity-efficiency tradeoff, the limited SST-2 evidence, and the notably better behavior of the smoothed method relative to ordinary nonparametric bootstrap variants.",
+    "The observation that basic, percentile, and BCa endpoints collapse at zero observed errors is operationally important and is communicated through concrete sparse-regime examples."
+  ],
+  "weaknesses": [
+    "The primary benchmark metric is not confidence-bound coverage. A binomial upper confidence bound is intended to cover the population selective risk, whereas the paper counts whether an independent empirical test proportion exceeds the bound. Even when the bound covers the population risk, finite test-sample noise can make the test proportion exceed it; conversely, a genuinely anti-conservative bound may not be detected. Calling this event a bound violation and using it to make validity claims is therefore misleading without an explicit evaluation-noise correction.",
+    "Equation (2) applies pointwise intervals after adaptively searching many nested thresholds on the same calibration data. The accompanying statement that the selected risk is bounded with nominal confidence is false without simultaneous inference, sample splitting, fixed-sequence testing, or another multiplicity correction. The paper observes this failure in simulation but does not compare against a method that actually provides adaptive risk control.",
+    "The main family averages are difficult to interpret. They combine different alpha levels, methods, datasets, synthetic sources, and apparently pre-aggregated rows without specifying weights, denominators, dependencies, or uncertainty. The 384 aggregate rows are not necessarily 384 independent observations, and no paired confidence intervals or dataset-level variability are reported.",
+    "The width comparison is confounded as written. Width is defined at the method-specific selected threshold, so different procedures can be evaluated at different accepted sets, risks, and deployment coverages. A smaller endpoint under those conditions is not evidence that the interval is more efficient. The adaptive results themselves note that smoothed bootstrap achieves lower violation partly by deploying at lower coverage, but coverage is omitted from the principal table.",
+    "The smoothed bootstrap is insufficiently defined. Drawing p from Beta(k+1/2,n-k+1/2) and taking its upper quantile would simply reproduce the Jeffreys posterior quantile up to Monte Carlo error; drawing p and then drawing a new binomial count instead produces a posterior-predictive construction. These have different estimands and neither should be labeled a frequentist bootstrap confidence bound without further justification.",
+    "Using B=400 for a 0.99 quantile leaves only approximately four resamples in the relevant tail. Even B=1000 is weak for BCa-adjusted extreme quantiles. No Monte Carlo convergence or seed-sensitivity analysis is provided, although the ordinary bootstrap distribution for a binomial mean can be computed exactly as K-star distributed as Binomial(n,k/n).",
+    "Reproducibility is inadequate. The included datasets, models, score construction, split sizes, random seeds, trial counts for the main benchmark, target-risk distribution, threshold tie handling, clipping and quantile conventions, BCa fallback rules, treatment of infeasible thresholds, and treatment of empty test accepted sets are not fully specified. The provenance and possible overlap of the 768 raw synthetic comparisons and 768 existing synthetic records are also unclear.",
+    "The central boundary result for ordinary bootstrap is largely predetermined: when k=0, basic, percentile, and BCa resampling distributions are degenerate at zero, so their upper endpoints are zero and fixed-p undercoverage is at least (1-p)^n. For n=10 and p=0.05 this equals 0.5987, exactly the highlighted result. The selective-prediction framing is useful, but the manuscript presently offers limited methodological novelty beyond this known boundary pathology.",
+    "The evidence is reported selectively at the regime level. The supplied evidence packet contains, for example, violation rates around 0.3397 for Clopper-Pearson and 0.3405 for Agresti-Coull in the n=101-250, k=0-1, alpha=0.1 slice. Such behavior does not imply failure of unconditional fixed-p coverage, especially after conditioning on observed k, but it must be shown and reconciled with the paper's interpretation rather than omitted in favor of two favorable sparse examples.",
+    "The broad classical-versus-bootstrap conclusion obscures important method-level differences. Smoothed bootstrap has lower fixed-grid undercoverage than Clopper-Pearson in the reported table and lower adaptive violation than every displayed classical aggregate, albeit at lower deployment coverage. This makes family pooling scientifically less informative than method-level coverage-utility frontiers."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, but the introduction repeats dataset and row counts rather than establishing the precise inferential estimand. It should define population selective risk, distinguish a pre-specified threshold from a data-selected threshold, and state immediately that pointwise confidence does not transfer to the selected threshold. The claim that the benchmark result is confirmatory is unsupported without a pre-specified analysis, uncertainty estimates, and a valid coverage metric. The contribution should also be positioned more narrowly: the striking k=0 result follows analytically from bootstrap degeneracy, so the novelty must come from a rigorous adaptive analysis, a reproducible benchmark, or a new valid procedure.",
+    "related_work": "The review of classical binomial intervals and foundational bootstrap papers is competent, but the adaptive-inference context is incomplete. The paper should discuss methods that control risk uniformly or over multiple candidate thresholds, including sample-split certification, fixed-sequence or family-wise testing, confidence-sequence approaches, and the operational procedures associated with Learn-Then-Test. It should also distinguish Bayesian posterior limits, posterior-predictive resampling, smoothed nonparametric bootstrap, and frequentist confidence bounds. Prior work already establishes poor ordinary-bootstrap behavior for discrete boundary statistics, so the manuscript must identify exactly what is new in the selective setting.",
+    "preliminaries": "The method section needs explicit assumptions: the predictor and scoring rule should be fixed independently of calibration; calibration examples should be iid or exchangeable; and the risk should be defined as R(tau)=E[L|S at least tau]. The conditional binomial argument is straightforward for a fixed pre-specified threshold but requires care for thresholds induced by observed order statistics and for adaptive label-dependent selection. Equation (2) also needs rules for ties, no feasible threshold, identical accepted sets, random accepted-set size, and empty evaluation sets. State clipping conventions for approximate bounds and fully specify BCa and smoothed-bootstrap algorithms.",
+    "proof": "No main proof is supplied, which is acceptable only if the paper is framed strictly as an empirical audit. However, the central mechanism admits a simple exact proposition: for k=0, the ordinary nonparametric bootstrap distribution of the sample proportion is degenerate at zero, making the basic, percentile, and BCa upper endpoints zero and yielding undercoverage of at least (1-p)^n. Proving this would replace a seemingly empirical discovery with its correct analytic explanation. A second formal result should either characterize why adaptive threshold selection invalidates pointwise bounds or establish validity for a proposed corrected procedure.",
+    "formalization": "The paper conflates three events: U below the population risk, an empirical test proportion above U, and population risk above the external target. These should be represented by separate random variables and probability statements. For real data, empirical test exceedance must be labeled a noisy evaluation statistic, not confidence-bound noncoverage. Define the aggregation unit, nominal validity criterion for each alpha, regime-validity share, weighting of pre-aggregated rows, and whether conditioning on observed k is intended. Conditioning on k can produce high regime-specific exceedance even for Clopper-Pearson and should not be interpreted as a failure of its unconditional fixed-p guarantee.",
+    "sharpness": "The most defensible conclusion is that ordinary empirical-resampling bounds are unsuitable at zero or near-zero binomial counts, while pointwise procedures of every family require correction under adaptive threshold search. The current conclusion that classical methods are generally safer is broader than the evidence supports because it pools heterogeneous methods and settings, uses a noisy primary metric, and does not match deployment coverage. Claims should be restricted to iid binary-loss calibration and the audited artifacts unless substantially broader real-model evidence is added. Distribution shift, dependent observations, learned-score uncertainty, and end-to-end model calibration are outside the demonstrated scope.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Replace or relabel empirical test-proportion exceedance as an evaluation statistic and base validity claims on population-risk coverage, using known-risk simulations or an explicit correction for finite evaluation-sample uncertainty.",
+    "Add at least one valid adaptive-selection baseline, such as independent certification data, simultaneous Bonferroni bounds, fixed-sequence testing, or a Learn-Then-Test procedure, and compare risk, deployment probability, and retained coverage.",
+    "Report method-level fixed-p coverage curves and worst-case excess miscoverage across n, p, and alpha rather than only averages over a small grid and broad method families.",
+    "Recompute ordinary bootstrap endpoints from their exact conditional binomial distribution where possible and provide convergence or seed-sensitivity analysis for BCa and smoothed endpoints, especially at alpha=0.01.",
+    "Compare interval efficiency on matched (n,k,p,alpha) configurations and compare adaptive methods through risk-coverage or validity-utility frontiers rather than raw endpoint averages at different selected thresholds.",
+    "Define the smoothed construction precisely, explain its relationship to Jeffreys inference, and relabel or recompute it if it is posterior or posterior-predictive rather than a bootstrap confidence procedure.",
+    "Provide complete experimental provenance and protocol details, including all datasets, models, splits, targets, repetitions, random seeds, aggregation weights, threshold rules, numerical conventions, and source-overlap accounting.",
+    "Report uncertainty using paired analyses that respect shared trials and clustering by dataset or simulation scenario; include denominators and complete per-regime results rather than selected slices.",
+    "Narrow the title, abstract, introduction, discussion, and conclusion unless broader evidence is added; in particular, distinguish ordinary nonparametric bootstrap failure from the behavior of smoothed procedures and avoid claiming nominal adaptive control from pointwise intervals."
+  ],
+  "change_requests": [
+    {
+      "request": "Recompute the main validity analysis using population selective risk where it is known. For real-data experiments, either use sufficiently replicated or large evaluation samples with uncertainty correction, or explicitly report empirical test exceedance as a noisy proxy and avoid interpreting it as confidence-bound noncoverage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The present primary outcome does not measure the coverage property that the central claims concern.",
+      "text_only": false
+    },
+    {
+      "request": "Add adaptive baselines that provide valid control after threshold search, including at least one split-sample certification method and one simultaneous or fixed-sequence testing method, and report target failure, selected-bound failure, deployment probability, and retained coverage.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Showing that uncorrected pointwise intervals fail adaptively does not establish how selective risk should actually be controlled or permit a fair utility comparison.",
+      "text_only": false
+    },
+    {
+      "request": "Produce full fixed-p coverage curves over a dense p grid for every method and alpha, reporting maximum excess miscoverage, average coverage, and expected endpoint. Include the analytic k=0 lower bound on undercoverage for ordinary bootstrap.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Averages over 25 grid cells can hide the worst cases that determine whether a confidence procedure is valid.",
+      "text_only": false
+    },
+    {
+      "request": "Replace Monte Carlo percentile and basic endpoints with exact quantiles of Binomial(n,k/n), and perform a bootstrap-replicate and random-seed sensitivity study for BCa and the smoothed construction.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "B=400 is too coarse for reliable 0.99 quantiles, and avoidable Monte Carlo error may affect the reported rankings.",
+      "text_only": false
+    },
+    {
+      "request": "Report method-level, paired validity-efficiency results at matched accepted-set configurations and adaptive risk-coverage frontiers. Include uncertainty intervals clustered by dataset or simulation scenario and disclose all regime cells, including the n=101-250, k=0-1 slice highlighted in the evidence packet.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Family averages and widths at different selected thresholds obscure heterogeneity, dependence, and deployment-coverage confounding.",
+      "text_only": false
+    },
+    {
+      "request": "Specify whether the smoothed procedure takes a beta posterior quantile, a beta-binomial posterior-predictive quantile, or a genuinely smoothed bootstrap quantile. Give pseudocode, its inferential target, and any frequentist coverage rationale, then revise affected labels and results if necessary.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description may duplicate the Jeffreys bound or define a different posterior-predictive object, making the family comparison uninterpretable.",
+      "text_only": false
+    },
+    {
+      "request": "Document the complete reproducibility protocol: names and versions of all included datasets, model and score construction, preprocessing, train/calibration/test splits, trial counts, random seeds, target risks, threshold grid and tie handling, quantile conventions, endpoint clipping, BCa fallback behavior, no-feasible-threshold behavior, empty-test-set handling, aggregation weights, and provenance of both synthetic record collections.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported row counts cannot be independently interpreted or reproduced from the manuscript.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the framing so that the principal conclusion concerns ordinary nonparametric bootstrap at discrete boundaries and uncorrected adaptive search. Remove the term confirmatory unless supported, and avoid treating all classical or all bootstrap procedures as homogeneous families.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Smoothed bootstrap performs strongly in several reported analyses, and the present evidence does not support a blanket family-level recommendation.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work discussion of simultaneous adaptive risk control, multiple testing over thresholds, split certification, confidence sequences, and the distinction between Bayesian smoothing and bootstrap confidence intervals.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These areas are directly necessary for establishing novelty and for interpreting the adaptive experiment.",
+      "text_only": true
+    },
+    {
+      "request": "If the paper retains broad claims about modern selective prediction, add multiple contemporary models and datasets with repeated independent splits; otherwise explicitly restrict the empirical claim to the supplied tabular artifacts, synthetic mechanisms, and single SST-2 configuration.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "One incompletely specified SST-2 configuration does not establish generality across modern selective NLP or deep-learning systems.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is relevant and the boundary diagnostics are useful, but the central empirical validity claim relies on a metric that is not confidence-bound coverage, adaptive thresholding is knowingly performed without a valid control baseline, and the aggregate evidence lacks the detail and uncertainty required for a top-tier empirical contribution. The strongest ordinary-bootstrap result is also an immediate consequence of k=0 degeneracy, limiting novelty in the absence of new theory or a valid adaptive method.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The paper could become a useful audit after a fundamentally revised analysis: formalize the estimands, replace the primary metric, add valid adaptive baselines, disaggregate method-level results, establish reproducibility, and either broaden the real-model evidence or narrow the scope. These changes require substantial new analysis and experiments and therefore warrant a new review cycle rather than an ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main validity metric does not measure population-risk coverage, and the adaptive procedure lacks a valid post-selection control or baseline."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

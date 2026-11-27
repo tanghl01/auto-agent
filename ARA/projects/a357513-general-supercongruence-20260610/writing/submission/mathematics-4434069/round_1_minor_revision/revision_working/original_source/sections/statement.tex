@@ -1,0 +1,49 @@
+\section{Statement}
+For a rational number \(q\), write \(\operatorname{num}(q)\) for the absolute value of the numerator of \(q\) in lowest terms.  This convention is sign-insensitive for the congruence \(\operatorname{num}(q)\equiv0\pmod {p^4}\).  For \(m,n\ge0\), define
+\[
+  u_m(n)=
+  \operatorname{num}\!\left(\sum_{k=1}^{n}
+  \frac{\binom{n}{k}^2\binom{n+k}{k}^2}{k^{2m+1}}\right).
+\]
+
+\begin{theorem}\label{thm:a357513}
+Let \(m\ge0\).  If \(p\) is a prime and \(p>2m+6\), then
+\[
+  u_m(p-1)\equiv0\pmod {p^4}.
+\]
+Consequently, the OEIS A357513 finite-exception conjecture holds with the explicit exception set
+\[
+  E_m=\{0,1,\ldots,2m+6\}.
+\]
+\end{theorem}
+
+The final passage from the rational Apery-type sum to the reduced numerator is isolated in the following elementary lemma, which will be applied after the residue computation modulo \(p^4\).
+
+\begin{lemma}\label{lem:numerator_transfer_statement}
+Let \(q=N/D\in\mathbb Q\) with \(N,D\in\mathbb Z\), \(D\neq0\), and \(\gcd(D,p)=1\).  If \(N\equiv0\pmod{p^4}\), then
+\[
+  \operatorname{num}(q)\equiv0\pmod{p^4}.
+\]
+\end{lemma}
+
+Indeed, if \(g=\gcd(N,D)\), then \(q=(N/g)/(D/g)\) in lowest terms up to the harmless sign convention for the denominator.  Since \(g\mid D\) and \(\gcd(D,p)=1\), the factor \(g\) is a unit modulo \(p^4\).  Thus divisibility of \(N\) by \(p^4\) is unchanged when one passes from the unreduced numerator \(N\) to the reduced numerator \(N/g\), and taking absolute value does not affect congruence to \(0\).
+
+The archived formal artifact checked for this result is the result-bundle release dated 2026-06-10, whose verified Lean module is
+\begin{quote}\footnotesize
+\path{AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/04_general_supercongruence_zmod_cast.lean}.
+\end{quote}
+The build report records a successful \texttt{lake env lean} verification of the declarations
+\begin{quote}\footnotesize
+\begin{verbatim}
+theorem general_supercongruence_source_statement
+    (m : Nat) : exists exceptions : Finset Nat, forall p, p.Prime ->
+      p notin exceptions -> OeisA357513.u m (p - 1) = (0 : ZMod (p ^ 4))
+
+theorem general_supercongruence_eventual
+    (m : Nat) :
+    exists exceptions : Finset Nat, forall p, p.Prime ->
+      p notin exceptions ->
+      ((OeisA357513.u m (p - 1) : Nat) : ZMod (p ^ 4)) = 0
+\end{verbatim}
+\end{quote}
+Both displayed Lean theorem types are existential in the exception set, because the public source-facing interface follows the FormalConjectures shape.  The effective bound in \Cref{thm:a357513} is formalized inside the proof term of \texttt{general\_supercongruence\_eventual}: its witness for the existential exception set is \(\texttt{Finset.Icc 0 (2 * m + 6)}\).  The source-facing wrapper then obtains the source statement from that effective theorem.  Thus the printed Lean type is existential, while the Lean proof object supplies the explicit finite set used in the manuscript.

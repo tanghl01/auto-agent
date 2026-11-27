@@ -1,0 +1,201 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper studies a practically relevant but comparatively underexplored setting: post-hoc selective classification for multiclass tabular predictors.",
+    "The manuscript is unusually restrained about its negative results. It clearly reports that classwise normalization worsens AURC and strict-risk coverage relative to simple baselines.",
+    "The comparison includes raw margin, maximum probability, temperature scaling, vector scaling, quantile normalization, and z-score normalization under a common nominal protocol.",
+    "The distinction between within-predicted-class ranking and cross-class score comparability is conceptually useful.",
+    "The discussion identifies several genuine limitations, including dependence on validation counts, lack of cross-fitting, distribution-shift uncertainty, and the absence of per-class acceptance diagnostics."
+  ],
+  "weaknesses": [
+    "The central positive claim is not supported by the main absolute target-error metric: mean absolute coverage error is 0.01614 for classwise quantile and 0.01602 for classwise z-score, versus 0.01579 for temperature scaling and 0.01589 for raw maximum probability. Thus the proposed methods do not improve aggregate coverage control over the best baselines.",
+    "The reported average ranks and win counts appear to compare realized coverage rather than distance from the requested coverage. Higher realized coverage is not necessarily better when it represents overshoot, so these comparisons do not establish better target attainment.",
+    "Coverage targeting from validation scores is largely an empirical quantile-selection problem for every score method. With tie randomization, almost any scoring rule can achieve the requested validation coverage by construction. The paper does not isolate why class-conditional normalization should improve validation-to-test transfer rather than merely alter finite-sample ties.",
+    "Equation for the coverage threshold is incorrect or seriously ambiguous. With unique values sorted in descending order, taking the numerical minimum among all thresholds whose cumulative coverage exceeds the target selects the lowest score and hence full coverage. The intended operation appears to be the first crossing, equivalently the largest threshold satisfying the coverage condition.",
+    "The target-risk optimization is underspecified because q is not formally defined as a function of each bucket inside the argmax. There is no complete rule for choosing among multiple feasible q values, handling equal-coverage solutions, or transferring randomized tie decisions to test examples.",
+    "The experimental accounting is internally inconsistent. The paper states 15 datasets, 45 dataset-model pairs, and 30 successful runs in different places. The supplied summary reports 30 successful model runs, while several method summaries use 45 pairs and three models. This prevents a reliable interpretation of sample size and dependence.",
+    "The statistical analysis treats 45 dataset-model pairs as paired observations without adequately accounting for models nested within the same 15 datasets. The manuscript itself admits that the reported adjusted p-values do not correct for within-dataset dependence.",
+    "Only a single train-validation-test split appears to be used. The reported improvements are approximately 0.001 to 0.002 in coverage, which can readily be dominated by split variability, finite test-set granularity, or random tie handling.",
+    "The claimed mechanism of improved cross-class comparability is not directly tested. The paper reports neither per-predicted-class correctness calibration nor classwise acceptance rates at the main operating points.",
+    "Strict-risk performance is substantially worse: Cov@0.01 drops from about 0.716 for the raw/global baselines to 0.560 for quantile normalization and 0.541 for z-scoring. This is especially damaging for the high-stakes motivation used throughout the paper.",
+    "The empirical setup omits essential reproducibility details, including dataset identifiers and sizes, split construction, preprocessing, exact model families and hyperparameters, calibration fitting objectives, rare-class fallback cutoff, CDF convention for out-of-range test scores, and randomization seeds.",
+    "The experiments section contains a nearly verbatim duplicated paragraph on coverage control.",
+    "The novelty is limited: applying a predicted-class empirical CDF to a scalar confidence is a straightforward post-hoc rank transformation, and the paper currently offers neither a theoretical characterization nor convincing empirical gains."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is readable and ultimately states a restrained conclusion, but the motivation repeatedly suggests that the method makes coverage more predictable across classes without directly measuring either classwise predictability or classwise correctness comparability. The contribution statement should distinguish three objectives precisely: validation coverage fitting, test coverage transfer, and per-class acceptance or risk balance. The current results only address the second indirectly, and the aggregate absolute test coverage error does not favor the proposed method. The high-stakes framing should also be moderated because the method performs materially worse at the strictest risk targets.",
+    "related_work": "The discussion of classical abstention and probability calibration is competent but incomplete for a paper centered on operating-point control. It should engage with selective risk-control methods, conformal risk control or related finite-sample calibration frameworks, class-conditional or group-conditional calibration, equalized-coverage selection, and methods for learning selection scores. The relationship to probability-integral transforms and stratified percentile ranking should be made explicit. The manuscript must clarify whether its contribution is a novel method, a benchmark study, or primarily an empirical negative result.",
+    "preliminaries": "The definitions of coverage and selective risk are standard, but the evaluation estimands need sharper specification. Define whether reported target coverage error is signed error, absolute error, or a tolerance-based violation; identify the unit of aggregation; and explain how randomized selection is represented in test metrics. The paper should distinguish population coverage from empirical validation and test coverage. It should also state whether scores p_k are genuine normalized probabilities for every model and how calibration transformations preserve or change predicted labels.",
+    "proof": "No theoretical proof is provided, although the paper implicitly motivates the transform as improving cross-class comparability. At minimum, the authors should formally state what empirical quantile normalization guarantees: approximate uniformity within each predicted class on the fitting sample, preservation of within-class weak order, and no general guarantee on correctness ranking, test coverage, or selective risk. A useful analysis would characterize the accepted predicted-class mixture under a global percentile threshold and explain how finite class counts and ties affect it. Without such results, mechanistic language should be presented only as a hypothesis.",
+    "formalization": "The threshold formalization requires correction. In the coverage equation, the minimum over numerical score values is inconsistent with descending ordering and appears to choose the lowest qualifying threshold. Define the threshold as the first cumulative-mass crossing or the largest score with cumulative accepted mass at least the target. For risk targeting, define the maximum feasible q for every bucket, then optimize accepted mass over explicit bucket-q pairs and specify deterministic tie-breaking. Explain how a validation-derived q is applied to an unrelated test tie block, including the randomization unit and seed. The rare-class fallback rule must provide an exact count threshold rather than saying 'unless otherwise specified.'",
+    "sharpness": "The paper is commendably candid about negative ranking and strict-risk results, but the remaining positive claim is still too strong. The evidence supports, at most, that classwise normalization changes realized coverage in a consistent direction at some targets; it does not show lower overall target deviation. The scope should be narrowed to an exploratory benchmark study unless repeated-split and classwise analyses establish a stable advantage. The manuscript should also reconcile the 30-run versus 45-pair discrepancy and remove claims about multiple model families that are not traceable to a complete experimental table.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Correct the coverage-threshold and target-risk definitions, then verify that the implementation matches the corrected equations.",
+    "Reconcile the contradictory counts of datasets, models, successful runs, and paired observations throughout the manuscript and results.",
+    "Replace realized-coverage ranks and win counts with comparisons based on absolute distance to target, signed error, and tolerance-violation rates.",
+    "Re-evaluate uncertainty at the dataset level using repeated splits or seeds and a dependence-aware analysis that treats datasets as the principal independent units.",
+    "Report per-predicted-class acceptance rates, accepted-set risks or correctness rates, and class-count-sensitive uncertainty to test the proposed mechanism directly.",
+    "Provide complete dataset, preprocessing, model, calibration, fallback, thresholding, and randomization details sufficient for independent reproduction.",
+    "Revise the title, abstract, introduction, discussion, and conclusion so that they do not imply improved coverage control unless a statistically and operationally meaningful reduction in target deviation is demonstrated.",
+    "Remove the duplicated coverage-control paragraph in the experiments section."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct the mathematical definitions and pseudocode for coverage and risk threshold selection, including explicit optimization over tie-randomization probabilities and deterministic tie-breaking.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current coverage equation appears to select the lowest threshold, while the risk equation contains an unbound optimization quantity. These issues undermine the validity and reproducibility of the reported operating points.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute all coverage-control comparisons using absolute target deviation, signed deviation, and violation rates at prespecified tolerances rather than ranking methods by realized coverage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Maximizing realized coverage is not equivalent to hitting a target; overshoot can be as undesirable as undershoot. The central positive evidence currently uses a potentially invalid comparison criterion.",
+      "text_only": false
+    },
+    {
+      "request": "Run repeated train-validation-test splits or repeated seeds and report dataset-level confidence intervals or hierarchical tests for the small coverage-deviation differences.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The claimed gains are on the order of one to two thousandths and are not credible from a single split without quantifying split and tie-randomization variability.",
+      "text_only": false
+    },
+    {
+      "request": "Analyze per-predicted-class acceptance, classwise selective risk or correctness, accepted-class mixture, and their dispersion before and after normalization.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Cross-class comparability is the proposed mechanism, but the manuscript currently evaluates it only through aggregate metrics that cannot establish the mechanism.",
+      "text_only": false
+    },
+    {
+      "request": "Add plots showing signed and absolute test coverage error across targets and datasets, with uncertainty and separate identification of overshoot and undershoot.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The existing aggregate narrative obscures whether small mean changes are broadly distributed, driven by a few datasets, or operationally asymmetric.",
+      "text_only": false
+    },
+    {
+      "request": "Use a dataset-clustered or hierarchical statistical analysis and report effect-size uncertainty, not only model-run-level paired p-values.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Multiple models evaluated on the same dataset are dependent, so treating all 45 dataset-model pairs as independent exaggerates the effective sample size.",
+      "text_only": false
+    },
+    {
+      "request": "Add competitive baselines aimed directly at selective or risk control, such as conformal or risk-controlling selection and class-conditional correctness calibration, rather than relying primarily on probability-scaling baselines.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Temperature and vector scaling address probability calibration but are not sufficient comparators for a contribution framed around operating-point control.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a complete table of OpenML identifiers, task sizes, class counts, imbalance statistics, split sizes, model families, hyperparameters, preprocessing, and run status.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current description is not reproducible and conflicts with the reported counts of 30 successful runs and 45 dataset-model pairs.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title and abstract to describe an exploratory evaluation with mixed or negative aggregate results unless the new analyses demonstrate a genuine improvement in absolute coverage control.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing foregrounds coverage control even though the proposed methods do not outperform the best baseline in mean absolute coverage error and perform substantially worse under strict risk constraints.",
+      "text_only": true
+    },
+    {
+      "request": "Remove the duplicated coverage-control paragraph and consolidate repeated claims about strong base-model accuracy and lightweight training.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The repetition reduces clarity and gives disproportionate emphasis to descriptive facts that do not validate the proposed selective method.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper presents a simple and interpretable transformation and reports negative findings candidly, but its principal positive claim is not established by the appropriate metric. The best baselines have lower aggregate absolute coverage error, strict-risk performance degrades substantially, the threshold formalization appears incorrect, experimental counts conflict, and single-split model-level statistics do not support effects of approximately 0.001. These are central scientific issues rather than presentation defects.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The topic could support a useful empirical paper, particularly as a careful study of the distinction between classwise percentile balancing and correctness ranking. However, publication would require corrected formalization, rerun or verified experiments, repeated-split uncertainty, dependence-aware statistics, direct classwise mechanism analysis, stronger operating-control baselines, and substantial reframing. This constitutes a new review cycle rather than a bounded revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central coverage-control claim is unsupported by absolute target error, while the threshold equations, experimental counts, dependence assumptions, and single-split evidence leave the reported effects scientifically unreliable."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

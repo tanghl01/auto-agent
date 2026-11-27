@@ -1,0 +1,72 @@
+{
+  "project_title": "Targeted Revision Remediation for Realized Token Retention Predictive Claims",
+  "research_question": "Using only existing local experiment artifacts from the current paper, do realized-retention-based predictors show statistically credible and traceable advantages over nominal-ratio-based predictors, and does that advantage persist after simple dataset/method controls and one compact scope extension?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit and Reproducibility Reconciliation",
+      "type": "baseline",
+      "description": "Scan existing local experiment outputs, tables, logs, manifests, and prediction files; build a reproducibility map from every headline metric in the abstract/Table 1/discussion to the exact artifact and recompute the reported metrics from source predictions where possible. This task establishes the trusted baseline numbers before any new inferential claims are made and flags mismatches between manuscript values and artifact-backed values.",
+      "dependencies": [],
+      "inputs": [
+        "Local manuscript metric references (abstract, Table 1, discussion values)",
+        "Existing local result artifacts such as CSV/JSON/parquet/NPY prediction files, score summaries, logs, manifests, and prior tables",
+        "Existing labels for regression-event prediction and continuous regression targets"
+      ],
+      "outputs": [
+        "reproducibility_table.csv linking each headline metric to artifact path, script recomputation status, and reconciled value",
+        "metric_reconciliation_report.json summarizing matched, mismatched, and missing claims",
+        "cleaned_baseline_eval_table.csv containing the artifact-backed nominal-ratio-only and realized-retention-only model results to be used in downstream statistical analysis"
+      ],
+      "success_criteria": "Every headline metric used in the paper's main empirical claim is either reproduced from a concrete local artifact within a small numeric tolerance or explicitly marked unresolved with a reason; a clean baseline comparison table is produced for downstream paired analysis.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one Python script that recursively indexes result files, normalizes metric names, extracts or recomputes AUROC/MAE/RMSE from stored predictions if available, and emits a traceability table plus a reconciled baseline metric table. Prefer pandas/json/pathlib/glob; do not rerun models."
+    },
+    {
+      "id": "task_02",
+      "name": "Paired Robustness, Imbalance Metrics, and Controlled Scope Check",
+      "type": "analysis",
+      "description": "Using the reconciled artifacts from task_01, run the minimal new quantitative repair: paired bootstrap or repeated-resample confidence intervals and significance tests for nominal-ratio-only versus realized-retention-only models on AUROC, MAE, and RMSE; add AUPRC and lightweight calibration outputs for the regression-event task; and fit a compact controlled analysis that adds dataset identity and compressor-family/method identity as covariates to test whether realized retention retains signal beyond obvious confounds. If a compact extra labeled condition already exists locally but was not included in the predictive modeling, include it as the one allowed scope extension; otherwise keep the scope check descriptive and explicitly narrow the claim. Generate the final paper-ready tables and figures summarizing confirmatory versus descriptive findings.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "cleaned_baseline_eval_table.csv from task_01",
+        "Underlying per-example predictions/labels for nominal-ratio-only and realized-retention-only models",
+        "Dataset identity and method/compressor identity metadata from existing artifacts",
+        "Any already-available additional labeled dataset or compressor-family artifacts suitable for a compact extension"
+      ],
+      "outputs": [
+        "paired_stats_summary.csv with AUROC/AUPRC/MAE/RMSE point estimates, confidence intervals, and paired difference tests",
+        "calibration_summary.json and reliability_plot.png for the event-prediction task",
+        "controlled_model_results.csv comparing one-feature and covariate-adjusted models",
+        "final_revision_figures/ containing paper-ready figures",
+        "revision_claims_support_table.csv labeling each claim as supported, narrowed, descriptive, or unsupported"
+      ],
+      "success_criteria": "The analysis produces paired uncertainty estimates for the core comparison, reports AUPRC and calibration outputs for imbalanced event prediction, tests whether the realized-retention effect survives simple covariate controls, and outputs paper-usable tables/figures that clearly reconcile what can be claimed confirmatorily versus descriptively.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that loads per-example predictions and metadata, computes paired bootstrap confidence intervals and permutation/sign tests for metric differences, adds AUPRC and calibration metrics, fits lightweight logistic/linear models with and without dataset/method covariates using statsmodels or sklearn, optionally folds in one already-local extra condition, and saves compact tables plus matplotlib/seaborn figures."
+    }
+  ],
+  "expected_total_tasks": 2,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "statsmodels",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local manuscript tables and result artifacts in the ARA experiment workspace",
+      "Existing local per-example prediction/label files for nominal-ratio and realized-retention analyses",
+      "Existing local metadata for dataset identity and compressor/method identity",
+      "Optional already-local additional labeled dataset or compressor-family artifacts; no new dataset download unless such artifacts are missing and the extension is skipped"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

@@ -1,0 +1,69 @@
+\section{Method}
+
+\subsection{Experimental Design}
+
+We studied temperature as a controlled decoding variable in a fixed multi-task generation pipeline designed to separate task effects, prompt-complexity effects, and sampling effects. The experimental grid contained 60 prompts, 6 temperature settings, and 20 sampled outputs per prompt--temperature cell, yielding 7{,}200 generated texts in total. Temperature values were set to $\tau \in \{0.0, 0.2, 0.4, 0.6, 0.8, 1.0\}$ so that the design covered deterministic decoding, moderate sampling, and strongly randomized sampling on a single comparable scale. Prompts were stratified by task type and by ex ante prompt-complexity labels.
+
+The underlying generator is a simulator with task-specific stochasticity rules rather than a direct implementation of next-token sampling from a live model. In that simulator, temperature plays two roles. First, it corresponds to the softmax scaling used in the standard decoding view. Second, it indexes family-specific perturbation rules that emulate how errors grow under more permissive decoding. For math prompts, larger temperature increases a $\sigma(\tau,c)$ term that perturbs numeric answers; for JSON prompts, it raises the probability of schema corruption; for creative prompts, it induces milder lexical and stylistic drift. Accordingly, temperature is not treated here as a universal scalar with identical semantics across families, but as a condition-dependent intervention whose effect depends on task type and prompt complexity. This design follows the broader literature treating decoding as a primary control knob for balancing fidelity and variation \citep{holtzman2020curious, wiher2022decoding, meister2022typical, basu2021mirostat, su2022contrastive}, while extending that perspective to a task-conditioned setting in which the same temperature can plausibly have different effects across prompt families \citep{shypula2025diversity, zhang2025homogenization, troshin2025control}.
+
+At generation time, each prompt $x$ was decoded repeatedly under a fixed temperature $\tau$, holding all other inference settings constant within the condition so that observed differences could be attributed to the condition rather than to changing search heuristics. Let $z_t(v)$ denote the pre-softmax logit assigned to vocabulary item $v$ at step $t$ given prompt $x$ and prefix $y_{<t}$. For $\tau>0$, temperature modifies the local token distribution according to
+\begin{equation}
+p_{\tau}(y_t=v \mid x, y_{<t}) = \frac{\exp\left(z_t(v)/\tau\right)}{\sum_{v' \in \mathcal{V}} \exp\left(z_t(v')/\tau\right)}.
+\end{equation}
+For $\tau=0$, we use the deterministic argmax limit: the next token is set to $\arg\max_v z_t(v)$, and no softmax sampling is performed. Any residual variation at $\tau=0$ therefore comes only from the simulator-side perturbation rules described above, not from stochastic decoding in Eq.~(1). Larger $\tau$ values flatten the token distribution and increase the chance of lower-ranked alternatives. This formulation is standard in work on neural text generation and decoding control \citep{fan2018hierarchical, li2016simple, vijayakumar2016diverse, holtzman2020curious}, but our analysis differs in that the same temperature schedule is replayed over a balanced prompt bank rather than evaluated on a single task in isolation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall experimental pipeline. A stratified prompt bank is partitioned by task type and prompt complexity, each prompt is decoded at six temperature settings with 20 repeated samples per setting, and the resulting outputs are scored for quality, diversity, and a combined utility statistic before condition-level aggregation and frontier analysis.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Core methodological parameters used throughout the controlled temperature study.}
+\label{tab:method_parameters}
+\begin{tabular}{ll}
+\hline
+Component & Setting \\
+\hline
+Prompt inventory & 60 prompts \\
+Temperature grid & $\{0.0, 0.2, 0.4, 0.6, 0.8, 1.0\}$ \\
+Samples per prompt--temperature cell & 20 \\
+Total generations & 7{,}200 outputs \\
+Primary conditioning variables & Task type, prompt complexity, temperature \\
+Primary response variables & Quality $Q$, diversity $D$, utility $U$ \\
+Aggregation level & Prompt cell and condition mean \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+We quantified each prompt--temperature cell using quality, diversity, and a utility measure so that decoding behavior could be evaluated as a trade-off rather than as a single-axis optimization problem. This choice is motivated by the long-standing observation that decoding rules that improve local likelihood or reduce degeneration often alter output variety in nontrivial ways \citep{holtzman2020curious, wiher2022decoding, su2022contrastive}, and by recent concerns that over-regularized or overly aligned generation can induce homogenization even when outputs remain fluent \citep{zhang2025homogenization, shypula2025diversity}.
+
+For a condition $c$ containing $n$ sampled outputs $\{y_i\}_{i=1}^{n}$ from the same prompt and temperature, condition-level mean quality was defined as
+\begin{equation}
+Q_c = \frac{1}{n}\sum_{i=1}^{n} q(y_i),
+\end{equation}
+where $q(y_i)\in[0,1]$ is a family-specific scalar score. In the simulator artifact, quality is instantiated as follows. For math prompts, $q(y)$ is an exact-match or normalized numeric-error score mapped to $[0,1]$; for JSON prompts, it is based on schema validity and required-key coverage; for creative prompts, it is a latent rubric score that combines prompt responsiveness, coherence, and overall usefulness, again normalized to the unit interval before aggregation. This makes $Q_c$ a comparable condition-level summary of adequacy, coherence, and prompt responsiveness rather than a task-agnostic notion of correctness.
+
+Condition-level diversity was computed as the mean pairwise dissimilarity among outputs sampled from the same prompt--temperature cell:
+\begin{equation}
+D_c = \frac{2}{n(n-1)} \sum_{1 \leq i < j \leq n} \delta(y_i, y_j),
+\end{equation}
+where $\delta(\cdot,\cdot)\in[0,1]$ denotes the primary normalized diversity score used in the evaluation pipeline. Here $\delta$ is the cosine distance between output representations, scaled to the unit interval after normalization. We use this representation-based measure because it captures semantic dispersion better than exact lexical overlap alone in the creative and mixed-structure settings considered here. Lexical diversity diagnostics such as distinct-$n$ and related overlap measures are available in the benchmark table but are not treated as the primary analysis metric. Because all $n=20$ outputs in a cell answer the same prompt, $D_c$ estimates how much temperature expands the realized response manifold while holding task specification constant.
+
+We then followed the archived simulator and combined the two objectives multiplicatively,
+\begin{equation}
+U_c = Q_c D_c,
+\end{equation}
+which assigns zero utility to cells with perfect quality but no within-cell variation, and also penalizes highly diverse but low-quality cells. We retain this product form because it is the utility recorded in the artifact set and therefore the only utility notion that can be analyzed confirmatorily here. The consequence is important for interpretation: conclusions about the ``best'' temperature depend not only on the task family but also on whether the analyst privileges quality alone or the product utility. This framing aligns with broader inference-time work showing that no single decoding strategy uniformly dominates across output objectives \citep{meister2022typical, basu2021mirostat, wang2023selfconsistency, troshin2025control}.
+
+\subsection{Conditioned Analysis of Temperature Effects}
+
+The analysis proceeded in two stages, moving from prompt-level estimates to condition-level comparisons. First, for each prompt and temperature, we computed $Q_c$, $D_c$, and $U_c$ over the 20 repeated samples, producing a cell-level profile of the local quality--diversity frontier. Second, we aggregated these cell-level results within shared task-type and complexity conditions to estimate how temperature behaved for broader prompt families. When a prompt--temperature cell is missing in the archived record, it is excluded from the corresponding condition mean rather than imputed; all reported family-level summaries are therefore conditional on the observed cells and should be read as partial, not exhaustive, summaries of the prompt bank. This two-stage procedure prevents a small number of unusually easy or unusually difficult prompts from dominating the interpretation of an entire temperature level, while still preserving enough granularity to inspect prompt-specific irregularities.
+
+The available record indicates clear family dependence in the preferred temperature, but the optimum is not fully stable under resampling and should not be read as a universal recommendation. In the baseline summaries, the highest observed utility occurs at $\tau=0.2$ for creative prompts, while both math and JSON prompts peak at $\tau=0.0$. The same pattern is visible in the family-level summary and is not uniform across complexity strata: for example, within the high-complexity creative subset, mean quality increases from $Q=0.868885$ at $\tau=0.0$ to $Q=0.920050$ at $\tau=0.2$, while diversity falls from $D=0.376851$ to $D=0.296882$; quality is therefore maximized at $\tau=0.2$, whereas product utility remains highest at $\tau=0.0$. These values support the narrower claim that the utility-maximizing temperature is task- and complexity-dependent in this simulator and under this utility definition, not that one temperature is globally optimal across decoding settings.
+
+To compare temperatures within each condition, we treated the sequence of $(Q_c, D_c, U_c)$ values as an empirical frontier and focused on three questions: where quality peaks, where product utility peaks, and where higher temperature degrades both. This framing is motivated by decoding research showing that search and sampling procedures often trade semantic precision against exploratory breadth in ways that vary by task and evaluation lens \citep{li2016simple, vijayakumar2016diverse, fan2018hierarchical, su2022contrastive}. It is also consistent with evidence from aligned language models that inference-time diversity is partly shaped by training-time preference optimization, which can compress the effective response distribution even before temperature is applied \citep{ouyang2022training, ziegler2019fine, rafailov2023dpo}. Because the available record remains incomplete for some prompt families and temperature cells, we report all temperature effects conditionally and interpret them conservatively, emphasizing local comparisons and utility-definition sensitivity over universal prescriptions.

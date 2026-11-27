@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation for Prompt-Compression Predictive Control Claims",
+  "research_question": "Under the existing retrieval, reader, and tokenizer pipeline, does a defensibly defined reader-visible length ratio and/or source-overlap preservation metric predict QA regression more reliably than nominal compression ratio, and does that conclusion remain credible after leakage-safe held-out evaluation, uncertainty estimation, and inclusion of one established prompt-compression baseline?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit and Leakage-Safe Predictor Reanalysis",
+      "type": "experiment",
+      "description": "Load existing per-example experiment artifacts and rebuild the predictive analysis at the correct unit of inference. Rename the current main variable to a reader-visible post-tokenization length ratio, add an overlap-based source-preservation metric for extractive/abstractive comparability, group rows by original question/example for train/test splitting, and compute held-out predictive performance with uncertainty. This task directly repairs the inferential and definition blockers without rerunning the full experiment matrix.",
+      "dependencies": [],
+      "inputs": [
+        "Existing per-example outputs from the ARA framework: question/example IDs, dataset split labels if present, method names, requested compression budgets, compressed text, original retrieved context, QA scores, regression-event labels, tokenizer outputs or token counts, and any stored compressor saliency summaries",
+        "Existing paper tables/manifests/logs to confirm which methods and datasets were already evaluated"
+      ],
+      "outputs": [
+        "A unified per-example audit table in CSV/JSONL with columns for original example ID, compressor, requested budget, realized reader-visible length ratio, source-overlap preservation metric, nominal ratio, regression label, QA delta, and any available native saliency score",
+        "Held-out evaluation summary table with adjusted R2 or cross-validated R2 for continuous regression prediction, AUROC/AUPRC/RMSE for event prediction where applicable, grouped split metadata, and bootstrap or paired confidence intervals",
+        "A short manifest JSON documenting artifact coverage, dropped rows, missing fields, and exact split protocol"
+      ],
+      "success_criteria": "The script reproduces a leakage-safe predictive comparison from existing artifacts, emits explicit grouped split metadata, reports uncertainty intervals for all headline metrics, and yields a cleaned table where the renamed length-ratio variable is no longer described as retained source evidence.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script that scans experiment output directories, loads CSV/JSON/NPY/parquet artifacts with pandas, reconstructs per-example records, computes tokenizer-level length ratio and a simple overlap metric such as source-token/span coverage against the original context, performs grouped train/test or grouped bootstrap evaluation by original example ID using sklearn, and saves cleaned tables plus a manifest."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Established-Baseline Budget-Adherence Check",
+      "type": "baseline",
+      "description": "Run or recover one established prompt-compression baseline in the same local pipeline, prioritizing a lightweight method already implemented or cached locally such as Selective Context or LLMLingua. Evaluate only one representative dataset slice and one to two requested budget settings, then quantify budget adherence separately from downstream quality so the paper can distinguish compressor control failure from evidence-selection quality.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing retrieval cache and reader inputs for one representative dataset slice already used in the paper, ideally 200-500 examples",
+        "Local implementation or wrapper for one established baseline already available in the ARA framework or reusable from prior outputs",
+        "Same tokenizer and reader scoring functions used in the original experiments"
+      ],
+      "outputs": [
+        "Per-example baseline result file with requested budget, achieved reader-visible length ratio, overlap metric, QA score delta, and runtime",
+        "Method-level summary table comparing requested versus achieved budget for the baseline and the paper's existing internal methods on the same slice",
+        "A compact control table separating budget-control error from downstream regression"
+      ],
+      "success_criteria": "At least one established external baseline is evaluated or recovered in the same pipeline, and the output clearly shows whether flat performance across budgets is due to poor budget adherence versus genuine robustness.",
+      "estimated_compute": "medium",
+      "code_hint": "Write one script that loads the cached dataset slice, executes the chosen baseline only for a minimal set of conditions or reads prior cached outputs if available, tokenizes original and compressed contexts, computes budget error as absolute difference between requested and achieved length ratio, evaluates QA deltas with existing scoring utilities, and saves a comparison table."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Synthesis Tables and Claim-Bounded Figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final paper-ready tables and figures. Produce one predictor-comparison table with confidence intervals, one budget-adherence figure/table by method, and one claim-bounded summary that marks findings as confirmatory versus descriptive. The output should support narrowing the headline claim to benchmark-conditional guidance if the stronger general claim does not survive.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Cleaned predictor-analysis outputs from task_01",
+        "Baseline and budget-adherence outputs from task_02",
+        "Current paper score tables or section labels for naming consistency"
+      ],
+      "outputs": [
+        "Final CSV tables for the paper: predictor comparison, uncertainty summary, budget-adherence summary, and baseline comparison",
+        "One or two static figures such as scatter/calibration plots and requested-vs-achieved budget plots saved as PNG/PDF",
+        "A machine-readable summary JSON with recommended claim language tags: confirmatory, descriptive, or unsupported for each major claim"
+      ],
+      "success_criteria": "The script generates the final reconciled metrics and figures with no manual post-processing required, and the resulting summary makes it explicit which claims remain supported after the repair.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script that ingests the prior task outputs with pandas, computes final aggregated summaries, draws compact matplotlib/seaborn figures, formats publication-ready tables, and emits a JSON summary that maps each original claim to the repaired evidence status."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "json",
+      "pathlib"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, logs, manifests, and cached retrieval outputs from the current paper",
+      "One representative dataset slice already present locally in prior experiment outputs; only if missing, reuse the smallest public benchmark subset previously used by the paper rather than downloading a new corpus"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

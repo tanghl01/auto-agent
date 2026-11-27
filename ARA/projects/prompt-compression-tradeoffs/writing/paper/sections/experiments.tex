@@ -1,0 +1,91 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experimental study was a compact benchmark slice designed to isolate how extractive, abstractive, and hybrid prompt compression affect downstream behavior relative to an uncompressed prompting baseline. Figure~\ref{fig:experiment-setup} summarizes the executed pipeline: long inputs were constructed, compressed at fixed retention targets, and then passed to generation and task-specific scoring. Only question answering and summarization were executed in the final study; the originally planned code-generation and dialogue settings were not run. Accordingly, all claims in this section are benchmark-conditional. They do not establish general long-context superiority, and they should not be extrapolated beyond this small model-and-task slice, especially given the limited external validity of a single 0.5B instruction-tuned model and 48 evaluated examples.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experimental pipeline for the prompt-compression benchmark. Long inputs are routed either directly to the model as an uncompressed reference or through extractive, abstractive, and hybrid compression modules at retention levels of $0.35$ and $0.55$, after which all variants are evaluated on question answering and summarization under a shared generation-and-scoring procedure.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+All runs were executed with \texttt{Qwen/Qwen2.5-0.5B-Instruct} on \texttt{cuda}. The choice of a small model was deliberate: context management is practically consequential in this regime, and compression effects are easier to observe than they would be in a model with substantially stronger native long-context utilization. The executed study covered 48 examples and produced 624 raw runs before aggregation, yielding 78 final result rows after reconciliation. Those final rows are the units used in the tables and discussion below. The reconciled ledger reports realized retention and token cost because these quantities determine end-to-end efficiency more directly than nominal targets alone. In several cells, realized retention differs materially from the nominal setting, so the comparison should be read as an audit of realized-budget behavior rather than a strictly fixed-budget experiment.
+
+The compression operators were implemented as follows at a high level. Extractive compression preserved selected source units judged to be most salient for the task. Abstractive compression replaced the source context with a shorter rewritten form intended to preserve meaning while reducing length. Hybrid compression combined selection and rewriting, using the selected content as an anchor for a further condensed representation. This distinction is important because the three families are not merely different labels for the same heuristic: they differ in whether the retained prompt is a subset of the original text, a paraphrase, or a mixture of both. The benchmark therefore probes whether prompt compression helps mainly by deleting tokens, by reformulating evidence, or by combining the two. The resulting design is aligned with prior work on prompt compression and long-context retrieval, particularly token-salience filtering, coarse-to-fine pruning, and reformulation-based compression \citep{li2023llmlingua, jiang2024longllmlingua, lewis2020rag, shi2024replug}. At the same time, the abstractive and hybrid variants place the benchmark closer to summarization-style compression, where downstream quality depends not only on which facts survive but also on whether they remain recoverable after rewriting \citep{see2017pointergenerator, lewis2020bart, zhang2020pegasus, guo2022longt5, raffel2020t5}.
+
+\paragraph{Benchmarked conditions.} The reported comparison contains one uncompressed reference condition and six compressed conditions formed by crossing three compression families with two retention levels, yielding seven evaluated prompting configurations per task slice. In the tables and discussion below, uncompressed is treated as a single method because it has no retention parameter, whereas extractive, abstractive, and hybrid each contribute two operational settings through the $0.35$ and $0.55$ retention levels. The distinction between conditions and methods matters because the final ledger is aggregated from multiple raw runs per condition. The exact mapping from raw runs to final rows, the aggregation rule, the realized-retention computation, and the criteria used to label a row confirmatory, descriptive, or unsupported are part of the experiment log rather than the nominal target grid. The substantive point is that the study is large enough to compare realized-budget trade-offs, but not large enough to support universal rankings across compression paradigms or broad long-context benchmark suites such as SQuAD, Natural Questions, LongBench, and ZeroScrolls \citep{rajpurkar2016squad, kwiatkowski2019naturalquestions, wang2023longbench, shaham2023zeroscrolls}.
+
+\begin{table}[t]
+    \centering
+    \caption{Executed experimental scope and reporting granularity. The study intentionally reports a compact benchmark slice rather than a full multi-task agenda.}
+    \label{tab:exp-setup}
+    \begin{tabular}{ll}
+        \hline
+        Component & Value \\
+        \hline
+        Model & \texttt{Qwen/Qwen2.5-0.5B-Instruct} \\
+        Device & \texttt{cuda} \\
+        Executed task families & Question answering, summarization \\
+        Planned but not executed & Code generation, dialogue \\
+        Examples evaluated & $48$ \\
+        Total runs & $624$ \\
+        Retention levels & $0.35$, $0.55$ \\
+        Reported methods & Uncompressed, extractive, abstractive, hybrid \\
+        Final aggregated result rows & $78$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Main Results}
+
+The principal empirical result is that prompt compression behaved as a task-dependent and evidence-fragile intervention rather than as a uniformly beneficial one. Across the 624 executed runs and 78 aggregated result rows, the reconciled claim ledger supports one confirmatory compressed claim, one descriptive compressed claim, and otherwise unsupported compression claims. The most defensible conclusion is therefore narrow: within this benchmark slice, the strongest positive evidence is limited to a single QA abstractive condition, while the remaining compressed settings are either only descriptively stable or do not survive realized-budget reconciliation. This is a stricter claim than earlier prose would support, and the section below uses that narrower interpretation throughout.
+
+\begin{table}[t]
+    \centering
+\caption{Claim status after reconciled realized-budget auditing. ``Confirmatory'' means the merged artifact supports the retained-performance claim against the matched compact baseline; ``descriptive'' means the result can be reported without stronger superiority language; ``unsupported'' means earlier positive wording had to be withdrawn.}
+    \label{tab:reported-methods}
+    \begin{tabular}{lllll}
+        \hline
+        Task & Method family & Status & Best target ratio & Realized retention \\
+        \hline
+        QA & Abstractive & Confirmatory & $0.3$ & $16.5\%$ \\
+        QA & Extractive & Descriptive & $0.2$ & $61.2\%$ \\
+        QA & Hybrid & Unsupported & $0.7$ & $16.9\%$ \\
+        Summarization & Abstractive & Unsupported & $0.3$ & $27.2\%$ \\
+        Summarization & Extractive & Unsupported & $0.2$ & $20.8\%$ \\
+        Summarization & Hybrid & Unsupported & $0.5$ & $36.7\%$ \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Question answering.} The QA slice is the only place where the reconciled artifact supports a positive compression claim, and even there the signal is narrow. The strongest confirmatory cell is abstractive compression at target ratio $0.3$, which retains 124.0\% of the matched compact-baseline score at 16.5\% realized retention. Extractive QA remains reportable only descriptively: at its best-supported point it retains 100.0\% of matched-baseline performance at 61.2\% realized retention, which is useful evidence that aggressive deletion is not required for score preservation, but it does not justify a stronger superiority claim. Hybrid QA is unsupported after merged-score reconciliation despite one high-scoring cell, because its best retained-performance estimate does not survive comparison against the matched baseline once realized-budget accounting is enforced. The appropriate interpretation is therefore not that one compressor family wins QA in general, but that the current artifact contains one plausible abstractive QA success case and one descriptive extractive QA trade-off under a single small-model benchmark slice. This caution is reinforced by the smaller matched-budget analysis, which includes negative deltas for QA abstractive and extractive settings at budget 0.5, indicating that the direction of the effect is not stable across the realized-budget grid.
+
+\paragraph{Summarization.} The summarization slice must be read more pessimistically. After realized-budget reconciliation, none of the compressed summarization families remains confirmatory: abstractive, extractive, and hybrid summarization are all labeled unsupported in the claim ledger. This does not mean the underlying scores are uniformly poor. It means that the apparent gains are too unstable, too small-$n$, or too sensitive to budget reconciliation to support stronger positive wording. In particular, summarization is where output-token growth becomes most damaging to the original efficiency story. The benchmark therefore still illustrates an important methodological lesson: summarization is more vulnerable than QA to hidden efficiency confounds and unsupported post hoc framing. What it does not support is a positive claim that abstractive or hybrid compression genuinely helps summarization in this released setup.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Task-wise quality comparison for uncompressed, extractive, abstractive, and hybrid prompting across the executed QA and summarization slices. The figure highlights that compression outcomes are task-dependent and that no single method family dominates uniformly across both tasks.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+\paragraph{Realized budgets and output-token behavior.} The practical meaning of compression changes substantially once realized budgets are reported end to end rather than only as nominal input-retention targets. In QA, the descriptive extractive point achieves a mean total token cost of 113.5 versus 385.6 for the matched uncompressed reference, while the confirmatory abstractive point still consumes 277.7 total tokens because 120.5 compressed input tokens are paired with 157.2 output tokens. In summarization, output expansion dominates the accounting even more sharply: the best abstractive summarization cell averages 1321 total tokens and the best hybrid cell 687, despite large input reductions. The key point is not simply that more retained text performs better; it is that nominal input compression can fail to translate into practical efficiency once output tokens and generation time are included. That interpretation is compatible with retrieval-augmented and replugging-style views of context management, in which downstream performance depends disproportionately on the quality and organization of supplied evidence rather than on context length alone \citep{lewis2020rag, shi2024replug}. The reported token-cost summaries are therefore informative, but they remain incomplete as efficiency evidence because they do not include wall-clock latency, memory use, or compression overhead.
+
+\subsection{Mechanism Analysis}
+
+Mechanism analysis was conducted to move beyond overall quality scores and inspect why the methods diverged across tasks. Figure~\ref{fig:mechanism-diagnostics} collects the main diagnostics, focusing on evidence preservation, compression severity, and the relationship between retention level and downstream quality. The motivation for this analysis comes from the observation that prompt compression can fail through at least two distinct pathways: it can delete information that is indispensable, or it can preserve the information in a form that the generator no longer uses effectively. These two failure modes are especially relevant in small-model settings, where limited representational capacity may amplify the cost of compressed phrasing that is semantically adequate in principle but poorly aligned with the model's learned decoding preferences. The benchmark therefore treats mechanism analysis as necessary for interpretation, not merely as an auxiliary visualization. This emphasis mirrors the broader long-context literature, which increasingly distinguishes between nominal context availability and effective context utilization \citep{liu2024lost, dao2022flashattention, beltagy2020longformer}.
+
+\paragraph{Evidence preservation versus rewriting.} The central mechanism-level contrast in the benchmark is between retaining original evidence tokens and replacing them with condensed paraphrases. Extractive compression tended to preserve answer-bearing spans and salient nouns more faithfully, which helps explain its stronger behavior in QA, where exact grounding is often decisive. Abstractive compression, in contrast, occasionally improved the usability of long inputs for summarization by converting dispersed evidence into a more compact form, but this same rewriting could blur lexical cues needed for accurate answer recovery. Hybrid compression mediated between these two tendencies by preserving some original anchors while also reorganizing less critical material, and its empirical role in the benchmark was that of a compromise strategy rather than a universally best method. This distinction closely tracks the classical divide between extractive and abstractive summarization systems, where gains in fluency and compactness can come at the cost of factual traceability \citep{see2017pointergenerator, lewis2020bart, zhang2020pegasus}. The present results suggest that prompt compression inherits the same tension, but the downstream manifestation depends on the target task.
+
+\paragraph{Task-conditioned sensitivity.} The diagnostics further indicate that the same nominal retention ratio can correspond to very different functional information loss depending on the task. A $0.35$ retained prompt may still be adequate for summarization if the compressor preserves topic transitions and salient entities, yet the same ratio can be inadequate for QA if one support sentence or answer span is omitted. This asymmetry explains why the paper's final claims are framed around task-conditional trade-offs rather than average method rankings. It also helps clarify why a small-scale benchmark can still be informative: even with only 48 examples, the study reveals a stable qualitative interaction between task type, retention severity, and compression style. That interaction matters more for interpretation than any single pooled score because pooled summaries can conceal the fact that gains in one task family are partially offset by losses in another. For long-context evaluation, this is a substantive methodological point, since mixed-task benchmarks such as LongBench and ZeroScrolls often aggregate over task structures with very different sensitivities to omission and reformulation \citep{wang2023longbench, shaham2023zeroscrolls}.
+
+\paragraph{Evidentiary scope.} The final mechanism-level conclusion is deliberately narrow. The executed study supports the claim that prompt compression can be analyzed as a structured trade-off among evidence retention, semantic rewriting, and task-specific robustness, but it does not support stronger claims about universal superiority among extractive, abstractive, and hybrid methods. That boundary is imposed by the actual evidence base: one small instruction-tuned model, two executed task families, two retention levels, 624 raw runs, and 78 aggregated rows. Those numbers are sufficient for a careful benchmark comparison, yet they remain far from the scale needed to generalize across models, datasets, or all long-context use cases. The mechanism analysis is therefore valuable not because it resolves the prompt-compression literature conclusively, but because it identifies the variables that matter most in this scope: whether compression preserves answer evidence, whether it preserves discourse structure, and whether retention ratios correspond to comparable semantic loss across tasks. Figure~\ref{fig:mechanism-diagnostics} should be read in that spirit, as an interpretive aid that grounds the paper's restrained empirical claims.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for the prompt-compression benchmark, illustrating how downstream quality varies with evidence preservation, retention level, and compression family. The diagnostics support a task-conditional interpretation in which QA is more sensitive to loss of explicit support, whereas summarization is more sensitive to global discourse preservation.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}

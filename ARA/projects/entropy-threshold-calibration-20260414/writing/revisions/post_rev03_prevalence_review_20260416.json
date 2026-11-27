@@ -1,0 +1,109 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is clearly written and does a good job isolating the main conceptual point: target-coverage threshold selection in binary selective prediction is a finite-sample quantile estimation problem, not just a model-ranking problem.",
+    "The fixed-model nested audit is a sensible experimental design choice because it cleanly separates threshold-selection noise from retraining and recalibration noise.",
+    "The practical message is useful and actionable: papers and deployments should report threshold reliability alongside selective risk and realized coverage, especially in small-validation regimes."
+  ],
+  "weaknesses": [
+    "The scientific novelty is limited. Once the threshold is recognized as an order statistic, the Beta-law behavior is largely standard, so the main contribution is closer to an empirical quantification note than a substantial new methodological advance.",
+    "The empirical scope is too narrow for a top-tier conference paper. The strongest evidence comes from five fixed-model tabular settings, with only a small text sensitivity extension, which is not enough to support broader claims about selective prediction practice.",
+    "Important methodological details remain underspecified, including the exact split protocol, the precise definition of the beta-LCB rule, how ties and discrete score distributions are handled, and how much of the reported variability comes from threshold-selection noise versus finite test-set noise.",
+    "The baseline set is weak. A naive quantile and one conservative beta-LCB rule are not sufficient comparisons for a paper about finite-sample threshold calibration; standard finite-sample alternatives and more principled conservative procedures are missing."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is strong in motivation and framing, and the paper does better than many submissions at stating a narrow claim. However, it still reads as if the work is making a broader contribution to selective prediction than the evidence supports. I would state earlier and more explicitly that the paper is primarily an empirical case study on threshold-estimation reliability under fixed target coverage, with limited theoretical novelty and limited modality coverage.",
+    "related_work": "The related work is competent on reject-option learning and calibration, but it underplays the most relevant adjacent literature for the actual contribution: finite-sample confidence procedures for quantiles/order statistics, exact binomial or Clopper-Pearson style bounds, conformal/selective-risk-control methods, and conservative operating-point selection procedures. The paper should also more clearly explain how the proposed beta-LCB baseline differs from or relates to these existing tools.",
+    "method": "This section contains the paper's core idea, but it needs more precision. The Beta statement is exact only under assumptions that may fail in practice, especially with discrete or tied scores from tree models and finite-precision calibrated probabilities. The paper should specify how ties are handled, whether the theory is approximate in the reported settings, the exact formula and interpretation of the beta-LCB rule, and the full train/calibration/selection/test data flow to rule out leakage and ambiguity.",
+    "experiments": "The controlled audits are the strongest part of the paper, but the overall evaluation remains too limited. The exploratory artifact relies on only three seeds, the clean audit covers only five tabular settings, and the text setting is used only for a sensitivity check rather than a full audit. The paper should also report uncertainty for selective risk more systematically, clarify whether finite test-set noise materially affects the empirical coverage intervals, and reconcile experiment accounting with any failed or excluded runs in the released artifact.",
+    "discussion": "The discussion is thoughtful and generally careful, but it occasionally generalizes beyond what is shown. The evidence supports a strong claim about small-sample threshold fitting under fixed models and fixed test distributions; it does not yet support broad statements about high-stakes selective prediction in general, where distribution shift, recalibration drift, and adaptive thresholding may dominate. The limitations paragraph should be expanded in that direction.",
+    "conclusion": "The conclusion is well written and mostly appropriately scoped. Still, it should more explicitly position the paper as an empirical warning and measurement study rather than as a new general-purpose solution. The beta-LCB rule should be framed as a simple proof-of-concept baseline rather than a recommended default unless stronger comparative evidence is added."
+  },
+  "required_changes": [
+    "Specify the threshold-selection pipeline precisely, including split construction, calibration data usage, prevalence-controlled subsampling, tie handling, and the exact beta-LCB computation and interpretation.",
+    "Add stronger finite-sample baselines for conservative thresholding and compare them against the proposed beta-LCB rule.",
+    "Strengthen the empirical evaluation beyond the current narrow tabular case-study scope, or substantially narrow the paper's claims to match that scope.",
+    "Add analysis that separates order-statistic uncertainty from discrete-score effects and finite test-set noise, and report uncertainty for selective risk as well as coverage.",
+    "Reconcile experiment accounting and disclose failed, excluded, or infeasible dataset configurations in the paper and artifact."
+  ],
+  "change_requests": [
+    {
+      "request": "Provide a complete procedural specification of the data pipeline: how train, calibration, threshold-selection, and test splits are formed; whether temperature scaling uses a disjoint split; how prevalence-controlled subsets are sampled; whether sampling is with or without replacement; how ties in entropy are resolved; and the exact formula and guarantee interpretation of the beta-LCB rule.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details are necessary to assess soundness, reproducibility, and whether the reported Beta-law comparison and conservative baseline are being interpreted correctly.",
+      "text_only": true
+    },
+    {
+      "request": "Compare the proposed beta-LCB rule against stronger and more standard finite-sample baselines, such as exact/binomial confidence-bound variants, Wilson or Clopper-Pearson style thresholding, and at least one relevant conformal or selective-risk-control baseline if the paper aims to speak to finite-sample reliability.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "With only a naive plug-in rule and one conservative beta-LCB rule, it is hard to judge whether the proposed mitigation is meaningful or simply one arbitrary conservative heuristic among many.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the clean audit to a meaningfully broader set of settings, ideally including at least one full non-tabular audit and more datasets or model families, rather than limiting the strongest evidence to five tabular fixed-model settings and one text sensitivity table.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current empirical scope is too narrow to support broad conclusions for a top-tier conference submission.",
+      "text_only": false
+    },
+    {
+      "request": "Add a targeted analysis of when the Beta order-statistic theory is exact versus approximate in your experiments, including the effect of discrete/tied scores and the contribution of finite test-set noise to the empirical coverage intervals; also report variability for selective risk with similar care.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's core scientific claim is the match between empirical drift and order-statistic theory, so the conditions under which that match should hold need to be analyzed explicitly.",
+      "text_only": false
+    },
+    {
+      "request": "Tighten the scope claims throughout the paper so that the contribution is consistently presented as a narrow empirical case study on finite-sample threshold fitting, rather than as a general statement about selective prediction deployment or high-stakes abstention.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The evidence is strongest for fixed-model, target-coverage, mostly tabular settings; broader wording risks overstating what has been demonstrated.",
+      "text_only": true
+    },
+    {
+      "request": "Strengthen the related-work discussion around finite-sample quantile inference, conservative coverage control, and conformal/selective-risk-control methods, and situate the beta-LCB baseline relative to those literatures.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "method"
+      ],
+      "rationale": "This would clarify what is actually new here versus what is an application of existing finite-sample statistical tools.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main blocker is that the paper's core observation is interesting but currently too narrow, too lightly benchmarked, and too weakly compared against existing finite-sample alternatives to justify publication at a top-tier venue."
+  }
+}

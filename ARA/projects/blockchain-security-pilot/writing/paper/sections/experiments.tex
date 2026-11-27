@@ -1,0 +1,77 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments evaluate a replay-aware evidence framework on a fixed local corpus of 12 historical DeFi incidents spanning Ethereum, Polygon, EOS, Terra, Sui, and one multi-EVM case, with reported aggregate losses of US\$1{,}230{,}838{,}616. The panel contains seven Ethereum incidents and five non-Ethereum or multi-chain incidents, and it covers five attack families with nontrivial heterogeneity: three flash-loan cases, three reentrancy cases, three oracle-manipulation cases, two contract-bug cases, and one logic-bug case. This design is intentionally incident-centered rather than scanner-centered, because the scientific question is not how many alarms a tool can emit, but how much evidence survives once historical replay is demanded as the strongest admissible support. That distinction is consistent with the broader smart-contract security literature, which separates code-level detection, bounded verification, fuzzing, runtime monitoring, and trace reconstruction as complementary but non-equivalent evidence sources \citep{atzei2017survey, luu2016making, tsankov2018securify, feist2019slither, so2020verismart, permenev2020verx, frank2020ethbmc, jiang2018contractfuzzer, nguyen2020sfuzz, choi2021smartian, torres2021confuzzius, rodler2019sereum, zhang2020txspector}. For DeFi in particular, the dependence of exploit behavior on capital routing, oracle state, and protocol composition makes historically anchored evidence especially important \citep{qin2021flashloans, eskandari2021oracles, xu2023amm, werner2022defi, zhou2023defiattacks, li2022defisurvey}. We therefore treat each incident as an evidence bundle with normalized metadata, artifact-presence indicators, replay-support indicators, and an adjudicated replay outcome, and we restrict confirmatory claims to incidents that remain supported after this full evidence pipeline.
+
+Figure~\ref{fig:experiment-setup} summarizes the pipeline used in the section. The workflow begins with incident normalization and source inventory, then derives normalization completeness and composite quality scores, then classifies each case for replay-readiness, and finally assigns both a binary replay outcome and a graded evidence outcome. The binary baseline is deliberately austere, recording only one success and eleven failures, whereas the graded taxonomy uses the ordered labels sparse, documented-only, RPC-blocked, harness-divergent, and replay-verified to preserve why non-success cases stop short of confirmation. Replay-readiness is evaluated as an operational precondition rather than as proof of correctness, so a case may be replay-ready yet still remain non-confirmatory if execution diverges or archive-state access fails. The panel also retains a separate partial-evidence indicator, allowing us to distinguish the 10 of 12 incidents with some recoverable replay-relevant artifacts from the smaller 3 of 12 subset that are actually replay-ready. Because denominator discipline matters, we do not merge auxiliary scanner-denominator artifacts into these incident-level rates. Separate local validation artifacts preserve a different evidence view with 68 raw alerts collapsing to 17 deduplicated code locations, 4 root-cause families, 8 sampled findings, and 0 replay-validated findings, but those quantities are reported only as provenance context and are not pooled with the 12-incident historical corpus.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for replay-aware DeFi incident evidence analysis. Starting from a fixed 12-incident corpus, the workflow performs incident normalization, evidence inventory, replay-readiness assessment, and graded replay adjudication so that confirmatory claims are reserved for historically supported executions rather than for documentary sufficiency alone.}
+\label{fig:experiment-setup}
+\end{figure}
+
+\subsection{Main Results}
+
+The headline result is that confirmatory replay remains rare even after broad normalization coverage. Euler Finance is the only replay-verified incident, yielding a replay-confirmed rate of \(1/12=0.0833\), with a reported 95\% interval from 0.0149 to 0.3539, whereas the remaining 11 incidents must be reported descriptively. A binary summary therefore records one success and eleven failures, but this binary view is materially under-resolved. Under the graded taxonomy, the same 11 non-success cases separate into 8 documented-only incidents, 1 sparse incident, 1 RPC-blocked incident, and 1 harness-divergent incident, while the full five-level panel consists of 1 sparse, 8 documented-only, 1 RPC-blocked, 1 harness-divergent, and 1 replay-verified case. This refinement increases failure resolution from one bucket to four, raises graded failure entropy from 0.000 to 1.278 bits, and increases the distinct-pair fraction from 0.1667 under the binary scheme to 0.5758 under the graded scheme, an absolute gain of 0.4091. The result is not merely terminological, because the graded taxonomy converts every binary non-success case into a more interpretable evidence statement rather than leaving all negative outcomes collapsed into a single undifferentiated class.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Key experimental results for the 12-incident corpus. Incident-level evidence metrics are kept separate from auxiliary scanner-denominator artifacts.}
+\label{tab:experiment-results}
+\begin{tabular}{p{7.2cm}r}
+\hline
+Measure & Value \\
+\hline
+Incident corpus size & 12 \\
+Reported aggregate loss & US\$1{,}230{,}838{,}616 \\
+Binary replay success count & 1 \\
+Binary replay failure count & 11 \\
+Replay-confirmed rate & 0.0833 \\
+Replay-ready rate & 0.2500 \\
+Partial evidence capture rate & 0.8333 \\
+Documented-only incidents & 8 \\
+Sparse incidents & 1 \\
+RPC-blocked incidents & 1 \\
+Harness-divergent incidents & 1 \\
+Replay-verified incidents & 1 \\
+Binary failure buckets & 1 \\
+Graded failure buckets & 4 \\
+Graded failure entropy & 1.278 bits \\
+Binary distinct-pair fraction & 0.1667 \\
+Graded distinct-pair fraction & 0.5758 \\
+Quality versus readiness Spearman correlation & 0.898 \\
+Completeness versus readiness Spearman correlation & 0.905 \\
+Quality versus graded-outcome Spearman correlation & 0.998 \\
+\hline
+\end{tabular}
+\end{table}
+
+A second result is that replay-readiness is substantially more common than replay confirmation. Exactly 3 of the 12 incidents are classified as replay-ready, giving a readiness rate of 25.0\%, yet only 1 of those 3 reaches confirmatory replay. The remaining two replay-ready cases, Lendf.Me and BonqDAO \& AllianceBlock, remain descriptive despite relatively strong local support: both have normalization completeness ratios of 0.8, replay-support ratios of 0.8889 and 0.7778, and composite quality scores of 0.8963 and 0.8593, respectively, but they still stop short of confirmation for different reasons. By contrast, the eight documented-only cases mostly cluster at completeness 0.7 and quality 0.6778, while the single sparse case, UwU Lend, drops to completeness 0.5 and quality 0.6111. Across the panel, partial evidence capture is common at \(10/12=0.8333\), but executable sufficiency is much rarer, showing that historical incident documentation frequently preserves some useful anchors without preserving enough structure for confirmatory replay. Figure~\ref{fig:quality-by-task} makes this contraction visible by showing how the evidence pool narrows sharply once the analysis moves from normalization and documentary support to replay-readiness and then to replay confirmation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Evidence quality across the experimental pipeline. The figure highlights the gap between broad normalization and partial evidence capture on the one hand, and the much smaller subsets that are replay-ready or replay-confirmed on the other.}
+\label{fig:quality-by-task}
+\end{figure}
+
+A third result is that normalization quality is strongly associated with both replay-readiness and graded outcome, although the association is descriptive rather than causal. The Spearman correlation between normalization quality and replay-readiness is 0.8978, the corresponding correlation between normalization completeness and replay-readiness is 0.9045, and the correlation between normalization quality and graded outcome reaches 0.9975. Ready incidents have mean normalization quality 0.8840, whereas non-ready incidents average 0.6704, for a mean difference of 0.2136 with a bootstrap 95\% interval from 0.1889 to 0.2358. The same pattern appears for completeness, where ready incidents average 0.8000 and non-ready incidents 0.6778, for a mean difference of 0.1222. These gradients are large enough to support a narrow claim that better-normalized incidents are more actionable for replay engineering, but not a stronger claim that normalization quality alone determines replay success. The evidence therefore supports a discipline of graded reporting: normalization helps rank incident preparedness, while replay adjudication determines which of those prepared cases actually sustain confirmatory historical claims.
+
+\subsection{Mechanism Analysis}
+
+The clearest mechanism-level finding is that readiness overstates confirmation because the last step from prepared evidence to historically faithful replay is blocked by heterogeneous execution constraints rather than by a single generic failure mode. Euler Finance, Lendf.Me, and BonqDAO \& AllianceBlock all satisfy the operational readiness threshold, yet only Euler becomes confirmatory. Euler is replay-verified with graded score 4, whereas Lendf.Me terminates as a harness-divergent case with graded score 3 and BonqDAO \& AllianceBlock terminates as an RPC-blocked case with graded score 2. This ordering is methodologically informative because it shows that the framework is not simply relabeling all non-successes as equivalent negatives. A harness-divergent case has already progressed beyond documentary sufficiency and archive binding into executable behavior, whereas an RPC-blocked case is still constrained by historical-state access, and a documented-only case stops much earlier because no replay harness exists at all. That structure matches the intuition in prior smart-contract security work that static or symbolic evidence, runtime behavior, and transaction-level reconstruction occupy different epistemic layers \citep{feist2019slither, so2020verismart, permenev2020verx, rodler2019sereum, zhang2020txspector}.
+
+The second mechanism is that documentary sufficiency is widespread but shallow. Ten incidents retain at least partial replay-relevant evidence, yet eight of those ten still terminate as documented-only, and one more remains sparse, because crucial execution anchors such as runnable harnesses, reproducible fork anchors, transaction hashes, or stable contract-address bundles are missing from the local record. The documented-only cluster is therefore not best interpreted as a set of disproven incidents, but as a set of historically reported incidents for which the evidence ceiling remains descriptive. This distinction matters especially in DeFi, where the same high-level attack family can mask substantial differences in oracle dependencies, liquidity pathways, or AMM state transitions \citep{qin2021flashloans, eskandari2021oracles, xu2023amm, werner2022defi}. It also explains why family labels alone are too weak to serve as the paper’s primary explanatory variable: the panel contains five attack families, but the limiting factor for most incidents is not family identity, it is the absence of executable evidence. The framework consequently treats attack taxonomy as contextual metadata and replay grade as the stronger statement about what the preserved record can actually support.
+
+A third mechanism-level observation is that even the strongest case in the corpus remains deliberately narrow in claim scope. Euler Finance is replay-verified, but its ground-truth status is still recorded as \texttt{partial\_grounding\_only} because the retained local record does not preserve the full trace JSON, token-level balance deltas, or equivalent artifact-level grounding needed for a stronger reconstruction claim. This is why the section reports one confirmatory replay rather than one exhaustively reconstructed exploit. The framework thus narrows both overstatement modes that often appear in incident writing: it prevents documentary cases from being narrated as if they were confirmed replays, and it prevents a successful replay from being narrated as if every supporting artifact were complete. Figure~\ref{fig:mechanism-diagnostics} summarizes these mechanisms by juxtaposing documentary support, sparse support, infrastructure blockage, harness divergence, and replay verification as distinct evidentiary outcomes rather than as a flat success-or-failure partition. The resulting empirical claim is intentionally modest but stronger for that reason: normalization and graded reporting materially improve the interpretability of historical DeFi incident evidence, yet confirmatory replay remains rare and must be distinguished from both documentary sufficiency and operational readiness.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for graded replay outcomes. The figure distinguishes the dominant documentary-only mass from the smaller sparse, RPC-blocked, harness-divergent, and replay-verified categories, showing why replay-readiness and replay confirmation cannot be treated as interchangeable.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

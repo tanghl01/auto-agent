@@ -1,0 +1,214 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies an important and often overlooked distinction: improving a proper scoring rule such as NLL need not improve the confidence ordering used for selective classification.",
+    "The manuscript is unusually candid about its scope, missing cases, lack of fixed-coverage summaries, incomplete upstream provenance, and the fact that the policy operates after probe fitting rather than before calibration.",
+    "Leave-one-dataset-out evaluation is substantially more appropriate than randomly splitting the 1,304 highly dependent transition rows, and excluding dataset identifiers and test metrics from the feature vector is a good leakage-control decision.",
+    "The separation between candidate-transition gates and a one-action-per-case deployment reduction improves the operational relevance of the evaluation.",
+    "Reporting harm rates and oracle-relative regret in addition to mean changes is valuable because binary success counts alone ignore the magnitude of calibration mistakes.",
+    "The feature inventory and calibrator specifications are detailed enough to make the downstream policy concept understandable, and the paper consistently distinguishes the implemented diagonal map from full-matrix Dirichlet calibration in the main text."
+  ],
+  "weaknesses": [
+    "The central comparisons have no uncertainty estimates at the effective unit of generalization. The 652 cases and 1,304 transitions are clustered within only 15 nominal datasets, yet most conclusions are based on case-weighted point estimates. Merely stating that results are dataset-clustered does not replace cluster-aware intervals, paired tests, or fold-level distributions.",
+    "All cases for a dataset share one fixed outer test split. The three resamples only repartition the non-test pool, so they do not measure sensitivity to test-set sampling. Meta-labels and outcome differences within a dataset are consequently evaluated on the same examples and are much more dependent than the reported row counts suggest.",
+    "The LODO grouping may itself be too weak. The mfeat-factors, mfeat-fourier, and mfeat-karhunen tasks are different feature views of the same underlying Multiple Features data. Treating one view as a held-out dataset while training the meta-policy on the other views can inflate apparent task transfer. Dataset-family-grouped validation is needed.",
+    "Many probe features, including calibrated calibration-set NLL and bootstrap delta-NLL summaries, are evaluated on the same observations used to fit the calibrator. The paper does not specify whether bootstrap rounds refit the calibrator or merely resample fixed in-sample predictions. In the latter case, the intervals do not capture fitting uncertainty or optimism and should not be described as evidence about out-of-sample calibration benefit.",
+    "The training objective and deployed action are misaligned. The logistic model predicts hard candidate-versus-raw labels, while deployment compares class-weighted binary-model scores across two candidates. Those scores need not be calibrated or comparable, and the selected candidate need not minimize NLL, AURC, or joint regret. No direct three-action classifier, utility regression, cost-sensitive selector, or pairwise ranking baseline is evaluated.",
+    "The rule baseline is not a sufficiently strong control for a post-fit selector with 48 descriptors. Important simple baselines are missing, including selecting the action with the best calibration-split metric, cross-fitted validation selection, and a direct regularized three-action policy.",
+    "AURC changes are not decomposed into changes in classification error and changes in confidence ranking. This is particularly important for the diagonal Dirichlet-style map, which can change the top-1 prediction. Accuracy, excess AURC or another error-adjusted ranking measure, and tie-handling sensitivity should be reported before rank distortion is offered as the mechanism.",
+    "The AURC effects are extremely small, but the manuscript provides neither uncertainty intervals nor practical-equivalence thresholds. Harm rates also count arbitrarily small positive differences as failures, with no stated numerical tolerance or distribution of harm magnitudes.",
+    "The 23 missing cases are concentrated in later-fraction MNIST runs, yet there is no complete-case sensitivity analysis, matched-grid analysis, exclusion analysis, or bound on how the missing outcomes could change the policy ranking.",
+    "The mechanism analysis pools strongly dependent rows and reports marginal correlations among heavily confounded quantities such as calibration size, fraction, dataset size, model family, and class support. Logistic coefficients from correlated and scaled features are interpreted without fold-to-fold stability, uncertainty, or a clear statement of how coefficients from 15 different LODO fits were combined.",
+    "Upstream base-model preprocessing, hyperparameters, versions, and training provenance are unavailable. This prevents independent reproduction of the benchmark and makes it difficult to determine whether the observed effects arise from calibration or from particular undocumented base-model pipelines.",
+    "The second calibrator is a custom diagonal log-probability transformation optimized for only 40 fixed learning-rate steps without convergence diagnostics. This is not the full Dirichlet method suggested by some terminology, and an under-optimized implementation could unfairly affect both the baseline comparison and policy labels.",
+    "The empirical breadth and methodological novelty are limited for a top-tier venue: there are only 15 mostly classical tasks, three undocumented base-model artifact families, two calibrators, and two small meta-models. The principal contribution is currently an exploratory benchmark observation rather than a broadly validated selection method."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, and the distinction between probability fidelity and selective ranking is well stated. The contribution list should more sharply distinguish the scientific contribution from procedural choices such as testing two classifiers or separating metric-specific oracles. It should also state up front that evaluation uses one fixed outer test split per dataset and that the effective number of independent task clusters is at most 15. The phrase \"small calibration splits\" is too broad when some calibration sets contain thousands of examples; define the intended small-data regime using per-class support. Position the contribution more directly against post-hoc model selection, algorithm selection, and validation-based calibrator selection.",
+    "related_work": "The discussion of classical calibration and selective classification is competent but does not adequately cover the nearest methodological comparisons: meta-learning for algorithm or calibrator selection, validation-based model selection under small samples, cost-sensitive policy learning, risk-controlling selective prediction, and excess-AURC or error-normalized evaluation. The paper should explain what is new relative to simply treating raw, temperature, and diagonal vector scaling as three models selected by validation. It should also use precise terminology for diagonal/vector scaling versus full Dirichlet calibration.",
+    "method": "Clarify the split construction with pseudocode and exact counts: whether the original 20 percent calibration partition is returned to the 80 percent non-test pool, whether the base learner is retrained for every fraction and resample, and which random seeds govern each stage. Specify preprocessing, clipping of zero probabilities before taking logarithms, optimization gradients, convergence checks, probability renormalization, and all AURC tie-breaking rules. Explain exactly how bootstrap features are constructed and whether calibrators are refit in every bootstrap sample. Remove the semantically arbitrary resample index from the feature set or justify it through an ablation. Most importantly, align the learning target with deployment by evaluating a direct three-action or regret-prediction formulation rather than relying only on two hard binary gates and incomparable class-weighted scores.",
+    "experiments": "The point estimates are interesting but insufficient for the claims made. Report per-dataset paired results, dataset-macro averages, cluster-aware uncertainty intervals, and sensitivity to alternative outer splits. Re-run LODO with related mfeat views grouped together. Complete or stress-test the missing MNIST cells. Add direct validation-selection and three-action policy baselines. For selective performance, report top-1 error, AURC and excess AURC, harm magnitudes, numerical tolerances, risk at representative coverage levels if predictions are available, and tie sensitivity. Table 1 should split the NLL oracle and AURC oracle because the current single \"Oracle selector\" row combines metric-specific optima that need not be attainable by one action. Hyperparameter and threshold sensitivity for the logistic gate is also needed, particularly because balanced class weights make its nominal probabilities unsuitable for direct interpretation.",
+    "discussion": "The limitations discussion is commendably candid, but several statements remain stronger than the evidence. Marginal pooled correlations do not establish that the disagreement is \"structured\" independently of dataset, fraction, or model confounding, and the current analysis cannot say that the listed conditions are precisely where universal calibration becomes unreliable. Likewise, \"bounded regret\" should be replaced by \"observed empirical regret\" because no bound is derived. The practical relevance of AURC changes should be discussed using intervals, harm magnitudes, and operating-point results rather than signs alone.",
+    "conclusion": "The conclusion accurately avoids a universal calibration claim, but even the benchmark-conditional policy conclusion remains premature without clustered uncertainty, stronger deployment-shaped baselines, and robustness to outer splits and related-dataset grouping. It should consistently call the second method a diagonal Dirichlet-style or vector-scaling calibrator and avoid suggesting that logistic regression is established as the strongest compact policy beyond the two fixed specifications tested."
+  },
+  "required_changes": [
+    "Provide dataset-level paired results and cluster-aware uncertainty for every central policy comparison, including dataset-macro estimates rather than relying on 652 case-weighted point estimates.",
+    "Evaluate robustness across repeated outer train/test splits and use dataset-family-grouped holdouts for the related mfeat views.",
+    "Replace or validate in-sample probe diagnostics with cross-fitted or otherwise optimism-corrected estimates, and document whether bootstrap rounds refit the calibrator.",
+    "Add strong deployment-matched baselines, including direct calibration-split selection and a direct three-action classifier, utility regressor, or regret-sensitive selector.",
+    "Decompose AURC changes into classification-error and ranking effects, report accuracy and excess AURC, define tie handling and harm tolerances, and provide fixed-coverage results where predictions permit recomputation.",
+    "Resolve the concentrated MNIST missingness or report matched-grid, exclusion, and worst-case sensitivity analyses.",
+    "Release or reconstruct the complete upstream training and preprocessing ledger and provide convergence diagnostics for the diagonal calibrator.",
+    "Revise the mechanism claims using within-dataset or multilevel analyses, feature ablations, and fold-level coefficient stability, or explicitly present them only as exploratory correlations."
+  ],
+  "change_requests": [
+    {
+      "request": "Report per-dataset policy effects, equal-weight dataset-macro means, fold-level distributions, and paired cluster-aware confidence intervals for the differences between the logistic policy, tree, raw, and unconditional calibrators.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The effective generalization units are datasets, not transition rows. Without cluster-aware uncertainty, the apparent advantages may be driven by a few tasks and the claimed ordering of policies is unsupported.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the experiment over multiple outer train/test splits and evaluate leave-one-dataset-family-out folds that hold all mfeat views out together.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A single shared test split does not quantify sampling variability, and training on sibling views of the held-out Multiple Features data weakens the intended out-of-task evaluation.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute probe-fit diagnostics using cross-fitting, nested validation, or an out-of-bag bootstrap that refits the calibrator, and compare them with the current in-sample diagnostics.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Diagnostics evaluated on the calibrator's fitting observations are optimistic, while a fixed-prediction bootstrap does not measure calibrator-estimation uncertainty. This issue directly affects the policy's main inputs.",
+      "text_only": false
+    },
+    {
+      "request": "Add a simple calibration-split action selector, a cross-fitted validation selector, and a direct three-action or regret-regression policy baseline with all thresholds selected inside each training fold.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current binary-gate reduction does not optimize the deployed three-action decision, and the rule baseline does not establish that the 48-feature meta-policy improves over ordinary validation-based model selection.",
+      "text_only": false
+    },
+    {
+      "request": "Report raw and calibrated top-1 error, excess AURC or an equivalent error-adjusted ranking measure, representative fixed-coverage risks, tie-handling sensitivity, and quantiles of harm magnitude.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "For a calibrator that can alter predictions, raw AURC conflates accuracy and ranking. The very small observed changes could also depend on ties or numerical noise and cannot be interpreted from sign frequencies alone.",
+      "text_only": false
+    },
+    {
+      "request": "Recover the 23 missing MNIST cases or provide analyses excluding MNIST, restricting every task to the common complete fraction-model-resample grid, and bounding conclusions under adverse missing outcomes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The missingness is concentrated in a specific large-data and later-fraction regime, so complete-case averages may be systematically biased.",
+      "text_only": false
+    },
+    {
+      "request": "Provide executable preprocessing and base-model training specifications, software versions, probability-clipping rules, seeds, and optimization/convergence records for both calibrators.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The downstream artifact analysis may be repeatable, but the scientific experiment is not independently reproducible without the upstream prediction-generation pipeline and evidence that the custom diagonal optimizer reached adequate solutions.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the pooled mechanism correlations with within-dataset or multilevel estimates, report uncertainty and LODO stability, and add feature-group ablations that remove resample identifiers and post-fit diagnostics.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current correlations and coefficients are confounded, dependent, and unstable under collinearity, so they do not yet support the proposed explanation of AURC harm.",
+      "text_only": false
+    },
+    {
+      "request": "Split the displayed oracle into separate NLL-oracle and AURC-oracle rows and replace phrases such as \"bounded regret\" with explicitly empirical language.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current oracle row combines two metric-specific optima that may not correspond to one realizable action, and the manuscript provides no theoretical regret bound.",
+      "text_only": true
+    },
+    {
+      "request": "Consistently name the second method as a diagonal Dirichlet-style or vector-scaling calibrator, including in the abstract and tables, and narrow claims to the two implemented transforms.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The implemented diagonal map is materially less expressive than full Dirichlet calibration, so terminology and scope should not imply evaluation of the full family.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the comparison with prior work on validation-based calibrator selection, algorithm-selection meta-learning, cost-sensitive policy learning, risk-controlling selective prediction, and excess-AURC evaluation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The present related-work discussion does not establish novelty relative to treating the three actions as ordinary models selected using held-out validation evidence.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The empirical question is worthwhile, the manuscript is clear, and the cautious framing is appreciated. However, the main policy advantage is currently supported only by dependent point estimates from one outer split, with potentially related datasets crossing LODO folds, in-sample probe diagnostics, an objective-mismatched deployment reduction, missing strong baselines, concentrated missing outcomes, and incomplete reproducibility. These are central scientific issues rather than presentation defects, while the scope and novelty are modest for a selective top-tier venue.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The paper could become a useful benchmark study if the authors add cluster-aware inference, repeated and family-grouped validation, deployment-matched baselines, optimism-corrected probe diagnostics, AURC decomposition, missingness sensitivity, and reproducible model provenance. These repairs are substantial but remain aligned with the existing research question and do not require replacing the core premise.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central selector comparison lacks independent task-level uncertainty and robust outer validation, and it is not yet supported against deployment-matched baselines or reproducible calibration and base-model pipelines."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

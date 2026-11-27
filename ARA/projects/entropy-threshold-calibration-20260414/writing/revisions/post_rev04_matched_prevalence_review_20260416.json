@@ -1,0 +1,119 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is unusually clear about its intended scope, and the writing does a good job separating the broad exploratory artifact from the cleaner fixed-model audit.",
+    "The fixed-model quantile audit is the strongest part of the submission: it isolates threshold-selection noise cleanly and shows a convincing match between realized coverage drift and the Beta order-statistic prediction.",
+    "The comparison among naive, Wilson, exact Clopper-Pearson, and DKW operating rules is practically useful and makes the undercoverage-versus-conservatism trade-off concrete.",
+    "The paper raises an operationally relevant point that many selective prediction papers under-report: realized deployment behavior depends on the statistical reliability of the threshold-fitting procedure, not only on oracle risk-coverage curves."
+  ],
+  "weaknesses": [
+    "The central phenomenon is conceptually close to standard finite-sample quantile/order-statistic uncertainty, so the novelty is limited unless the paper either broadens the evidence substantially or sharpens the theoretical contribution beyond a case study.",
+    "The evidence base is too narrow to support several of the paper's more general procedural claims: most results are on entropy thresholds, binary target-coverage selection, a small number of tabular settings, and one frozen text model.",
+    "The experimental narrative still mixes confounded and clean settings, and the exploratory artifact uses only three seeds while some dataset/configuration exclusions are not transparently integrated into the paper's main presentation.",
+    "The paper does not sufficiently position itself against adjacent finite-sample reliability frameworks such as conformal or selective-risk-control style methods, so it is unclear how much of the practical gap is genuinely unaddressed by existing approaches."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is well written and motivates the problem clearly, but it should sharpen the exact scope earlier and more aggressively. The current framing sometimes implies a broader gap in selective prediction than the evidence supports. In particular, the paper's strongest evidence is about binary target-coverage thresholding with a fixed score function, not selective prediction writ large. I recommend explicitly stating in the opening pages that the contribution is a narrow empirical and methodological audit of finite-sample threshold fitting, and clarifying why this is not already subsumed by standard quantile uncertainty arguments or existing finite-sample control frameworks.",
+    "related_work": "This section is competent but still under-positioned relative to the most relevant neighboring literature. The discussion of conformal viewpoints is brief and somewhat dismissive given how central finite-sample coverage control is to the paper's motivation. The paper should more clearly distinguish three notions: class-probability calibration, retained-fraction targeting, and coverage/error guarantees for prediction sets or selective risk. It would also help to explain more explicitly what is novel here relative to standard confidence bounds for binomial proportions and empirical CDFs, since Wilson/Clopper-Pearson/DKW are classical tools rather than new selective-prediction methods.",
+    "method": "The method section has the right core idea, but several assumptions should be made more explicit. The Beta-law argument needs a concise formal derivation under the exact assumptions used in the audit: fixed fitted model and calibrator, i.i.d. threshold-selection subset, continuous score CDF, and the mapping from the chosen order statistic to realized population coverage. The discussion of ties is helpful, but it would be clearer to state how often ties arise in each modality and how they affect the theoretical approximation. The paper should also be more precise about the training and calibration pipeline for each model family, and about the implications of sampling threshold-selection subsets without replacement from a fixed pool rather than from the population.",
+    "experiments": "This is the most important section and also where the paper still falls short of top-tier standards. The clean audit is genuinely useful and should be the primary empirical centerpiece, but the current narrative still gives substantial weight to the more confounded exploratory artifact. The paper needs fuller reporting of uncertainty for the cross-setting averages, clearer disclosure of included and excluded datasets/configurations, and more transparent accounting for the failed or omitted settings in the larger artifact. More importantly, the empirical basis for the non-entropy or broader procedural takeaways is weak: adding at least one additional uncertainty score or a broader set of non-tabular settings would materially strengthen the claim that the phenomenon is not specific to this exact entropy-based setup.",
+    "discussion": "The discussion is thoughtful and generally appropriately cautious, but it still extrapolates beyond the evidence at several points. Statements about deployment, prevalence, and threshold reliability are directionally reasonable, yet they should be tied more explicitly to the limited setting actually tested. The paper would benefit from a more concrete statement of when the simple order-statistic view is already sufficient, when conservative LCB rules are appropriate, and when more ambitious alternatives would be needed. I also suggest adding a clearer comparison between the practical utility of the paper's proposed reporting recommendations and existing selective-prediction evaluation conventions.",
+    "conclusion": "The conclusion is concise and well aligned with the main message, but it still slightly over-generalizes from a narrow case study. It should end with a more explicit statement that the paper does not establish a new broadly applicable selective-prediction method, nor a universal characterization of threshold instability across scores, tasks, or distribution shift. The strongest supported takeaway is that in the tested binary target-coverage setting, small validation sets can induce predictable and operationally meaningful threshold noise that should be reported and, where needed, mitigated."
+  },
+  "required_changes": [
+    "Narrow the title/abstract/introduction claims so they match the actual evidence, or add experiments that support broader procedural claims beyond entropy-based binary target-coverage thresholding.",
+    "Make the theoretical assumptions behind the Beta/order-statistic interpretation explicit, including the role of fixed models, continuity assumptions, tie handling, and without-replacement subset sampling.",
+    "Rework the experiments so the clean fixed-model audit is the main evidentiary core, with the exploratory prevalence artifact clearly labeled as secondary and partially confounded evidence.",
+    "Add more complete experimental reporting: uncertainty on aggregate numbers, full accounting of included and excluded datasets/configurations, and clearer disclosure of any failed runs in the larger artifact.",
+    "Broaden the empirical evidence with at least one stronger relevance check, such as an additional uncertainty score, an additional non-tabular setting, or a directly relevant finite-sample baseline from adjacent literature."
+  ],
+  "change_requests": [
+    {
+      "request": "Tighten the title, abstract, and framing claims so they explicitly state that the paper studies entropy-based binary target-coverage threshold fitting as a narrow finite-sample case study, unless broader supporting evidence is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Several claims are broader than the evidence. The current experiments mainly justify a narrow statement about one thresholding setup, not selective prediction in general.",
+      "text_only": true
+    },
+    {
+      "request": "Add a concise formal derivation or proposition showing why the selected threshold induces a Beta-distributed realized coverage under the clean audit assumptions, and clearly state where that approximation breaks under ties or finite-pool resampling.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The paper's main scientific claim depends on this mapping, and top-tier readers will want the assumptions and limits of the argument stated precisely rather than informally.",
+      "text_only": true
+    },
+    {
+      "request": "Reorganize the experimental section so the fixed-model six-setting audit is presented as the primary identification strategy, and explicitly demote the Adult-centered exploratory prevalence manipulations to secondary stress tests.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current ordering gives too much prominence to confounded evidence and makes it harder to see what is cleanly established versus what is exploratory.",
+      "text_only": false
+    },
+    {
+      "request": "Report uncertainty for the cross-setting summaries and probabilities, and provide a complete accounting of all included, excluded, and failed dataset/configuration cells in the exploratory artifact.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Aggregate averages across six settings are currently presented without enough statistical context, and transparency about exclusions is necessary for reproducibility and fair interpretation.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one broader relevance check by repeating the clean audit with an additional uncertainty score such as margin or max-probability, or with an additional non-tabular setting beyond the single frozen text model.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The paper repeatedly suggests the phenomenon is procedural rather than entropy-specific, but the current evidence base is too narrow to support that generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Include a comparison to at least one directly relevant finite-sample abstention/control baseline from adjacent literature, or explicitly justify why such methods are not comparable in this setting.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The paper currently compares only rank-shifted confidence-bound rules. A stronger baseline would help readers assess whether the practical problem is already addressed by nearby finite-sample control methods.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify in the discussion that prevalence-controlled threshold-selection subsets create score-distribution mismatch rather than isolating pure quantile noise, and ensure that all downstream interpretations reflect this distinction consistently.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "This distinction is mentioned, but not consistently enforced; it affects how readers interpret the strongest prevalence-related failures.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is clearly written and has a useful narrow empirical point, but the contribution is too limited and the current evidence too narrow/confounded to justify a top-tier conference paper without stronger positioning and additional validation."
+  }
+}

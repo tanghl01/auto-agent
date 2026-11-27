@@ -1,0 +1,225 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about attrition, failed pipeline stages, noncommensurate controls, missing judge metadata, and the distinction between raw logged rows and paired problem-level observations.",
+    "The emphasis on manifest-based split enforcement, provenance, deduplication, explicit overlap sets, and survivorship-aware reporting addresses an important reproducibility problem in automated scientific ideation.",
+    "The paper appropriately avoids claiming that mechanism-filtered retrieval has been empirically validated and generally frames the work as an audit case study.",
+    "The proposed distinction between topical similarity and mechanism-sensitive reuse of failed experiments is conceptually useful and could motivate a stronger controlled benchmark.",
+    "The manuscript clearly defines the intended retrieval score, evidence budgets, condition labels, and principal paired estimand."
+  ],
+  "weaknesses": [
+    "The central empirical record is internally inconsistent. The manuscript repeatedly states that the mechanism-sensitive M-versus-B comparison contains 20 paired problems, whereas the supplied result summary describes the same reported mean differences and adjusted p-values as arising from a shared 41-problem set. This discrepancy directly affects the principal estimand and its uncertainty.",
+    "The novelty result is assigned to inconsistent conditions. The manuscript table labels the 0.0660 novelty difference as M versus R, while the supporting result artifact describes it as the non-mechanistic, topic-matched baseline versus random failures. The surrounding prose alternates between these interpretations. Consequently, the only statistically positive result cannot currently be attributed to a well-defined intervention.",
+    "No complete problem-by-condition accounting is reported. Counts of reconstructed cells, exclusions by reason, duplicate resolution, rerun precedence, and overlap sizes for all contrasts are absent, making the claimed reconstruction impossible to audit from the paper.",
+    "The judging procedure is insufficiently specified to support scientific inference. Judge identity and version, rubric prompts, ordering, randomization, blinding, replication, aggregation, and reliability are unavailable. Scores may therefore reflect uncontrolled evaluator or presentation effects.",
+    "The statistical analysis is incomplete. The main M-versus-B effects have no confidence intervals, standard errors, test names, effect-size definitions, distributional diagnostics, or raw paired differences. It is unclear whether the reported p-values are raw or multiplicity-adjusted. Reporting p = 0.0 in an artifact and less than 0.001 in the manuscript also requires reconciliation.",
+    "The random-failure control is not a valid causal baseline for the claimed retrieval comparison because it contains zero structured failure records and relies on abstract fallback parsing. Retrieval strategy, evidence representation, input quality, and possibly prompt content are all confounded.",
+    "The mechanism score is not adequately operationalized for reproduction. The lexical-overlap function, synonym map, extraction prompts or model, canonicalization rules, dense encoder, preprocessing, and tie-breaking procedure are unspecified.",
+    "The choice of lambda = 0.6 is asserted to be fixed but is not motivated, preregistered, or accompanied by sensitivity analysis. With only three retrieved failures, small ranking changes could materially alter prompts and outputs.",
+    "The claim that the 41 test problems were held out before prompt writing and retrieval-policy design is not substantiated by dated manifests, immutable hashes, or a documented development chronology.",
+    "The work provides little evidence that retrieved failures actually affect generated ideas through the proposed mechanism. There are no retrieval-quality annotations, manipulation checks, prompt examples, qualitative error analysis, or analysis relating mechanism overlap to downstream scores.",
+    "The related-work section is broad but shallow and omits important treatment of case-based reasoning, negative transfer, learning from failed experiments, retrieval evaluation, LLM-as-judge reliability, and contemporary scientific-idea evaluation.",
+    "The empirical contribution is too limited for a top-tier conference: the only defensible paired comparison is small, apparently null, and potentially misreported, while the positive contrast uses a degraded control."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation around survivorship bias and negative evidence is compelling, and the bounded framing is responsible. However, the three contributions still overstate what has been demonstrated. In particular, the paper does not yet establish that mechanism-filtered retrieval is a practical way to repurpose failures; it specifies one heuristic and obtains no clear benefit. Recast the first contribution as a proposed operationalization and the third as an audit finding. The introduction should state the primary hypothesis, outcome, and confirmatory contrast unambiguously, distinguish M-versus-B from B-versus-R, and avoid saying the split predates policy design unless that chronology is verifiable.",
+    "related_work": "The section currently reads as a high-level narrative rather than a discriminating comparison. Add work on case-based reasoning and episodic reuse, negative transfer and contrastive evidence, failed-experiment databases, retrieval-quality evaluation, and reliability of model-based judging. A compact comparison should identify whether prior work retrieves failures, structures failure mechanisms, evaluates held-out transfer, uses commensurate controls, and releases auditable provenance. Claims about experimental databases and human-in-the-loop systems also need specific citations.",
+    "preliminaries": "The method and experimental setup provide useful notation, but key definitions remain underspecified. Define the exact score scale and whether each metric is computed per idea, per judge, or after aggregation. Specify how three ideas per problem become one problem-condition value, how reruns and duplicates are selected or combined, and how missing or malformed rows are handled. Provide the complete condition matrix and all pairwise overlap counts. Resolve whether M-versus-B has 20 or 41 paired problems and whether the novelty contrast is M-versus-R or B-versus-R.",
+    "proof": "There is no mathematical proof, and none is required for this empirical case study. The analogous evidentiary burden is a reproducible chain from raw rows to estimands. That chain is currently incomplete: the paper needs executable reconstruction logic or sufficiently detailed pseudocode, row-level inclusion flags, deduplication rules, exact statistical tests, and outputs that reproduce every table entry.",
+    "formalization": "The overlap-set formalization is a good start but does not by itself address selection bias or define the intervention precisely. Formalize the generation-level and judge-level indices before aggregation, the duplicate/rerun operator, the missingness process, and the exact estimands for every reported comparison. The composite mechanism score also needs exact definitions for field extraction, lexical overlap, synonym normalization, embeddings, and ranking ties. Clarify whether the reported inference is conditional on observed complete cases or intended to generalize to all 41 held-out problems.",
+    "sharpness": "The limitations are honestly discussed, but the manuscript should sharpen its contribution further. At present, the strongest supported result is that incomplete archival pipelines can make retrieval-condition comparisons non-identifiable or noncommensurate. The positive novelty claim should be withheld until its condition label and denominator are reconciled. Add concrete worked examples showing reconstructed failure records, retrieved items under B and M, generated ideas, and judge outputs. Clearly separate protocol feasibility, descriptive observations, and confirmatory claims.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconcile the principal sample size discrepancy: establish from row-level artifacts whether M-versus-B uses 20 or 41 paired problems, correct every occurrence, and regenerate all associated estimates.",
+    "Resolve the condition-label discrepancy for the 0.0660 novelty result. Report whether it is B-versus-R or M-versus-R and ensure the table, prose, estimand, and supporting artifacts agree.",
+    "Provide a full problem-by-condition coverage table, an attrition flow with mutually exclusive exclusion reasons, all contrast-specific overlap counts, and explicit rerun/deduplication rules.",
+    "Recompute the main comparisons with paired effect estimates, 95% confidence intervals, exact test identities, multiplicity policy, and transparent reporting of p-values. Include a sensitivity analysis to influential problems and reasonable alternative paired procedures.",
+    "Document the complete judging pipeline, including judge model or human-rater information, rubric and prompts, randomization and blinding, repetitions, aggregation, and reliability. If these records do not exist, rerun evaluation under a documented protocol.",
+    "Construct a commensurate random or within-topic control using the same structured fields, evidence budget, compression template, and artifact quality as B and M. Do not use the current fallback control for causal claims.",
+    "Specify all retrieval implementation details needed for reproduction, including extraction prompts or algorithms, canonicalization resources, field-overlap formula, encoder and version, preprocessing, tie-breaking, and fixed-parameter provenance.",
+    "Report sensitivity to lambda and retrieval budget, together with retrieval-level diagnostics showing that M changes rankings in the intended direction and that mechanism compatibility is meaningfully different across conditions.",
+    "Characterize the 21 held-out problems excluded from the claimed strict set and analyze whether inclusion is associated with topic, text length, failure-pool size, or difficulty.",
+    "Revise the title, abstract, introduction, results, and conclusion so that protocol contributions are separated from empirical efficacy claims and no positive topic-matching conclusion is presented as established using the degraded control."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconstruct and publish the exact problem-level condition matrix, exclusion ledger, duplicate/rerun decisions, and contrast-specific overlap counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The principal denominator is inconsistent across the manuscript and supplied artifacts, so the inferential sample cannot currently be verified.",
+      "text_only": false
+    },
+    {
+      "request": "Correctly identify and recompute the positive novelty contrast, ensuring that B, M, and R labels are consistent across artifacts, tables, equations, and prose.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The paper's only positive quantitative result is presently attributed to conflicting experimental conditions.",
+      "text_only": false
+    },
+    {
+      "request": "Run and report complete paired statistical analyses for all primary outcomes, including effect sizes, confidence intervals, exact tests, multiplicity handling, raw paired plots, and influence or leave-one-problem-out sensitivity.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "P-values without uncertainty estimates or test definitions are insufficient, especially with a small and selected paired sample.",
+      "text_only": false
+    },
+    {
+      "request": "Create a commensurate random-failure or random-within-topic baseline using structured failure records and the same compression and prompt pipeline as the proposed conditions.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current R condition confounds retrieval selection with missing structure and fallback parsing, preventing interpretation of the novelty difference.",
+      "text_only": false
+    },
+    {
+      "request": "Rerun judging with fully recorded judge metadata, randomized and blinded presentation, repeated evaluations, and an agreement or reliability analysis.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current score-generation process is undocumented at precisely the points that determine bias, variance, and reproducibility.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate retrieval fidelity through manual or independently judged annotations of topic relevance, mechanism compatibility, and failure-mode relevance for items retrieved by B and M.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without validating the heuristic mechanism signal, a null downstream result cannot distinguish an ineffective concept from an ineffective implementation.",
+      "text_only": false
+    },
+    {
+      "request": "Add sensitivity analyses over lambda, retrieval budget, synonym mapping, and alternative overlap definitions.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported method depends on unvalidated fixed choices that may substantially alter the top-three retrieved items.",
+      "text_only": false
+    },
+    {
+      "request": "Add a figure showing condition coverage and attrition by problem, with separate counts for provenance failure, missing generation, missing score, duplicate conflict, and unavailable structured evidence.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current pipeline diagram repeats headline counts but does not expose the missingness pattern that governs inference.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the contributions and empirical claims as an audit of identifiability and reconstruction, explicitly labeling the positive control contrast as descriptive until a commensurate baseline exists.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence does not establish that topic matching causes a novelty gain or that the proposed mechanism-filtered method is practically effective.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the literature review with specific comparisons to case-based reasoning, negative transfer, failed-experiment repositories, retrieval evaluation, and LLM-as-judge reliability.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The positioning is currently too general to establish what is technically novel about the protocol.",
+      "text_only": true
+    },
+    {
+      "request": "Provide exact implementation details for extraction, canonicalization, lexical overlap, embeddings, normalization, ranking ties, generation prompts, and score aggregation.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The equations are not reproducible without the concrete algorithms and model configurations that instantiate them.",
+      "text_only": true
+    },
+    {
+      "request": "Add several end-to-end qualitative examples containing the source problem, B and M retrieval sets, structured failure summaries, generated ideas, and judge rationales.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Examples are needed to assess whether the proposed mechanism matching behaves as intended and to diagnose the null quantitative result.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The audit-oriented framing is promising, but the submission does not yet provide a scientifically reliable empirical result. Its principal denominator conflicts with the supplied evidence, its only positive result is assigned to inconsistent conditions, the random control is noncommensurate, and the judging and statistical procedures are insufficiently documented. These problems undermine the central evidence chain and require substantial new analysis, baseline construction, and likely rerunning of evaluation.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt study could become valuable as a reproducibility and benchmark paper, but the required work goes beyond ordinary revision. The authors must reconstruct and validate the dataset, resolve conflicting condition labels and denominators, introduce commensurate controls, document or rerun judging, validate mechanism retrieval, and repeat the statistical analysis. Those changes warrant a new full review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main denominators and condition labels conflict with the supporting artifacts, while noncommensurate controls and undocumented judging prevent reliable inference."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

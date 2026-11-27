@@ -1,0 +1,53 @@
+{
+  "schema_version": "ara.deepening-protocol.v1",
+  "paper_id": "20260514csblockchain0002",
+  "project_slug": "blockchain-incident-readiness-20260514",
+  "protocol_date": "2026-08-20",
+  "status": "draft",
+  "research_question": "Can independently reconciled incident identities and executable replay evidence support a reliable DeFi incident-readiness assessment across protocols and chains?",
+  "primary_hypotheses": [
+    {
+      "id": "H1",
+      "statement": "After identity reconciliation, the proposed provenance fields predict whether an incident can be independently replayed better than completeness-only baselines.",
+      "falsifier": "The locked predictive comparison is non-positive or depends on unresolved incident identity conflicts."
+    },
+    {
+      "id": "H2",
+      "statement": "A protocol- and chain-held-out readiness measure remains calibrated against executable replay outcomes.",
+      "falsifier": "Held-out calibration fails or replay labels cannot be reproduced."
+    }
+  ],
+  "primary_metrics": [
+    "incident_identity_reconciliation_rate",
+    "independent_replay_success_rate",
+    "held_out_replay_calibration_error"
+  ],
+  "data_plan": {
+    "status": "identity_reconciliation_only",
+    "minimum_reconciled_incidents": 100,
+    "minimum_independent_replay_attempts": 20,
+    "requires_transaction_or_postmortem_identity": true,
+    "readiness_scoring_locked_until_identity_freeze": true
+  },
+  "split_plan": {
+    "status": "not_materialized",
+    "partitions": ["identity_development", "protocol_chain_held_out"],
+    "grouping_unit": "incident_family_protocol_chain",
+    "confirmatory_unlocks": 1
+  },
+  "go_no_go": {
+    "go": "At least 100 incidents are reconciled and at least 20 meaningful independent replay attempts have immutable receipts.",
+    "no_go": "Identity conflicts or replay scarcity prevent the minimum panel; do not compute or publish a readiness score."
+  },
+  "stopping_rules": [
+    "Do not score incidents before the identity table is frozen.",
+    "Do not replace failed replays with narrative judgments.",
+    "Protocol or chain leakage invalidates the confirmatory split."
+  ],
+  "evidence_boundary": {
+    "old_results_read_only": true,
+    "exploratory_outputs_separate": true,
+    "confirmatory_unlocked": false,
+    "manuscript_updates_allowed": false
+  }
+}

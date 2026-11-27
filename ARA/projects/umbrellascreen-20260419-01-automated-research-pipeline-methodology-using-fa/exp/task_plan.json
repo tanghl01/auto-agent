@@ -1,0 +1,109 @@
+{
+  "project_title": "Failure-Aware Triage for Automated Research Pipelines",
+  "research_question": "Can structured early failure signals from ARA reviews, revisions, and experiment logs predict whether a project should be continued, minimally repaired, or stopped?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Harvest project trace corpus",
+      "type": "data",
+      "description": "Walk the local ARA repository and extract a tidy project-level and round-level trace dataset from review batches, revision histories, action plans, scientific repair outputs, pipeline status files, and experiment task statuses.",
+      "dependencies": [],
+      "inputs": [
+        "projects/*/writing/revisions/history.json",
+        "review_batches/*/*/review.json",
+        "projects/*/exp/results_summary.json",
+        "projects/*/exp/*/status.json"
+      ],
+      "outputs": [
+        "trace_dataset.csv",
+        "project_summary.csv",
+        "labeling_manifest.json"
+      ],
+      "success_criteria": "The script produces a non-trivial corpus covering most existing projects and aligns review, revision, and experiment artifacts into consistent per-project traces.",
+      "estimated_compute": "low",
+      "code_hint": "Parse local JSON/Markdown artifacts only; derive early-state features such as initial score, blocker counts, review variance, experiment failures, and later score deltas."
+    },
+    {
+      "id": "task_02",
+      "name": "Heuristic triage baselines",
+      "type": "baseline",
+      "description": "Implement simple continue/minimal-repair/stop heuristics based on early scores, blocker patterns, review variance, and budget guardrail signals.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "trace_dataset.csv",
+        "labeling_manifest.json"
+      ],
+      "outputs": [
+        "baseline_predictions.csv",
+        "baseline_metrics.json"
+      ],
+      "success_criteria": "At least three heuristic baselines run end-to-end and produce comparable predictions for the same project states.",
+      "estimated_compute": "low",
+      "code_hint": "Use explicit if/else policies such as continue-everything, score-threshold rules, blocker-count rules, and budget-aware stop rules."
+    },
+    {
+      "id": "task_03",
+      "name": "Failure-aware triage models",
+      "type": "experiment",
+      "description": "Fit lightweight structured models that predict continue/minimal-repair/stop from early failure signals and compare them against the heuristics under leave-one-project-out evaluation.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "trace_dataset.csv",
+        "baseline_predictions.csv"
+      ],
+      "outputs": [
+        "model_predictions.csv",
+        "model_metrics.json",
+        "feature_importance.csv"
+      ],
+      "success_criteria": "At least one structured model runs successfully and produces leave-one-project-out metrics that can be compared directly against heuristic baselines.",
+      "estimated_compute": "low",
+      "code_hint": "Use logistic regression and gradient-boosted trees over structured features only; report balanced accuracy, macro-F1, continue recall, and expected wasted-effort reduction."
+    },
+    {
+      "id": "task_04",
+      "name": "Final analysis and figures",
+      "type": "analysis",
+      "description": "Aggregate heuristic and learned-policy results, compute retrospective portfolio metrics, and render figures highlighting the most predictive failure signatures and the tradeoff between saved effort and missed upside.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "baseline_metrics.json",
+        "model_metrics.json",
+        "feature_importance.csv",
+        "trace_dataset.csv"
+      ],
+      "outputs": [
+        "results.json",
+        "triage_summary_table.csv",
+        "figures for policy comparison and failure signature analysis"
+      ],
+      "success_criteria": "The script generates a complete summary table plus at least two publication-ready figures, and writes a concise results.json for the writing stage.",
+      "estimated_compute": "low",
+      "code_hint": "Compute leave-one-project-out comparison tables, effort-saved vs missed-upside curves, and bar charts for the strongest early blockers."
+    }
+  ],
+  "expected_total_tasks": 4,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Local ARA project artifacts only"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 35
+  }
+}

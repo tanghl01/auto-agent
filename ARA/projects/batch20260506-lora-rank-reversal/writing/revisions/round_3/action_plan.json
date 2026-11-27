@@ -1,0 +1,220 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Document the exact SST-2 validation and test split construction and explain why the purported test set has 872 records.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported size matches the labeled GLUE validation set, so the current terminology leaves possible split reuse or leakage unresolved.",
+      "text_only": true
+    },
+    {
+      "request": "Remove or qualify the assertion that every update is a full pass over the training slice and report the actual sampler, batch, and gradient-accumulation semantics.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Effective batch size alone does not determine whether an update constitutes exactly one epoch.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title and abstract to state that the study audits unexplained recovered update caps and diagnoses high-rank undertraining under those caps.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present phrase 'inverse-rank-style' risks implying a validated rule-to-execution mapping that the paper cannot currently provide.",
+      "text_only": true
+    },
+    {
+      "request": "Reframe the original 12 bootstrap comparisons as a secondary fixed-model evaluation and foreground the controlled reruns.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The original contrasts are heavily confounded and statistically dependent, whereas the repairs more directly support the paper's useful diagnostic conclusion.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title and abstract to state that the study audits unexplained recovered update caps and diagnoses high-rank undertraining under those caps.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present phrase 'inverse-rank-style' risks implying a validated rule-to-execution mapping that the paper cannot currently provide.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Report seed-paired budget and rank effects, uncertainty intervals over training replications, and all individual repair-run results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Record-level bootstrapping does not address the dominant few-shot uncertainty, while three-seed means and standard deviations obscure pairing and individual outcomes.",
+      "text_only": false
+    },
+    {
+      "request": "Measure and report wall-clock time, processed examples or tokens, and an explicit FLOP estimate for each rank-budget condition, accounting separately for the frozen backbone, LoRA factors, and trainable classifier head.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Neither the original proxy nor equal steps establishes matched compute, which is the methodological subject of the paper.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one additional backbone and replicate both SST-2 and AG News over multiple seeds and slice draws.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "One backbone and single-seed cross-slice diagnostics are insufficient to establish that the failure mode is broader than one implementation and model configuration.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the controlled comparison with a constant alpha/r scaling rule across ranks, or factorially evaluate scaling and rank.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Rank 2 currently differs in both rank and effective LoRA scaling, preventing clean attribution.",
+      "text_only": false
+    },
+    {
+      "request": "Run a balanced factorial experiment with shared seeds across ranks and multiple budget definitions, including equal updates and at least one measured-compute condition.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current experiments diagnose undertraining but cannot compare ranks fairly or validate the proposed compute-normalization interpretation.",
+      "text_only": false
+    },
+    {
+      "request": "Add complete learning curves for all four ranks over a common budget grid rather than restricting the response curve to ranks 2 and 64.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Full curves would distinguish undertraining, saturation, instability, and rank-specific sample efficiency more clearly than endpoint tables.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the description of the executed caps as an inverse-rank schedule with a neutral recovered-cap description unless the exact launcher transformation can be derived and verified.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The advertised 1/r manifest formula does not produce the executed caps, and their ratios suggest a materially different dependence on rank.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper identifies a credible and practically important undertraining failure mode, reports it transparently, and includes useful repair experiments. However, the central schedule cannot be derived from the stated rule, the fair-compute interpretation remains unsupported, and the controlled evidence is too narrow for a selective conference. The current contribution is a repository-specific diagnostic case study rather than a sufficiently validated methodological result.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The core observation is potentially publishable as an artifact-audit study, but substantial scientific repair is needed: budget provenance must be resolved, evaluation splits clarified, complete repair results analyzed with training-level uncertainty, and the budget comparison broadened to measured compute, additional seeds, slices, and models.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The executed update caps cannot be derived from the stated inverse-rank rule, and the limited controls diagnose undertraining without establishing a valid or generalizable compute-normalized rank comparison."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 4.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one compact scope extension, such as extra operating targets, one extra model family, or a cleaner multi-dataset audit.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

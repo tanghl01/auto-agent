@@ -1,0 +1,166 @@
+{
+  "project_title": "Regularized Classwise Temperature Scaling for Multiclass Selective Classification on Public Tabular Benchmarks",
+  "research_question": "Does classwise temperature scaling improve multiclass selective classification on public tabular benchmarks under class imbalance, and if so, under what level of regularization and calibration-set size?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Dataset Curation And Reproducible Split Builder",
+      "type": "data",
+      "description": "Fetch public multiclass tabular datasets from OpenML, filter them by reproducible inclusion criteria, preprocess features with fixed recipes, and create repeated train/validation/calibration/test splits. Cap each dataset to at most 10,000 training examples and 2,000 examples each for validation, calibration, and test so downstream runs fit the local machine constraints.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML dataset metadata and downloadable tabular datasets",
+        "Inclusion criteria: multiclass only, public access, moderate size, enough minority-class support for diagnostics",
+        "Random seed list and split ratios"
+      ],
+      "outputs": [
+        "Dataset registry CSV/JSON with dataset IDs, class counts, imbalance ratios, feature statistics, and split sizes",
+        "Preprocessed dataset artifacts per dataset and seed",
+        "Saved index files for train/validation/calibration/test splits"
+      ],
+      "success_criteria": "At least 6 and ideally 8-12 public multiclass tabular datasets are successfully fetched, preprocessed, tagged for imbalance severity, and split reproducibly with no leakage across splits.",
+      "estimated_compute": "low",
+      "code_hint": "Write a script that queries OpenML via API, filters candidate datasets, loads each dataset into pandas, applies a sklearn ColumnTransformer for numeric/categorical preprocessing, computes class-frequency summaries, stratifies repeated splits when feasible, and saves parquet/npz plus a machine-readable manifest."
+    },
+    {
+      "id": "task_02",
+      "name": "Classical Baseline Training And Logit Export",
+      "type": "baseline",
+      "description": "Train strong non-neural tabular baselines on every curated dataset and seed, then export validation, calibration, and test logits or class scores needed for post-hoc calibration. Include at least one control baseline that uses raw uncalibrated confidence directly.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Preprocessed datasets and split artifacts from task_01",
+        "Model configs for LightGBM or XGBoost and a simple multinomial logistic regression control"
+      ],
+      "outputs": [
+        "Trained classical baseline model files",
+        "Per-split logits/probabilities and labels for each dataset, seed, and model",
+        "Training summary table with accuracy, macro-F1, and runtime"
+      ],
+      "success_criteria": "All baseline models complete on the curated suite, produce valid multiclass probability outputs, and achieve stable predictive performance without exceeding RAM limits on the local machine.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a script that loops over dataset manifests, trains LightGBM/XGBoost with early stopping on the validation set plus a logistic-regression control, serializes models, and saves numpy arrays for logits, probabilities, true labels, and metadata needed by later calibration scripts."
+    },
+    {
+      "id": "task_03",
+      "name": "Neural Tabular Model Training On Real Data",
+      "type": "training",
+      "description": "Train at least one real deep tabular model on the curated public datasets to test whether calibration behavior depends on model family. Use a lightweight GPU-friendly architecture such as FT-Transformer or TabTransformer plus a simple MLP baseline, with early stopping and per-run limits so each single training run stays under 30 minutes on the RTX 5070.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Preprocessed datasets and split artifacts from task_01",
+        "Model configs for FT-Transformer or TabTransformer and MLP",
+        "GPU training budget, seed list, and maximum epoch settings"
+      ],
+      "outputs": [
+        "Trained neural model checkpoints",
+        "Per-split logits/probabilities and labels for each dataset, seed, and neural model",
+        "Training logs with epoch curves, best checkpoints, and runtime summaries"
+      ],
+      "success_criteria": "At least one neural tabular architecture and one MLP baseline train successfully on real OpenML data across the selected datasets, each run respects the local GPU memory budget, and each single run finishes within 30 minutes using early stopping.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a PyTorch script using rtdl, pytorch-tabular, or a compact in-repo implementation for FT-Transformer/TabTransformer and MLP. Read the saved splits, build dataloaders, train with mixed precision if available, stop early on validation loss, and export logits for validation, calibration, and test splits."
+    },
+    {
+      "id": "task_04",
+      "name": "Selective Calibration Benchmark",
+      "type": "experiment",
+      "description": "Fit and compare raw confidence, global temperature scaling, unregularized classwise temperature scaling, shrinkage classwise scaling, and frequency-aware shrinkage for every saved model output. Evaluate multiclass selective classification by threshold sweeping on test confidence and compute both global and minority-class diagnostics.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Saved logits/probabilities and labels from baseline and neural models",
+        "Calibration splits and class-frequency statistics",
+        "Regularization grid for lambda and weighting schemes"
+      ],
+      "outputs": [
+        "Fitted calibration parameter files per dataset, seed, model, and method",
+        "Risk-coverage curves and coverage-threshold traces",
+        "Metric tables containing AURC, selective accuracy at fixed coverage, coverage at fixed risk, NLL, ECE, class-conditional ECE, Brier score, per-class coverage, per-class selective recall, and macro selective risk"
+      ],
+      "success_criteria": "Every model family is evaluated under all calibration methods, optimization converges for temperature parameters, and the script produces comparable selective and calibration metrics for all dataset-seed-model combinations.",
+      "estimated_compute": "low",
+      "code_hint": "Implement temperature-fitting routines in PyTorch or scipy.optimize using calibration logits and labels. For classwise methods, fit one temperature per predicted class or per logit channel with positivity constraints, add quadratic shrinkage toward the global temperature, sweep confidence thresholds on test predictions, and save metric tables and full curves."
+    },
+    {
+      "id": "task_05",
+      "name": "Calibration Size And Regularization Ablations",
+      "type": "ablation",
+      "description": "Probe the sample-complexity regime by subsampling the calibration set at several fractions and rerunning the calibration benchmark over a regularization sweep. Quantify when unregularized classwise scaling overfits and when pooled classwise scaling remains useful, especially on minority classes.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Calibration logits/labels and fitted-method definitions from task_04",
+        "Calibration fraction grid such as 1.0, 0.5, 0.25, 0.1",
+        "Regularization strength grid and frequency-weighting variants"
+      ],
+      "outputs": [
+        "Ablation result tables indexed by dataset, seed, model, calibration fraction, and lambda",
+        "Stability summaries for minority-class metrics and parameter variance",
+        "Intermediate plots or cached CSVs for downstream analysis"
+      ],
+      "success_criteria": "The script shows how performance changes as calibration data shrink, identifies failure modes of unregularized classwise scaling, and yields enough points to construct a regime map by imbalance severity and calibration-set size.",
+      "estimated_compute": "low",
+      "code_hint": "Reuse the saved logits rather than retraining models. For each calibration subset fraction and seed, sample stratified subsets when possible, refit all calibrators, record metric deltas relative to global temperature scaling, and summarize temperature variance for rare classes."
+    },
+    {
+      "id": "task_06",
+      "name": "Cross Dataset Analysis And Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate all experiment and ablation outputs into publication-ready tables and figures. Reconcile results across datasets, seeds, models, imbalance strata, and calibration-set sizes to answer the main research question and produce the final regime map.",
+      "dependencies": [
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "Metric tables and curve artifacts from tasks 04 and 05",
+        "Dataset metadata from task_01",
+        "Training summaries from tasks 02 and 03"
+      ],
+      "outputs": [
+        "Final summary CSV/JSON files with aggregate means, confidence intervals, and win/loss counts",
+        "Figures for risk-coverage curves, AURC comparisons, minority-class diagnostics, calibration-size sensitivity, and imbalance-stratified regime maps",
+        "A concise automatically generated report or markdown summary of key findings"
+      ],
+      "success_criteria": "The script produces a coherent final summary that clearly states when global scaling is sufficient, when classwise scaling helps, and when regularization is necessary, with reproducible figures and aggregate statistics across the benchmark suite.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas, numpy, scipy, seaborn, and matplotlib to merge result files, bootstrap confidence intervals over dataset-seed units, compute paired win/loss tests against global scaling, stratify by imbalance ratio and minority-class count, and render final figures plus a machine-readable summary."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "python>=3.10",
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "openml",
+      "pyarrow",
+      "lightgbm",
+      "xgboost",
+      "torch",
+      "torchvision",
+      "rtdl",
+      "pytorch-tabular",
+      "matplotlib",
+      "seaborn",
+      "tqdm",
+      "joblib",
+      "pyyaml"
+    ],
+    "data_sources": [
+      "OpenML public multiclass tabular datasets selected by fixed inclusion criteria",
+      "Optional synthetic class-imbalance stress tests generated with sklearn only as a supplement, not the main benchmark"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 420
+  }
+}

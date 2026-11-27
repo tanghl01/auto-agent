@@ -1,0 +1,188 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript exercises commendable restraint in refusing to interpret universal zero-token outputs as evidence about model reasoning ability.",
+    "The failure taxonomy usefully separates dataset loading, generation, parsing, marker, and schema failures, and the proposed pre-flight checks are practical.",
+    "The paper reports artifact counts and distinguishes the primary archive from the incomplete budget-parity extension.",
+    "The writing is generally clear, and the central methodological warning about validating an evaluation pipeline before interpreting benchmark scores is important."
+  ],
+  "weaknesses": [
+    "The only directly reproduced failure is for dataset_name `ybisk/piqa` and `piqa.py`, although it is presented as a rerun on a GSM8K subset and generalized to GSM8K and syllogism conditions. This mismatch is not resolved and may indicate benchmark misrouting or a faulty reproduction script rather than incompatibility of the claimed benchmarks.",
+    "The manuscript repeatedly attributes all 42 archived conditions to a loader failure, but the supplied evidence directly confirms only one loader invocation. Uniform empty outputs alone cannot establish that every archived condition failed at the same stage or for the same cause.",
+    "The experimental records appear internally inconsistent: the budget-parity results report 72 per-seed rows, whereas the main table omits this value, and the provenance synthesis states that only 7 artifacts are confirmed rerun evidence while 205 are archived reconstructions and 22 are missing or empty.",
+    "The paper does not provide the promised complete condition inventory, exact loader calls, environment lockfile, minimal reproduction code, prompt templates, example identifiers, raw predictions, or sufficient provenance to independently verify its main claims.",
+    "The archive records full nominal dataset cardinalities and downstream zero-valued rows despite a failure allegedly occurring before examples were materialized. The paper does not explain how 14,400 per-example records were produced after a pre-generation load failure or distinguish attempted examples from genuinely evaluated examples.",
+    "No repaired positive-control run demonstrates that the audit framework can successfully load any benchmark, render a prompt, produce nonempty text, and score it. Consequently, the failure boundary and validity of the logging machinery remain insufficiently established.",
+    "The novelty and significance are limited for a top-tier venue: the defensible result is a single software compatibility failure, while the broader recommendations are established reproducibility practice.",
+    "Several citations are imprecise or weakly connected to the claims they accompany, including using ProofWriter as support for an unspecified syllogism suite and attributing relevance or ordering ablations to the self-consistency paper."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly narrows the paper away from claims about compressed-CoT efficacy, but it still overstates the evidentiary reach of the audit. The statement that a targeted rerun localizes the dominant failure across the archived experiment is not justified by a single `ybisk/piqa` loader failure. Explain why a run labeled as a GSM8K subset invokes PIQA, identify whether this is a configuration bug, and distinguish confirmed rerun evidence from reconstructed archive evidence throughout. The three contribution claims should be revised so that universal archived zeros are descriptive observations, while only the specific PIQA loader rejection is confirmatory.",
+    "related_work": "The section summarizes general CoT and scaling literature but does not adequately position the paper within research on evaluation infrastructure, benchmark reproducibility, dataset versioning, software rot, provenance, and executable artifact auditing. That literature is more directly relevant than broad scaling-law discussion. Verify citation-to-claim alignment, define the actual source of the syllogism data, and avoid implying that ProofWriter directly supports the benchmark unless the instances were genuinely derived from it.",
+    "preliminaries": "The method provides useful metric definitions, but essential setup information is missing. Specify the exact dataset identifiers, revisions, splits, schemas, package and Python versions, prompt templates, decoding parameters, seed semantics, token accounting, exception handling, and construction of per-example rows. Clearly define whether `schema failure` refers to an input dataset schema, an output contract, or both; the reproduced exception is more accurately a loader compatibility failure than an observed schema mismatch. Reconcile the claimed GSM8K subset with the logged `ybisk/piqa` call.",
+    "proof": "There is no mathematical proof, so the relevant issue is the empirical argument linking archived zeros to a common mechanism. That argument is incomplete: identical downstream zeros do not identify a common upstream cause, and a single PIQA exception cannot prove the failure stage for 42 conditions. A convincing causal localization requires stage-specific logs for each benchmark path, or at least representative canaries for GSM8K and the exact syllogism source, plus a repaired positive control that proceeds through generation and scoring.",
+    "formalization": "The equations are mostly notation for standard averages and do not add validation. In particular, `V(c,d)` requires successful loading, generation, and positive schema compliance, thereby declaring a functioning run invalid if a model produces nonempty but uniformly noncompliant outputs; this conflates infrastructure validity with model behavior. Separate observability from task success: loading, prompt rendering, model invocation, and nonempty decoding should define execution validity, while schema compliance should remain an outcome. Also specify denominators and missing-data handling rather than assigning fabricated downstream zeros to examples never evaluated.",
+    "sharpness": "The narrow framing is appropriate, but the manuscript remains repetitive and occasionally sharper than the evidence permits. The defensible scope is a case study of an archived pipeline with a reproduced PIQA loader rejection and unresolved provenance, not an audit establishing loader failure across GSM8K, syllogisms, 42 conditions, or all model families. Remove redundant CoT discussion, foreground provenance uncertainty, report attempted versus executed counts, and avoid figures that merely plot universal zeros unless they convey additional diagnostic evidence.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve and document the contradiction between the claimed GSM8K rerun and the logged `ybisk/piqa`/`piqa.py` loader invocation.",
+    "Reclassify all claims based solely on recovered aggregate artifacts as descriptive; do not generalize the single reproduced exception to all datasets, models, or conditions without condition-level evidence.",
+    "Run stage-specific canary evaluations for the exact GSM8K and syllogism sources and include at least one repaired end-to-end positive control with a nonempty generation.",
+    "Provide reproducible provenance: exact dataset revisions, environment versions, loader calls, prompts, decoding settings, raw logs, example identifiers, exception-handling logic, and artifact derivation procedures.",
+    "Explain how per-example and per-seed records were created when loading allegedly failed before dataset materialization, and distinguish attempted, materialized, generated, and scored examples.",
+    "Reconcile all numerical discrepancies, including the 72 budget-parity per-seed rows, the 500-example rerun subset versus 1,000-example archived GSM8K cells, and confirmed versus reconstructed artifact counts.",
+    "Revise the validity formalization so execution success is independent of model output-schema compliance, and treat unavailable downstream metrics as missing or not applicable rather than measured zeros.",
+    "Add directly relevant related work on benchmark infrastructure, dataset-version incompatibility, artifact provenance, and reproducibility audits, while correcting citation-to-claim mismatches."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the title, abstract, introduction, and conclusion to state that the confirmed result is a PIQA script-loader rejection encountered in a purported GSM8K reproduction path, with the broader 42-condition diagnosis remaining unverified.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing generalizes a single mismatched loader event beyond the evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Execute separate, logged canary runs for the exact GSM8K and syllogism dataset sources, recording successful materialization or the precise exception at every stage.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A PIQA loader error does not establish loader incompatibility for either claimed benchmark.",
+      "text_only": false
+    },
+    {
+      "request": "Repair one benchmark path and demonstrate an end-to-end positive control from loading through prompt rendering, decoding, extraction, and scoring.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A positive control is needed to validate the audit instrumentation and localize the failure boundary.",
+      "text_only": false
+    },
+    {
+      "request": "Reconstruct a provenance table distinguishing confirmed reruns, archived reconstructions, missing artifacts, attempted examples, loaded examples, generated examples, and scored examples for every condition.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The existing counts conflate nominal rows with observations and obscure the evidentiary status of each result.",
+      "text_only": false
+    },
+    {
+      "request": "Report unavailable post-load metrics as missing or not applicable and reserve zero values for examples that actually reached the relevant scoring stage.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Assigning zero accuracy and compliance after an upstream failure creates misleading quantitative observations.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the definition of execution validity so that successful nonempty decoding is separated from output-schema compliance and answer correctness.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current formalization confounds infrastructure observability with model prompt-following behavior.",
+      "text_only": true
+    },
+    {
+      "request": "Add related work on dataset-loader versioning, benchmark software rot, reproducible evaluation harnesses, artifact provenance, and benchmark auditing, and verify all existing citation mappings.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "This is the literature most directly relevant to the claimed methodological contribution.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or substantially revise the universal-zero figures with a stage-by-stage diagnostic visualization showing confirmed versus reconstructed evidence and counts reaching each pipeline stage.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Plots of identical zeros add little, whereas a provenance and failure-stage figure would directly support the audit.",
+      "text_only": false
+    },
+    {
+      "request": "If the paper retains claims about prompt-style or decoding comparisons, rerun matched direct, verbose-CoT, and compressed-CoT conditions on identical examples and seeds under documented token and sampling budgets.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The recovered budget-parity archive does not support matched causal comparisons.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The manuscript demonstrates responsible caution and identifies a potentially useful failure case, but its central diagnosis is not adequately supported. The sole reproduced exception concerns PIQA despite the claimed GSM8K rerun, condition-level provenance is absent, archived zeros are treated as measurements after an upstream failure, and no positive control validates the audit stack. The currently defensible contribution is too narrow and insufficiently verified for a selective conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The work could become a useful reproducibility and infrastructure case study, but doing so requires a new empirical audit cycle: exact benchmark-specific reproductions, a repaired positive control, condition-level provenance, corrected missing-data semantics, and reproducible artifacts. These are central scientific changes rather than editorial revisions.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The claimed cross-benchmark loader diagnosis rests on a single mismatched PIQA failure and unreconciled reconstructed artifacts, without benchmark-specific validation or an end-to-end positive control."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM 返修后保留版本自评",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ],
+    "retained_checkpoint": true,
+    "best_round": 1,
+    "campaign_id": "target7_20260720",
+    "campaign_target_score": 7.0
+  }
+}

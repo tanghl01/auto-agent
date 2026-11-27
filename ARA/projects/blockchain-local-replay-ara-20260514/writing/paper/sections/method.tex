@@ -1,0 +1,99 @@
+\section{Method}
+
+\subsection{Corpus construction, audit unit, and evidence tiers}
+
+The method evaluates the strength of preserved local evidence for disclosed DeFi incidents rather than the intrinsic importance of the incidents themselves. This distinction matters in blockchain-security research because incident narratives, static findings, and executable artifacts support different kinds of claims about program behavior and therefore should not be treated as evidentially interchangeable \citep{atzei2017survey, luu2016making, kalra2018zeus, nikolic2018greedy, tsankov2018securify, feist2019slither}. The starting point is a fixed corpus of 12 disclosed incidents spanning Ethereum, Polygon, EOS, Sui, Terra, and multi-EVM settings. Each row is normalized under a stable \texttt{case\_id} that binds together the protocol label, chain, attack-family tag, provenance pointers, and replay fields when such fields exist. The unit of analysis is this normalized corpus row, not the number of contracts, addresses, or protocol names mentioned in an incident writeup. Accordingly, \texttt{bonqdao-allianceblock\_\_polygon} is treated as one corpus case rather than two because the preserved local evidence exposes one Polygon replay target, one fork block, and one replay command for that event. Figure~\ref{fig:method-pipeline} summarizes the resulting workflow from incident normalization to archive-backed replay assessment.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overall method pipeline for archive-backed replay verification. Incident records are first normalized into a cross-chain corpus with protocol, chain, loss, and attack-family metadata. Each case is then assessed for baseline narrative support, executable harness support, and archive-backed replay verification under a fixed historical-state protocol, after which blocker categories and corpus-level evidence counts are computed.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+Table~\ref{tab:corpus-audit} is the auditable accounting object for the study. It fixes the 12-case denominator used throughout the paper and records, for every case, the stable identifier, protocol label, whether the row is a single-protocol or combined-protocol incident record, the chain, artifact provenance, the fork block when available, the replay artifact and command when available, and the criterion used to determine the highest evidence tier supported by the local artifacts. In this table, \texttt{R}, \texttt{B}, \texttt{M}, and \texttt{L} denote the replay-results table, replay-blocker matrix, report-level case matrix, and replay log, respectively. Combined rows are counted once because each is anchored by one normalized \texttt{case\_id}; no auxiliary artifact with a different denominator is used for the corpus-level counts reported here.
+
+\begin{table}[t]
+\centering
+\caption{Auditable per-incident corpus table. Provenance codes are \texttt{R} (replay results), \texttt{B} (replay blocker matrix), \texttt{M} (Report 27 case matrix), and \texttt{L} (replay log).}
+\label{tab:corpus-audit}
+\scriptsize
+\begin{adjustbox}{width=\textwidth}
+\begin{tabular}{lllllllp{2.7cm}p{4.8cm}p{4.9cm}}
+\toprule
+\textbf{Case ID} & \textbf{Protocol Label} & \textbf{Unit} & \textbf{Chain} & \textbf{Family} & \textbf{Prov.} & \textbf{Fork} & \textbf{Replay Artifact} & \textbf{Replay Command} & \textbf{Verification Criterion / Highest Tier} \\
+\midrule
+\texttt{balancer-v2\_\_multi\_evm} & Balancer V2 & single & multi-EVM & logic bug & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{beanstalk\_\_ethereum} & Beanstalk & single & Ethereum & flash-loan governance & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{bonqdao-allianceblock\_\_polygon} & BonqDAO \& AllianceBlock & combined & Polygon & oracle manipulation & \texttt{R+B+M+L} & 38,792,977 & \texttt{test/replay/BonqDAOReplay.t.sol}\newline\texttt{: test\_BonqReplayTx1} & \texttt{forge test --match-path test/replay/BonqDAOReplay.t.sol --match-test test\_BonqReplayTx1 -vvv} & Harness present, but replay log records archive-state unavailability on the configured Polygon provider; therefore executable but not replay-verified (\(\mathrm{L2}\)). \\
+\texttt{cetus\_\_sui} & Cetus & single & Sui & contract bug & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{cream-finance\_\_ethereum} & Cream Finance & single & Ethereum & flash loan & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{euler-finance\_\_ethereum} & Euler Finance & single & Ethereum & flash loan & \texttt{R+B+M+L} & 16,817,995 & \texttt{test/replay/EulerFinanceReplay.t.sol}\newline\texttt{: test\_EulerReplay} & \texttt{forge test --match-path test/replay/EulerFinanceReplay.t.sol --match-test test\_EulerReplay -vvv} & Target replay test runs against the configured historical RPC, exits successfully, and records a pass for \texttt{test\_EulerReplay} in the replay log; counted as replay-verified (\(\mathrm{L3}\)). \\
+\texttt{fei-rari\_\_ethereum} & Fei Protocol \& Rari Capital & combined & Ethereum & reentrancy & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{flash-sx\_\_eos} & flash.sx & single & EOS & reentrancy & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{lendf-me\_\_ethereum} & Lendf.Me & single & Ethereum & reentrancy & \texttt{R+B+M+L} & 9,899,725 & \texttt{test/replay/LendfMeReplay.t.sol}\newline\texttt{: test\_LendfMeReplay} & \texttt{forge test --match-path test/replay/LendfMeReplay.t.sol --match-test test\_LendfMeReplay -vvv} & Harness reaches historical Ethereum state, but the targeted replay test fails with \texttt{SafeMath: subtraction overflow}; therefore executable but not replay-verified (\(\mathrm{L2}\)). \\
+\texttt{mirror-protocol\_\_terra} & Mirror Protocol & single & Terra & contract bug & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{uwu-lend\_\_ethereum} & UwU Lend & single & Ethereum & oracle manipulation & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\texttt{xtoken\_\_ethereum} & xToken & single & Ethereum & oracle manipulation & \texttt{R+B+M} & -- & -- & -- & No local replay harness; retained as descriptive inventory evidence only (\(\mathrm{L1}\)). \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The evidence ladder is therefore treated as a categorical audit protocol rather than as a substantive numeric score. For each incident \(i\), let \(n_i\) denote normalized narrative or inventory support, \(h_i\) denote executable harness support, and \(r_i\) denote archive-backed replay verification, with \(r_i \leq h_i \leq n_i\). The reported evidence tier is
+\begin{equation}
+T_i =
+\begin{cases}
+\mathrm{L1} & \text{if } n_i=1,\ h_i=0, \\
+\mathrm{L2} & \text{if } n_i=1,\ h_i=1,\ r_i=0, \\
+\mathrm{L3} & \text{if } n_i=1,\ h_i=1,\ r_i=1.
+\end{cases}
+\end{equation}
+This formulation is intentionally modest: it does not claim a latent severity score, but only records the strongest claim type justified by the preserved local artifacts. The \(\mathrm{L1}\) tier requires a stable \texttt{case\_id} together with protocol label, chain, attack family, and provenance pointers sufficient to place the incident in the auditable corpus. The \(\mathrm{L2}\) tier requires, in addition, a concrete replay artifact, named replay test, fixed fork block, and executable command. The \(\mathrm{L3}\) tier requires all \(\mathrm{L2}\) fields plus successful execution of the targeted replay test under the configured historical environment. Metadata helper tests, narrative plausibility, or mere compilation do not satisfy \(\mathrm{L3}\). Under this accounting definition, all 12 normalized rows satisfy the minimum \(\mathrm{L1}\) criterion, 3 satisfy \(\mathrm{L2}\), and only 1 satisfies \(\mathrm{L3}\), yielding the corpus distribution of 9 narrative-only incidents, 2 executable but unverified incidents, and 1 replay-verified incident.
+
+\begin{table}[t]
+\centering
+\caption{Fixed methodological objects used in the replay-evidence pipeline.}
+\label{tab:method-summary}
+\begin{tabular}{ll}
+\toprule
+Object & Setting \\
+\midrule
+Corpus denominator & 12 normalized incident rows \\
+Chains represented & Ethereum, Polygon, EOS, Sui, Terra, multi-EVM \\
+Combined-row cases & BonqDAO \& AllianceBlock; Fei Protocol \& Rari Capital \\
+Harness-supported subset & 3 incidents \\
+Replay-verified subset & 1 incident \\
+Narrative-only subset & 9 incidents \\
+Replay engine & Historical fork replay against configured archive RPCs \\
+Primary blocker classes & Historical-state failure, replay-logic failure, no harness \\
+Evidence tiers & \(\mathrm{L1}\) narrative/inventory, \(\mathrm{L2}\) executable, \(\mathrm{L3}\) replay-verified \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Archive-backed replay protocol and blocker taxonomy}
+
+The replay stage evaluates only the implemented subset and treats execution as security evidence gathering rather than exploit rediscovery. For each harness-supported incident, the method fixes the case-specific replay target recorded in Table~\ref{tab:corpus-audit}: chain, fork block, replay artifact path, named test, RPC environment variable, and command line. In the preserved corpus, the implemented cases are Euler Finance on Ethereum block \(16{,}817{,}995\), BonqDAO \& AllianceBlock on Polygon block \(38{,}792{,}977\), and Lendf.Me on Ethereum block \(9{,}899{,}725\). This protocol reflects a basic methodological constraint from DeFi measurement studies: exploit behavior is inseparable from the historical transaction and state context in which it occurred, especially in flash-loan, oracle-manipulation, and reentrancy settings \citep{daian2020flashboys, qin2021flashloans, werner2021sokdefi, zhou2023sokdefiattacks}.
+
+Replay verification is deliberately conservative. For a harness-supported case \(i\), let \(s_i\) indicate that the configured endpoint exposes the historical state needed at the recorded fork block, and let \(p_i\) indicate that the targeted replay command exits successfully and the replay log records a pass for the named exploit-replay test itself. Archive-backed verification is then defined as
+\begin{equation}
+r_i = \mathbb{I}\!\left[s_i = 1 \wedge p_i = 1\right].
+\end{equation}
+This definition excludes weaker signals that might otherwise be mistaken for confirmation. A case is not replay-verified merely because a metadata helper test passes, because a harness compiles, or because an incident narrative appears plausible. It is replay-verified only when the historically anchored exploit-replay test named in the audit table executes successfully against the configured historical environment. In the observed corpus, Euler Finance is the sole case satisfying both conditions. BonqDAO \& AllianceBlock fails the state-reachability condition because the configured Polygon provider does not expose the required archive history. Lendf.Me reaches historical Ethereum state but fails the targeted replay test with a \texttt{SafeMath: subtraction overflow}, so it fails the execution-pass condition even though a harness exists.
+
+The replay outcome for implemented cases is normalized into three mutually exclusive states: verified replay, historical-state blocker, and replay-logic blocker. A historical-state blocker denotes that the preserved harness cannot be evaluated confirmatorily because the required archival state is unavailable from the configured endpoint. A replay-logic blocker denotes that the historical environment is reachable but the current harness diverges in assertions, state evolution, or exploit sequencing before the intended replay effect is reproduced. This distinction is important because a nonverified replay is not automatically evidence against the historical incident claim. In the BonqDAO case, the available evidence supports only the narrower statement that replay verification is provider-sensitive under the configured setup. In the Lendf.Me case, the evidence supports only the statement that the current harness diverges under historical execution. Such distinctions are consistent with the broader caution in smart-contract analysis that failed executions and automatically generated alarms should not be promoted, without execution-grounded qualification, into strong claims about vulnerability reality or absence \citep{feist2019slither, so2020verismart, so2021smartest, torres2021confuzzius, zhang2020txspector, rodler2019sereum}.
+
+\subsection{Reclassification metrics and corpus-level aggregation}
+
+The final stage quantifies how much the replay requirement changes the evidentiary status of the implemented subset and of the full corpus. Because only \(\mathrm{L2}\) cases can in principle be promoted to \(\mathrm{L3}\), the inferential comparison is restricted to the harness-supported subset \(\mathcal{H}=\{i : h_i=1\}\), where \(|\mathcal{H}|=3\). The replay-stage reclassification rate is
+\begin{equation}
+\rho = \frac{1}{|\mathcal{H}|}\sum_{i \in \mathcal{H}} \mathbb{I}\!\left[h_i=1 \wedge r_i=0\right].
+\end{equation}
+Equation~(3) measures the share of executable cases that lose confirmatory status once archive-backed replay, rather than harness availability alone, is imposed as the standard of evidence. In the preserved corpus, 2 of the 3 implemented cases do not satisfy the \(\mathrm{L3}\) criterion, yielding \(\rho = 2/3 = 0.667\). The complementary replay-verified fraction within the implemented subset is \(1/3\), and the full-corpus replay-verified fraction is \(1/12\). These quantities are reported descriptively rather than inferentially because the corpus is intentionally small and historically curated.
+
+To express the same effect as an absolute inventory change, the evidentiary drop count is
+\begin{equation}
+\Delta = \sum_{i=1}^{12} h_i - \sum_{i=1}^{12} r_i.
+\end{equation}
+Equation~(4) records how many corpus rows support executable replay claims but fail to support replay-verified claims once historical execution is required. In this study, \(\sum_i h_i = 3\) and \(\sum_i r_i = 1\), so \(\Delta = 2\). The final aggregation is therefore intentionally flat and auditable: 9 incidents remain at \(\mathrm{L1}\), 2 remain at \(\mathrm{L2}\), and 1 reaches \(\mathrm{L3}\). This aggregation does not estimate ecosystem-wide prevalence and should not be read as doing so. Its purpose is narrower: to show, within a fixed 12-row audited corpus, that archive-backed replay changes which disclosed incidents can support confirmatory historical claims and which must remain descriptive.

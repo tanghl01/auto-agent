@@ -1,0 +1,299 @@
+{
+  "adaptive_controls": {
+    "bonferroni_clopper_pearson": {
+      "bounds": "Compute one-sided Clopper-Pearson bounds at alpha/M for every one of the M=21 fixed thresholds, then select the largest-coverage threshold whose bound is <= target."
+    },
+    "split_sample_clopper_pearson": {
+      "certification": "On the independent second half, deploy only if its one-sided Clopper-Pearson U_alpha is <= target.",
+      "selection": "On the first half, choose the largest-coverage threshold with positive accepted count and empirical error rate <= target."
+    }
+  },
+  "adaptive_metric_denominators": {
+    "conditional_retained_coverage": "mean(population threshold coverage among deployments)",
+    "conditional_target_failure": "count(deploy and population_true_risk > target) / count(deploy)",
+    "deployment_probability": "count(deploy) / 5000",
+    "deployment_weighted_retained_coverage": "sum(population threshold coverage * deploy) / 5000",
+    "unconditional_selected_bound_failure": "count(deploy and population_true_risk > reported_bound) / 5000",
+    "unconditional_target_failure": "count(deploy and population_true_risk > target) / 5000"
+  },
+  "configuration": {
+    "alphas": [
+      0.05,
+      0.01
+    ],
+    "calibration_sizes": [
+      50,
+      250
+    ],
+    "candidate_tie_break": "Candidates are nested. Select the first (lowest) threshold among eligible thresholds, which maximizes empirical retained coverage; this also predeclares the tie break when accepted counts tie.",
+    "global_abstention_rule": "If no threshold is certified, deploy no threshold and report U=1.",
+    "master_seed": 20260725,
+    "repetitions_per_scenario_size": 5000,
+    "risk_targets": [
+      0.01,
+      0.05,
+      0.1
+    ],
+    "threshold_count_M": 21,
+    "thresholds": [
+      0.0,
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2,
+      0.25,
+      0.30000000000000004,
+      0.35000000000000003,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6000000000000001,
+      0.65,
+      0.7000000000000001,
+      0.75,
+      0.8,
+      0.8500000000000001,
+      0.9,
+      0.9500000000000001,
+      1.0
+    ],
+    "tie_rule": "accept score >= threshold"
+  },
+  "estimand": "Population selective error risk among examples with score greater than or equal to a deployed threshold.",
+  "generated_at": "2026-07-24T17:36:02.154683+00:00",
+  "output_schemas": {
+    "adaptive_replicates.npz": {
+      "outcome_axes": [
+        "scenario",
+        "calibration_size",
+        "target",
+        "alpha",
+        "method",
+        "repetition"
+      ]
+    },
+    "paired_fixed_threshold.npz": {
+      "base_draw_axes": [
+        "draw",
+        "threshold"
+      ],
+      "selected_bound_failure_axes": [
+        "draw",
+        "alpha",
+        "method",
+        "threshold"
+      ],
+      "upper_bound_axes": [
+        "draw",
+        "alpha",
+        "method",
+        "threshold"
+      ]
+    }
+  },
+  "paired_randomness": {
+    "common_random_numbers_across_methods": true,
+    "construction": "Each scenario-size cell draws independent multinomial score-bin counts in two halves and independent binomial error counts within bins. Full calibration counts are the elementwise sums. Every pointwise method receives these identical full counts.",
+    "split_halves_independent": true
+  },
+  "pointwise_methods": {
+    "dependency_endpoint_lookup": "exp/revrun_20260724_161621_r01_task_01/endpoint_lookup.npz",
+    "dependency_method_specification": "exp/revrun_20260724_161621_r01_task_01/method_specification.json",
+    "independent_cp_max_abs_difference_vs_task01": 7.582823258189819e-14,
+    "lookup_policy": "Use stored task_01 U_alpha(k,n) whenever n and k are represented. For accepted sizes absent from the sparse lookup, reconstruct the same documented canonical formula, including the task_01 seeded B=50000 BCa reference and U=1 undefined fallback.",
+    "lookup_unique_hits": 2984,
+    "names": [
+      "wilson",
+      "jeffreys",
+      "clopper_pearson",
+      "bootstrap_percentile",
+      "bootstrap_basic",
+      "bootstrap_bca",
+      "smoothed_percentile"
+    ],
+    "reconstructed_unique_cells": 3062,
+    "reconstructed_unique_hits": 3062
+  },
+  "population_risk": {
+    "coverage_formula": "sum_b mass_b * 1(score_b >= threshold)",
+    "population_coverage": [
+      [
+        1.0,
+        0.9917355371900827,
+        0.975206611570248,
+        0.9173553719008265,
+        0.9173553719008265,
+        0.8760330578512396,
+        0.7685950413223142,
+        0.7024793388429753,
+        0.7024793388429753,
+        0.6280991735537189,
+        0.5454545454545454,
+        0.4545454545454546,
+        0.2975206611570248,
+        0.2975206611570248,
+        0.17355371900826447,
+        0.17355371900826447,
+        0.12396694214876033,
+        0.049586776859504134,
+        0.049586776859504134,
+        0.008264462809917356,
+        0.008264462809917356
+      ],
+      [
+        0.9999999999999999,
+        0.9,
+        0.9,
+        0.8999999999999999,
+        0.8999999999999999,
+        0.75,
+        0.7499999999999999,
+        0.7499999999999999,
+        0.7499999999999999,
+        0.7499999999999999,
+        0.7499999999999999,
+        0.4,
+        0.4,
+        0.4,
+        0.4,
+        0.4,
+        0.4,
+        0.1,
+        0.1,
+        0.1,
+        0.1
+      ],
+      [
+        1.0000000000000002,
+        0.9523809523809526,
+        0.9047619047619049,
+        0.8095238095238095,
+        0.8095238095238095,
+        0.7619047619047619,
+        0.6666666666666667,
+        0.6190476190476191,
+        0.6190476190476191,
+        0.5714285714285714,
+        0.5238095238095237,
+        0.47619047619047616,
+        0.38095238095238093,
+        0.38095238095238093,
+        0.2857142857142857,
+        0.2857142857142857,
+        0.23809523809523808,
+        0.14285714285714285,
+        0.14285714285714285,
+        0.047619047619047616,
+        0.047619047619047616
+      ]
+    ],
+    "population_true_risk": [
+      [
+        0.06140000000000001,
+        0.060245,
+        0.05820347457627119,
+        0.052258108108108096,
+        0.052258108108108096,
+        0.04865141509433962,
+        0.040684516129032254,
+        0.036452000000000005,
+        0.036452000000000005,
+        0.03209078947368422,
+        0.027575000000000002,
+        0.02279,
+        0.014705000000000001,
+        0.014705000000000001,
+        0.008599999999999998,
+        0.008599999999999998,
+        0.0062900000000000005,
+        0.0031550000000000003,
+        0.0031550000000000003,
+        0.002,
+        0.002
+      ],
+      [
+        0.06505000000000001,
+        0.04783333333333333,
+        0.04783333333333333,
+        0.047833333333333325,
+        0.047833333333333325,
+        0.0334,
+        0.033400000000000006,
+        0.033400000000000006,
+        0.033400000000000006,
+        0.033400000000000006,
+        0.033400000000000006,
+        0.014499999999999999,
+        0.014499999999999999,
+        0.014499999999999999,
+        0.014499999999999999,
+        0.014499999999999999,
+        0.014499999999999999,
+        0.004,
+        0.004,
+        0.004,
+        0.004
+      ],
+      [
+        0.0015999999999999994,
+        0.0015299999999999997,
+        0.00146,
+        0.00132,
+        0.00132,
+        0.00125,
+        0.0011099999999999999,
+        0.00104,
+        0.00104,
+        0.0009699999999999998,
+        0.0009000000000000002,
+        0.00083,
+        0.0006899999999999999,
+        0.0006899999999999999,
+        0.0005500000000000001,
+        0.0005500000000000001,
+        0.00048000000000000007,
+        0.00034,
+        0.00034,
+        0.00019999999999999998,
+        0.00019999999999999998
+      ]
+    ],
+    "risk_formula": "sum_b mass_b * error_probability_b * 1(score_b >= threshold) / coverage",
+    "scenario_names": [
+      "smooth_monotone_risk",
+      "heavily_tied_scores",
+      "low_risk_boundary_slice"
+    ],
+    "scenario_table": "synthetic_probability_tables.csv",
+    "source": "Analytic weighted sums of fixed rational score masses and fixed conditional error probabilities; no empirical test exceedance enters synthetic validity outcomes."
+  },
+  "real_data_proxy": {
+    "artifact_audit": "artifact_audit.json",
+    "classification": "At the row's alpha, confirmed_exceedance requires the one-sided Clopper-Pearson lower evaluation bound to exceed target; confirmed_safety requires the one-sided upper bound <= target; all other deployed rows are indeterminate.",
+    "compatible_pair_count": 1,
+    "row_count": 162,
+    "test_estimand": "The test accepted-set error fraction is a noisy proxy, never a population risk or population-bound noncoverage label.",
+    "threshold_grid": "For each discovered higher-is-better score, 21 evenly spaced thresholds between its calibration minimum and maximum."
+  },
+  "runtime": {
+    "api_signatures": {
+      "numpy.linspace": "(start, stop, num=50, endpoint=True, retstep=False, dtype=None, axis=0, *, device=None)",
+      "pandas.read_csv": "(filepath_or_buffer: 'FilePath | ReadCsvBuffer[bytes] | ReadCsvBuffer[str]', *, sep: 'str | None | lib.NoDefault' = <no_default>, delimiter: 'str | None | lib.NoDefault' = None, header: \"int | Sequence[int] | None | Literal['infer']\" = 'infer', names: 'Sequence[Hashable] | None | lib.NoDefault' = <no_default>, index_col: 'IndexLabel | Literal[False] | None' = None, usecols: 'UsecolsArgType' = None, dtype: 'DtypeArg | None' = None, engine: 'CSVEngine | None' = None, converters: 'Mapping[Hashable, Callable] | None' = None, true_values: 'list | None' = None, false_values: 'list | None' = None, skipinitialspace: 'bool' = False, skiprows: 'list[int] | int | Callable[[Hashable], bool] | None' = None, skipfooter: 'int' = 0, nrows: 'int | None' = None, na_values: 'Hashable | Iterable[Hashable] | Mapping[Hashable, Iterable[Hashable]] | None' = None, keep_default_na: 'bool' = True, na_filter: 'bool' = True, verbose: 'bool | lib.NoDefault' = <no_default>, skip_blank_lines: 'bool' = True, parse_dates: 'bool | Sequence[Hashable] | None' = None, infer_datetime_format: 'bool | lib.NoDefault' = <no_default>, keep_date_col: 'bool | lib.NoDefault' = <no_default>, date_parser: 'Callable | lib.NoDefault' = <no_default>, date_format: 'str | dict[Hashable, str] | None' = None, dayfirst: 'bool' = False, cache_dates: 'bool' = True, iterator: 'bool' = False, chunksize: 'int | None' = None, compression: 'CompressionOptions' = 'infer', thousands: 'str | None' = None, decimal: 'str' = '.', lineterminator: 'str | None' = None, quotechar: 'str' = '\"', quoting: 'int' = 0, doublequote: 'bool' = True, escapechar: 'str | None' = None, comment: 'str | None' = None, encoding: 'str | None' = None, encoding_errors: 'str | None' = 'strict', dialect: 'str | csv.Dialect | None' = None, on_bad_lines: 'str' = 'error', delim_whitespace: 'bool | lib.NoDefault' = <no_default>, low_memory: 'bool' = True, memory_map: 'bool' = False, float_precision: \"Literal['high', 'legacy'] | None\" = None, storage_options: 'StorageOptions | None' = None, dtype_backend: 'DtypeBackend | lib.NoDefault' = <no_default>) -> 'DataFrame | TextFileReader'",
+      "pandas.read_parquet": "(path: 'FilePath | ReadBuffer[bytes]', engine: 'str' = 'auto', columns: 'list[str] | None' = None, storage_options: 'StorageOptions | None' = None, use_nullable_dtypes: 'bool | lib.NoDefault' = <no_default>, dtype_backend: 'DtypeBackend | lib.NoDefault' = <no_default>, filesystem: 'Any' = None, filters: 'list[tuple] | list[list[tuple]] | None' = None, **kwargs) -> 'DataFrame'"
+    },
+    "packages": {
+      "numpy": {
+        "installed": true,
+        "version": "2.3.4"
+      },
+      "pandas": {
+        "installed": true,
+        "version": "2.3.3"
+      }
+    },
+    "python": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]",
+    "python_executable": "/usr/bin/python3"
+  },
+  "schema_version": "task02_protocol_v1"
+}

@@ -1,0 +1,127 @@
+{
+  "project_title": "Targeted Revision Remediation: Provenance Consistency and WOWII Source Preservation",
+  "research_question": "Can the existing paper be made internally consistent and independently auditable by uniformly declaring the formalization unaudited, removing unsupported verification claims, and preserving a content-addressed source for WOWII Entries 140 and 141?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Audit provenance and source claims",
+      "type": "baseline",
+      "description": "Create a read-only baseline inventory of formalization-status declarations and WOWII claims. Scan the manuscript, reproducibility statement, contribution information, supplementary metadata, manifest, bibliography, prior outputs, and cached source files. Classify each formalization declaration as unaudited, verified, ambiguous, or absent; identify contradictions across documents; and extract the cited URL, access date, numbering, hypotheses, and formulas attributed to WOWII Entries 140 and 141.",
+      "dependencies": [],
+      "inputs": [
+        "Existing manuscript and bibliography sources",
+        "Reproducibility statement, contribution information, supplementary metadata, and manifest",
+        "Existing local CSV, JSON, logs, review outputs, and any cached WOWII source",
+        "Proposal-supplied baseline self-review scores, including overall score 5"
+      ],
+      "outputs": [
+        "baseline/input_manifest.json containing paths, sizes, and SHA-256 hashes",
+        "baseline/provenance_claims.json containing every status occurrence with file and line location",
+        "baseline/wowii_claims.json containing the cited URL, access date, and normalized claims for Entries 140 and 141",
+        "baseline/summary.csv containing integer counts of verified, unaudited, ambiguous, missing, and contradictory declarations"
+      ],
+      "success_criteria": "The script exits successfully only after locating the manuscript and every named metadata class, identifying one canonical unaudited declaration from the manuscript, recording all relevant declarations with source locations, extracting the WOWII URL and stated access date, hashing every inspected input, and reporting quantitative baseline counts without modifying source files.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pathlib, re, json, csv, hashlib, and difflib. Recursively inspect relevant TeX, Markdown, BibTeX, JSON, YAML, and text files while excluding generated remediation outputs. Normalize whitespace and TeX formatting before classifying only formalization-related fields and sentences. Record exact evidence spans and count cross-document status disagreements.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "baseline/*.json",
+          "baseline/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Normalize provenance and archive WOWII",
+      "type": "experiment",
+      "description": "Produce a staged revised paper bundle. Copy the exact manuscript unaudited declaration into all relevant supplementary metadata surfaces and remove verified-declaration clauses without adding replacement verification claims. Preserve the WOWII source by preferring a matching local dated copy, then a public Internet Archive capture, and finally a newly downloaded official page stored as a content-addressed supplementary artifact. Extract Entries 140 and 141, record their hypotheses and formulas, and revise the citation to the actual preserved capture date and stable archive or supplementary-artifact reference.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Baseline inventories from task_01",
+        "Original paper and supplementary source files",
+        "Any locally cached dated WOWII source identified by task_01",
+        "Public Internet Archive CDX and Wayback endpoints when no suitable local snapshot exists",
+        "Official WOWII page URL extracted from the bibliography"
+      ],
+      "outputs": [
+        "remediated_paper/ containing the staged revised source tree",
+        "patches/provenance_and_wowii.diff containing an auditable unified diff",
+        "source_archive/wowii_source_<capture-date>_<sha256>.html containing preserved raw source bytes",
+        "source_archive/wowii_entries_140_141.json containing extracted number, hypothesis, and formula fields",
+        "source_archive/source_manifest.json containing original URL, archive URL when available, actual capture date, retrieval metadata, SHA-256, and stable citation text",
+        "task_02_metrics.json containing before-and-after provenance counts and six entry-field verification results"
+      ],
+      "success_criteria": "The revised bundle contains zero formalization-related verified declarations, every targeted metadata surface uses the manuscript's canonical unaudited status, and the source archive has a reproducible SHA-256 manifest and stable citation. All six required checks must pass: number, hypothesis, and formula for each of Entries 140 and 141. Any manuscript-source discrepancy must be corrected in the staged manuscript and rechecked; an unsubstantiated field causes a nonzero exit rather than being labeled verified.",
+      "estimated_compute": "low",
+      "code_hint": "Use only standard-library file handling, urllib, html.parser, hashlib, json, datetime, and difflib. Apply replacements only to occurrences inventoried in task_01. Preserve raw source bytes before extraction, including MathML, math/tex script content, image alt text, and surrounding entry markup. If no snapshot from the stated access date exists, use the real preserved capture date and remove any claim that the new snapshot represents an earlier date.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediated_paper/**/*",
+          "patches/*.diff",
+          "source_archive/*",
+          "task_02_metrics.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate evidence and enforce score gate",
+      "type": "analysis",
+      "description": "Re-audit the staged revised bundle, compare it with the baseline, and assemble paper-ready evidence. Compute blocker-closure metrics, generate a compact provenance/source table and before-versus-after status figure, and produce insertion-ready formalization and source notes that distinguish unaudited formalization metadata from source-verified historical transcription. Run one configured ARA local self-review through the repository's existing in-process Python interface and enforce the target overall score.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Baseline JSON and CSV artifacts from task_01",
+        "Staged revised paper, archive manifest, extracted entries, and metrics from task_02",
+        "Existing repository-local ARA self-review configuration and rubric",
+        "Target overall self-review score of 7.0"
+      ],
+      "outputs": [
+        "analysis/remediation_evidence.json containing all final metrics and pass/fail gates",
+        "analysis/remediation_table.csv and analysis/remediation_table.tex summarizing each blocker before and after remediation",
+        "analysis/remediation_status.svg visualizing unresolved checks before and after remediation",
+        "analysis/formalization_and_source_note.tex containing conservative insertion-ready manuscript language",
+        "analysis/post_remediation_self_review.json containing the new score and rationale",
+        "analysis/score_gate.json containing the baseline score, revised score, score delta, and target result"
+      ],
+      "success_criteria": "The final audit reports zero contradictory provenance declarations, zero unsupported verified declarations, 100 percent canonical unaudited-status coverage, six of six WOWII entry-field checks passed, and a stable source citation with a matching SHA-256 artifact. The CSV, LaTeX table, SVG figure, and revised text must be nonempty and mutually consistent. Exactly one local self-review must complete with overall score at least 7.0; a lower score or any unresolved blocker produces a nonzero exit while preserving all diagnostic outputs.",
+      "estimated_compute": "medium",
+      "code_hint": "Reuse the task_01 classifiers on the revised tree, calculate integer counts, percentages, and score delta, and cross-check every reported metric against task_02 artifacts. Generate CSV, JSON, LaTeX, and a simple SVG directly with the standard library. Load the existing ARA review callable and rubric location from repository configuration via importlib, run it once on remediated_paper, validate its JSON result, and fail the score gate without initiating broader experiments.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "analysis/*.json",
+          "analysis/*.csv",
+          "analysis/*.tex",
+          "analysis/*.svg"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [],
+    "data_sources": [
+      "Existing local manuscript, supplementary metadata, manifests, logs, cached sources, and ARA review artifacts",
+      "Official public WOWII webpage identified by the existing bibliography",
+      "Public Internet Archive CDX and Wayback snapshots when a matching local source is unavailable"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

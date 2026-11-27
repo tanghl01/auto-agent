@@ -1,0 +1,98 @@
+{
+  "project_title": "Targeted Revision Remediation for Evidence-Aware Citation Verification",
+  "research_question": "Under the existing scholarly writing benchmark, does evidence-aware self-verification remain superior after inferential repair and one stronger competitive comparison, and does that advantage persist in a compact harder-pool setting that better tests external validity?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Inferential Repair and Result Reconciliation",
+      "type": "experiment",
+      "description": "Recompute the principal metrics for every existing regime from saved predictions and annotations, then add the missing inferential details reviewers asked for: exact sample unit accounting, paired statistical tests, Holm-adjusted p-values, and bootstrap confidence intervals for support, fabrication, coverage, and conditional accuracy given emitted citation. This task also checks artifact-to-manuscript consistency and emits one reconciled machine-readable results table.",
+      "dependencies": [],
+      "inputs": [
+        "Existing model outputs for all currently reported regimes",
+        "Existing prompt-level or example-level annotations for support/fabrication labels",
+        "Current manuscript table values or released artifact summary for consistency checking"
+      ],
+      "outputs": [
+        "Recomputed per-example metrics file for each regime",
+        "Reconciled main-results CSV/JSON with support, fabrication, coverage, and conditional accuracy for every regime",
+        "Bootstrap CI summary table",
+        "Paired significance table with explicit test name, sample unit, Holm-adjusted p-values, and effect sizes",
+        "Consistency report flagging any manuscript-artifact mismatches"
+      ],
+      "success_criteria": "All existing regimes have complete, internally consistent metric rows with uncertainty estimates and multiplicity-controlled pairwise comparisons, and the script produces a single authoritative table that can replace the incomplete main table.",
+      "estimated_compute": "low",
+      "code_hint": "Write one Python script that loads existing predictions and labels, normalizes regime names, computes per-example support/fabrication/coverage metrics, runs paired bootstrap over examples or prompts, applies Holm correction across planned comparisons, and writes both publication-ready tables and a mismatch report."
+    },
+    {
+      "id": "task_02",
+      "name": "Stronger Baseline and Harder-Pool Stress Test",
+      "type": "baseline",
+      "description": "Add one genuinely stronger comparator and one compact scope extension in the same script. The stronger comparator should be a retrieval-plus-reranking or citation-enforcement control built on the existing pipeline without training, such as selecting citations only from the top reranked retrieved candidates and abstaining when support is below threshold. Evaluate it side by side with retrieval-only and passage-aware verification on a compact harder-pool condition created by injecting semantically similar non-supporting distractors or expanding the candidate pool size. The goal is to test whether the main claim survives a more realistic and more competitive setting without a full rerun.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing benchmark prompts and candidate paper pools",
+        "Retrieved passages and bibliographic metadata already used in the paper",
+        "Public sentence-embedding model from HuggingFace for lightweight reranking or near-neighbor distractor selection",
+        "Existing generation outputs or claim slots to avoid regenerating the full benchmark"
+      ],
+      "outputs": [
+        "Baseline predictions for the stronger comparator",
+        "Harder-pool evaluation set definition with documented distractor construction",
+        "Comparative metrics table for retrieval-only, stronger baseline, and passage-aware verification under original and harder-pool settings",
+        "Compact robustness summary showing whether regime ordering changes under stress"
+      ],
+      "success_criteria": "The script produces a reproducible harder-pool evaluation and a stronger baseline comparison in under the runtime budget, with quantitative evidence showing either that passage-aware verification remains best or that the claim must be narrowed to a benchmark-conditional recommendation.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one script that constructs a harder pool by adding topically similar non-supporting papers using sentence-transformer similarity or larger retrieved sets, runs a no-training reranking or citation-enforcement baseline over the same claims, scores all compared regimes with the task_01 metric code, and saves a compact robustness results file."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Aggregation and Claim-Narrowing Analysis",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into the exact artifacts needed for the revision: a complete main table, a robustness table for the harder-pool setting, and one figure summarizing fabrication-support tradeoffs across regimes. Add a failure-type breakdown using existing labels or simple post hoc categories such as nonexistent reference, metadata mismatch, and plausible-but-unsupported citation where derivable from artifacts. The script should also emit a short claim audit marking which conclusions are confirmatory versus descriptive so the manuscript can be narrowed if needed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Reconciled metrics and inferential outputs from task_01",
+        "Baseline and robustness outputs from task_02",
+        "Existing annotation fields or prediction metadata sufficient for lightweight failure categorization"
+      ],
+      "outputs": [
+        "Final main table CSV/LaTeX",
+        "Harder-pool robustness table CSV/LaTeX",
+        "One figure image showing support-fabrication-coverage tradeoffs across regimes",
+        "Failure-type breakdown table by regime and, if available, by domain",
+        "Claim audit JSON or text summary labeling findings as confirmatory or descriptive"
+      ],
+      "success_criteria": "The revision package contains publication-ready tables and at least one figure directly addressing the blockers on inconsistent reporting, missing stronger comparison, narrow evaluation scope, and overclaiming.",
+      "estimated_compute": "low",
+      "code_hint": "Create one analysis script that merges prior outputs, formats tables for the paper, generates a concise tradeoff figure with matplotlib/seaborn, derives simple failure categories from prediction metadata, and writes a claim-audit summary that explicitly narrows unsupported claims."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "scikit-learn",
+      "sentence-transformers",
+      "matplotlib",
+      "seaborn",
+      "jsonlines"
+    ],
+    "data_sources": [
+      "Existing local benchmark prompts, candidate pools, retrieved passages, bibliographic metadata, model outputs, and annotations from the current paper",
+      "Public HuggingFace sentence-embedding model for lightweight reranking or distractor selection",
+      "Any missing candidate-paper metadata fetched from public scholarly APIs only if not already cached locally"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 80
+  }
+}

@@ -1,0 +1,209 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Align the method definition with the methods actually evaluated, explicitly explaining whether each conditional variant wraps temperature, isotonic, beta, or a separate logistic calibrator.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current paper claims a uniform wrapper across families, but the reported six-method comparison does not implement or describe that design consistently.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the selective-prediction discussion to distinguish ranking-dependent AURC from threshold-dependent high-confidence error and to state when monotone calibration cannot alter risk-coverage ordering.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current interpretation risks attributing ranking improvements to probability calibration even when the ranking is mathematically unchanged.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title, abstract, contribution list, and conclusion to an artifact audit unless informative missingness experiments are added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The manuscript repeatedly invokes heterogeneous missingness regimes that are absent from the executed benchmark.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on subgroup calibration, multicalibration, hierarchical or partial-pooling calibration, and calibration under covariate or distribution shift.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "This literature is the closest methodological context and is needed to establish novelty beyond standard groupwise calibration.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Narrow the title, abstract, contribution list, and conclusion to an artifact audit unless informative missingness experiments are added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The manuscript repeatedly invokes heterogeneous missingness regimes that are absent from the executed benchmark.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Add subgroup calibration measurements by missingness severity and mask family, with minimum-support reporting and uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A missingness-conditional method should be judged on conditional reliability, which pooled ECE, NLL, and Brier do not establish.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the dataset sizes, 60/20/20 split description, 74,729-example count, and 180-artifact accounting in a dataset-level protocol table.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current counts are internally inconsistent and prevent verification of the experimental unit and aggregation scheme.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-dataset paired results over repeated splits or seeds, including confidence intervals and macro averages, and quantify the number of datasets on which each method improves or degrades.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Micro-aggregation is dominated by large datasets and obscures severe failures such as satimage; uncertainty is needed for comparative claims.",
+      "text_only": false
+    },
+    {
+      "request": "Include Dirichlet calibration and simple groupwise or interaction-based conditional baselines in the main tables.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Dirichlet results already appear in the evidence and can materially change dataset-level conclusions; simpler conditional baselines are necessary to isolate the value of clustering and shrinkage.",
+      "text_only": false
+    },
+    {
+      "request": "Build a multi-dataset semi-synthetic benchmark with MCAR and structured feature-group masking at several severity levels, plus at least one calibration-to-test missingness shift.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without variation in missingness, the central treatment is unidentifiable and the proposed method is not evaluated.",
+      "text_only": false
+    },
+    {
+      "request": "Add sensitivity analyses for n_min, kappa, clustering threshold, descriptor choice, calibration-set size, and unseen-mask fallback behavior.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The proposed method's effective flexibility and stability depend directly on these choices, yet their influence is not evaluated.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is candid and readable, but its central scientific question is untested because missingness is constant. Inconsistencies between the stated method and supplied evidence, missing baselines, unclear accounting, micro-averaged reporting, and absent uncertainty further prevent reliable conclusions. The valid artifact-audit observation is not sufficient as a top-tier conference contribution.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper could emerge from the proposed framework, but it requires a fundamentally new empirical study with identifiable missingness regimes, repeated evaluations, conditional diagnostics, stronger baselines, and a reproducible method specification. These changes would alter the core evidence and warrant a new review cycle rather than an ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The benchmark contains no missingness variation, so it cannot test the paper's central missingness-conditional calibration hypothesis."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

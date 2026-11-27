@@ -1,0 +1,229 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper asks a concrete and operationally meaningful question: whether rubric-targeted perturbations can reverse decisions for threshold-adjacent manuscripts.",
+    "The manuscript appropriately narrows its claims to a retrospective, benchmark-conditional replay audit and repeatedly distinguishes perturbation-level localization from paper-level triage and broader deployment reliability.",
+    "Grouping splits and bootstrap resampling by manuscript is the correct general strategy for handling multiple correlated perturbations from each paper.",
+    "The direct family shift-CDF baseline is simple, interpretable, and well matched to the threshold-crossing mechanism under investigation.",
+    "Reporting AUROC, AUPRC, Brier score, top-budget capture, and paper-level aggregation provides several useful views of performance in a low-prevalence setting.",
+    "The paper candidly reports that richer learned models do not outperform the transparent threshold-crossing baseline and that margin alone is sufficient for the paper-level task."
+  ],
+  "weaknesses": [
+    "The central numerical evidence is internally inconsistent with the supplied experimental artifacts. The manuscript reports family-plus-margin AUROC 0.9184 and boundary-model AUROC 0.9176, whereas the evidence packet claims that the boundary model exceeds family-plus-margin by 0.1074 with a 95% interval of [0.0534, 0.1622]. These cannot describe the same models and condition.",
+    "The evidence packet marks task_02 as an error while the paper appears to rely on its comparative claims. This makes the provenance and validity of the main comparisons unclear.",
+    "The perturbation and replay process is substantially under-specified. The paper does not identify the automated self-review model, prompts, decoding settings, replay semantics, exact template contents, construction and validation of the claimed rubric-preserving transformations, score extraction process, or whether outputs were newly generated or deterministically reconstructed.",
+    "The manuscript uses the phrase rubric-preserving as a premise but provides no human or independent semantic-validity evaluation. Criterion reordering and weight adjustment may legitimately alter an evaluator's intended aggregation, so observed flips cannot automatically be classified as undesirable instability.",
+    "The reported probabilistic results are unclear and potentially incomparable. Learned models have Brier scores around 0.12-0.17, far worse than the constant-prevalence score of 0.0535, while the shift-CDF baseline reaches 0.0478. It is not stated consistently whether every table entry is raw or isotonic-calibrated, even though the method says final reported outputs are calibrated.",
+    "The main trace-level table lacks uncertainty intervals and paired comparisons, despite the claim that all comparative statistics receive paper-level bootstrap uncertainty. Differences among the leading models are small enough that uncertainty is essential.",
+    "The cross-fold calibration design is unusual and insufficiently justified. Calibrators are fit using predictions and outcomes from other outer test folds, rather than validation predictions generated strictly inside each outer training partition. Although each focal paper is excluded, the procedure does not emulate fitting a deployable pipeline on a fixed training sample and complicates interpretation of uncertainty and model comparison.",
+    "The family shift-CDF estimator is not formally specified. The smoothing rule, handling of direction, ties, small family cells, fold construction, and whether the family distribution is conditioned on the original decision side are missing.",
+    "The critical-band result is selected and evaluated on the same replay sample, making 80.3% capture largely a consequence of its 80% target definition rather than independent evidence. The paper acknowledges this, but the quantity remains prominent in the presentation.",
+    "The near-versus-far diagnostic is not reproducible from the description: the reported subsets contain 632 and 384 rows, totaling 1,016 rather than 2,328, with no explanation for the omitted 1,312 rows.",
+    "The threshold-sensitivity analysis reports only six cutoffs with any positives. AUROC, AUPRC, and concentration summaries are undefined or uninformative at zero-positive cutoffs, and the selection and spacing of the 17 cutoffs are not specified.",
+    "The paper offers no external replication across venue, reviewer model, prompt, perturbation generator, or threshold-selection rule. Because the headline conclusion is explicitly benchmark-conditional, the resulting significance is limited for a top-tier venue.",
+    "The novelty is primarily problem formulation and evaluation framing; the models, calibration procedures, threshold-tail estimator, and metrics are standard. The related-work discussion does not sufficiently compare against local robustness, randomized smoothing or stability analysis, sensitivity analysis for thresholded decisions, selective classification, and conformal or risk-control approaches.",
+    "The title is extremely cumbersome and artifact-oriented, obscuring the substantive research question."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly establishes the local threshold-instability question and appropriately limits the deployment claims. However, it should state much earlier what is being perturbed, what automated self-review system produced the scores, and what replay means. The argument currently treats rubric preservation as established, although that is a central empirical assumption requiring validation. The contribution statement should distinguish the genuinely new element, namely the audit target and benchmark construction, from standard logistic regression, empirical CDF estimation, calibration, and ranking metrics. The title and opening also need simplification: the current terminology makes a relatively straightforward threshold-crossing audit appear more complicated than it is.",
+    "related_work": "The review of peer-review prediction, metamorphic testing, and calibration is readable but incomplete for the claimed contribution. It should discuss local stability and sensitivity of thresholded decision systems, selective classification and risk-coverage evaluation, uncertainty-aware abstention, and robustness evaluation based on repeated or stochastic model runs. The distinction from standard perturbation sensitivity should be sharpened: the principal technical operation is estimating whether a random score shift exceeds a known margin. The description of Cheng et al. should also be checked, because the cited APE paper concerns argument-pair extraction from review and rebuttal rather than general automatic paper evaluation as characterized in parts of the manuscript.",
+    "preliminaries": "The core variables and flip label are understandable, but the setup omits indispensable information about the data-generating process. The authors should document the corpus unit, venue composition, deduplication, historical-label mapping, score normalization per source, automated reviewer identity and version, prompt, inference settings, randomness, parsing, and exact perturbation templates. Signed margin should be introduced explicitly because crossing probabilities depend on whether the original score lies above or below the threshold; the absolute margin alone does not encode direction. The manuscript must also define what distribution the shift-CDF estimates and give its complete finite-sample and smoothing formula.",
+    "proof": "There is no theorem or main proof, which is acceptable for an empirical paper. However, several inferential statements need stronger empirical support. In particular, the manuscript should not treat high concentration near the boundary as evidence for a special learned mechanism: thresholding mechanically implies that a fixed-size perturbation is more likely to cross when the starting margin is small. The substantive question is whether the empirical shift distribution is stable across papers, splits, venues, and perturbation realizations, and that question is not currently established.",
+    "formalization": "The formalization should separate signed margin, absolute distance, realized score shift, and the ex ante template magnitude q_i. It should specify the family shift-CDF estimator mathematically, including directional tails, smoothing, and cross-fitting. The estimand also needs clarification: is probability taken over stochastic reviewer generations, over a finite template library, or over an empirical population of paper-template pairs? With only one observed replay per paper-template pair, the current probability language conflates conditional event-frequency prediction with repeated-run instability. The calibration procedure should be represented as a fully nested algorithm so readers can verify that model selection, score generation, calibration, and evaluation are separated.",
+    "sharpness": "The manuscript is commendably cautious about external validity and deployment, but the strongest remaining claim still exceeds the demonstrated evidence because perturbation validity and result provenance are unresolved. The paper supports, at most, the descriptive finding that score shifts in this finite replay artifact combine with small canonical margins to predict flips. It does not yet establish that the transformations preserve scholarly meaning, that flips indicate undesirable model behavior, or that probabilities generalize to future perturbations. The critical-band statistic should be deemphasized because it is defined to capture 80% of the same sample's flips. The paper should also explicitly discuss that paper-level any-flip prediction is partly determined by margin and by the number and composition of attempted perturbations.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Reconcile every main-table value with the experimental artifacts, explain the task_02 error, identify the authoritative run, and regenerate the paper from one internally consistent result set.",
+    "Provide a complete description of the automated reviewer, replay procedure, perturbation templates, prompts, inference settings, score normalization, and data provenance sufficient for independent reproduction.",
+    "Validate the rubric-preserving assumption through blinded human judgments or another credible independent evaluation, reporting agreement and family-specific validity rates.",
+    "Report paper-grouped confidence intervals and paired differences for all central trace-level comparisons, especially the shift-CDF baseline versus learned models, and avoid claims based on numerically tiny untested differences.",
+    "Clarify which predictions are calibrated in each table and report raw and calibrated Brier scores, calibration intercept and slope or reliability summaries, and uncertainty for probability metrics.",
+    "Replace or justify the cross-test-fold isotonic procedure with a conventional fully nested cross-fitting design in which each outer test fold is evaluated using a model and calibrator trained exclusively within its outer training data.",
+    "Formally define the family and template shift-CDF baselines, including signed crossing conditions, smoothing, ties, cell sizes, and all fold-exclusion rules.",
+    "Explain the unexplained row exclusions in the near-versus-far analysis and provide a complete accounting of papers and perturbation rows for every analysis.",
+    "Evaluate sensitivity to the near-threshold window, threshold-selection criterion, fold assignment, and bootstrap randomness, using more than 300 bootstrap replicates for stable tail intervals.",
+    "Add at least one genuinely independent replication dimension, such as another reviewer model, prompt configuration, venue, perturbation generation run, or held-out perturbation family."
+  ],
+  "change_requests": [
+    {
+      "request": "Audit and reconcile the manuscript tables against the evidence packet, including the contradictory family-plus-margin comparison and the failed task_02 status.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The main scientific conclusions cannot be assessed while the reported metrics and supplied artifacts disagree about both effect direction and magnitude.",
+      "text_only": false
+    },
+    {
+      "request": "Document the full data, automated-review, perturbation, and replay pipeline, including exact templates and inference configuration.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to determine what was perturbed, what replay means, or whether the experiment can be reproduced.",
+      "text_only": true
+    },
+    {
+      "request": "Conduct an independent semantic-validity study of the perturbations, with blinded judgments of whether each transformation preserves the intended rubric and decision-relevant meaning.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The interpretation of flips as instability depends on the unverified premise that perturbations should not legitimately alter the verdict.",
+      "text_only": false
+    },
+    {
+      "request": "Re-evaluate calibration using a fully nested paper-grouped design and clearly report raw versus calibrated results for every model.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current cross-test-fold calibration scheme does not cleanly correspond to a deployable training pipeline, and the reported learned-model Brier scores appear inconsistent with the calibration narrative.",
+      "text_only": false
+    },
+    {
+      "request": "Add paired paper-bootstrap intervals for AUROC, AUPRC, Brier score, and top-20 capture differences between the shift-CDF baseline and each principal learned baseline.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The leading point estimates are extremely close, so uncertainty on individual metrics and paired differences is necessary to support statements about equivalence or superiority.",
+      "text_only": false
+    },
+    {
+      "request": "Give an explicit mathematical and algorithmic definition of the family and template shift-CDF estimators.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The strongest method in the paper is currently described only informally, preventing reproduction and scrutiny of leakage or smoothing choices.",
+      "text_only": true
+    },
+    {
+      "request": "Add a robustness analysis over near-threshold window widths, threshold-fitting objectives, cross-validation assignments, and smoothing strengths for the shift-CDF estimator.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The evaluated population and labels are induced by these design choices, so stability of the result to reasonable alternatives is central rather than ancillary.",
+      "text_only": false
+    },
+    {
+      "request": "Replicate the audit on an independent reviewer model, venue, prompt configuration, or newly generated replay set.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A single archived replay artifact cannot establish whether the observed family shift distributions or ranking performance generalize.",
+      "text_only": false
+    },
+    {
+      "request": "Explain the 1,016-row near-versus-far diagnostic and account for the remaining 1,312 replay rows.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Unexplained exclusions can materially change flip rates and undermine the stated sanity check.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover local sensitivity of thresholded decisions, selective classification and risk-coverage evaluation, and repeated-run stability of stochastic language models.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These areas are more directly connected to the proposed estimand and audit use case than several generic calibration references.",
+      "text_only": true
+    },
+    {
+      "request": "Rename the paper and revise the abstract to foreground the simple scientific question and the retrospective single-artifact scope.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current title is difficult to parse, while the abstract does not expose the unresolved perturbation-validity and reproducibility limitations.",
+      "text_only": true
+    },
+    {
+      "request": "Reframe the critical-band result as an in-sample descriptive visualization or evaluate a band width selected on training folds and measured on held-out folds.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Selecting the minimum width that captures 80% of flips and then reporting approximately 80% capture on the same data is circular as performance evidence.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper poses a useful audit question and adopts a commendably cautious scope, but the central empirical record is internally inconsistent, the strongest baseline is under-specified, perturbation validity is untested, and the replay system is not reproducibly described. The contribution is also largely evaluative and currently demonstrated on only one artifact. These are substantive scientific issues that cannot be repaired by presentation changes within a fixed conference review cycle.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The underlying question and transparent threshold-crossing baseline could support a useful empirical paper, but publication requires a new, coherent experimental record, independent perturbation validation, nested calibration analysis, full reproducibility details, and at least one replication dimension. Those changes warrant a fundamentally new review cycle rather than ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main metrics conflict with the supplied artifacts, and the perturbation validity, replay provenance, calibration protocol, and generalization evidence are insufficient to support the central interpretation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

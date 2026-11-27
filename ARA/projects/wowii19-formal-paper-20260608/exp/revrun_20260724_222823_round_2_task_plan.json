@@ -1,0 +1,122 @@
+{
+  "project_title": "Targeted Revision Remediation: Formal Trust Audit and Prior-Witness Comparison",
+  "research_question": "Does the pinned Lean environment expose complete, sorry-free axiom dependencies for both target declarations, and does the precise 2004 diameter–local-independence result already contain the fixed-vertex or self-centered equality-case witness claimed as the present refinement?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Capture pinned Lean axiom audit",
+      "type": "experiment",
+      "description": "Run the existing AxiomAudit.lean exactly once through the repository's pinned Lake environment and preserve unabridged stdout, stderr, and the child-process exit status. Extract separate records for wowii19_formal_conjectures_original_shape and SimpleGraph.conjecture13, including their complete axiom lists, axiom counts, sorryAx indicators, and the shared audit-process exit code. Record the toolchain version, command argv, working directory, elapsed time, and hashes of AxiomAudit.lean, lean-toolchain, and lake-manifest.json so the trust boundary is reproducible.",
+      "dependencies": [],
+      "inputs": [
+        "Existing repository containing exactly one AxiomAudit.lean",
+        "Nearest enclosing lean-toolchain and lakefile.lean or lakefile.toml",
+        "Existing Lake dependencies and lake-manifest.json",
+        "Target declarations wowii19_formal_conjectures_original_shape and SimpleGraph.conjecture13"
+      ],
+      "outputs": [
+        "formal_audit/AxiomAudit.stdout.txt containing complete, untruncated stdout",
+        "formal_audit/AxiomAudit.stderr.txt containing complete, untruncated stderr",
+        "formal_audit/AxiomAudit.exitcode containing the integer Lean exit status",
+        "formal_audit/formal_audit_manifest.json with provenance and per-declaration axiom evidence",
+        "formal_audit/formal_audit_metrics.csv with exit status, axiom count, sorryAx count, and declaration coverage"
+      ],
+      "success_criteria": "The Python wrapper locates an unambiguous pinned Lake project, invokes argv [\"lake\", \"env\", \"lean\", <repository-relative AxiomAudit.lean path>] without a shell, preserves every output byte, and finds both fully qualified declaration names in the audit output. Evidence capture succeeds even when the child Lean status is nonzero, but formal_audit_manifest.json must separately mark audit_pass=true only when the Lean exit status is 0, both declarations are reported, and neither dependency list contains sorryAx.",
+      "estimated_compute": "low",
+      "code_hint": "Use pathlib to locate AxiomAudit.lean and its nearest Lake root, refusing ambiguous matches. Use subprocess.run with byte capture for [\"lake\", \"env\", \"lean\", \"--version\"] and the audit argv. Save raw streams before decoding, compute SHA-256 hashes, parse the two #print axioms reports conservatively, and retain the raw transcript whenever parsing fails. The wrapper should return nonzero only when the command cannot be launched or required evidence cannot be recorded.",
+      "execution": {
+        "kind": "python",
+        "commands": [],
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "formal_audit/**"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Compare the 2004 published witness",
+      "type": "baseline",
+      "description": "Resolve the reviewer-mentioned 2004 citation from the existing manuscript and bibliography, prefer a cached local source, and otherwise retrieve only its metadata and openly accessible full text through public Crossref and OpenAlex records. Locate the diameter–local-independence theorem and proof precisely by section, theorem or proposition number, printed page, and PDF page index. Compare its published witness with the current construction using an explicit three-state rubric for a vertex fixed before construction, self-centeredness, equality-case applicability, and witness cardinality. Compute the equality-case cardinality difference and attach page-anchored proof evidence to every classification.",
+      "dependencies": [],
+      "inputs": [
+        "Existing manuscript, bibliography, and related-work files",
+        "Any locally cached copy or text extraction of the cited 2004 paper",
+        "Current theorem statement and proof description needed to define the comparison columns",
+        "Crossref and OpenAlex public APIs only if local citation metadata or open full text is missing"
+      ],
+      "outputs": [
+        "prior_work/prior_work_source.json with title, authors, year, DOI, source URL, and source hash",
+        "prior_work/theorem_location.json with section, theorem number, printed page, PDF page index, and proof span",
+        "prior_work/witness_comparison.csv with current-versus-2004 structural predicates and equality-case bound difference",
+        "prior_work/related_work_evidence.json with yes, no, or unclear decisions and page-anchored supporting passages",
+        "prior_work/source_passages.txt containing only the proof contexts needed for verification"
+      ],
+      "success_criteria": "The exact 2004 result is identified by stable bibliographic metadata; its theorem and proof have a precise section/theorem/page location; and every comparison field is supported by a source span or marked unclear. A missing keyword must never be treated as evidence of absence. The report must state whether the prior witness contains the fixed-vertex construction, the self-centered construction, both, neither, or cannot be determined, and must report the equality-case bound difference numerically when the source formulas permit it.",
+      "estimated_compute": "low",
+      "code_hint": "Scan local BibTeX and manuscript files first, resolving a unique 2004 citation associated with diameter and local independence. Use urllib for Crossref/OpenAlex fallback requests and pypdf for page-preserving extraction when only PDF is available. Rank theorem candidates by joint mathematical terms, recover the enclosing heading and numbered result, and apply an auditable yes/no/unclear rubric. Require affirmative textual or logical evidence for yes or no; otherwise emit unclear and prevent a strong novelty claim.",
+      "execution": {
+        "kind": "python",
+        "commands": [],
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "prior_work/**"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Assemble revision evidence and claims",
+      "type": "analysis",
+      "description": "Aggregate the formal audit and closest-prior-work comparison into publication-ready tables, a complete formal-artifact appendix, and calibrated replacement text for the title, artifact statement, and related-work discussion. Separate directly verified findings from descriptive or unresolved ones. Apply deterministic claim gates: retain a strong machine-checked claim only for a zero-status audit without sorryAx; otherwise disclose the observed trust boundary and weaken the title. Claim novelty for any fixed-vertex or self-centered feature only when the 2004 proof comparison establishes its absence; otherwise describe the overlap and restrict the contribution to the residual verified refinement.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "formal_audit/formal_audit_manifest.json and complete raw audit streams",
+        "prior_work/theorem_location.json and prior_work/related_work_evidence.json",
+        "Existing local self-review JSON containing the supplied overall score of 7.0",
+        "Existing manuscript terminology for the target theorem and equality case"
+      ],
+      "outputs": [
+        "revision/table_formal_audit.tex and revision/table_formal_audit.csv",
+        "revision/table_prior_work_comparison.tex and revision/table_prior_work_comparison.csv",
+        "revision/formal_artifact_appendix.md embedding the complete audit output and exit status",
+        "revision/revision_claims.md with manuscript-ready, evidence-gated text",
+        "revision/remediation_summary.json with blocker coverage, quantitative audit metrics, claim labels, and self-review readiness",
+        "revision/remediation_checklist.csv mapping each reviewer request to its supporting artifact"
+      ],
+      "success_criteria": "Both reviewer gaps map to inspectable artifacts; the appendix includes complete stdout, stderr, command provenance, and exit status; both target declarations appear in the formal table; and the related-work table gives the exact 2004 theorem location and witness comparison. All claims are labeled confirmatory, descriptive, or unresolved according to the evidence gates. remediation_summary.json may set target_score_reached=true only when the stored local self-review overall score is at least 7.0, blocker coverage is 2 of 2, and no strong claim depends on an unclear or adverse result.",
+      "estimated_compute": "minimal",
+      "code_hint": "Load and schema-check both task manifests, recompute counts from raw records, verify file hashes, and render CSV, LaTeX, JSON, and Markdown using the standard library. Copy the complete audit streams into a fenced appendix without truncation. Generate claim text through explicit conditionals rather than optimistic prose, and preserve the supplied self-review score instead of inventing score improvements.",
+      "execution": {
+        "kind": "python",
+        "commands": [],
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "revision/**"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pypdf"
+    ],
+    "data_sources": [
+      "Existing local Lean project, AxiomAudit.lean, toolchain manifests, manuscript, bibliography, and review artifacts",
+      "Locally cached 2004 paper when available",
+      "Crossref and OpenAlex public APIs and an openly accessible paper copy only as fallback"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

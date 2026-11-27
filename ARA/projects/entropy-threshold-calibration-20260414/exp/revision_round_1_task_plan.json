@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation for Finite-Sample Calibration of Entropy Thresholds",
+  "research_question": "When entropy-threshold abstention is calibrated on limited validation data, how large is the induced variability in coverage and selective risk, and does a conservative finite-sample thresholding baseline with explicit coverage-control logic materially reduce undercoverage relative to the naive empirical-quantile rule?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Repeated-Resample Instability Audit",
+      "type": "experiment",
+      "description": "Reuse existing model predictions, calibrated probabilities, and dataset splits to quantify threshold-estimation instability on a minimal set of representative conditions. For 1-2 key datasets/settings already used in the paper and 2 target coverages, repeatedly resample the calibration/validation set, re-estimate the abstention threshold with the current empirical-quantile rule, and evaluate downstream coverage and selective risk on a fixed large test set. Report threshold standard deviation, mean absolute coverage error relative to target, selective-risk mean and spread, and interval estimates over threshold-selection resamples.",
+      "dependencies": [],
+      "inputs": [
+        "Existing saved validation/test predictions or calibrated class probabilities from the current paper pipeline",
+        "Existing labels and split metadata for 1-2 representative datasets/settings",
+        "Paper target coverage values or equivalent operating targets",
+        "Current naive empirical-quantile threshold-selection rule"
+      ],
+      "outputs": [
+        "Per-setting resampling summary CSV/JSON with threshold mean/std, coverage mean/std, mean absolute coverage error, undercoverage rate, selective-risk mean/std, and percentile/confidence intervals",
+        "Per-resample raw results file for downstream aggregation",
+        "A concise protocol manifest documenting resample count, split handling, tie handling, and inferential unit"
+      ],
+      "success_criteria": "For each audited setting, the script completes repeated threshold-selection resampling and produces stable quantitative summaries with enough repetitions to estimate interval statistics, directly addressing the missing outcome-statistics blocker.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single script that loads existing prediction artifacts, selects a narrow audit subset of settings, performs repeated bootstrap or subsample resampling of the validation set, recalibrates the naive threshold each time, evaluates on the fixed test set, and saves both raw replicate-level outputs and aggregated summary tables."
+    },
+    {
+      "id": "task_02",
+      "name": "Coverage-Control Baseline Comparison",
+      "type": "baseline",
+      "description": "Implement one stronger finite-sample abstention-threshold baseline with explicit coverage-control logic and compare it against the naive empirical-quantile rule on the same audited settings from Task 1. The preferred baseline is a conservative lower-confidence-bound threshold selector over empirical coverage, or an equivalent binomial-confidence-interval rule that chooses the least permissive threshold whose lower confidence bound meets the target coverage. Quantify its undercoverage frequency and selective-risk cost relative to the naive rule.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Same existing prediction artifacts and audited settings used in Task 1",
+        "Task 1 resampling protocol and target coverage values",
+        "Definition of the conservative baseline rule with explicit confidence level"
+      ],
+      "outputs": [
+        "Baseline comparison CSV/JSON with naive vs conservative method for undercoverage rate, mean absolute coverage error, threshold variability, selective-risk mean/std, and risk-at-achieved-coverage summaries",
+        "Replicate-level comparison file aligned with Task 1 resamples",
+        "A short metadata file recording the chosen confidence level and decision rule"
+      ],
+      "success_criteria": "The baseline script runs on the same audited settings without retraining, and produces a direct quantitative comparison showing whether explicit coverage-control logic reduces undercoverage and what selective-risk tradeoff it incurs.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single script that reuses the same validation/test predictions, evaluates thresholds along sorted uncertainty scores, computes empirical coverage with a binomial lower confidence bound at each candidate threshold, selects the first threshold satisfying the target, and compares replicate-level outcomes against the naive empirical rule."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Tables and Figures",
+      "type": "analysis",
+      "description": "Aggregate Task 1 and Task 2 outputs into the minimal paper-ready evidence package: one main table of repeated-resample operating statistics and one compact figure set showing threshold variability, coverage error distributions, undercoverage rates, and selective-risk tradeoffs for naive versus conservative thresholding. The analysis should also emit a machine-readable claim summary that labels results as confirmatory or descriptive to support narrower, defensible revision claims.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Aggregated summaries and replicate-level outputs from Task 1",
+        "Baseline comparison outputs from Task 2",
+        "Paper target metrics and preferred plotting/table conventions"
+      ],
+      "outputs": [
+        "Main-results table CSV and LaTeX/Markdown export",
+        "1-2 publication-ready figures in PDF/PNG",
+        "A concise JSON summary of supported claims, including where effects are confirmatory versus descriptive"
+      ],
+      "success_criteria": "The analysis script produces a self-contained evidence bundle that can be inserted into the revision, with direct quantitative support for instability magnitude and baseline tradeoffs, and with claims narrowed to what the repaired evidence supports.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single script that merges the saved outputs from the prior tasks, computes final summary statistics and interval annotations, renders compact comparison plots and one main table, and exports a small JSON claim ledger for the manuscript revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "statsmodels"
+    ],
+    "data_sources": [
+      "Existing local prediction artifacts, labels, and split metadata from the current paper's ARA experiment framework",
+      "No new data collection required; optionally reuse one already-included public dataset condition from the paper if artifact regeneration is needed"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

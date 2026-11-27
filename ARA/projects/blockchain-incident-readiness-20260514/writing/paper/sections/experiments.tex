@@ -1,0 +1,109 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiment is a provenance-repair and benchmark-validity audit on a local DeFi incident corpus. It is not designed to validate a replay-success predictor in the usual confirmatory sense. To keep the inferential unit explicit, we distinguish three nested but non-identical analysis spaces. The first is a 25-row provenance-repair audit, which records for each incident a 13-component binary evidence vector comprising ten artifact-bearing fields (\texttt{replay\_cases\_source}, \texttt{core\_metrics\_source}, \texttt{verification\_markdown\_source}, \texttt{baseline\_label\_source}, \texttt{replay\_evidence\_table\_source}, \texttt{repair\_action\_source}, \texttt{readiness\_appendix\_source}, \texttt{test\_path}, \texttt{fork\_block}, and \texttt{blocker\_detail}) and three provenance-bearing fields (\texttt{normalized\_case\_source}, \texttt{repaired\_taxonomy\_source}, and \texttt{provenance\_json}). The second is a stricter 12-case joined benchmark, retained only when a repaired label, a matched replay row, and a per-case readiness row can all be linked to the same normalized case key. The third is the 8-row legacy baseline-comparison slice preserved only for continuity with the manuscript's earlier benchmark comparison. All counts reported below are attached to one of these three units; they should not be read as if they described a single homogeneous benchmark. This accounting distinction matters in DeFi because exploit execution depends jointly on contract logic, transaction ordering, oracle conditions, liquidity state, liquidation mechanics, and exchange microstructure, all of which can vary materially across incidents and reconstruction environments \citet{daian2020flashboys, qin2021flashloans, zhou2021hftdex, qin2022bev, heimbach2022reordering}.
+
+The repair protocol is deterministic and rule based. Each source record is first assigned a stable slug-plus-chain identifier that collapses spelling variants referring to the same protocol-chain incident, while preserving differences in protocol identity, chain, or incident episode. Joined analysis is attempted only after that normalization step. A row is coded as a \emph{join failure} when the normalized key does not yield one usable replay match and one usable readiness match for the same canonical case. Missing matches, duplicated matches, or aggregate-only records without reusable case keys therefore all count as join failures. A \emph{contradiction} is narrower: it is recorded only when a usable linkage exists but outcome-bearing fields still disagree materially after normalization. Contradiction rows remain visible in audit-level accounting, are always flagged separately, and are not treated as confirmatory evidence. A \emph{case-usable counterfactual evidence item} is stricter still: it must be a per-case project artifact that can be linked back to the canonical incident and that contains case-level information capable of supporting confirmatory comparison, rather than only aggregate summaries or unlabeled appendix counts. This distinction is operational in the joined benchmark. Balancer V2 is retained as \emph{matched with contradictions} because the linkage succeeds through fallback sources but a material disagreement remains after reconciliation; Euler Finance and Lendf.Me are retained as matched rows, yet their counterfactual evidence is classified as \emph{aggregate only, not case usable}, so they remain descriptive-only despite successful linkage.
+
+The repaired outcome taxonomy retained by the audit contains nine observed labels: \texttt{verified} (1 case), \texttt{verified\_replay} (1), \texttt{attempted\_but\_unreplayable} (2), \texttt{archive\_state\_failure} (1), \texttt{post\_fork\_execution\_revert} (1), \texttt{no\_test} (1), \texttt{replay\_not\_implemented} (6), \texttt{not\_implemented\_backlog} (9), and \texttt{non\_evm\_or\_harness\_out\_of\_scope} (3). For descriptive ranking only, this taxonomy is collapsed to a binary repaired label with \texttt{verified} and \texttt{verified\_replay} treated as positive and the remaining repaired states treated as negative. Under that collapse, the repaired ranking sample contains 25 auditable rows with 2 positives and 23 negatives. The historical comparator contains 24 auditable rows with 2 positives and 22 negatives. Across the full 25-row repair audit, 24 labels change relative to the inherited benchmark, 15 rows still exhibit join failure after reconciliation, 1 row remains contradictory, and the mean missingness is 6.28 of 13 evidence components. These counts show that the principal uncertainty lies upstream of score comparison, in case identity, linkage, and evidence availability rather than in downstream discrimination alone.
+
+The readiness model is fixed before any outcome comparison and is reported here only as an auditable scoring protocol. The local implementation axis $I_i$ is the equal-weight average of five binary features: \texttt{metadata\_passed}, \texttt{replay\_test\_presence}, \texttt{harness\_scaffold\_logic\_evidence}, \texttt{chain\_support}, and \texttt{l2\_to\_l3\_downgrade\_evidence}. The local executability axis $X_i$ is the equal-weight average of \texttt{archive\_availability}, \texttt{fork\_block\_availability}, \texttt{replay\_test\_presence}, \texttt{chain\_support}, and \texttt{blocker\_class\_clear}. The shared placement of \texttt{replay\_test\_presence} and \texttt{chain\_support} is intentional. A replay test is simultaneously an implementation artifact and an execution prerequisite, while chain support is both a harness-capability condition and an execution-environment condition. The two axes therefore encode different evidential loci, not statistically independent latent factors, and co-movement between them is expected in sparse corpora. All within-axis weights are fixed at $0.2$; no label-dependent tuning is performed; the additional penalty term is fixed at $\lambda=0$; and the four-cell readiness map uses the a priori threshold $\tau=0.5$. For descriptive comparison on the repair audit, we also report artifact completeness $A_i$, provenance completeness $P_i$, the scalar missingness baseline $S_i$, and the repaired two-axis proxy $R_i^{\mathrm{proxy}}=\sqrt{A_iP_i}$, each defined exactly as in the Method section. Ordering quality is summarized by effective AUC, $\mathrm{AUC}_{\mathrm{eff}}(\hat{s})=\max\{\mathrm{AUC}(\hat{s}),\mathrm{AUC}(-\hat{s})\}$, with ties receiving half credit. In this study, effective AUC is used only as a directional summary of pairwise rank separation under a fixed score orientation. With 2 positives and 23 negatives, the repaired sample contains only 46 cross-class pairs, so each AUC estimate is necessarily coarse and sensitive to small changes in case assignment or score ties. Uncertainty is estimated by nonparametric bootstrap over cases with 2{,}000 requested resamples and class-degenerate replicates discarded before percentile intervals are computed; in this setting, the resulting intervals are best read as instability summaries for a fragile ranking problem rather than as inferential guarantees.
+
+Figure~\ref{fig:experiment-setup} summarizes the workflow from source reconciliation through two-axis scoring and benchmark-level comparison.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experimental pipeline for provenance repair, two-axis replay-readiness scoring, and repaired-benchmark evaluation. The workflow begins with case-level evidence reconciliation over 25 incidents, derives repaired labels and evidence-completeness estimates, maps the 12 joined cases into the readiness grid, and then reports descriptive ordering on the repaired audit rows retained for score comparison.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+\begin{table}[t]
+    \centering
+    \caption{Key quantitative results after provenance repair. The table separates audit validity, joined-benchmark structure, and descriptive ordering. All AUC summaries are descriptive only.}
+    \label{tab:main-results}
+    \begin{tabular}{p{0.47\linewidth}p{0.17\linewidth}p{0.22\linewidth}}
+        \hline
+        Measure & Value & Scope \\
+        \hline
+        Audited incidents & 25 & Repair audit \\
+        Labels changed after reconciliation & 24/25 & Repair audit \\
+        Residual join failures & 15/25 & Repair audit \\
+        Residual contradictory rows & 1/25 & Repair audit \\
+        Mean missing evidence components & 6.28/13 & Repair audit \\
+        Repaired ranking sample & 25 cases (2 positive, 23 negative) & Repair audit \\
+        Historical ranking sample & 24 cases (2 positive, 22 negative) & Historical comparator \\
+        Joined readiness benchmark & 12 cases & Joined benchmark \\
+        Cases in low-implementation/low-executability cell & 12/12 & Joined benchmark \\
+        Confirmatory candidates after repair & 0/12 & Joined benchmark \\
+        Legacy baseline-comparison rows & 8 & Baseline slice \\
+        Artifact completeness $\mathrm{AUC}_{\mathrm{eff}}$ & 0.8043 [0.5435, 1.0000] & Repaired ranking sample \\
+        Two-axis proxy $\mathrm{AUC}_{\mathrm{eff}}$ & 0.6957 [0.3542, 1.0000] & Repaired ranking sample \\
+        Scalar missingness baseline $\mathrm{AUC}_{\mathrm{eff}}$ & 0.5543 [0.2391, 0.8746] & Repaired ranking sample \\
+        Provenance completeness $\mathrm{AUC}_{\mathrm{eff}}$ & 0.5217 [0.2083, 0.8333] & Repaired ranking sample \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Main Results}
+
+Table~\ref{tab:main-results} should be read primarily as a benchmark-validity summary and only secondarily as a score comparison. The dominant empirical result is not strong rank discrimination, but the fact that provenance repair materially changes the benchmark while leaving it structurally non-confirmatory. On the repaired 25-row audit, 24 of 25 inherited labels change, 15 of 25 rows still exhibit join failure, the mean evidence deficit is 6.28 of 13 components, and the stricter 12-case joined benchmark yields 0 confirmatory candidates. The experiment therefore supports a narrow claim: provenance repair changes what can be counted, joined, and compared, but it does not convert this corpus into a setting that can validate a replay-readiness construct.
+
+The AUC summaries are informative only within that narrower descriptive frame. On the repaired 25-row ranking sample, artifact completeness provides the strongest descriptive ordering with $\mathrm{AUC}_{\mathrm{eff}}=0.8043$ and a percentile interval of $[0.5435, 1.0000]$. The repaired two-axis proxy reaches $\mathrm{AUC}_{\mathrm{eff}}=0.6957$ with interval $[0.3542, 1.0000]$, while the scalar missingness baseline and provenance completeness reach $0.5543$ and $0.5217$, respectively. All reported scores are oriented as \texttt{higher\_is\_better}, so raw and effective AUC coincide in this experiment. With only 46 repaired positive-negative pairs, however, these quantities should be interpreted as coarse summaries of pair ordering, not as stable evidence that one representation is validated or that observed differences would persist under modest changes in case composition.
+
+The artifact-completeness comparison is therefore cautionary as much as substantive. Within this corpus, the strongest ordering signal may reflect documentation quality, evidence retention, or general curation completeness more than axis-aware replay readiness. The fact that artifact completeness exceeds the two-axis proxy on the repaired sample, and improves slightly from $0.7955$ to $0.8043$ after repair while the two-axis proxy moves from $0.6818$ to $0.6957$, is consistent with the narrower conclusion that provenance repair changes benchmark interpretation without establishing that the factorized representation is the more useful score. The same conclusion holds for the smaller changes in the scalar missingness baseline ($0.5455$ to $0.5543$) and provenance completeness ($0.5000$ to $0.5217$): the repaired benchmark remains too small, too imbalanced, and too structurally degenerate to support a confirmatory ranking claim.
+
+The broader evidence packet contains apparently conflicting upstream artifacts, and those conflicts are themselves part of the result. Some upstream outputs imply a one-verified/two-attempted/nine-not-implemented regime; others collapse the appendix into twelve unlabeled descriptive negatives or yield constant-score models. These outputs are not treated here as interchangeable performance estimates because they arise from earlier or differently joined tables, distinct appendix projections, or alternative label collapses. Their value is diagnostic rather than corroborative. They show that the empirical story changes materially when the lineage from raw sources to benchmark rows is altered, which is precisely why the repaired 25-row audit, the 12-case joined benchmark, and the 8-row comparison slice are reported separately and why no single upstream artifact is allowed to stand in for the reconciled benchmark.
+
+Within the legacy 8-row baseline slice, every available row remains descriptive-only and no confirmatory candidate survives the repaired eligibility criteria. Figure~\ref{fig:quality-by-task} should therefore be read narrowly: it visualizes descriptive rank separation on the repaired audit sample, not stable discrimination on the joined benchmark and not external validation of the readiness framework. The negative result is consequently more informative than a weak positive claim would be. Once provenance repair is enforced, the evidence supports benchmark-conditional descriptive ordering only; it does not support a general validation claim for the two-axis representation.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/quality_by_task.png}
+    \caption{Descriptive ranking quality on the repaired 25-row audit sample. Artifact completeness attains $\mathrm{AUC}_{\mathrm{eff}}=0.8043$, the repaired two-axis proxy attains $0.6957$, and both remain descriptive because the repaired benchmark contains no confirmatory candidate.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis is most informative as an evidence-locus audit rather than as a successful factorization test. In the 12-case joined benchmark, every retained case falls in the low-implementation/low-executability cell. Under the fixed rubric, implementation completeness is reduced when metadata validation, replay-test presence, harness-scaffold logic evidence, chain support, or chain-specific downgrade evidence are absent; executability is reduced when archival state, fork-block anchoring, replay-test presence, chain support, or blocker clarity are absent. Because two features are shared across axes and because missing software artifacts often coincide with missing execution-state artifacts, the present corpus does not provide the heterogeneity needed to test whether the implementation and executability dimensions separate meaningful replay conditions. What the audit shows is a co-occurring failure pattern under a fixed operationalization, not a validated mechanistic decomposition.
+
+This pattern is consistent with the broader DeFi literature, which emphasizes that exploit replay often depends simultaneously on software artifacts, historical state recovery, oracle timing, liquidation dynamics, and adversarial ordering conditions \citet{qin2021flashloans, wang2020flashloanunderstanding, torres2021frontrunner, xu2023ammsok, zhou2023defiattacks}. In the present corpus, however, that conceptual distinction remains a bookkeeping advantage rather than a predictive one. The fact that all 12 joined cases occupy the same readiness cell means that the experiment cannot adjudicate whether the low-low collapse is driven primarily by an evidence-poor corpus, by conservative repair-and-gating rules, or by limited separation in the operationalization itself. The current data support only the weaker conclusion that these factors are not disentangled here.
+
+Table~\ref{tab:case-audit} provides case-level transparency for the 12 joined benchmark rows that survive repair. This table is a subset view of the larger 25-row audit: it lists only the cases for which repaired labels, replay rows, and readiness rows can all be joined to a common normalized key. All 12 are linked through fallback sources and remain descriptive-only; 11 are matched without contradiction, 1 remains matched with contradiction, and counterfactual evidence is unusable in every case, either because the project inputs are missing outright (10 cases) or because only aggregate summaries remain available without case-level join keys (2 cases). This is the operational reason the benchmark cannot support confirmatory use. The two-axis map still helps identify where evidence is missing, but it does not convert those missing layers into a stable test of model utility.
+
+\begin{table*}[t]
+    \centering
+    \small
+    \caption{Case-level audit for the 12 joined benchmark rows retained after repair. Every case is linked through fallback sources, assigned to the low-implementation/low-executability cell in the joined readiness map, and classified as descriptive-only.}
+    \label{tab:case-audit}
+    \begin{tabular}{p{0.28\linewidth}p{0.18\linewidth}p{0.19\linewidth}p{0.21\linewidth}p{0.10\linewidth}}
+        \hline
+        Case & Match status & Linkage status & Counterfactual status & Claim class \\
+        \hline
+        Balancer V2 & matched with contradictions & fallback sources & missing project inputs & descriptive-only \\
+        Beanstalk & matched & fallback sources & missing project inputs & descriptive-only \\
+        BonqDAO \& AllianceBlock & matched & fallback sources & missing project inputs & descriptive-only \\
+        Cetus & matched & fallback sources & missing project inputs & descriptive-only \\
+        Cream Finance & matched & fallback sources & missing project inputs & descriptive-only \\
+        Euler Finance & matched & fallback sources & aggregate only, not case usable & descriptive-only \\
+        Fei Protocol \& Rari Capital & matched & fallback sources & missing project inputs & descriptive-only \\
+        flash.sx & matched & fallback sources & missing project inputs & descriptive-only \\
+        Lendf.Me & matched & fallback sources & aggregate only, not case usable & descriptive-only \\
+        Mirror Protocol & matched & fallback sources & missing project inputs & descriptive-only \\
+        UwU Lend & matched & fallback sources & missing project inputs & descriptive-only \\
+        xToken & matched & fallback sources & missing project inputs & descriptive-only \\
+        \hline
+    \end{tabular}
+    \normalsize
+\end{table*}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for the repaired 12-case joined benchmark. All retained benchmark cases fall in the low-implementation, low-executability region, indicating co-occurring failures in implementation evidence and execution preconditions rather than separable benchmark strata.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}
+
+A final implication concerns what the experiment can and cannot validate. Because the repaired benchmark contains only 12 joined cases, because all 12 occupy the same low-readiness cell, because the ranking sample contains only 2 positives, and because no case retains counterfactual evidence usable at the case level, the study cannot estimate whether stronger implementation alone would rescue replay or whether richer environment reconstruction alone would suffice. That absence of counterfactual structure matters acutely in DeFi, where exploit causality is often distributed across contracts, liquidity venues, ordering games, and market microstructure rather than localized to a single code defect \citet{werner2021defisok, zhou2021hftdex, qin2022bev, perez2022dissimilar}. The defensible conclusion is therefore narrower than a model-validation claim: replay readiness is best treated here as an auditable evidence construct whose implementation and environment dimensions help organize missingness and failure loci, but whose predictive usefulness is not established on this corpus. On this repaired local benchmark, descriptive ordering remains observable, whereas confirmatory validation does not.

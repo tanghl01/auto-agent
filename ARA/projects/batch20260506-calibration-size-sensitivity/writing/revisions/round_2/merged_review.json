@@ -1,0 +1,263 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper studies an important and underexamined distinction: improving a proper probabilistic score does not necessarily improve the confidence ordering used for selective classification.",
+    "Including raw probabilities as an explicit action is conceptually sound and avoids assuming that every fitted calibrator must be beneficial.",
+    "The paired comparison of calibration actions while holding the base classifier and evaluation observations fixed is a good design choice for isolating post-hoc calibration effects.",
+    "The intended use of nested family-held-out policy tuning, dataset-level aggregation, and multiplicity correction shows strong awareness of benchmark leakage and dependence.",
+    "The manuscript is unusually candid about its null confirmatory result: the reported confidence interval for the selected tree crosses zero, the Holm-adjusted p-value is 1.0, and none of the 16 comparisons is claimed as confirmed.",
+    "Recomputing metrics from probability-level artifacts and auditing action parity are valuable reproducibility practices."
+  ],
+  "weaknesses": [
+    "The three nominal resamples are materially mischaracterized. The supplied audit shows only one genuine outer test split per dataset: all repeated-resample groups reuse the same hashed test-example set. These repetitions measure calibration-subsample variation conditional on one test set, not variation over independent train/calibration/test partitions. This contradicts language about independent resamples and protection against partition variance.",
+    "The inferential unit does not match the transfer target. Policy validation holds out 12 dataset families, but confidence intervals and tests resample 14 datasets independently. In particular, the three mfeat views are kept together during validation but are treated as separate bootstrap units. Family-transfer claims require family-clustered aggregation or resampling.",
+    "The reported cross-fitted-minus-in-sample gap is not a pure estimate of optimism. Cross-fitted calibrators are trained on less data than the full calibrator, so the gap combines resubstitution bias, training-size effects, and calibrator instability. For AURC, concatenating scores produced by different fold-specific calibrators additionally creates cross-fold score-comparability concerns. Calling this quantity downstream optimism is therefore too strong.",
+    "The interpretation of AURC changes as confidence-ordering changes is incomplete for diagonal calibration. Diagonal calibration can change predicted labels and full-coverage error, so its AURC difference conflates classification accuracy with ranking. No decomposition using top-1 error, accuracy-normalized excess AURC, pairwise ranking quality, or fixed-coverage risk is reported.",
+    "Critical experimental details are absent: dataset names and OpenML task IDs, dataset sizes and class counts, the five calibration fractions, preprocessing, split proportions, classifier hyperparameters, probability flooring, calibration regularization and optimization, cross-fitting folds and repeats, class-support requirements, random seeds, and code availability.",
+    "Cross-fitting was not universally feasible: the evidence reports 360 infeasible rows among 2,608 cross-fit rows. The paper does not explain the failure regimes, imputation or fallback behavior, or whether defaulting to raw predictions accounts for part of the observed policy behavior.",
+    "The policy study is insufficiently disclosed. The 16 declared contrasts are not enumerated, the policy feature sets and hyperparameter grids are not given, and the designation of the 0.1841 tree as the primary conservative policy is not reproducible. The supplied summaries also contain a lower-regret tree ablation at approximately 0.1460, whose status is unexplained.",
+    "A particularly important negative result is omitted: the deployment-matched cross-fitted validation selector chooses raw probabilities in all 630 common-grid cases and is exactly equivalent to always raw. This is central to both the title and the scientific interpretation.",
+    "The headline action analysis uses 652 nonrectangular cases, while all 23 missing cases are concentrated in later-fraction MNIST conditions. The manuscript neither reports complete-grid sensitivity nor presents the available missingness bounds, so the 15-dataset macro effect may depend on structured missingness.",
+    "The balanced-regret objective depends on an arbitrary 50/50 weighting and incompletely defined fold-specific standardizers. No sensitivity analysis shows whether the policy ranking survives alternative weights, normalization choices, fixed-coverage objectives, or direct reporting in the original NLL and AURC units.",
+    "The contribution is ultimately descriptive and statistically inconclusive on only 12 families. This can still be a useful negative result, but it does not currently substantiate a transferable skip-calibration policy."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear and the NLL-versus-selective-ranking distinction is compelling. However, the introduction reveals nearly every numerical result before adequately defining the estimand, and it repeatedly describes the three repetitions as independent resamples. It should state explicitly that only calibration subsets vary while each dataset has one outer test set. The claim that cross-fitting demonstrates downstream overstatement should be replaced by the narrower claim that it reveals an apparent-versus-OOF diagnostic gap. The contributions should foreground the null result, including the collapse of the direct cross-fitted selector to always raw.",
+    "method": "",
+    "related_work": "The coverage of calibration metrics and selective prediction is broadly appropriate, but the novelty claim needs a sharper comparison with algorithm-selection and dataset-level meta-learning methods, validation-based calibrator selection, ranking-preserving calibration, and work separating selective ranking from classifier accuracy. The section should explain precisely how the proposed policy differs from Meta-Cal rather than only noting a different target. Several references require bibliographic checking; for example, the Gneiting and Raftery entry lists 2005 for a 2007 JASA article and appears to use an unrelated report DOI."
+  },
+  "required_changes": [
+    "Correct the resampling description throughout and either rerun the benchmark with genuinely independent outer train/calibration/test splits or restrict every inferential claim to calibration-subsample variation conditional on one fixed outer split per dataset.",
+    "Recompute macro estimates, bootstrap intervals, and all 16 multiplicity-adjusted comparisons using dataset-family clusters, with an explicit target estimand and sensitivity to dataset-weighted versus family-weighted aggregation.",
+    "Decompose selective performance into full-coverage classification error and ranking quality, and report accuracy-normalized excess AURC and risks at prespecified coverage levels with uncertainty.",
+    "Replace the claimed optimism interpretation with an analysis that separates data-reuse bias from reduced cross-fit training size and validates diagnostics against the independent test performance of the full-data calibrator.",
+    "Fully specify the benchmark, models, preprocessing, calibration optimization, cross-fitting protocol, feature definitions, policy grids, objective standardizers, seeds, missing-data handling, and artifact availability.",
+    "Enumerate all policy specifications and confirmatory contrasts, state which were selected a priori, report their component NLL and AURC outcomes and action frequencies, and disclose that the direct cross-fitted selector selected raw in all 630 cases.",
+    "Analyze the 360 infeasible cross-fit rows and show that fallback or imputation rules do not drive the selector collapse or learned-policy results.",
+    "Report complete-grid and missingness-bound sensitivity for the 23 MNIST omissions before retaining the 15-dataset headline action effect.",
+    "Evaluate sensitivity to objective weights and normalization choices rather than basing the main policy conclusion on one arbitrary 50/50 scalarization.",
+    "Revise the title, abstract, introduction, discussion, and conclusion so that descriptive point estimates are not presented as confirmed transferable policy improvements or direct demonstrations of downstream optimism."
+  ],
+  "change_requests": [
+    {
+      "request": "Rerun the evaluation with multiple genuinely independent outer train/calibration/test partitions per dataset, keeping all calibration actions paired within each outer partition.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current repetitions share one test set and cannot support claims about robustness to training or test-partition variation.",
+      "text_only": false
+    },
+    {
+      "request": "Redo aggregation, intervals, hypothesis tests, and Holm adjustment with dataset family as the resampling cluster; report both family-macro and dataset-macro sensitivity.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The evaluation target is transfer to unseen families, while the current bootstrap incorrectly treats related mfeat datasets as independent.",
+      "text_only": false
+    },
+    {
+      "request": "Analyze cross-fitted diagnostic validity by comparing apparent, OOF, and independent-test performance while controlling for the number of observations used to fit each calibrator.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "CF-minus-in-sample currently conflates reuse bias with reduced training size and does not directly estimate downstream optimism.",
+      "text_only": false
+    },
+    {
+      "request": "Report top-1 error, accuracy-normalized excess AURC, ranking-only diagnostics, and selective risk at several prespecified coverage levels for every action and policy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Diagonal calibration can change predicted labels, so raw AURC differences cannot be attributed solely to confidence ordering.",
+      "text_only": false
+    },
+    {
+      "request": "Add complete implementation details, including OpenML task IDs, family mapping, dataset statistics, calibration fractions, split construction, preprocessing, classifier hyperparameters, numerical floor, calibrator constraints and regularization, optimizer settings, cross-fit folds and repeats, policy features and grids, standardizer formulas, tie handling, seeds, and code or artifact links.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to reproduce either the calibration actions or the nested policy analysis.",
+      "text_only": true
+    },
+    {
+      "request": "Present the same-split selector and direct cross-fitted validation selector as explicit baselines, including action frequencies and the result that the latter selects raw for all 630 common-grid cases.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "This baseline directly tests the paper's central premise and materially changes the interpretation of whether cross-fitted diagnostics discriminate among actions.",
+      "text_only": false
+    },
+    {
+      "request": "Enumerate all 16 confirmatory contrasts and every policy or ablation, report point estimates, intervals, raw and adjusted p-values, component metrics, and explain why the 0.1841 tree is primary despite a lower-regret tree appearing in the supplied summaries.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Readers cannot assess prespecification, selection effects, multiplicity, or the meaning of 'most favorable conservative tree' from the current report.",
+      "text_only": true
+    },
+    {
+      "request": "Quantify cross-fit infeasibility by dataset, action, class count, and calibration fraction, document every fallback rule, and rerun policy comparisons under alternative missing-feature treatments.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The 360 infeasible cross-fit rows may systematically occur in scarce-label regimes and may induce raw-action defaults.",
+      "text_only": false
+    },
+    {
+      "request": "Report the diagonal-versus-raw effects on the rectangular 14-dataset grid and provide missingness bounds or sensitivity analyses for the 23 concentrated MNIST omissions.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Structured missingness at later MNIST fractions can change the weighting and interpretation of the 15-dataset headline estimate.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate a range of NLL/AURC weights, alternative training-fold scale estimators, Pareto-frontier performance, and application-relevant fixed-coverage objectives.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The reported policy ranking and 52.6% relative regret reduction are tied to one arbitrary scalarization and incompletely defined normalization.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the framing to describe one fixed outer split per dataset, call 0.0495 and 0.0040 apparent-to-OOF gaps rather than demonstrated downstream optimism, and foreground that no adaptive policy was confirmed.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current title-level and summary claims are broader and more causal than the experimental design supports.",
+      "text_only": true
+    },
+    {
+      "request": "Sharpen the novelty comparison with calibrator-selection, algorithm-selection, ranking-preserving calibration, and selective-confidence evaluation literature, and correct the bibliographic metadata.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The present review of adjacent work does not clearly establish what is new about the policy formulation, and at least one prominent reference is inaccurate.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question is worthwhile and the manuscript is polished, but the central empirical evidence is not yet sound enough for a selective conference. The resamples are not independent outer splits, inference ignores the family clustering used to define transfer, the optimism statistic is confounded by cross-fit training size, and AURC changes are overinterpreted as ranking changes. Essential methods and central negative baselines are also omitted. These are substantive experimental and inferential issues rather than presentation-only defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The work could become a valuable careful negative study, but doing so requires a new experimental cycle with genuine outer resampling, family-clustered inference, decomposition of selective ranking from accuracy, validation of the cross-fitting diagnostic, and complete reporting of policies and infeasibility. Those repairs are extensive enough to require fresh review rather than a bounded revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The claimed transfer and optimism conclusions do not match the actual split structure, clustering, or diagnostic estimand, and the central policy evidence is incompletely reported."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 5,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The question is worthwhile and the manuscript is polished, but the central empirical evidence is not yet sound enough for a selective conference. The resamples are not independent outer splits, inference ignores the family clustering used to define transfer, the optimism statistic is confounded by cross-fit training size, and AURC changes are overinterpreted as ranking changes. Essential methods and central negative baselines are also omitted. These are substantive experimental and inferential issues rather than presentation-only defects.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "The work could become a valuable careful negative study, but doing so requires a new experimental cycle with genuine outer resampling, family-clustered inference, decomposition of selective ranking from accuracy, validation of the cross-fitting diagnostic, and complete reporting of policies and infeasibility. Those repairs are extensive enough to require fresh review rather than a bounded revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

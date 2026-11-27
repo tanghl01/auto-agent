@@ -1,0 +1,5 @@
+import MathProject.ErdosProblem866K7Frontier
+
+#print axioms MathProject.erdos866_k7_verified_frontier
+#print axioms MathProject.erdos866_k7_upper_seven_eighths
+#print axioms MathProject.erdos866_k7_upper_isBigO_seven_eighths

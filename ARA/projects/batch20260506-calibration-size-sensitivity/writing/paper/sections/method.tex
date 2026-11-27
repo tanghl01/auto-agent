@@ -1,0 +1,156 @@
+\section{Method}
+
+This study treats post-hoc calibration as a conditional intervention on a fixed benchmark of multiclass tabular prediction problems, rather than as a universally beneficial default. The recovered artifact bundle contains 15 OpenML datasets in the benchmarking tradition of \citet{vanschoren2013openml} and \citet{casalicchio2019openml}: \textit{letter}, \textit{optdigits}, \textit{pendigits}, \textit{satimage}, \textit{page-blocks}, \textit{yeast}, \textit{mfeat-factors}, \textit{mfeat-fourier}, \textit{mfeat-karhunen}, \textit{waveform-5000}, \textit{segment}, \textit{dna}, \textit{jungle\_chess\_2pcs\_raw\_endgame\_complete}, \textit{texture}, and \textit{mnist\_784}. These tasks were retained from a curated OpenML candidate list after applying the implemented filters of at least 1,000 and at most 100,000 rows, at least three classes, at least two predictor columns, and at most 20\% missing entries. The benchmark is therefore entirely multiclass; no binary task enters the reported analysis.
+The study records a reproducibility ledger for the post-hoc stage (manifest filters, fixed 60/20/20 splits, calibration fractions and resamples, optimizer settings, and selector features), but upstream training provenance for base learners is incomplete: model-specific preprocessing, software versions, and full hyperparameter ledgers are not preserved as machine-readable metadata in the released artifacts. All reported evidence is therefore conditional on the stored base predictions and cannot be generalized to alternate preprocessing pipelines or base-model retraining protocols.
+
+The downstream calibration study is correspondingly narrow. Since every retained task is multiclass, the only candidate post-hoc calibrators actually exercised are temperature scaling \citep{guo2017calibration} and a diagonal Dirichlet-style log-probability map. For each retained dataset, a stratified 20\% test split is held fixed. The remaining 80\% pool is repartitioned under three resamples and five calibration fractions, $f \in \{0.01,0.02,0.05,0.10,0.20\}$, where $f$ is the fraction of the 80\% pool assigned to calibration and the complement is used as proper training data. Each dataset-resample-fraction combination is evaluated with three stored base-learner families: logistic regression, random forest, and histogram gradient boosting. This design yields 675 intended base cases ($15 \times 3 \times 5 \times 3$), of which 652 complete successfully in the preserved artifacts. Because each completed base case is paired with two candidate calibrators, the meta-level analysis operates on 1,304 non-raw candidate rows.
+
+Temperature scaling fits a single scalar temperature $T>0$ by minimizing calibration-split negative log-likelihood over $T \in [0.05,20]$, implemented by golden-section search on $\log T$ with at most 48 iterations and early stopping when the bracket width falls below $10^{-4}$. The diagonal log-probability map is
+\begin{equation}
+\tilde{p}(x) = \mathrm{softmax}\!\left(b + s \odot \log p(x)\right),
+\end{equation}
+initialized at $s=\mathbf{1}$ and $b=\mathbf{0}$ and optimized for 40 gradient steps with learning rate $0.05$ and an $L_2$ penalty of $10^{-4}$ on $s-\mathbf{1}$. This implementation is the diagonal variant only; we therefore describe the second calibrator as a diagonal Dirichlet-style calibrator rather than full Dirichlet calibration. For both calibrators, the stored metadata records bound settings and stopping criteria but does not store optimization residual trajectories or explicit convergence failure codes; we therefore evaluate only realized out-of-bundle behavior and avoid claims of guaranteed numerical convergence.
+
+\subsection{Benchmark construction, selective classification, and calibration-decision targets}
+
+Selective classification is implemented by the standard confidence-threshold mechanism \citep{geifman2017selective, hein2019relu, chen2019confidence}. For an input $x$, the base predictor emits a probability vector $p(x) \in \Delta^{K-1}$, the predicted label is
+\begin{equation}
+\hat{y}(x) = \arg\max_{k \in \{1,\dots,K\}} p_k(x),
+\end{equation}
+and the confidence score is
+\begin{equation}
+s(x) = \max_{k \in \{1,\dots,K\}} p_k(x).
+\end{equation}
+For a threshold $\tau \in [0,1]$, the system predicts when $s(x)\ge \tau$ and abstains otherwise. This simple reject rule is deliberate: any improvement or degradation in selective behavior must arise from how calibration changes the scale or ordering of the confidence scores, rather than from a separately learned abstention model \citep{geifman2019selectivenet}.
+
+Each non-raw row $j$ corresponds to a tuple $(d,b,f,r,a)$ consisting of dataset, base learner, calibration fraction, resample, and candidate calibrator $a \in \{\text{temperature},\text{Dirichlet}\}$. Let $M^{\mathrm{raw}}_{j}$ denote the stored uncalibrated predictor for that tuple's base case and let $M^{a}_{j}$ denote the same predictor after fitting calibrator $a$ on the associated calibration split. The two primary binary targets are
+\begin{equation}
+z^{\mathrm{NLL}}_{j} = \mathbb{I}\!\left[\mathrm{NLL}(M^{a}_{j}) < \mathrm{NLL}(M^{\mathrm{raw}}_{j})\right]
+\end{equation}
+and
+\begin{equation}
+z^{\mathrm{AURC}}_{j} = \mathbb{I}\!\left[\mathrm{AURC}(M^{a}_{j}) < \mathrm{AURC}(M^{\mathrm{raw}}_{j})\right].
+\end{equation}
+The first target asks whether the candidate calibrator improves probability quality on the held-out test split; the second asks whether it improves the ranking-sensitive selective objective on that same split. Because each base case contributes one row for temperature scaling and one row for Dirichlet calibration, the learned selector solves two binary raw-versus-candidate decisions per base case rather than a multinomial choice among several calibrators.
+
+The probability-quality metric is the usual multiclass negative log-likelihood,
+\begin{equation}
+\mathrm{NLL} = -\frac{1}{n}\sum_{i=1}^{n}\log p_{y_i}(x_i),
+\end{equation}
+where $p_{y_i}(x_i)$ is the predicted probability assigned to the true class of test example $i$. Lower values are preferred. NLL is a proper scoring rule and is highly sensitive to overconfident mistakes, but it does not by itself guarantee preservation of the confidence ordering that selective classification uses \citep{niculescumizil2005predicting, guo2017calibration}.
+
+To define the joint target, let $\mathcal{A}_{c}$ denote the set of available actions for base case $c$, consisting of the raw predictor and its available candidate calibrators. For each metric $m \in \{\mathrm{NLL},\mathrm{AURC}\}$, define the oracle-relative regret of action $a \in \mathcal{A}_{c}$ by
+\begin{equation}
+r^{m}_{c}(a) = U^{m}_{c}(a) - \min_{a' \in \mathcal{A}_{c}} U^{m}_{c}(a'),
+\end{equation}
+with lower utility values preferred. Since NLL and AURC live on different numerical scales, the implementation normalizes each metric by the largest observed within-case regret,
+\begin{equation}
+s^{m}_{c} = \max\!\left(\{r^{m}_{c}(a') : a' \in \mathcal{A}_{c}\} \cup \{10^{-12}\}\right),
+\end{equation}
+and then forms the joint regret
+\begin{equation}
+J_{c}(a) = \frac{r^{\mathrm{NLL}}_{c}(a)}{s^{\mathrm{NLL}}_{c}} + \frac{r^{\mathrm{AURC}}_{c}(a)}{s^{\mathrm{AURC}}_{c}}.
+\end{equation}
+For the candidate row $j$ associated with action $a_j$, the joint label is
+\begin{equation}
+z^{\mathrm{joint}}_{j} = \mathbb{I}\!\left[J_{c(j)}(a_j) < J_{c(j)}(\mathrm{raw})\right].
+\end{equation}
+This definition makes the joint selector conservative in a useful sense: calibration is labeled positive only when the candidate action improves the normalized sum of oracle-relative NLL and AURC regrets for its own base case. Because this normalization can inflate tiny within-case ranges, all joint findings are interpreted together with raw-case effects and with explicit uncertainty-limited paired summaries rather than as a standalone scalar optimization score.
+
+\subsection{Meta-features, probe-fit scope, and leave-one-dataset-out training}
+
+The reported selector should be interpreted as a lightweight calibration-selection policy after a probe fit, not as a universal skip-before-fit rule. The reason is implementation-level and explicit: the meta-feature vector contains both signals that are available before fitting the candidate calibrator and diagnostics that can only be computed after fitting and applying that calibrator on the calibration split. At the same time, the construction remains leakage-safe with respect to the test split: dataset identifiers, oracle annotations, and all test-set outcomes are excluded from the feature vector and enter only through the supervision labels defined above.
+
+Formally, let $\phi_j \in \mathbb{R}^{d}$ denote the feature vector for non-raw row $j$. The training code excludes \texttt{dataset\_slug}, \texttt{task\_id}, \texttt{data\_id}, \texttt{dataset\_name}, \texttt{fit\_params\_json}, \texttt{class\_counts\_json}, \texttt{oracle\_best\_nll}, \texttt{oracle\_best\_aurc}, all test-set metrics, and all target labels. The retained feature set contains 45 numeric variables and 3 categorical variables. The categorical variables are \texttt{model}, \texttt{calibrator}, and \texttt{task\_type}. Table~\ref{tab:feature-inventory} gives a definitive inventory by acquisition type.
+
+\begin{table}[t]
+\centering
+\caption{Feature inventory used by the selector.
+\texttt{Excluded} are removed for leakage control; \texttt{redundant} variables are retained only for auditability.}
+\label{tab:feature-inventory}
+\begin{tabular}{lll}
+\hline
+Type & Variables & Notes \\
+\hline
+Pre-fit numeric & \texttt{fraction}, \texttt{resample}, \texttt{calibration\_size}, \texttt{calibration\_rows}, \texttt{class\_count}, \texttt{classes\_observed\_in\_calibration}, \texttt{imbalance\_ratio}, \texttt{max\_class\_count}, \texttt{mean\_class\_count}, \texttt{min\_class\_count}, \texttt{missing\_class\_fraction\_in\_calibration}, \texttt{proper\_train\_size}, \texttt{raw\_cal\_aurc}, \texttt{raw\_cal\_nll}, \texttt{samples\_per\_class\_max}, \texttt{samples\_per\_class\_mean}, \texttt{samples\_per\_class\_min}, \texttt{task\_missing\_fraction}, \texttt{task\_n\_categorical\_features}, \texttt{task\_n\_classes}, \texttt{task\_n\_features\_used}, \texttt{task\_n\_numeric\_features}, \texttt{task\_n\_rows}, \texttt{test\_size}, \texttt{calibration\_prob\_rows\_normalized} & Available without fitting the candidate. \\
+Probe-fit numeric & \texttt{calibrated\_cal\_aurc}, \texttt{calibrated\_cal\_nll}, \texttt{confidence\_pearson\_raw\_vs\_cal}, \texttt{confidence\_spearman\_raw\_vs\_cal}, \texttt{delta\_aurc\_calibration}, \texttt{delta\_nll\_cal\_boot\_ci\_lower}, \texttt{delta\_nll\_cal\_boot\_ci\_upper}, \texttt{delta\_nll\_cal\_boot\_mean}, \texttt{delta\_nll\_cal\_boot\_p\_harm}, \texttt{delta\_nll\_cal\_boot\_p\_improve}, \texttt{delta\_nll\_cal\_boot\_std}, \texttt{delta\_nll\_cal\_observed}, \texttt{delta\_nll\_calibration}, \texttt{max\_abs\_conf\_shift}, \texttt{mean\_abs\_conf\_shift}, \texttt{mean\_rank\_distortion}, \texttt{median\_abs\_conf\_shift}, \texttt{median\_rank\_distortion}, \texttt{top1\_prediction\_change\_rate}, \texttt{top10\_confidence\_jaccard} & Require fitting the candidate on calibration split. \\
+Excluded & \texttt{dataset\_slug}, \texttt{task\_id}, \texttt{data\_id}, \texttt{dataset\_name}, \texttt{fit\_params\_json}, \texttt{class\_counts\_json}, \texttt{oracle\_best\_nll}, \texttt{oracle\_best\_aurc}, all targets, and all held-out test metrics & Leakage control. \\
+Redundant / derived & \texttt{calibration\_prob\_rows\_normalized} and \texttt{calibration\_rows} are both retained as documented descriptors. \\
+\hline
+\end{tabular}
+\end{table}
+
+The bootstrap summaries are computed with 200 resamples and seed 42. Consequently, the selector uses calibration-set information in every numeric source, but it does not use only pre-calibration information.
+
+The meta-policy is trained on the 1,304 non-raw rows only. For objective $m \in \{\mathrm{NLL},\mathrm{AURC},\mathrm{joint}\}$, it first learns a candidate-transition gate
+\begin{equation}
+\pi_m(\phi_j) = \mathbb{I}\!\left[\Pr(z^{m}_{j}=1 \mid \phi_j) \ge \tfrac{1}{2}\right],
+\end{equation}
+where $\pi_m(\phi_j)=1$ means ``apply the candidate calibrator represented by row $j$'' and $\pi_m(\phi_j)=0$ means ``keep the raw predictor.'' Numeric features are passed as sparse dictionary features; if a numeric value is missing, the implementation inserts a companion missingness indicator and omits the base value. Categorical features are one-hot encoded by dictionary vectorization, with unseen or empty values mapped to a dedicated missing token.
+
+Because deployment requires one action per base case rather than two independent binary decisions, the revised analysis also collapses the row-level gate into a case-level action selector. For each completed base case \(c\), the action set is
+\[
+\mathcal{A}_c=\{\mathrm{raw},\mathrm{temperature},\mathrm{Dirichlet}\}.
+\]
+For mode \(m\), the selector keeps raw if no candidate has \(\pi_m(\phi_j)=1\); if one or both candidates are accepted, it chooses the accepted calibrator with the larger out-of-fold probability \(\Pr(z^m_j=1\mid\phi_j)\). Ties are broken deterministically by the stored calibrator order. This conversion enforces the deployed action space and makes the case-level metrics directly comparable with always-raw, always-temperature, always-Dirichlet, and oracle case-level baselines.
+
+Two meta-model families are evaluated. The primary model is logistic regression with dictionary vectorization, MaxAbs scaling, \texttt{liblinear} optimization, \texttt{class\_weight=balanced}, \texttt{max\_iter=2000}, and decision threshold $0.5$. The nonlinear baseline is a decision tree with dictionary vectorization, \texttt{max\_depth=3}, \texttt{min\_samples\_leaf=10}, \texttt{class\_weight=balanced}, and the same $0.5$ threshold on the positive class. Evaluation uses leave-one-dataset-out (LODO) splitting: each fold withholds one entire dataset, trains on the remaining 14 datasets, and produces out-of-fold probabilities for every row of the held-out dataset. If a training fold contains only one class for the objective under study, the implementation falls back to a constant prediction on that fold. The primary reported selector is logistic regression; the decision tree is a constrained, fixed secondary specification rather than a post-hoc winner-take-all choice. The overall pipeline is summarized in Figure~\ref{fig:method-pipeline}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Method pipeline for conditional post-hoc calibration on multiclass OpenML-style tabular tasks. A stored base probabilistic classifier is evaluated first; each candidate calibrator is then probe-fit on a small calibration split; calibration-set diagnostics and paired raw-versus-calibrated outcomes are computed; and a leave-one-dataset-out meta-policy predicts whether that specific candidate calibrator should be applied or whether the raw model should be retained. The learned selector is therefore a calibration-selection policy after a probe fit, trained on 652 completed base cases and 1,304 non-raw candidate rows.}
+\label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Selective metrics, operating-scope limits, and oracle-relative regret}
+
+The selective-classification analysis follows the standard risk-coverage formulation \citep{chow1970reject, bartlett2008reject, elyaniv2010foundations, geifman2017selective}. For a threshold $\tau$, coverage is
+\begin{equation}
+C(\tau)=\frac{1}{n}\sum_{i=1}^{n}\mathbb{I}\!\left[s(x_i)\ge \tau\right],
+\end{equation}
+and selective risk on the retained set is
+\begin{equation}
+R(\tau)=\frac{\sum_{i=1}^{n}\mathbb{I}\!\left[s(x_i)\ge \tau\right]\mathbb{I}\!\left[\hat{y}(x_i)\neq y_i\right]}{\sum_{i=1}^{n}\mathbb{I}\!\left[s(x_i)\ge \tau\right]}.
+\end{equation}
+The implementation summarizes this tradeoff by the empirical area under the risk-coverage curve, computed by sorting test examples in decreasing confidence order and averaging the cumulative error rate:
+\begin{equation}
+\mathrm{AURC}=\frac{1}{n}\sum_{i=1}^{n}\frac{1}{i}\sum_{\ell=1}^{i}\mathbb{I}\!\left[\hat{y}_{(\ell)} \neq y_{(\ell)}\right].
+\end{equation}
+Lower AURC is preferred. This metric is especially relevant here because a calibrator may improve NLL while perturbing the confidence ordering that selective classification depends upon \citep{geifman2017selective, chen2019confidence}. The absolute AURC deltas in this benchmark are often small, so later sections interpret them in raw units and relative-to-oracle context rather than treating every signed change as practically large.
+
+The preserved artifact bundle does not expose \texttt{risk\_at\_cov\_*}, \texttt{coverage\_*}, or threshold-specific operating summaries. The selective evaluation is therefore limited to full-curve AURC and oracle-relative regret rather than fixed-coverage risk comparisons. This restriction should be kept in mind when interpreting the selective-classification evidence: the reported method speaks to whole-curve ranking quality, not to a particular operating point.
+
+To quantify the cost of an incorrect calibration decision, the analysis also reports regret relative to the best realized action for each row under each decision objective. If $U^{\pi}_{j}$ denotes the utility obtained when policy $\pi$ chooses either the raw model or the candidate calibrator for row $j$, and
+\begin{equation}
+U^{\star}_{j}=\min\{U^{\mathrm{raw}}_{j},U^{a}_{j}\}
+\end{equation}
+is the row-wise oracle utility for the criterion under study, then
+\begin{equation}
+\mathrm{Regret}(\pi)=\frac{1}{m}\sum_{j=1}^{m}\left(U^{\pi}_{j}-U^{\star}_{j}\right).
+\end{equation}
+This regret is reported separately for NLL and AURC, and the joint objective uses the normalized within-case sum defined above. Regret is more informative than binary meta-label accuracy alone because a false positive on a nearly neutral row is operationally different from missing a large calibration gain.
+For completeness, oracle baselines for NLL and AURC are metric-specific: an action minimizing NLL for a case need not minimize AURC. The joint selector therefore does not claim compatibility with a single realizable action that simultaneously attains both metric-wise oracles.
+
+Table~\ref{tab:method-summary} summarizes the core objects of the method. The central methodological claim is correspondingly narrow. The paper does not establish a universal low-compute rule that can decide on calibration before any candidate calibrator is fit. It evaluates a leakage-safe, probe-fit calibration-selection policy that uses calibration-set diagnostics to decide whether one of two studied multiclass calibrators is likely to outperform the raw predictor on either NLL, AURC, or their normalized joint regret.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the principal objects in the conditional calibration pipeline.}
+\label{tab:method-summary}
+\begin{tabular}{ll}
+\hline
+Object & Description \\
+\hline
+$M^{\mathrm{raw}}$ & Stored base probabilistic classifier before post-hoc calibration \\
+$M^{a}$ & Candidate calibrated counterpart for calibrator $a$ on the same base case \\
+$s(x)$ & Confidence score given by the maximum predicted class probability \\
+$z^{\mathrm{NLL}}, z^{\mathrm{AURC}}$ & Binary targets indicating whether the candidate calibrator beats raw \\
+$J_c(a)$ & Normalized within-case joint regret used for the joint target \\
+$\pi_m(\phi)$ & LODO meta-policy for objective $m \in \{\mathrm{NLL},\mathrm{AURC},\mathrm{joint}\}$ \\
+$\mathrm{NLL}$ & Probability-quality metric based on multiclass log-loss \\
+$\mathrm{AURC}$ & Selective-classification metric integrating cumulative risk over coverage \\
+$\mathrm{Regret}(\pi)$ & Average utility gap between the policy and row-wise oracle selection \\
+\hline
+\end{tabular}
+\end{table}

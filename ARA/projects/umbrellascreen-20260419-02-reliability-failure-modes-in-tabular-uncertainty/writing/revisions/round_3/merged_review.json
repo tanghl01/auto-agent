@@ -1,0 +1,228 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its central negative result: the missingness descriptors are degenerate, the conditional variants collapse to the score-only ablation, and the experiments therefore cannot establish a benefit from missingness conditioning.",
+    "The topic is practically relevant. Calibration under structured missingness could matter in deployment settings involving selective prediction, measurement policies, and incomplete records.",
+    "The paper considers complementary probabilistic and selective-prediction metrics, including NLL, Brier score, ECE, AURC, risk at target coverage, and high-confidence error rates.",
+    "The train/calibration/test separation and fixed-base-predictor framing are appropriate in principle for evaluating post-hoc calibration.",
+    "The proposed support-aware shrinkage construction is intuitively reasonable and could become useful on a benchmark containing multiple well-supported missingness regimes.",
+    "The prose is generally readable, and the abstract communicates the benchmark limitation more responsibly than many negative-result submissions."
+  ],
+  "weaknesses": [
+    "The central hypothesis is never empirically tested. All missingness variables are constant, so the paper evaluates ordinary score calibration under several labels rather than missingness-conditional calibration.",
+    "There are serious inconsistencies between the stated method, experimental comparison, and supplied evidence. The method says the conditional wrapper is applied uniformly across calibrator families, while the experiments list three global calibrators and three conditional logistic variants. Dirichlet calibration appears in the evidence packet but is omitted from the main comparison despite sometimes being the best method.",
+    "Important implementation details remain missing or contradictory, including the base learner, feature preprocessing and imputation, source and version of each dataset, split generation and random seeds, multiclass implementation of beta and isotonic calibration, score representation used by the conditional logistic model, clustering threshold, n_min, kappa search space, and hyperparameter-selection protocol.",
+    "The experimental accounting is unclear. The text says the benchmark contains 74,729 examples in total, but also says the calibration and test splits contain 37,364 and 37,365 examples, which already sum to that number despite a claimed 60/20/20 split. MNIST-784 alone is reported as having 70,000 examples. It is therefore unclear whether 74,729 denotes all data, held-out data, or pooled artifact rows.",
+    "The pooled micro-averaged results conceal extreme dataset heterogeneity. For example, the evidence packet reports raw test NLL of 27.63 and accuracy of 0.238 on satimage, while the main table reports an apparently strong pooled raw NLL of 0.175 and accuracy of 0.939. A large dataset such as MNIST can dominate these aggregates.",
+    "No uncertainty estimates, repeated splits, statistical comparisons, or across-dataset tests are reported. Consequently, statements about which global method is strongest or more robust are not adequately supported.",
+    "The selective-prediction analysis is conceptually weak because many monotone post-hoc transformations preserve confidence ranking and hence should preserve the risk-coverage curve up to ties. The paper does not distinguish threshold calibration effects from ranking effects or explain why AURC should change.",
+    "The controlled missingness evidence is limited to one MNIST comparison with a negligible NLL difference and does not test MCAR, MAR, MNAR, pattern-specific corruption, severity, calibration-to-test shift, or subgroup calibration.",
+    "The proposed clustering and partial-pooling method is not validated through simulation, ablation, or sensitivity analysis. Identifiability, unseen-mask handling, cluster stability, and the bias-variance behavior of the shrinkage rule remain assertions.",
+    "The manuscript repeatedly describes a protocol for heterogeneous missingness regimes even though the observed benchmark contains only a single complete-data regime. This framing overstates what was executed.",
+    "The contribution is too limited for a top-tier conference in its current form: the main empirical discovery is essentially an artifact-integrity check showing that constant covariates cannot affect a fitted model.",
+    "The paper lacks sufficiently detailed tables and artifact documentation to reconcile the polished aggregate claims with the supplied per-dataset evidence."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction clearly motivates missingness-aware calibration and eventually states the negative result, but it continues to describe the study as a comparison under heterogeneous feature absence. That is inaccurate when every observed mask is identical. Contributions 1 and 2 should be narrowed to a proposed framework and an audit of complete-data artifacts. Contribution 3 is not established beyond the trivial collapse result. The introduction should state explicitly that no missingness-conditioned effect is estimated and that the central hypothesis remains open.",
+    "method": "",
+    "related_work": "The coverage of standard calibration and missing-data literature is reasonable but broad and largely descriptive. The paper needs a more precise account of conditional, subgroup, multicalibration, distribution-shift calibration, and calibration-under-covariate-shift work. It should explain how the proposed method differs technically from fitting groupwise calibrators with hierarchical shrinkage. Claims about AURC-oriented estimators and stronger selective baselines need concrete citations and actual comparisons if retained."
+  },
+  "required_changes": [
+    "Introduce nondegenerate missingness regimes on multiple datasets, including controlled severity and structured patterns, and evaluate both matched and shifted calibration/test missingness distributions.",
+    "Reconcile all numerical and methodological inconsistencies among the manuscript, artifact counts, per-dataset tables, and evidence packet, especially the role of Dirichlet calibration and the claimed 74,729-example total.",
+    "Fully specify the base predictor, preprocessing, imputation, score representation, multiclass calibration construction, clustering, support thresholds, shrinkage tuning, split seeds, and software configuration.",
+    "Report per-dataset results and macro-averaged summaries with uncertainty from repeated splits or seeds; use paired across-dataset analyses rather than relying primarily on pooled micro-averages.",
+    "Add strong global and conditional baselines, including Dirichlet calibration, Venn-Abers or another suitable nonparametric baseline, simple missing-count stratification, independent per-stratum calibration, and a regularized model with score-by-missingness interactions.",
+    "Separate probability calibration from confidence ranking in the selective analysis. Explain invariance under monotone mappings and distinguish AURC from risk at fixed numerical confidence thresholds.",
+    "Evaluate conditional calibration within missingness strata using appropriate conditional or subgroup calibration diagnostics, not only pooled ECE and proper scores.",
+    "Add ablations and sensitivity analyses for mask descriptors, clustering threshold, n_min, kappa, masking severity, calibration-set size, and unseen mask patterns.",
+    "Revise the title, abstract, contributions, and conclusions so that they do not imply evaluation under heterogeneous missingness unless the necessary experiments are added."
+  ],
+  "change_requests": [
+    {
+      "request": "Build a multi-dataset semi-synthetic benchmark with MCAR and structured feature-group masking at several severity levels, plus at least one calibration-to-test missingness shift.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without variation in missingness, the central treatment is unidentifiable and the proposed method is not evaluated.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the dataset sizes, 60/20/20 split description, 74,729-example count, and 180-artifact accounting in a dataset-level protocol table.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current counts are internally inconsistent and prevent verification of the experimental unit and aggregation scheme.",
+      "text_only": false
+    },
+    {
+      "request": "Align the method definition with the methods actually evaluated, explicitly explaining whether each conditional variant wraps temperature, isotonic, beta, or a separate logistic calibrator.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current paper claims a uniform wrapper across families, but the reported six-method comparison does not implement or describe that design consistently.",
+      "text_only": true
+    },
+    {
+      "request": "Include Dirichlet calibration and simple groupwise or interaction-based conditional baselines in the main tables.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Dirichlet results already appear in the evidence and can materially change dataset-level conclusions; simpler conditional baselines are necessary to isolate the value of clustering and shrinkage.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-dataset paired results over repeated splits or seeds, including confidence intervals and macro averages, and quantify the number of datasets on which each method improves or degrades.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Micro-aggregation is dominated by large datasets and obscures severe failures such as satimage; uncertainty is needed for comparative claims.",
+      "text_only": false
+    },
+    {
+      "request": "Add subgroup calibration measurements by missingness severity and mask family, with minimum-support reporting and uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A missingness-conditional method should be judged on conditional reliability, which pooled ECE, NLL, and Brier do not establish.",
+      "text_only": false
+    },
+    {
+      "request": "Add sensitivity analyses for n_min, kappa, clustering threshold, descriptor choice, calibration-set size, and unseen-mask fallback behavior.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The proposed method's effective flexibility and stability depend directly on these choices, yet their influence is not evaluated.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the selective-prediction discussion to distinguish ranking-dependent AURC from threshold-dependent high-confidence error and to state when monotone calibration cannot alter risk-coverage ordering.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current interpretation risks attributing ranking improvements to probability calibration even when the ranking is mathematically unchanged.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title, abstract, contribution list, and conclusion to an artifact audit unless informative missingness experiments are added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The manuscript repeatedly invokes heterogeneous missingness regimes that are absent from the executed benchmark.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on subgroup calibration, multicalibration, hierarchical or partial-pooling calibration, and calibration under covariate or distribution shift.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "This literature is the closest methodological context and is needed to establish novelty beyond standard groupwise calibration.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is candid and readable, but its central scientific question is untested because missingness is constant. Inconsistencies between the stated method and supplied evidence, missing baselines, unclear accounting, micro-averaged reporting, and absent uncertainty further prevent reliable conclusions. The valid artifact-audit observation is not sufficient as a top-tier conference contribution.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper could emerge from the proposed framework, but it requires a fundamentally new empirical study with identifiable missingness regimes, repeated evaluations, conditional diagnostics, stronger baselines, and a reproducible method specification. These changes would alter the core evidence and warrant a new review cycle rather than an ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The benchmark contains no missingness variation, so it cannot test the paper's central missingness-conditional calibration hypothesis."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 3,
+      "novelty": 4,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper is candid and readable, but its central scientific question is untested because missingness is constant. Inconsistencies between the stated method and supplied evidence, missing baselines, unclear accounting, micro-averaged reporting, and absent uncertainty further prevent reliable conclusions. The valid artifact-audit observation is not sufficient as a top-tier conference contribution.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A viable paper could emerge from the proposed framework, but it requires a fundamentally new empirical study with identifiable missingness regimes, repeated evaluations, conditional diagnostics, stronger baselines, and a reproducible method specification. These changes would alter the core evidence and warrant a new review cycle rather than an ordinary revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

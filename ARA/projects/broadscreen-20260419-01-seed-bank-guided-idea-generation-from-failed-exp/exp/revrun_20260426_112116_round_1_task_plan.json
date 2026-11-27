@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation for Mechanism-Filtered Failure Retrieval",
+  "research_question": "Does mechanism-filtered retrieval improve idea novelty without sacrificing feasibility, after controlling for topic relevance and accounting for attrition, label noise, and small-sample uncertainty in the archived-failure benchmark?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Attrition Audit and Paired-Sample Reconstruction",
+      "type": "analysis",
+      "description": "Reconstruct the full candidate-to-evaluable pipeline from existing logs and artifacts, quantify attrition from 128 candidates to the final matched subset, and test whether inclusion into the 41 held-out and 20 validated pairs depends on observable task features.",
+      "dependencies": [],
+      "inputs": [
+        "Existing project artifacts, logs, manifests, and score tables for the failure-retrieval study",
+        "Candidate problem registry and any saved pairing/reconstruction outputs",
+        "Observed task features such as domain, problem type, retrieval coverage, and failure-label availability"
+      ],
+      "outputs": [
+        "CONSORT-style attrition table",
+        "Selection-bias diagnostics table",
+        "Per-problem reconstruction manifest for the validated subset",
+        "Missingness and coverage summary by stage"
+      ],
+      "success_criteria": "The script reproduces the evaluation subset accounting, reports reasons for exclusion at each stage, and quantifies whether retained tasks differ systematically from excluded tasks on observable features.",
+      "estimated_compute": "low",
+      "code_hint": "Load existing CSV/JSON artifacts, build a stage-by-stage accounting table, compute descriptive comparisons and simple tests for retained versus excluded tasks, and emit a compact JSON/CSV audit with counts, percentages, and bias diagnostics."
+    },
+    {
+      "id": "task_02",
+      "name": "Topic-Controlled Mechanism Baseline Comparison",
+      "type": "baseline",
+      "description": "Run a compact control analysis that fixes topical similarity while varying mechanism specificity, including the literature-only, random-failure, and mechanism-filtered conditions on the reconstructed paired subset, plus a leave-one-field-out sensitivity check over the structured failure fields.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Reconstructed paired subset from task_01",
+        "Saved condition outputs or retrievable prompts/scores for literature-only, random-failure, and mechanism-filtered arms",
+        "Structured failure fields: objective, mechanism pathway, breakdown, and salvage direction"
+      ],
+      "outputs": [
+        "Paired comparison table across the three conditions",
+        "Leave-one-field-out ablation table for structured fields",
+        "Sensitivity grid over retrieval depth and failure-count settings if already logged",
+        "Per-problem condition-level score matrix"
+      ],
+      "success_criteria": "The script produces a topic-held-constant comparison that can isolate mechanism effects from topical matching, along with at least one robustness check over structured fields or retrieval depth.",
+      "estimated_compute": "low",
+      "code_hint": "Reuse saved generations or scores when present; otherwise recompute only lightweight retrieval and scoring from existing artifacts, then compare conditions with paired nonparametric tests and confidence intervals on the matched subset."
+    },
+    {
+      "id": "task_03",
+      "name": "Final Synthesis Table and Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into publication-ready tables and figures, including the attrition flow, paired results, robustness checks, and a narrow claim summary that distinguishes confirmatory from descriptive findings.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Outputs from task_01 and task_02",
+        "Any existing judge-reliability or annotation-quality artifacts",
+        "Current paper tables or manuscript-facing summary files"
+      ],
+      "outputs": [
+        "Final results table for the strict paired subset",
+        "Figure set including attrition flow and paired comparison plot",
+        "Judge/reliability summary if available",
+        "Machine-readable summary JSON for manuscript integration"
+      ],
+      "success_criteria": "The script emits a single reconciled results package that directly addresses selection bias, small-sample inference, and the stronger baseline/control question, with figures and tables ready to drop into the paper.",
+      "estimated_compute": "low",
+      "code_hint": "Combine audit and comparison outputs, compute final confidence intervals and effect sizes, generate a CONSORT-style flow figure plus compact comparison plots, and write a concise summary JSON/table bundle for the revised manuscript."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local project artifacts, logs, manifests, and previously generated evaluation outputs from the archived-failure retrieval study",
+      "Optional public metadata already referenced by the project (e.g. Semantic Scholar/OpenAlex/arXiv caches if present locally)"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

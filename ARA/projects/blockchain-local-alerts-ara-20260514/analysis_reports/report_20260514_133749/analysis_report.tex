@@ -1,0 +1,368 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Deterministic False-Positive Boundaries for Static Smart-Contract Alerts in a Local DeFi Audit Corpus}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-14 13:39:51 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Deterministic False-Positive Boundaries for Static Smart-Contract Alerts in a Local DeFi Audit Corpus \\
+Execution project name & blockchain-local-alerts-ara-20260514 \\
+Research question & Can a compact, deterministic library of false-positive boundary rules derived from local DeFi audit rationales substantially reduce noisy static smart-contract alerts while preserving nearly all locally plausible or manually retained findings? \\
+Tasks planned & 6 \\
+Tasks completed & 6 \\
+Tasks failed & 0 \\
+Run start & 2026-05-14T13:14:12+00:00 \\
+Run end & 2026-05-14T13:37:49+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment set attempted to operationalize deterministic false-positive boundary rules for static smart-contract alerts in a local DeFi audit corpus. The pipeline completed all six planned tasks and emitted the expected artifact families, but the central empirical input for scanner-level evaluation was absent in this run. Specifically, task 01 reported a missing primary findings source and produced an empty normalized finding inventory in \path{exp/task_01/normalized_findings.json}. That upstream absence propagated through taxonomy extraction, filtering, and retention evaluation.
+
+As a result, the strongest positive evidence in this run is about pipeline behavior under data-loss conditions rather than about false-positive boundary effectiveness on a populated scanner corpus. The run still produced a usable baseline fallback benchmark from artifact-level grouping data: task 03 reported \(25\) raw alert rows across \(2\) protocols, \(2\) analyzers, \(12\) categories, and \(5\) severities, while the cross-protocol summary context referenced a larger historical corpus of \(651\) total scanner findings triaged to approximately \(65\) unique findings. Those larger counts provide context only; they were not the normalized working set for this run.
+
+The headline quantitative outputs from task 06 were mechanically complete but should not be interpreted as evidence of successful filtering performance. Final metrics reported \(25\) raw alerts, \(0\) normalized alerts, \(0\) filtered alerts, \(25\) removed alerts, an alert reduction rate of \(1.0\), and an alert retention rate of \(0.0\). In this run, those values reflect upstream inventory loss and fallback-table synthesis rather than demonstrated removal of scanner false positives from a populated normalized corpus. The report should therefore be read as a negative-result analysis of pipeline reliability, evidence provenance, and failure boundaries.
+
+\section{Experiment Set Covered}
+
+The planned workflow consisted of six tasks spanning setup, taxonomy construction, baseline benchmarking, deterministic filtering, ablation, and final synthesis. Table~\ref{tab:task-status} summarizes what each task actually established.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Task coverage and evidentiary status for the run}
+\label{tab:task-status}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{|p{0.10\textwidth}|p{0.23\textwidth}|p{0.14\textwidth}|p{0.12\textwidth}|p{0.33\textwidth}|}
+\hline
+Task & Purpose & Reported status & Evidence class & Main outcome \\
+\hline
+01 & Corpus inventory and schema normalization & partial\_success & Direct artifact evidence & Normalization artifacts were produced, but the primary findings source was missing and the normalized inventory contained \(0\) rows. \\
+\hline
+02 & Audit rationale extraction and rule taxonomy build & partial\_success & Direct artifact evidence & A \(4\)-rule taxonomy was emitted, but there were \(0\) readable markdown sources, \(0\) rationale spans, and \(0\) candidate example links. \\
+\hline
+03 & Baseline alert and grouping benchmark & ok & Direct artifact evidence with fallback baseline & Baseline benchmarking succeeded from fallback grouping artifacts, yielding \(25\) raw alert rows across \(2\) protocols and \(2\) analyzers. \\
+\hline
+04 & Deterministic boundary filtering and ledger generation & success & Direct artifact evidence & Filtering reconciled exactly over an empty normalized input: \(0\) input, \(0\) removed, \(0\) retained, \(4\) compiled rules. \\
+\hline
+05 & Rule ablation and retention evaluation & ok & Direct artifact evidence & Ablation artifacts were produced, with \(8\) anchors available from fallback sources but \(0\) mappings to normalized or retained findings. \\
+\hline
+06 & Final metrics synthesis and figure generation & ok & Direct artifact evidence & Final tables, figures, and metric bundles were generated, but the synthesized rates are downstream consequences of the empty normalized inventory. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The experiment therefore covered the full intended pipeline structurally, but only the baseline fallback path had non-empty scanner-adjacent rows available for quantitative aggregation. The filtering, rule attribution, and retention results are valid as software execution outputs, not as substantive evidence for the research hypothesis.
+
+\section{Data and Artifact Inventory}
+
+The run consumed a mixed set of intended inputs, fallback inputs, and generated artifacts. The key provenance fact is that the path family under \path{exp/blockchain-security/} was not readable for the declared findings and audit markdown inputs in tasks 01 and 02, while task 03 successfully resolved fallback context from \path{/home/biostar/work/projects/blockchain-security/findings/summary.md} and prior grouping baseline CSVs.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Primary artifacts used for analysis in this report}
+\label{tab:artifacts}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{|p{0.29\textwidth}|p{0.18\textwidth}|p{0.45\textwidth}|}
+\hline
+Artifact path & Type & Role in analysis \\
+\hline
+\path{exp/task_01/normalized_findings.json} & JSON & Intended canonical scanner inventory; observed to contain \(0\) normalized findings in this run. \\
+\hline
+\path{exp/task_01/corpus_inventory.json} & JSON & Task 01 inventory summary for schema normalization and missingness reporting. \\
+\hline
+\path{exp/task_02/rule_taxonomy.json} & JSON & Deterministic rule library emitted in template-only mode; declared \(4\) rule families. \\
+\hline
+\path{exp/task_03/baseline_metrics.json} & JSON & Baseline fallback metrics, including counts for raw alerts, protocols, analyzers, categories, and severities. \\
+\hline
+\path{exp/task_03/control_reductions.json} & JSON & Reference control reductions used to compare simple grouping and collapsing baselines. \\
+\hline
+\path{exp/task_04/boundary_ledger.jsonl} & JSONL & Intended per-alert removal ledger; observed ledger row count was \(0\). \\
+\hline
+\path{exp/task_04/rule_match_summary.json} & JSON & Per-rule match summary; reported \(0\) input findings and \(0\) matches. \\
+\hline
+\path{exp/task_05/plausible_retention.json} & JSON & Retention outputs based on explicit anchor mapping rules; anchors existed but no scanner findings were available to retain. \\
+\hline
+\path{exp/task_05/anchor_mapping_review.csv} & CSV & Review ledger for anchor-to-alert mapping, useful for diagnosing anchor richness versus scanner emptiness. \\
+\hline
+\path{exp/task_06/final_metrics.json} & JSON & Final metric bundle used for the synthesis reported here. \\
+\hline
+\path{exp/task_06/table_1_raw_vs_filtered.csv} & CSV & Table-ready raw-versus-filtered counts. \\
+\hline
+\path{exp/task_06/table_2_rule_library.csv} & CSV & Table-ready rule library and ablation summary. \\
+\hline
+\path{exp/task_06/table_3_retention.csv} & CSV & Table-ready retention summary. \\
+\hline
+\path{/home/biostar/work/projects/blockchain-security/findings/summary.md} & Markdown & External summary context successfully resolved by task 03; provides corpus-scale contextual counts but was not the populated normalized findings input for this run. \\
+\hline
+\path{/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv} & CSV & Fallback artifact-level grouping baseline used in task 03 and anchor derivation in task 05. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Two provenance boundaries matter for interpretation. First, the missing declared inputs in tasks 01 and 02 mean this run does not provide replay-verified or scanner-row-level evidence for the main false-positive boundary hypothesis. Second, the fallback baseline artifacts are still useful for measuring what the pipeline can aggregate and preserve when direct scanner normalization fails.
+
+\section{Task-by-Task Results}
+
+\textbf{Task 01: Corpus Inventory and Schema Normalization.} This task generated the expected normalization artifacts but only as an empty shell around missing upstream data. Reported metrics were \(0\) readable inputs out of \(4\) required inputs, \(4\) missing inputs, \(0\) normalized rows, \(0\) protocols, \(0\) analyzers, and an \texttt{alert\_id\_non\_null\_rate} of \(0.0\). The explicit task error was that the primary findings source was missing, and the normalization outputs therefore contained an empty findings inventory. The important methodological result is that the task failed closed rather than inventing rows, which is the correct behavior for evidence-sensitive security analysis.
+
+\textbf{Task 02: Audit Rationale Extraction and Rule Taxonomy Build.} This task also completed in partial-success mode. It emitted a rule taxonomy with \(4\) rule families but no direct local support: \(0\) readable markdown sources, \(0\) rationale spans, \(0\) normalized findings, \(0\) candidate example links, and \(4\) template rules missing local evidence. The declared missing paths included the local summary markdown and the Lido and Aave audit reports under the experiment snapshot. The resulting rule library should therefore be treated as a scaffolding artifact, not a validated local rationale extraction.
+
+\textbf{Task 03: Baseline Alert and Grouping Benchmark.} This was the first task with non-empty quantitative outputs. The task explicitly used a \emph{grouping\_baseline\_fallback} source because task 01 normalization was empty. It reported \(25\) raw alert rows, \(2\) distinct protocols, \(2\) distinct analyzers, \(12\) distinct categories, and \(5\) distinct severities. It also confirmed that the external summary markdown at \path{/home/biostar/work/projects/blockchain-security/findings/summary.md} was available and contained contextual counts for \(5\) protocols, \(15\) contracts, approximately \(7{,}700\) LOC, and \(651\) total scanner findings triaged to approximately \(65\) unique findings. Those contextual counts are not interchangeable with the \(25\)-row fallback baseline used in this run.
+
+\textbf{Task 04: Deterministic Boundary Filtering and Ledger Generation.} This task compiled the \(4\)-rule taxonomy into executable predicates and produced the expected filtering artifacts, but all counts were zero because the normalized finding inventory was empty. Reported metrics were \(0\) input findings, \(0\) removed findings, \(0\) retained findings, \(0\) overlap groups, \(0\) unmatched candidates, and exact reconciliation of counts. The declared rule identifiers were \path{rule.public_erc20_entrypoint}, \path{rule.constant_denominator}, \path{rule.trusted_caller_or_role_gate}, and \path{rule.bounded_loop_or_enumeration}. The task therefore verified rule-compilation plumbing, not rule efficacy.
+
+\textbf{Task 05: Rule Ablation and Retention Evaluation.} This task is informative because it separates anchor availability from scanner availability. It reported \(8\) plausible or manual anchors, \(0\) normalized findings, \(0\) filtered findings, \(0\) ledger rows, and \(4\) rules. Anchors mapped to normalized findings: \(0\). Anchors mapped to retained findings: \(0\). The task's research seed correctly states that this creates a hard ceiling of zero measurable retention caused by upstream data loss rather than aggressive filtering. This is a useful diagnostic because it prevents an incorrect interpretation of \(0.0\) retention as a filtering failure.
+
+\textbf{Task 06: Final Metrics Synthesis and Figure Generation.} This task produced the final metric bundle, tables, and two figures: \path{figure_1_raw_vs_filtered.png} and \path{figure_2_rule_ablation.png}. The final metrics reported \(25\) raw alerts, \(0\) normalized alerts, \(0\) filtered alerts, \(25\) removed alerts, an alert reduction rate of \(1.0\), and an alert retention rate of \(0.0\). Rule coverage and unmatched rates were null at synthesis time, consistent with the absence of populated normalized findings. These outputs are internally consistent with the fallback baseline and empty normalized inventory, but they do not validate the hypothesis that deterministic boundary rules remove false positives while preserving plausible findings.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Corpus Inventory and Schema Normalization & completed &  \\
+task\_02 & Audit Rationale Extraction and Rule Taxonomy Build & completed &  \\
+task\_03 & Baseline Alert and Grouping Benchmark & completed &  \\
+task\_04 & Deterministic Boundary Filtering and Ledger Generation & completed &  \\
+task\_05 & Rule Ablation and Retention Evaluation & completed &  \\
+task\_06 & Final Metrics Synthesis and Figure Generation & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection*{Data Figures}
+
+\addcontentsline{toc}{subsection}{Data Figures}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_1_raw_vs_filtered.png}}
+
+\caption{Figure 1 Raw Vs Filtered}
+
+\label{fig:analysis-report-1}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_2_rule_ablation.png}}
+
+\caption{Figure 2 Rule Ablation}
+
+\label{fig:analysis-report-2}
+
+\end{figure}
+
+Table~\ref{tab:key-metrics} consolidates the main run-level counts. The key interpretive point is that there are two incompatible count domains in this run: a fallback artifact-row domain with \(25\) raw alerts and a normalized scanner domain with \(0\) findings. All rate calculations that mix those domains must be treated as operational summaries, not substantive security metrics.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Key quantitative outputs from the completed run}
+\label{tab:key-metrics}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{|p{0.38\textwidth}|p{0.18\textwidth}|p{0.32\textwidth}|}
+\hline
+Metric & Value & Interpretation \\
+\hline
+Task 01 normalized row count & \(0\) & No scanner findings were normalized into the canonical corpus for this run. \\
+\hline
+Task 01 readable input count / required input count & \(0 / 4\) & Declared local source files for normalization were unavailable. \\
+\hline
+Task 02 rule family count & \(4\) & A four-family rule library was emitted, but without local supporting rationale spans. \\
+\hline
+Task 02 rationale span count & \(0\) & No report-backed extraction evidence was available. \\
+\hline
+Task 03 raw alert count & \(25\) & Fallback baseline rows available for benchmarking. \\
+\hline
+Task 03 distinct protocols & \(2\) & Fallback baseline covered two protocols in this run. \\
+\hline
+Task 03 distinct analyzers & \(2\) & Fallback baseline covered two analyzers in this run. \\
+\hline
+Task 03 distinct categories & \(12\) & Category diversity exists in the fallback baseline. \\
+\hline
+Task 03 distinct severities & \(5\) & Severity diversity exists in the fallback baseline. \\
+\hline
+Task 04 input total / removed total / retained total & \(0 / 0 / 0\) & Filtering reconciled exactly over an empty normalized corpus. \\
+\hline
+Task 05 anchor count & \(8\) & Non-empty plausible/manual anchor set was available for retention analysis. \\
+\hline
+Task 05 anchors mapped to normalized & \(0\) & No normalized scanner evidence existed to support mapping. \\
+\hline
+Task 05 anchors mapped to retained & \(0\) & No retained alerts existed to support mapping. \\
+\hline
+Task 06 raw alert count & \(25\) & Final synthesis preserved fallback baseline scale. \\
+\hline
+Task 06 normalized alert count & \(0\) & Final synthesis recognized the empty normalized inventory. \\
+\hline
+Task 06 filtered alert count & \(0\) & No alerts remained after synthesis because none were present in normalized form. \\
+\hline
+Task 06 removed alert count & \(25\) & This reflects fallback synthesis against raw rows, not verified rule-based removal from normalized findings. \\
+\hline
+Task 06 alert reduction rate & \(1.0\) & Mechanically true in the synthesized table, but not evidence of successful false-positive filtering. \\
+\hline
+Task 06 alert retention rate & \(0.0\) & Caused by absent normalized findings and retained alerts, not by measured loss of plausible findings from a populated corpus. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Several quantitative implications follow.
+
+First, the run demonstrates that the experiment harness can complete end-to-end despite upstream corpus loss. This is valuable for reproducibility engineering, because every downstream task preserved explicit zeros, nulls, and partial-success markers instead of silently fabricating evidence.
+
+Second, baseline-only evidence suggests that simple controls remain an important comparator. Task 03's research seed states that category-only collapsing removes a large share of fallback artifact rows when normalized findings are absent. The report can therefore justify a future comparison between deterministic boundary rules and simpler category or grouping collapses, but this run does not provide the numbers needed to quantify that margin beyond the existence of the \(25\)-row fallback baseline.
+
+Third, the retention analysis is structurally informative despite zero retention. The presence of \(8\) anchors together with \(0\) normalized findings shows that the primary measurement bottleneck was corpus persistence rather than lack of evaluation targets. This matters because it localizes the failure to upstream availability and schema handoff, not to the anchor-matching logic alone.
+
+Finally, corpus-scale claims from the external summary markdown must remain separate from this run's direct measurements. The contextual summary referenced \(651\) total scanner findings and approximately \(65\) unique findings across \(5\) protocols, but those numbers were not materialized into \path{exp/task_01/normalized_findings.json} for this execution. They are contextual provenance, not the analyzed denominator for task 04--06 outputs.
+
+\section{Robustness, Failures, and Caveats}
+
+The main robustness result is negative but useful: the pipeline is robust in execution continuity, yet fragile in evidence availability. All six tasks finished, no task was marked failed in the execution report, and downstream artifacts were still emitted. However, the main empirical claims that motivated the project cannot be supported from this run because the foundational scanner corpus was absent at normalization time.
+
+The clearest failure mode is path and snapshot inconsistency. Tasks 01 and 02 attempted to read experiment-local corpus paths under \path{exp/blockchain-security/}, whereas task 03 successfully resolved summary context from \path{/home/biostar/work/projects/blockchain-security/findings/summary.md}. This indicates that the experiment depended on data that existed in at least one workspace location but was not vendored or resolved consistently into the per-run snapshot.
+
+A second caveat is that the rule taxonomy is not empirically grounded in this run. The four emitted rules are plausible families for DeFi false-positive triage, but task 02 recorded \(0\) readable markdown sources, \(0\) rationale spans, and \(4\) rules missing local evidence. Those rules can support software tests, interface validation, and future fixture-based development, but they cannot yet support claims about audit-derived rationales in this execution.
+
+A third caveat concerns metric semantics. The task 06 reduction rate of \(1.0\) and retention rate of \(0.0\) should not be reported as if they were security-performance outcomes. They are bookkeeping products of combining a \(25\)-row fallback raw baseline with a \(0\)-row normalized and filtered corpus. Without a populated normalized denominator, sharpness, stability, and coverage metrics are either null or non-informative.
+
+A fourth caveat is evidence confidence stratification. This run provides:
+\begin{itemize}
+\item high-confidence evidence that the generated artifacts exist and contain the reported counts;
+\item medium-confidence evidence that fallback grouping baselines can still produce meaningful control tables when normalization fails;
+\item low-confidence or unsupported evidence for any claim that deterministic false-positive boundaries improved alert quality on a real normalized scanner corpus in this run.
+\end{itemize}
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The highest-priority gap is restoration of a populated, reproducible scanner-finding input. The next experiment should begin with a manifest-validation stage that fails early unless all declared inputs are readable and their resolved paths are recorded in a single machine-readable manifest. In practical terms, the rerun should verify that the scanner corpus, audit reports, and summary markdown all resolve into the same snapshot namespace before task 01 starts.
+
+A second follow-up is to decouple rule-taxonomy development from corpus availability by adding synthetic fixtures. Task 02 already demonstrated that taxonomy logic can emit structured rule objects without evidence backing. A small fixture suite should therefore be created to test each rule family against known positive and negative examples, so that rule-compilation correctness can be validated even when the full local audit corpus is temporarily unavailable.
+
+A third follow-up is to rerun task 03 through task 06 after repopulating \path{exp/task_01/normalized_findings.json} from the intended scanner source. That rerun should preserve the existing control baselines from \path{/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv} so that deterministic rule gains can be compared against simple category-only and grouping-based reductions under identical denominators.
+
+A fourth follow-up is to enforce explicit evidence labeling in final metric synthesis. Future versions of \path{exp/task_06/final_metrics.json} should distinguish at least three count types: raw fallback artifact rows, normalized scanner findings, and replay- or manually validated anchors. This would prevent a synthesized \emph{removed alert count} from appearing stronger than the evidence justifies when the normalized corpus is empty.
+
+A fifth follow-up is to use the existing \(8\)-anchor set as a regression target once scanner rows are restored. Because task 05 already produced \path{exp/task_05/anchor_mapping_review.csv} and \path{exp/task_05/plausible_retention.json}, the next run should measure whether those anchors map into the normalized corpus and whether deterministic filtering preserves them. That is the minimal test needed to evaluate the core hypothesis conservatively.
+
+A final follow-up is to add a run-level gating rule: if task 01 normalized row count is \(0\), tasks 04--06 should still generate diagnostic artifacts, but the final report bundle should automatically classify hypothesis-testing results as \emph{non-evaluable}. This would align the reporting layer with the actual evidence boundaries observed in this run.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+final\_metrics.json & \path{exp/task_06/final_metrics.json} \\
+research\_seeds.json & \path{exp/task_06/research_seeds.json} \\
+results.json & \path{exp/task_06/results.json} \\
+threats\_to\_validity.json & \path{exp/task_06/threats_to_validity.json} \\
+table\_1\_raw\_vs\_filtered.csv & \path{exp/task_06/table_1_raw_vs_filtered.csv} \\
+table\_2\_rule\_library.csv & \path{exp/task_06/table_2_rule_library.csv} \\
+table\_3\_retention.csv & \path{exp/task_06/table_3_retention.csv} \\
+.ara\_codex\_status.json & \path{exp/task_06/.ara_codex_status.json} \\
+ablation\_metrics.json & \path{exp/task_05/ablation_metrics.json} \\
+anchor\_mapping\_review.csv & \path{exp/task_05/anchor_mapping_review.csv} \\
+plausible\_retention.json & \path{exp/task_05/plausible_retention.json} \\
+research\_seed.json & \path{exp/task_05/research_seed.json} \\
+results.json & \path{exp/task_05/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+filtered\_findings.json & \path{exp/task_04/filtered_findings.json} \\
+results.json & \path{exp/task_04/results.json} \\
+rule\_match\_summary.json & \path{exp/task_04/rule_match_summary.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+baseline\_metrics.json & \path{exp/task_03/baseline_metrics.json} \\
+baseline\_tables.csv & \path{exp/task_03/baseline_tables.csv} \\
+control\_reductions.json & \path{exp/task_03/control_reductions.json} \\
+research\_seed.json & \path{exp/task_03/research_seed.json} \\
+results.json & \path{exp/task_03/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+audit\_rationale\_spans.json & \path{exp/task_02/audit_rationale_spans.json} \\
+research\_seed.json & \path{exp/task_02/research_seed.json} \\
+results.json & \path{exp/task_02/results.json} \\
+rule\_candidate\_examples.json & \path{exp/task_02/rule_candidate_examples.json} \\
+rule\_taxonomy.json & \path{exp/task_02/rule_taxonomy.json} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+corpus\_inventory.json & \path{exp/task_01/corpus_inventory.json} \\
+normalization\_log.json & \path{exp/task_01/normalization_log.json} \\
+normalized\_findings.json & \path{exp/task_01/normalized_findings.json} \\
+results.json & \path{exp/task_01/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+figure\_1\_raw\_vs\_filtered.png & \path{exp/task_06/figure_1_raw_vs_filtered.png} \\
+figure\_2\_rule\_ablation.png & \path{exp/task_06/figure_2_rule_ablation.png} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

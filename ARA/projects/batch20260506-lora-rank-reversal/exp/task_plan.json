@@ -1,0 +1,192 @@
+{
+  "project_title": "Matched-Compute Rank Reversal in Few-Shot Text Classification with LoRA",
+  "research_question": "In few-shot text classification, can low-rank LoRA adapters outperform higher-rank LoRA adapters when total training compute, update count, and data exposure are matched?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Few-Shot Slice Builder and Budget Planner",
+      "type": "data",
+      "description": "Fetch the public text classification datasets, normalize label schemas, create class-balanced few-shot slices at 8, 16, 32, 64, and 128 examples per class, and precompute matched-compute training budgets for each rank/model/dataset condition. This task also freezes validation/test splits and writes manifest files so every later task uses identical data slices and budget definitions.",
+      "dependencies": [],
+      "inputs": [
+        "Dataset names: SST-2, TREC, AG News, Emotion, CB",
+        "Examples-per-class grid: 8, 16, 32, 64, 128",
+        "Slice draw count per dataset: pilot default 5, full default 10",
+        "Rank grid: 2, 4, 8, 16, 32, 64",
+        "Backbone metadata for RoBERTa-base and DeBERTa-v3-base",
+        "Budget formula configuration for matched update count, data exposure, and approximate adapter FLOPs"
+      ],
+      "outputs": [
+        "Preprocessed dataset cache files",
+        "JSON/CSV manifests for train/validation/test splits",
+        "Few-shot slice definition files keyed by dataset, examples-per-class, and draw id",
+        "Budget table with per-condition max_steps, batch_size/effective_batch_size, and approximate compute units",
+        "Run registry file enumerating all planned experiment conditions"
+      ],
+      "success_criteria": "All datasets are downloaded successfully, every slice is class-balanced when feasible, fixed validation/test partitions are stored, and a complete condition manifest exists with no missing dataset/rank/slice combinations for the pilot grid.",
+      "estimated_compute": "low",
+      "code_hint": "Use Hugging Face datasets to load public corpora, map each dataset into text/label format, stratify by label, sample reproducible few-shot slices with fixed RNG seeds, and write a budget planner that computes matched training schedules from rank, target-module count, hidden size, and desired update budget."
+    },
+    {
+      "id": "task_02",
+      "name": "Frozen Encoder and Head-Only Baselines",
+      "type": "baseline",
+      "description": "Run baseline classifiers that do not use LoRA: a frozen-encoder linear probe and a classifier-head-only fine-tuning baseline on the same few-shot slices. These baselines anchor how much gain LoRA provides under identical data and evaluation conditions.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Slice manifests from task_01",
+        "RoBERTa-base backbone",
+        "Pilot datasets: SST-2, TREC, AG News",
+        "Pilot slice sizes: 8, 32, 128 examples per class",
+        "Training seeds: 3 to 5 per condition",
+        "Shared tokenizer/max_length/training config"
+      ],
+      "outputs": [
+        "Per-run prediction files on validation and test sets",
+        "Per-run metrics JSON files with accuracy, macro-F1, ECE, and Brier score",
+        "Baseline summary table aggregated by dataset, slice size, and seed"
+      ],
+      "success_criteria": "Both baseline modes complete on all pilot conditions without OOM, metrics are reproducible from stored seeds, and results are written in the same schema that later LoRA tasks will use.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a sequence-classification trainer using transformers, with modes for frozen encoder plus linear head and classifier-head-only updating. Reuse the slice manifest, run fixed seeds, and serialize logits and metrics in a consistent experiment directory layout."
+    },
+    {
+      "id": "task_03",
+      "name": "Vanilla LoRA Matched-Compute Pilot",
+      "type": "training",
+      "description": "Train real LoRA models under the matched-compute protocol on a pilot grid using RoBERTa-base. This is the core feasibility and signal-detection step: compare ranks 2, 8, 16, and 64 on SST-2, TREC, and AG News across selected few-shot regimes, keeping target modules and budget rules fixed.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Slice manifests and budget table from task_01",
+        "RoBERTa-base model and tokenizer",
+        "Pilot datasets: SST-2, TREC, AG News",
+        "Pilot slice sizes: 8, 32, 128 examples per class",
+        "Ranks: 2, 8, 16, 64",
+        "Training seeds: 3 to 5 per condition",
+        "Vanilla LoRA configuration targeting attention projection layers"
+      ],
+      "outputs": [
+        "Trained adapter checkpoints",
+        "Per-run train logs with step counts, effective batch size, wall-clock time, and memory usage",
+        "Validation/test prediction files",
+        "Per-run metrics JSON files",
+        "Condition-level summary CSV"
+      ],
+      "success_criteria": "Each single run fits within 12GB VRAM and under 30 minutes, the matched-compute schedule is enforced from the manifest, and at least one complete pilot sweep across all four ranks finishes for each pilot dataset.",
+      "estimated_compute": "high",
+      "code_hint": "Use transformers + peft, optionally mixed precision, gradient accumulation, and dynamic padding. Load a sequence-classification head on RoBERTa-base, inject LoRA into attention projections, and drive training strictly from the precomputed budget table rather than epochs."
+    },
+    {
+      "id": "task_04",
+      "name": "rsLoRA-Corrected Matched-Compute Pilot",
+      "type": "ablation",
+      "description": "Repeat the pilot grid with rsLoRA-style scaling correction while keeping all other training conditions fixed. This isolates whether any apparent low-rank advantage is robust or merely a vanilla scaling artifact.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "Same slices and budget table used in task_03",
+        "RoBERTa-base model and tokenizer",
+        "Same pilot datasets, slice sizes, ranks, and seeds as task_03",
+        "rsLoRA scaling configuration"
+      ],
+      "outputs": [
+        "rsLoRA adapter checkpoints",
+        "Per-run logs and metrics in the same schema as task_03",
+        "Paired comparison table between vanilla LoRA and rsLoRA for each matched condition"
+      ],
+      "success_criteria": "All rsLoRA pilot conditions run successfully with the same update counts and exposure budgets as vanilla LoRA, and outputs can be joined one-to-one with task_03 by dataset, slice, rank, and seed.",
+      "estimated_compute": "high",
+      "code_hint": "Reuse the training script structure from task_03 but swap in rsLoRA-compatible scaling. Preserve identical dataloaders, seeds, update schedules, and evaluation outputs so later analysis can perform paired comparisons."
+    },
+    {
+      "id": "task_05",
+      "name": "Expanded Backbone and Rank Sweep",
+      "type": "training",
+      "description": "Run the expanded experiment on the most informative regimes identified by the pilot, adding DeBERTa-v3-base and the full rank grid where feasible. This task prioritizes breadth across backbones and slice sizes while staying within local hardware limits by pruning clearly uninformative conditions from the pilot.",
+      "dependencies": [
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "Run registry and slices from task_01",
+        "Pilot summary from tasks 03 and 04 to choose informative regimes",
+        "Backbones: RoBERTa-base and DeBERTa-v3-base",
+        "Ranks: 2, 4, 8, 16, 32, 64",
+        "Datasets: at minimum SST-2, TREC, AG News; optionally Emotion and CB for selected slice sizes",
+        "Training seeds: 3 to 5 per retained condition",
+        "Vanilla LoRA and rsLoRA modes"
+      ],
+      "outputs": [
+        "Expanded set of adapter checkpoints",
+        "Unified metrics tables across both backbones",
+        "Per-condition metadata including actual runtime and GPU memory statistics",
+        "Subset manifest documenting which conditions were promoted from pilot to full sweep"
+      ],
+      "success_criteria": "At least two backbones are evaluated on the retained matched-compute grid, the full rank ladder is covered for the promoted regimes, and the resulting metric tables are complete enough for mixed-effects analysis.",
+      "estimated_compute": "high",
+      "code_hint": "Implement a launcher that reads the pilot summary, selects promoted conditions, and dispatches backbone-specific LoRA training runs with shared logging. Use memory-aware defaults such as lower max_length, modest per-device batch size, and gradient accumulation to stay under VRAM limits."
+    },
+    {
+      "id": "task_06",
+      "name": "Statistical Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate all baseline and LoRA results, compute final metrics, estimate uncertainty, fit the planned statistical models, and generate publication-ready figures for rank-performance frontiers and rank-reversal comparisons. This task produces the final answer to the research question.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "All per-run metrics, logits, and metadata from tasks 02-05",
+        "Slice manifests and budget tables from task_01",
+        "Experiment condition metadata including backbone, dataset, rank, seed, slice draw, and training mode"
+      ],
+      "outputs": [
+        "Master results table",
+        "Aggregated summary tables by dataset/backbone/examples-per-class/rank/training mode",
+        "Paired bootstrap confidence intervals for key rank comparisons",
+        "Mixed-effects regression results",
+        "Figures: compute-performance frontier plots, rank-vs-metric curves, variance plots, and win-rate heatmaps",
+        "Final JSON report stating whether the hypothesis is supported, weakened, or rejected"
+      ],
+      "success_criteria": "The script reproduces all primary metrics from stored predictions, generates the planned figures without manual intervention, and outputs a clear conclusion about whether low-rank LoRA beats higher-rank LoRA under matched compute and whether rsLoRA changes that conclusion.",
+      "estimated_compute": "medium",
+      "code_hint": "Read all run artifacts into pandas, recompute accuracy/macro-F1/ECE/Brier when needed from logits, build paired comparison tables, run bootstrap resampling and mixed-effects models with statsmodels, and save figures with seaborn/matplotlib plus a machine-readable final summary."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "torch",
+      "transformers",
+      "datasets",
+      "peft",
+      "accelerate",
+      "evaluate",
+      "scikit-learn",
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn",
+      "tqdm",
+      "pyyaml"
+    ],
+    "data_sources": [
+      "Hugging Face datasets: glue/sst2 for SST-2",
+      "Hugging Face datasets: trec for TREC question classification",
+      "Hugging Face datasets: ag_news for AG News",
+      "Hugging Face datasets: dair-ai/emotion for Emotion",
+      "Hugging Face datasets: super_glue/cb for CB"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 720
+  }
+}

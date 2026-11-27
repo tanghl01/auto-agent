@@ -1,0 +1,208 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper studies a practically relevant and underexamined question: whether raw top-2 class separation is a better abstention ranking signal than temperature-scaled maximum softmax probability for multiclass tabular models.",
+    "The matched-prediction design is appropriate in principle because it holds the classifier fixed and isolates differences induced by the abstention score.",
+    "The benchmark covers 15 datasets, three materially different model families, and three seeds, and all 135 stated training runs completed.",
+    "The manuscript appropriately avoids claiming universal superiority after observing a small pooled effect, a confidence interval crossing zero, and nearly balanced wins and losses.",
+    "The discussion correctly distinguishes probability calibration from selective ranking and recognizes that non-strict monotone mappings can affect finite-coverage selection through ties.",
+    "The writing is generally coherent, and limitations concerning in-distribution evaluation, class imbalance, distribution shift, and operating costs are acknowledged."
+  ],
+  "weaknesses": [
+    "The experimental protocol is not reproducible from the manuscript. Dataset sizes, feature types, class counts, split construction, preprocessing, missing-value handling, categorical encoding, training-set caps, architectures, hyperparameters, optimization, early stopping, model selection, and temperature-fitting details are absent.",
+    "The primary inferential sample unexpectedly contains only 90 matched comparisons although the study reports 135 runs. The manuscript never explains which 45 runs are excluded, why they are excluded, or whether exclusion depends on model family or score availability.",
+    "The definition and sign convention of the primary metric are unclear. The results report delta EAURC, while the method defines AURC and AAURC but not EAURC. It is therefore impossible to determine precisely what the reported value 0.00208 means or which method a positive value favors.",
+    "There is a serious inconsistency in the stated bootstrap unit. The method describes resampling matched runs, the results call the interval dataset-level, and the evidence packet refers to dataset-level stratified bootstrapping. Treating 135 runs as independent would also be pseudoreplication because seeds and model families are nested within only 15 datasets.",
+    "The calibration audit raises an unresolved validity concern. A theoretically rank-equivalent monotone logistic transformation reportedly has an empirical rank-preservation rate of zero, while the audit reports mean pairwise disagreement of 1.0. Exact logistic mappings should preserve all strict pairwise orderings, so these values suggest either a mislabeled diagnostic, reversed ordering convention, numerical/implementation error, or incorrect interpretation.",
+    "Tie handling is described only as deterministic and dataset-specific. No exact algorithm is given, and a mean calibrated-score tie rate of approximately 0.552 makes this choice central rather than incidental. Arbitrary within-tie ordering can generate artificial changes in risk-coverage curves.",
+    "The GBDT comparison is insufficiently defined. The text alternates among native raw scores, calibrated probability vectors, and corresponding class scores in the same representation. For multiclass tree libraries, raw margins and links are implementation-specific, so the comparison cannot be interpreted without naming the library, objective, and exact output transformation.",
+    "The paper gives aggregate counts such as 1,345,140 example rows, 1,485 summaries, and 3,510 cells, but these are not substitutes for independent experimental units. Repetition of these large counts overstates evidential scale relative to the 15 datasets.",
+    "The main results are underreported. There is no complete per-dataset and per-model table, no effect-size distribution, no seed variability, and no numerical risk-coverage results at operationally meaningful coverage levels.",
+    "The baseline set is too narrow for a top-tier empirical paper. At minimum, unscaled MSP, probability-space top-2 margin, predictive entropy, and an oracle or random-ranking reference are needed to determine whether the finding is specifically about raw margins, temperature scaling, or generic confidence summaries.",
+    "The claimed mechanism is not established. The paper attributes behavior to local class competition and tied or near-tied examples, but it presents no quantitative decomposition connecting top-two gaps, full-logit geometry, correctness, and ranking changes.",
+    "The stated contribution is primarily a benchmark comparison of two elementary existing scores, and the inconclusive pooled result limits novelty and significance unless the benchmark and analysis are made unusually rigorous and reproducible."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, and the distinction between within-example class ordering and across-example confidence ordering is useful. However, the introduction repeatedly presents raw margin as potentially retaining information that softmax normalization obscures without precisely stating the conditions under which the two rankings differ. It should formulate testable hypotheses, define the expected direction of the primary metric, and avoid using the large number of per-example rows and comparison cells as evidence of independent statistical scale. The contribution claims should also state that the study compares existing scores and yields an inconclusive pooled result.",
+    "related_work": "The review covers classical reject-option work and standard calibration references, but it is incomplete for a contemporary selective-classification submission. It should discuss established risk-coverage evaluation and excess-AURC definitions, confidence-score comparisons for failure prediction, recent tabular uncertainty work, and alternative elementary scores such as entropy, energy, and probability margins. Several citations are used only loosely to motivate claims about top-two geometry rather than to identify directly comparable empirical work. The paper should state more explicitly what prior benchmark is missing and why this evaluation materially advances beyond applying known scores to OpenML datasets.",
+    "preliminaries": "The selective-risk definitions are standard, but the evaluation quantities are not fully specified. EAURC is used as the primary outcome without definition, AAURC is defined using an underspecified non-informative reference ordering, and numerical integration and coverage grids are omitted. The treatment of zero retained samples, ties at cut points, prediction ties, and finite-sample normalization must be explicit. The exact raw-score representation for every model family, especially GBDT, must also be defined. Dataset metadata, split protocol, preprocessing, training configuration, calibration loss, and calibration constraints are required for reproducibility.",
+    "proof": "The paper has no main theorem or proof, which is acceptable for an empirical submission, but several statements are effectively mathematical claims and need exact justification. A strictly increasing scalar mapping preserves ordering exactly, whereas isotonic regression is only nondecreasing and can introduce ties. Temperature scaling of a full multiclass logit vector can change cross-example MSP ordering. These distinct facts should be stated formally. Most importantly, the reported zero empirical rank-preservation rate for logistic mappings contradicts the claimed equivalence and must be resolved before the empirical conclusions can be trusted.",
+    "formalization": "The inferential hierarchy is inadequately formalized. Runs are nested within dataset, model family, and seed, and datasets are the main units supporting generalization. The manuscript alternates between run-level, dataset-level, and stratified bootstrap descriptions. It should specify the estimand, aggregation weights, resampling clusters, treatment of repeated seeds and model families, and construction of the confidence interval. It must also explain why only 90 matched pairs enter the sign test and primary comparison. A hierarchical bootstrap or mixed-effects/meta-analytic treatment would better respect the dependence structure.",
+    "sharpness": "The manuscript is commendably cautious about universal dominance, but it still claims that score choice materially affects performance and offers a mechanistic interpretation that is stronger than the current evidence. The pooled effect is small and inconclusive, while nearly every dataset-model pair reportedly exhibits sign flips under some diagnostic setting. The conclusion should distinguish evidence of heterogeneity from evidence of practically material benefit. The scope should be sharpened to the exact datasets, implementations, tie policy, and in-distribution protocol, and practical relevance should be quantified at selected coverage levels.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Define EAURC exactly, state all metric sign conventions, specify numerical integration and baseline construction, and make every reported delta unambiguous.",
+    "Reconcile the 135 training runs with the 90 matched primary comparisons, listing every included and excluded dataset-model-seed unit and the reason for exclusion.",
+    "Resolve the apparent contradiction between theoretically order-preserving logistic mappings and the reported zero empirical rank-preservation rate and pairwise disagreement of 1.0; validate the score direction and audit implementation.",
+    "Specify and evaluate tie handling rigorously. Report exact versus randomized or groupwise tie policies and show whether the main conclusions persist under policies that do not inject arbitrary within-tie ordering.",
+    "Replace or supplement the current bootstrap with inference respecting dataset-level clustering and the nested dataset-model-seed design. Report sensitivity to dataset weighting and include effect sizes by dataset and model family.",
+    "Provide complete reproducibility details for datasets, splits, preprocessing, training, model selection, calibration fitting, raw-score extraction, software libraries, and hyperparameters.",
+    "Add elementary confidence baselines including unscaled MSP, probability top-2 margin, and predictive entropy, and report full per-task results rather than only aggregate counts.",
+    "Separate the descriptive empirical result from the proposed mechanism unless a quantitative analysis directly supports the local-class-competition explanation.",
+    "Report practical selective behavior at prespecified coverage levels in addition to integrated metrics, including uncertainty and absolute retained-set error rates.",
+    "Release or include sufficient code, processed split identifiers, per-run predictions or scores, and the complete result matrix to permit independent verification."
+  ],
+  "change_requests": [
+    {
+      "request": "Define EAURC, AAURC, their reference risks, integration procedure, and delta direction consistently throughout the paper.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The primary numerical finding cannot currently be interpreted or independently reproduced.",
+      "text_only": true
+    },
+    {
+      "request": "Explain why the primary analysis has 90 matched pairs rather than 135 and provide an inclusion table by dataset, model family, and seed.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Unexplained exclusion of one third of the stated runs may bias the central comparison.",
+      "text_only": false
+    },
+    {
+      "request": "Audit the logistic and isotonic ranking calculations and recompute rank preservation using an explicitly defined concordance or inversion statistic.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The reported audit values appear mathematically incompatible with a monotone logistic transformation and may indicate a score-direction or implementation error.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute selective metrics under explicit tie policies, including groupwise inclusion or randomized tie breaking with uncertainty, and compare them with the current deterministic-prefix policy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The high tie rate makes the acceptance policy a major determinant of the observed calibration-ablation results.",
+      "text_only": false
+    },
+    {
+      "request": "Use a hierarchical or dataset-clustered uncertainty analysis and report dataset-level effect distributions, model-family interactions, and sensitivity to equal-dataset versus equal-run weighting.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Run-level resampling does not adequately represent generalization uncertainty across only 15 datasets.",
+      "text_only": false
+    },
+    {
+      "request": "Add unscaled MSP, probability top-2 margin, and predictive entropy as elementary baselines.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "These baselines are necessary to isolate whether results arise from temperature scaling, raw-score geometry, or generic confidence ranking.",
+      "text_only": false
+    },
+    {
+      "request": "Provide complete dataset, split, preprocessing, architecture, hyperparameter, training, calibration, and GBDT raw-output details.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to reproduce either the trained models or the score comparison.",
+      "text_only": true
+    },
+    {
+      "request": "Add a complete per-dataset and per-model quantitative results table with seed variability, sample sizes, class counts, AURC or EAURC values, and differences.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Aggregate statements and qualitative figures do not expose the heterogeneity on which the paper's main conclusion rests.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate absolute selective risk at several prespecified coverage levels and quantify whether observed differences are practically meaningful.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A small integrated effect may conceal either useful operational gains or negligible differences.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title, abstract, contribution language, and conclusion to emphasize an inconclusive descriptive benchmark comparison rather than an established mechanism or materially consequential general effect.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports competitiveness and heterogeneity, but not a validated causal mechanism or reliable practical advantage.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question is useful and the authors appropriately report a null-to-mixed result, but the submission does not yet meet top-tier empirical standards. The unexplained reduction from 135 runs to 90 comparisons, undefined primary metric, inconsistent bootstrap description, incomplete reproducibility information, insufficient baselines, and mathematically suspicious calibration audit are central validity issues rather than presentation defects. The limited novelty of comparing two existing elementary scores further requires an especially rigorous benchmark and analysis, which are not yet provided.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The study could become a useful negative or benchmark result if the existing predictions permit a thorough reanalysis. Publication would require resolving the ranking-audit inconsistency, clarifying all units and metrics, adding clustered inference and basic confidence baselines, reporting complete heterogeneous results, and supplying reproducibility details. These repairs are substantial but may be achievable without collecting fundamentally new datasets.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central comparison is not presently auditable because the primary metric and analysis population are unclear, the inferential unit is inconsistent, and the calibration audit appears to contradict monotone-ranking theory."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

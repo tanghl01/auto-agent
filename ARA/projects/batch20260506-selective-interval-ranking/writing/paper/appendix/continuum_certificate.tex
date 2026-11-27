@@ -1,0 +1,61 @@
+\section{Continuum worst-case certificate}
+\label{app:continuum-certificate}
+
+This appendix makes the continuum search behind
+Table~\ref{tab:dense-fixed-risk} explicit.  Fix \(n\), \(\alpha\), and an
+endpoint vector \(U(0),\ldots,U(n)\), and let
+\(K\sim\operatorname{Binomial}(n,p)\).  Noncoverage at \(p\) is the event
+\(U(K)<p\).
+
+\begin{proposition}[Finite certificate for a monotone endpoint vector]
+\label{prop:continuum-certificate}
+If \(U(0)\leq\cdots\leq U(n)\), the supremum of noncoverage over a compact
+risk interval \([p_{\min},p_{\max}]\) equals the maximum of its value at
+\(p_{\min}\) and the right-hand limiting values at the finitely many distinct
+endpoint values in \([p_{\min},p_{\max})\). A right-hand limiting value need
+not be attained because noncoverage uses the strict event \(U(K)<p\).
+\end{proposition}
+
+\begin{proof}
+On an interval containing no endpoint value,
+\[
+ j(p)=\max\{k:U(k)<p\}
+\]
+is constant and noncoverage equals
+\(\Pr_p\{K\leq j(p)\}\).  For fixed \(j<n\), this lower Binomial tail is
+nonincreasing in \(p\), so its interval supremum is at the left boundary.
+The strict inequality in \(U(K)<p\) makes an endpoint's relevant value its
+right-hand limit.  Including \(p_{\min}\) covers the first interval, and
+there are at most \(n+1\) remaining distinct boundaries.
+\end{proof}
+
+The exact-law BCa vector has one documented exception: its degenerate
+\(K=0\) fallback sets \(U(0)=1\), while \(U(1),\ldots,U(n)\) are monotone.
+Within an interval where the last uncovered positive count is \(j\),
+noncoverage is
+\[
+ M_j(p)=\Pr_p\{1\leq K\leq j\}
+       =\Pr_p\{K\leq j\}-(1-p)^n .
+\]
+Its only interior stationary point is
+\[
+ p_j^\star=
+ \left\{1+\binom{n-1}{j}^{1/j}\right\}^{-1},
+\]
+obtained by differentiating \(M_j\).  Hence each BCa interval requires only
+its boundaries and \(p_j^\star\) when the latter lies inside.  These two
+finite rules cover all endpoint patterns observed in the audit; the
+implementation retains a dense-grid fallback but it was never invoked for
+the seven exact-law vectors.
+
+\input{tables/worst_case_witnesses}
+
+For every \(n=1,\ldots,250\), both \(\alpha\) values, and all seven methods,
+the certificate generator reconstructs the endpoint vector, enumerates the
+finite candidate set, records the uncovered count event, and hashes the
+vector.  The 14 global method--\(\alpha\) witnesses in
+Table~\ref{tab:worst-case-witnesses} reproduce the archived noncoverage
+suprema to maximum absolute error \(8.7\times10^{-17}\).  This is a
+machine-checkable numerical certificate over the stated finite \(n\)-range,
+not a symbolic claim for arbitrary \(n\) or risks outside
+\([10^{-4},0.20]\).

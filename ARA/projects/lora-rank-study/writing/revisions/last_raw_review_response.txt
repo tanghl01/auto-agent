@@ -1,0 +1,193 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually explicit about the boundary between the intended 216-row benchmark and the much narrower recovered comparison layer.",
+    "The one-status-per-row reconciliation framework is potentially useful for preventing missing, failed, mismatched, and duplicate artifacts from being silently treated as valid experimental results.",
+    "The paper generally avoids claiming that the small numerical differences among full fine-tuning, rank 2, and rank 8 establish a universal ranking.",
+    "The canonical experimental grid is easy to understand, and the arithmetic defining 36 split configurations and 216 LoRA rows is correct.",
+    "The authors acknowledge many important reproducibility omissions, including target modules, LoRA scaling and dropout, optimizer settings, validation policy, sequence processing, package versions, and conflated sources of randomness."
+  ],
+  "weaknesses": [
+    "The central benchmark is entirely incomplete: none of the 216 canonical LoRA rows has matched metric-ready output. Consequently, the paper cannot answer its motivating scientific question about LoRA rank in few-shot classification.",
+    "The procedural contribution is not sufficiently instantiated to be independently verified. The manuscript does not provide the canonical manifest, reconciliation ledger, artifact fingerprints, duplicate-resolution records, schema, executable audit procedure, or row-level status table.",
+    "The recovered comparison lacks per-seed metrics and split fingerprints, so its claimed seed matching, paired mean differences, and relationship to the stated 10-shot protocol cannot be checked from the manuscript.",
+    "The supplied evidence is internally inconsistent. Different audit snapshots report different status totals, including 42/84/90 and 51/102/63; uncertainty intervals differ across recovered summaries; and some later evidence paths refer to shot 25 even though the manuscript identifies the recovered slice as shot 10. These conflicts require explicit provenance resolution.",
+    "The manuscript reports standard deviations and confidence intervals in supplied artifacts while stating that per-seed metrics and independent uncertainty artifacts are unavailable. Without the underlying observations and a declared interval construction, these statistics are not auditable.",
+    "Hashing only the tuple of dataset, split label, seed, shot, method, rank, and backbone does not validate the actual sampled examples, preprocessing, label mapping, code state, environment, or model configuration. The proposed fingerprint is therefore too weak for the claimed audit role.",
+    "The priority rule can conceal multiple simultaneous defects. For example, a runtime-failing artifact may also have the wrong seed or schema, but the aggregate accounting retains only one label and provides no secondary-error analysis.",
+    "The status taxonomy is described as containing five values but lists six. The table also collapses all 42 failures into runtime failures while the method defines parser and schema failures separately.",
+    "The paper presents trainer-API drift as the dominant failure mechanism without sufficient row-level evidence, environment reconstruction, or a controlled reproduction demonstrating causality.",
+    "The scientific rationale that smaller LoRA rank imposes stronger regularization is plausible but stated too categorically. Nominal rank alone does not determine effective capacity without target-module selection, scaling, initialization, optimization, and parameter-count information.",
+    "The related-work section is broad but lacks precise engagement with artifact auditing, experiment provenance systems, reproducibility checklists, rank-allocation methods, and intrinsic-rank analyses. Several survey-style claims lack citations.",
+    "The recovered slice is too narrow for an empirical paper: one dataset-shot setting, three methods, three seed identifiers, no seed-level table, no uncertainty on paired differences, and no complete canonical rank sweep.",
+    "The title is grammatically incorrect ('a Incomplete') and may overstate the result as a LoRA rank benchmark when the principal output is an audit of failed recovery.",
+    "The figures are described as templates or diagnostics, but their underlying quantities and construction are not supplied. Broad visualizations may create an impression of empirical coverage that the paper explicitly lacks."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly frames incompleteness as the main finding, but it does not articulate a sufficiently strong research contribution for a selective ML/NLP venue. It should state what is technically new about this reconciliation method compared with standard experiment manifests, data lineage, artifact validation, and reproducibility checklists. The motivating question about rank is disconnected from the evidence because no canonical rank result exists. Either refocus the paper fully as an artifact-audit methods paper with independently evaluable audit outputs, or complete enough of the benchmark to answer a rank-related question.",
+    "related_work": "The discussion of PEFT methods is competent but disproportionately long relative to the actual contribution. It should be shortened and supplemented with directly relevant work on computational reproducibility audits, provenance tracking, experiment lineage, benchmark contamination or integrity, deterministic split construction, and artifact evaluation. Claims about adaptive rank, intrinsic adaptation dimension, reproducibility practice, and recent PEFT surveys need concrete citations. The paper should also distinguish nominal LoRA rank from effective trainable parameter count and adaptive or layer-wise rank allocation.",
+    "preliminaries": "The setup is understandable, but essential definitions are incomplete. Define precisely what split fingerprints contain, whether dataset revisions and preprocessing are hashed, how sampled indices are canonicalized, how code and environment identity enter the fingerprint, how duplicate candidates are selected, and what evidence is necessary for each status. The current equation f(u)=hash(u) merely hashes a metadata tuple and cannot establish split or execution equivalence. The paper should also clarify whether 'seed' controls sampling, initialization, shuffling, dropout, and optimization, and avoid calling rows seed-matched until these components are verified.",
+    "proof": "There is no theorem or proof, which is acceptable for an empirical audit paper, but the main evidential argument plays an analogous role and is currently incomplete. The claims that all 216 rows are recoverable, that 42 failures arise from trainer-API drift, and that the recovered comparison is seed-matched require a traceable chain from canonical specification through candidates, fingerprints, conflict resolution, and final status. At minimum, provide machine-readable row-level evidence and worked examples for every status class, including an ambiguous duplicate and a mismatched seed.",
+    "formalization": "The reconciliation formalization is too shallow to guarantee the properties claimed. Specify the expected-row and candidate schemas; fingerprint domain and canonical serialization; collision assumptions; matching relation; duplicate equivalence classes; precedence semantics; and invariants such as exhaustiveness, exclusivity, deterministic output, and preservation of raw error labels. Distinguish a primary status from secondary defects so precedence does not erase useful information. Reconcile the six-status taxonomy with the statement that it has five values and explain why parser/schema counts are unavailable despite being part of the formal system.",
+    "sharpness": "The manuscript is commendably cautious about generalizing the recovered means, but its scope remains unstable between a benchmark paper, a case study, and a reproducibility-audit paper. The title, abstract, figures, and contribution claims should consistently adopt one framing. Even under an audit framing, the central output must be independently inspectable and the conflicting audit snapshots must be resolved. The AG News means should be treated as anecdotal until seed-level values, split identity, shot identity, and paired uncertainty are available. The current limitations are not peripheral; they prevent validation of both the empirical slice and the audit procedure."
+  },
+  "required_changes": [
+    "Release or include the complete 216-row canonical manifest and reconciliation ledger, with expected tuples, candidate paths or stable identifiers, primary and secondary statuses, fingerprints, error evidence, duplicate decisions, metric availability, and provenance timestamps.",
+    "Resolve all conflicting accounting snapshots and explain, row by row or via a deterministic migration report, how earlier totals such as 51/102/63 and 27/9 became the headline 42/84/90 totals.",
+    "Provide a rigorous fingerprint and matching specification that covers sampled indices, dataset version, preprocessing, label mapping, full model and LoRA configuration, code revision, dependency environment, and metric schema rather than only the nominal run tuple.",
+    "Provide the per-seed recovered metrics and split fingerprints for the claimed AG News slice, establish whether it is 10-shot or 25-shot, and compute paired differences and uncertainty using a declared method. If these artifacts cannot be recovered, remove paired and seed-matched language and present the means only as unverified aggregate metadata.",
+    "Reconcile the conflicting confidence intervals in the evidence packet. State the interval estimator, assumptions, degrees of freedom or resampling unit, and why multiple interval versions exist.",
+    "Either complete a substantial, protocol-valid subset of the canonical rank benchmark across all six ranks and multiple datasets and shot budgets, or fully reposition the work as a reproducibility-audit methods paper and evaluate the audit method on additional independently checkable cases.",
+    "Substantiate the trainer-API-drift diagnosis with error traces, pinned environments, affected-row mapping, and a controlled rerun or compatibility analysis.",
+    "Specify all training and evaluation details necessary for exact reruns, including target modules, rank placement, alpha, dropout, trainable parameter counts, classifier-head treatment, optimizer, schedule, learning rate, batch size, epochs, selection policy, validation construction, tokenization, maximum length, and package pins.",
+    "Correct the status taxonomy and preserve secondary failure information rather than reporting only precedence-collapsed labels.",
+    "Revise the title and abstract to reflect the actual contribution and fix the article error in 'a Incomplete'."
+  ],
+  "change_requests": [
+    {
+      "request": "Release a machine-readable canonical manifest and row-level reconciliation ledger for all 216 expected LoRA runs.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The aggregate status counts are the paper's central empirical result, but readers cannot reproduce or audit them without row-level inputs, matching decisions, and outputs.",
+      "text_only": false
+    },
+    {
+      "request": "Resolve the contradictory status totals across audit snapshots and provide a deterministic transition report connecting each historical snapshot to the final ledger.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Unexplained changes in the primary audit outcome undermine confidence in the reconciliation procedure.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the tuple-only hash with a fully specified provenance fingerprint covering data indices, dataset revision, preprocessing, configuration, source revision, environment, and output schema.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "A hash is only as meaningful as its inputs; the current construction cannot detect many scientifically material mismatches.",
+      "text_only": false
+    },
+    {
+      "request": "Recover and publish per-seed accuracy values and split fingerprints for the local comparison, verify its shot setting, and conduct paired inference with an explicitly justified estimator.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The numerical comparison is otherwise neither independently verifiable nor legitimately paired, and the supplied evidence contains conflicting interval calculations and shot references.",
+      "text_only": false
+    },
+    {
+      "request": "Run a complete canonical subset containing all six ranks across at least multiple datasets, shot budgets, and adequately separated random seeds, with a matched full-fine-tuning control.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Some valid empirical coverage is necessary if the submission is to retain its LoRA-rank scientific framing rather than becoming solely an artifact-audit report.",
+      "text_only": false
+    },
+    {
+      "request": "Add controlled evidence for the claimed trainer-API failure mechanism by reproducing representative failures in the recovered environment and rerunning them under the historical pinned environment.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current causal attribution is plausible but unsupported by the aggregate counts.",
+      "text_only": false
+    },
+    {
+      "request": "Add directly relevant literature on computational reproducibility, experiment provenance, artifact auditing, adaptive LoRA rank allocation, and effective adaptation dimension, with citations for currently unsupported survey claims.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty of the audit procedure cannot be assessed against the most relevant methodological literature.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the taxonomy from five to six statuses, explain unavailable parser/schema decomposition, and distinguish primary status from secondary defects.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The present definition is internally inconsistent and precedence may erase diagnostically important information.",
+      "text_only": true
+    },
+    {
+      "request": "Retitle the paper and revise the abstract so that they consistently describe either an artifact-reconciliation study or a completed empirical benchmark, and correct 'a Incomplete' to 'an Incomplete'.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing still invites readers to expect rank-benchmark evidence that the paper explicitly does not contain.",
+      "text_only": true
+    },
+    {
+      "request": "Revise or remove broad diagnostic figures unless their plotted values, source rows, construction code, and uncertainty semantics are made available.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Figures should not imply coverage beyond the sparse validated evidence and must themselves be reproducible.",
+      "text_only": false
+    },
+    {
+      "request": "Qualify the statement that low rank necessarily acts as stronger regularization and report trainable parameter counts and target-module coverage for every rank.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "Nominal rank is not an isolated measure of effective capacity without the omitted architectural and scaling choices.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is candid and potentially useful as a record of an unsuccessful benchmark recovery, but a selective conference requires a validated scientific or methodological contribution. Here, none of the 216 canonical runs is complete, the only numerical comparison is not independently auditable, and the audit result itself lacks row-level artifacts and contains unresolved contradictions across evidence snapshots. These are central evidential gaps rather than presentation issues."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper could emerge after a new review cycle if the authors release the full audit ledger, formalize and validate the reconciliation method, resolve conflicting provenance, recover seed-level evidence, and either complete a meaningful benchmark subset or evaluate the audit framework on additional cases. Those changes require substantial new analysis and experiments, exceeding ordinary major revision."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "Neither the incomplete rank benchmark nor the aggregate audit accounting is presently supported by independently verifiable, internally consistent row-level evidence."
+  }
+}

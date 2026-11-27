@@ -1,0 +1,96 @@
+\section{Method}
+
+\subsection{Selective Classification Setup and Benchmark Design}
+
+Selective classification augments a multiclass predictor with a reject option so that the system may abstain on inputs whose predicted label is deemed unreliable, thereby trading coverage for accuracy in the spirit of the classical reject-option formulation introduced by \citet{chow1970optimum} and developed in later statistical treatments \citep{herbei2006classification, elyaniv2010foundations, bartlett2008classification}. Let $x \in \mathcal{X}$ denote an input, $y \in \{1,\dots,K\}$ the corresponding class label, and $f(x)\in\mathbb{R}^{K}$ the vector of model outputs, where $K$ may vary by dataset. The base classifier predicts the label with largest score,
+\begin{equation}
+\hat{y}(x) = \arg\max_{k \in \{1,\dots,K\}} f_k(x),
+\end{equation}
+and a selective decision rule retains the prediction only when a scalar confidence score $s(x)$ exceeds a threshold $\tau$. Here $x$ is the input, $y$ is its class label, $s(x)$ is the scalar confidence score used for ranking, and $\tau$ is the acceptance threshold. The resulting selective classifier is therefore
+\begin{equation}
+h_{\tau}(x)=
+\begin{cases}
+\hat{y}(x), & s(x)\ge \tau,\\
+\mathrm{abstain}, & s(x)<\tau,
+\end{cases}
+\end{equation}
+which induces the standard notions of coverage and selective risk studied in contemporary selective prediction \citep{geifman2017selective, geifman2019selectivenet, hendrycks2017baseline}. For a dataset of $n$ examples, empirical coverage is the fraction of non-abstained predictions,
+\begin{equation}
+\widehat{\mathrm{cov}}(\tau)=\frac{1}{n}\sum_{i=1}^{n}\mathbbm{1}\{s(x_i)\ge\tau\},
+\end{equation}
+and empirical selective risk is the conditional error among the retained predictions,
+\begin{equation}
+\widehat{R}_{\mathrm{sel}}(\tau)=
+\frac{\sum_{i=1}^{n}\mathbbm{1}\{\hat{y}(x_i)\neq y_i\}\mathbbm{1}\{s(x_i)\ge\tau\}}
+{\sum_{i=1}^{n}\mathbbm{1}\{s(x_i)\ge\tau\}}.
+\end{equation}
+Throughout, higher scores indicate greater retention priority. The selective evaluation focuses on the ranking induced by $s(x)$, since thresholding a scalar score is equivalent to traversing the ranked list of examples from most to least confident, with any differences arising only from ties and the specific thresholding convention used at tied cut points.
+
+The empirical study is organized around 15 public multiclass tabular benchmarks, 3 model families, and 3 random seeds, yielding 135 successful training runs and a balanced basis for paired comparisons. The three model families are a gradient-boosted decision tree model, a multilayer perceptron, and an FT-Transformer, chosen to span strong tabular baselines with materially different inductive biases and output geometries. Each run produces validation and test predictions at the per-example level, and all selective analyses are computed from the resulting 1,345,140 example rows rather than from aggregate summaries alone. This design follows the view that abstention is fundamentally a ranking problem layered on top of a trained classifier, so the relevant empirical object is the ordering induced by the score on individual examples rather than calibration summaries taken in isolation \citep{minderer2021revisiting, jiang2018trust}. Across all successful runs, the mean validation accuracy is 0.909 and the mean test accuracy is 0.913, ensuring that the selective-prediction comparison is conducted on models that are already strong predictors rather than on weak or unstable baselines. Figure~\ref{fig:method-pipeline} summarizes the pipeline from model training through score construction, calibration, thresholding, and paired statistical comparison.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overview of the evaluation pipeline. For each of 15 public multiclass tabular datasets, each of 3 model families is trained with 3 random seeds to produce logits or model scores on validation and test splits. Competing abstention scores are then derived from these outputs, optionally calibrated on the validation split, and evaluated on the test split through coverage-conditioned performance curves and paired bootstrap comparisons.}
+    \label{fig:method-pipeline}
+\end{figure}
+
+\subsection{Abstention Scores and Calibration Mappings}
+
+The core comparison concerns two families of abstention scores: a raw top-2 margin derived directly from model outputs and a probability-based confidence score based on the maximum calibrated class probability. Let $f_{(1)}(x)$ and $f_{(2)}(x)$ denote the largest and second-largest components of the output vector $f(x)$. The raw top-2 margin is defined as
+\begin{equation}
+s_{\mathrm{margin}}(x)=f_{(1)}(x)-f_{(2)}(x).
+\end{equation}
+For models that naturally produce logits or pre-link class scores, $f_k(x)$ denotes that native score. For the gradient-boosted tree model, the same definition is applied to the model's native per-class raw scores before any probability normalization or link transformation; when a model family exposes only probabilities, the probability vector is not treated as the raw-margin source but is reserved for the probability-based baseline below. This keeps the margin definition aligned with the model's own scoring geometry and avoids mixing pre-link scores with normalized probabilities. The margin's intuition is geometric rather than probabilistic: it measures how decisively the winning class separates from its nearest competitor and therefore captures local ambiguity at the decision boundary in a way that is naturally aligned with abstention. This construction is motivated by multiclass decision-theoretic and surrogate-risk analyses showing that the relative ordering among top classes can be more relevant to downstream decisions than the absolute scale of a normalized probability vector \citep{ramaswamy2014convex, bartlett2008classification, avila2016multiclass}.
+
+The probability-based baseline begins with logits or comparable pre-normalized outputs $z_k(x)$ and applies the softmax transform,
+\begin{equation}
+p_k(x;T)=\frac{\exp(z_k(x)/T)}{\sum_{j=1}^{K}\exp(z_j(x)/T)},
+\end{equation}
+where $T>0$ is a temperature parameter estimated on the validation split following the now-standard post hoc calibration procedure of \citet{guo2017calibration}. The abstention score is then the temperature-scaled max-softmax confidence,
+\begin{equation}
+s_{\mathrm{msp}}(x)=\max_{k} p_k(x;T).
+\end{equation}
+The logic behind this score is that lower maximum class probability should indicate greater uncertainty, a practice that has become common in selective prediction and misclassification detection \citep{hendrycks2017baseline, minderer2021revisiting}. However, the literature on multiclass probability estimation has long emphasized that different calibration maps can preserve or distort different aspects of predictive structure, and that probability estimates optimized for likelihood need not be optimal for downstream ranking tasks \citep{kull2019beyond, niculescumizil2005predicting, zadrozny2002transforming, zadrozny2003obtaining}. This concern is especially salient on tabular benchmarks, where model families differ sharply in logit scale, class-score separability, and overconfidence behavior.
+
+To test whether the main comparison depends on a specific post hoc calibration choice, the method also includes isotonic and logistic score mappings fit on the validation split. Let $u(x)$ denote a base scalar confidence score, either the raw margin or the uncalibrated max-softmax. A fitted calibration map $g(\cdot)$ produces
+\begin{equation}
+\tilde{s}(x)=g(u(x)),
+\end{equation}
+where $g$ is either a monotone isotonic regressor or a one-dimensional logistic map. Both mappings are constrained to be nondecreasing in the validation score, so they preserve the score ordering except where ties arise from piecewise-constant isotonic segments, finite-precision evaluation, or the thresholding rule used at tied cut points. Under strictly quantile-based thresholding, such monotone remappings should therefore leave the selective ranking unchanged up to tie handling; any residual difference can only come from tied scores, discretization, or implementation details in the acceptance protocol. The purpose of this step is not to redefine the prediction rule itself, but to check whether a score's apparent advantage persists under alternative monotone reshaping of its scale \citep{platt1999probabilistic, zadrozny2002transforming, zadrozny2003obtaining}. Because isotonic regression is highly flexible while logistic scaling imposes a parametric sigmoid form, the two mappings expose whether an observed effect is driven by the score ordering itself or by score-scale artifacts that interact with finite-sample thresholds. This ablation is methodologically important because prior work on calibration and uncertainty has shown that improved probability calibration does not automatically translate into improved selective ranking or error detection \citep{guo2017calibration, minderer2021revisiting, jiang2018trust}. For completeness, the study is framed against the broader uncertainty-estimation literature, including ensemble and Bayesian approximations \citep{lakshminarayanan2017simple, gal2016dropout, corbiere2019addressing}, while keeping the evaluation focused on post hoc score construction over fixed trained classifiers.
+
+\begin{table}[t]
+\centering
+\caption{Summary of score definitions and fitting strategy. All score mappings are estimated on the validation split for each dataset, model family, and seed, then evaluated on the corresponding test split.}
+\label{tab:score-summary}
+\begin{tabular}{lll}
+\hline
+Score & Definition & Validation fitting \\
+\hline
+Raw top-2 margin & $f_{(1)}(x)-f_{(2)}(x)$ & None \\
+Temperature-scaled MSP & $\max_k p_k(x;T)$ & Fit scalar $T$ \\
+Logistic-mapped score & $g_{\mathrm{logistic}}(u(x))$ & Fit monotone 1D map \\
+Isotonic-mapped score & $g_{\mathrm{iso}}(u(x))$ & Fit monotone isotonic regressor \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Protocol and Statistical Comparison}
+
+Evaluation is performed at the level of complete coverage-conditioned performance trajectories rather than at a single operating point. For each run, examples are sorted by the abstention score in descending order, and the retained prefix at each coverage level defines the corresponding selective risk, accuracy, and related summary quantities. This ranking-based protocol ensures that all compared methods operate on exactly the same trained predictions and differ only in how they order examples for abstention, which is the quantity of scientific interest. The analysis aggregates to 1,485 method-metric rows and 3,510 primary comparison cells, thereby preserving variation across datasets, architectures, seeds, and evaluation metrics. Because all head-to-head contrasts are computed within matched runs, the design controls for nuisance variation arising from data split, optimizer trajectory, and model family. The resulting estimates therefore answer a narrow but practically important question: when the base classifier is fixed, which scalar score more effectively prioritizes reliable predictions for retention?
+
+The primary inferential device is paired bootstrap estimation with 500 resampling rounds, applied to matched method comparisons at the run level. Let $\Delta_r$ denote the performance difference between two scores on matched run $r$, where the performance functional may be an integrated coverage-risk summary or a comparison at a fixed coverage target. For bootstrap replicate $b$, runs are resampled with replacement to form an empirical average difference
+\begin{equation}
+\widehat{\Delta}^{(b)}=\frac{1}{|I_b|}\sum_{r\in I_b}\Delta_r,
+\end{equation}
+and the bootstrap distribution $\{\widehat{\Delta}^{(b)}\}_{b=1}^{500}$ is then used to summarize uncertainty through percentile intervals and the sign stability of the effect. Where example-level uncertainty is needed for a run-specific selective metric, a within-run bootstrap over examples can be used to quantify the variability of the metric conditional on a fitted model; the primary reported inferential unit, however, remains the matched run, which preserves the dependence structure induced by evaluating multiple scores on the same fitted model. This separation between within-run variability and across-run variability is useful because it distinguishes uncertainty due to finite evaluation samples from uncertainty due to split, optimization, and model-family variation. All validation-based fitting, including temperature, isotonic, and logistic mappings, is nested within each run so that no test information leaks into score construction.
+
+To maintain comparability across heterogeneous benchmarks, all thresholds are applied as score quantiles or equivalent retained fractions rather than as raw numeric cutoffs, since absolute score scales differ substantially across model classes and datasets. When many scores are tied, the selected set at a requested coverage is determined by the score-ordered prefix together with the dataset's tie-handling convention; the reported selective curves therefore reflect the chosen acceptance protocol at tied cut points rather than an assumption that all thresholds are unique. The test split is used exclusively for final evaluation after validation-based fitting and model selection, and all analyses are reported over the full set of 135 successful runs with no failures. This protocol reflects established concerns in selective prediction and calibration that nominal confidence values can vary widely across architectures even when the induced ranking quality differs in subtler ways \citep{geifman2017selective, guo2017calibration, minderer2021revisiting}. The methodological consequence is that the comparison is intentionally score-centric: it isolates whether raw top-2 margins furnish a better abstention ordering than temperature-scaled max-softmax on modern public multiclass tabular benchmarks. Because the evaluation is based on ranked retention rather than on a single cutoff, the natural summary statistics are area-under-curve functionals over the full coverage range. In particular, AURC denotes the area under the risk-coverage curve over coverage $c \in [0,1]$,
+\begin{equation}
+\mathrm{AURC}=\int_{0}^{1} R(c)\,dc,
+\end{equation}
+where $R(c)$ is the selective risk at coverage $c$ and lower values indicate better abstention quality. AAURC denotes the area under the excess risk-coverage curve,
+\begin{equation}
+\mathrm{AAURC}=\int_{0}^{1}\bigl(R(c)-R_{\mathrm{base}}(c)\bigr)\,dc,
+\end{equation}
+where $R_{\mathrm{base}}(c)$ is the corresponding trivial baseline obtained by ranking examples according to a non-informative reference ordering. Under this convention, negative AAURC indicates improvement over the baseline and positive AAURC indicates degradation. Both quantities are reported on the unit of risk multiplied by coverage, so they are directly interpretable as average risk over the unit interval of coverage; AAURC can equivalently be read as the average excess risk relative to the trivial baseline across the evaluated coverage range. By structuring the experiment around matched runs, validation-only fitting, explicit tie handling, and bootstrap uncertainty quantification at both the within-run and across-run levels, the method provides a direct empirical test of whether probability-based confidence should remain the default choice for abstention in this setting.

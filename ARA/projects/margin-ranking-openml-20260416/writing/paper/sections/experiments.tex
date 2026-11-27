@@ -1,0 +1,86 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experimental design isolates the effect of the abstention score while holding the predictive model, data pipeline, and evaluation protocol fixed. Selective classification is naturally framed as a risk--coverage trade-off \citep{chow1970optimum, herbei2006classification, elyaniv2010foundations}, and prior work has shown that downstream behavior depends on the rejection score as much as on nominal probability calibration \citep{geifman2017selective, geifman2019selectivenet, hendrycks2017baseline, minderer2021revisiting}. We therefore evaluate three tabular model families, \texttt{ft\_transformer}, \texttt{gbdt}, and \texttt{mlp}, on 15 public multiclass datasets under three random seeds, yielding 135 successful training runs and no failures. Across these runs, mean validation accuracy was 0.909 and mean test accuracy was 0.913, so the comparison is made on competent base predictors rather than weak or unstable models. Figure~\ref{fig:experiment-setup} summarizes the pipeline from supervised training through score extraction, calibration, and selective evaluation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for multiclass selective classification. For each dataset, model family, and seed, a base predictor is trained once, after which multiple abstention scores are derived from the same fitted model, including the raw top-2 margin and post hoc scalar mappings such as temperature scaling, isotonic regression, and logistic calibration. Selective performance is then evaluated on held-out data through risk--coverage summaries and paired bootstrap comparisons.}
+\label{fig:experiment-setup}
+\end{figure}
+
+The primary score comparison is between the raw top-2 margin and temperature-scaled max-softmax. For neural models, the margin is computed directly from the model logits as the difference between the largest and second-largest class scores. For GBDT models, the same comparison is applied to the model's native per-class outputs before any abstention-specific remapping; where a calibrated probability vector is available, max-softmax is obtained from that vector, and the top-2 margin is computed from the corresponding class scores in the same representation. In all cases, selective evaluation uses a descending score order and a fixed coverage target; when multiple examples share the threshold score, ties are broken deterministically within the evaluation protocol. This makes the metric sensitive to tie structure, especially after calibration, but avoids changing the fitted predictor itself. We include additional scalar calibration ablations to check whether observed differences arise from score remapping rather than from the underlying class-ordering signal. Temperature scaling, Platt-style logistic mappings, and isotonic regression are designed to improve probabilistic fidelity, not to create new ranking information from a single scalar score \citep{platt1999probabilistic, zadrozny2002transforming, zadrozny2003obtaining, guo2017calibration}. Accordingly, for a monotone scalar map applied to a single score, selective rankings should be invariant except for finite-sample ties and threshold discretization; these ablations are therefore interpreted as protocol checks rather than as evidence of a fundamentally different abstention signal. The selective analyses are computed on a common evaluation record comprising 1,345,140 per-example rows, 1,485 method--metric rows, and 3,510 primary comparison cells, with uncertainty estimated by paired bootstrap over 500 rounds. This scale supports stable aggregate comparisons while preserving per-task and per-model heterogeneity, which is important because both calibration and confidence ranking vary across architectures and data regimes \citep{niculescumizil2005predicting, lakshminarayanan2017simple, gal2016dropout, corbiere2019addressing, jiang2018trust}.
+
+\begin{table}[t]
+\centering
+\caption{Benchmark composition and evaluation scale. The table reports the fixed experimental design used for all selective comparisons.}
+\label{tab:setup-summary}
+\begin{tabular}{lr}
+\hline
+Quantity & Value \\
+\hline
+Public multiclass datasets & 15 \\
+Model families & 3 \\
+Random seeds per setting & 3 \\
+Successful training runs & 135 \\
+Training failures & 0 \\
+Mean validation accuracy & 0.909 \\
+Mean test accuracy & 0.913 \\
+Per-example evaluation rows & 1,345,140 \\
+Method--metric rows & 1,485 \\
+Primary comparison cells & 3,510 \\
+Bootstrap rounds & 500 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Main Results}
+
+The main empirical result is benchmark-conditional rather than universal: on these public multiclass tabular tasks, abstention quality is not determined by probability calibration alone, and direct score choice remains consequential even after standard post hoc calibration baselines are applied. The comparison spans 15 datasets, 3 model families, and 3 seeds, so it rests on 135 matched runs rather than isolated case studies, with all runs contributing to the same pooled selective-evaluation corpus of 1,345,140 held-out examples. Mean validation accuracy was 0.909 and mean test accuracy was 0.913, confirming that the underlying classifiers are competitive and that selective decisions are made in a nontrivial regime. The pooled comparison between raw top-2 margin and temperature-scaled max-softmax is small and statistically inconclusive: the dataset-level mean difference in \(\Delta\)EAURC is 0.00208 with a 95\% bootstrap interval of \([-0.00064,\,0.00568]\), and the paired sign test on the 90 matched comparisons yields \(p=0.916\). We therefore treat the benchmark-level evidence as descriptive rather than confirmatory. The appropriate reading is that the raw top-2 margin is a plausible abstention score that is often competitive with temperature-scaled max-softmax, but the present record does not support a claim of uniform superiority.
+
+Figure~\ref{fig:quality-by-task} highlights substantial heterogeneity across datasets and model families. Some tasks show separation between margin-based and probability-based rankings, while others are close to parity after calibration. This pattern is consistent with earlier observations that confidence surrogates can behave differently in multiclass settings, where the gap between the top two classes may carry decision-relevant information that the maximum predicted probability partially obscures \citep{bartlett2008classification, ramaswamy2014convex, avila2016multiclass}. In practical terms, the experiment shows that benchmark-scale selective evaluation is feasible and statistically disciplined: 3,510 primary comparison cells and 1,485 method--metric rows provide repeated structure across seeds, models, and datasets, and the paired bootstrap design ensures that score comparisons are made on identical predictions rather than through changes in the underlying classifier. The resulting evidence supports treating raw margins as a candidate abstention score in tabular multiclass workflows, while still recognizing that the effect varies by task and may be small at the pooled level.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Selective-prediction quality by task and model family. The figure highlights cross-dataset heterogeneity while showing that the raw top-2 margin remains competitive with temperature-scaled max-softmax under matched prediction backbones.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Primary empirical outcomes reported at the benchmark level. The table emphasizes the scale and uncertainty of the comparison rather than collapsing the full selective analysis into a single effect estimate.}
+\label{tab:main-results}
+\begin{tabular}{lr}
+\hline
+Outcome & Value \\
+\hline
+Matched training runs in primary study & 135 \\
+Mean validation accuracy across runs & 0.909 \\
+Mean test accuracy across runs & 0.913 \\
+Held-out examples in selective analysis & 1,345,140 \\
+Method--metric summaries & 1,485 \\
+Primary paired comparison cells & 3,510 \\
+Bootstrap rounds for uncertainty estimation & 500 \\
+Observed training failures & 0 \\
+Pooled \(\Delta\)EAURC (margin minus MSP) & 0.00208 \\
+95\% bootstrap interval for pooled \(\Delta\)EAURC & \([-0.00064,\,0.00568]\) \\
+Paired sign-test \(p\)-value & 0.916 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis asks whether the raw top-2 margin behaves differently because it captures class competition more directly, or whether any apparent advantage can be explained by post hoc scalar remapping. This distinction is important in light of the calibration literature: temperature scaling can improve negative log-likelihood and expected calibration error with remarkable simplicity \citep{guo2017calibration}, but such improvements do not imply better selective ranking, especially in multiclass settings where the geometry of competing classes matters \citep{kull2019beyond, minderer2021revisiting}. We therefore compare the raw margin against temperature-scaled max-softmax and against isotonic and logistic mappings \citep{platt1999probabilistic, zadrozny2002transforming, zadrozny2003obtaining}. Because these latter mappings are monotone scalar transforms, they should not change the ordering induced by a single score except through ties, discretization, or evaluation-time thresholding details; for that reason, they are best interpreted as diagnostic ablations rather than as evidence of new ranking information. The analysis is again performed on the full benchmark record of 1,345,140 per-example rows with 500 paired bootstrap rounds, so the mechanism discussion inherits the same matched-design discipline as the main comparison.
+
+Figure~\ref{fig:mechanism-diagnostics} indicates that the relevant difference is not calibration quality in isolation, but how the abstention score handles tied or near-tied examples at the selected coverage threshold. The top-2 margin often preserves that ordering more directly than the maximum softmax probability, which is consistent with the intuition that abstention is first a ranking problem and only secondarily a probability-estimation problem \citep{chow1970optimum, herbei2006classification, geifman2019selectivenet, corbiere2019addressing, jiang2018trust}. At the same time, the scalar calibration ablations should not be overread: they do not add class-competition information, and any small differences among them should be understood in light of finite-sample ties, threshold discretization, and the evaluation protocol rather than as a substantive change in the underlying ordering. The benchmark therefore supports a restrained mechanistic conclusion: probability calibration and abstention ranking are related but non-equivalent objectives, and the raw top-2 margin captures a useful component of uncertainty that is not fully recovered by calibrated max-softmax alone. Taken together with the main results, the mechanism evidence supports the practical recommendation that multiclass selective classification on tabular benchmarks should treat abstention score design as an empirical modeling choice rather than assuming that calibrated probabilities are sufficient.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Mechanism diagnostics comparing raw margin, temperature-scaled max-softmax, and additional post hoc mappings. The figure indicates that calibration-induced scalar remapping does not by itself explain the selective behavior associated with the raw top-2 margin, but the observed differences remain sensitive to ties and thresholding protocol.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

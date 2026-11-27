@@ -1,0 +1,205 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 7,
+    "novelty": 6,
+    "overall": 6
+  },
+  "strengths": [
+    "The paper asks a practically important question: how to evaluate verifier-assisted, release-gated LLM systems using accepted-answer risk rather than aggregate accuracy, and it consistently frames this as a software reliability problem.",
+    "The empirical audit is unusually transparent for this space: the manuscript reports matched-coverage comparisons, item-level exchange analyses, domain-aware baselines, same-selector ablations, cost reporting, and a prospective independent rerun.",
+    "A key positive aspect is intellectual honesty. The paper does not hide the negative result that the global gain is largely driven by abstaining on math, and it explicitly narrows its claims accordingly.",
+    "The domain-matched and per-domain routing baselines materially improve the paper by testing whether the headline gain survives task-mix control; this is a stronger evaluation design than many LLM systems papers provide.",
+    "The manuscript is generally well organized, and tables are informative and tied to a reproducibility narrative through stored ledgers, hashes, and protocol registration."
+  ],
+  "weaknesses": [
+    "The central empirical claim remains narrowly case-study specific because the main positive result comes from one locked 540-item panel built from hosted models, with only a very small 60-item prospective rerun; this substantially limits external validity.",
+    "The paper sometimes mixes confirmatory and exploratory rhetoric even though the locked operating point, selector parameters, and matched baselines are derived from a stored evidence bundle rather than a prospectively preregistered experimental design.",
+    "The strongest apparent advantage disappears once domain mix is matched, suggesting the main mechanism is routing rather than better within-domain verification; this weakens claims of verifier-assisted reasoning improvement.",
+    "Several methodological choices need sharper justification: why the accept rule is implemented as a locked top-count boundary, why the specific cost penalty 0.025 is primary, how ties are handled in practice, and how sensitive conclusions are to alternative inferential units.",
+    "Statistical treatment is only partly convincing. Paired bootstrap intervals are reasonable, but the manuscript would benefit from clearer uncertainty reporting for domain-matched comparisons, multiple-comparison caveats across many audits, and a more explicit distinction between estimation uncertainty and drift uncertainty.",
+    "The benchmark composition is heterogeneous but still limited: GSM8K-style math, TruthfulQA-style factual QA, and MBPP code synthesis are useful slices, yet they do not establish that the audit protocol or the observed routing behavior generalizes to other domains or tool-augmented settings."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and motivates accepted-answer risk well. Its strongest feature is that it sets up the core tension between global risk reduction and task reallocation early. However, it still slightly overstates the conceptual contribution by implying a broadly applicable audit protocol before the reader sees how dependent the empirical story is on one particular evidence bundle and one dramatic failure mode in math. I recommend tightening the introductory claim so the paper is framed from the outset as a carefully instrumented case study plus an evaluation template, not as a generally validated methodology for verifier-assisted LLM systems.",
+    "related_work": "The related work covers the right areas: inference-time scaling, verifiers, selective prediction, and software assurance. That said, it remains somewhat literature-by-bucket. It should more sharply distinguish what is new here relative to prior selective prediction/conformal risk-control work, and relative to recent LLM routing or abstention papers that also rely on task heterogeneity. In particular, the manuscript should clarify whether its novelty lies in the accepted-answer-risk framing, the domain-matched audit design, the ledger-based reproducibility protocol, or the negative scientific finding about routing. Right now these are blended together.",
+    "preliminaries": "The setup in the method section is mostly clear, and the risk/coverage/cost formalization is appropriate for the deployment question. The main issue is that some design choices are presented as natural when they are actually consequential modeling decisions. The paper should justify more explicitly why the selected-score accept boundary is defined via a locked accepted count rather than a calibrated threshold with an independent calibration set, how the tuning split relates to the final 540-item estimand, and whether the fresh-panel item is truly the right inferential unit given the cross-product structure of model x panel x task. The role of task labels also needs sharper language: they are called 'observed routing variables,' but those labels are benchmark-derived and may not map cleanly to realistic online routing.",
+    "proof": "There is no theorem-driven proof component, and that is acceptable for an empirical systems paper. However, because the paper leans on conformal/selective-prediction terminology, it should more forcefully state where formal guarantees do not apply. In particular, the manuscript should explicitly separate motivational borrowing from any implication of finite-sample validity under adaptive action selection, hosted-model drift, or nonexchangeability. A short proposition is not required, but a more disciplined 'what is not proved' subsection would help.",
+    "formalization": "The formalization is adequate for defining accepted-answer risk, coverage, cost, and action selection, but it does not fully formalize the evaluation estimand boundary. Important objects are still described procedurally rather than mathematically: the matched baseline construction, the domain-matched baseline, the leave-one-cell-out threshold transfer, and the prospective rerun protocol. Adding a compact formal summary of these comparator families would improve precision and make it easier to see which comparisons are confirmatory versus exploratory.",
+    "sharpness": "This is the manuscript's strongest section conceptually: it repeatedly acknowledges that the apparent gain is mostly math abstention and that a domain-matched baseline reproduces the same errors. Still, the paper should go further in sharpening scope. The title, abstract, and conclusion still risk being read as validating verifier-assisted systems generally, when the evidence really supports a narrower lesson: global accepted-risk gains in heterogeneous queues can be artifacts of routing. The independent rerun that certifies zero nonzero-coverage operating point under the same conservative protocol is highly important and should be treated as a central boundary condition, not only as a robustness note."
+  },
+  "required_changes": [
+    "Narrow the paper's claims in the title, abstract, introduction, and conclusion so the contribution is clearly a case-study audit and an evaluation caution, not a general validation of verifier-assisted reliability.",
+    "Clarify the evaluation protocol in more formal and procedural detail: how the locked operating point was chosen, what data were used for tuning versus evaluation, how matched baselines were instantiated, and what exactly is confirmatory versus exploratory.",
+    "Strengthen the statistical reporting for domain-aware results, especially the domain-matched baseline and leave-one-cell-out transfer, so readers can assess uncertainty and stability rather than only point estimates.",
+    "Add a more direct comparison to simpler abstention/routing alternatives and explain whether the verifier actually adds value beyond recognizing that math should be routed away.",
+    "Reorganize the presentation so the negative replication and domain-matched nullification of the headline advantage are treated as central scientific results rather than secondary caveats."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and opening of the introduction to emphasize that the paper is a single-pipeline case-study audit whose main lesson is about evaluation and task reallocation, not a general demonstration of reliable verifier-assisted reasoning.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion",
+        "experiments"
+      ],
+      "rationale": "The current framing can still be read as stronger than the evidence supports, especially because the best global result vanishes after domain-mix matching and fails to replicate as a nonzero-coverage operating point on the independent rerun.",
+      "text_only": true
+    },
+    {
+      "request": "Add a concise protocol diagram or table that explicitly distinguishes tuning data, locked policy selection, baseline matching, confirmatory analyses, and exploratory analyses, including the role of the stored evidence bundle.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The manuscript is careful but still hard to parse on what was fixed before evaluation versus what was added after inspecting the evidence bundle. This matters directly for soundness and for interpreting the bootstrap intervals.",
+      "text_only": false
+    },
+    {
+      "request": "Report uncertainty for the domain-matched top-k baseline, per-domain routing baselines, and leave-one-cell-out transfer in the same paired-comparison style used for the main result, or explain why such intervals are not meaningful for those analyses.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These results carry much of the paper's substantive interpretation, yet they are mostly presented as point estimates. Readers need uncertainty-aware evidence for the claim that the residual advantage after domain matching is effectively zero.",
+      "text_only": false
+    },
+    {
+      "request": "Add a direct baseline family that uses only task routing or abstention rules without verifier scores, and compare it more systematically to the proposed policy under matched or comparable coverage/cost constraints.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current evidence suggests the main gain comes from routing math out. The paper therefore needs to establish more clearly what incremental value the verifier contributes beyond simple domain-aware routing.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify and formalize the exact accept rule: whether acceptance is by threshold, by top-count order statistic, or both, how ties are handled, and whether the threshold is transferable outside the locked panel.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The manuscript alternates between threshold language and fixed-count language. This is not fatal, but it obscures what object is actually being evaluated and what could plausibly generalize.",
+      "text_only": true
+    },
+    {
+      "request": "Add a short subsection explicitly stating which claims are not supported by the study, especially regarding conformal guarantees, cross-domain generalization, hosted-model stability, and within-domain verifier ranking improvements.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "discussion"
+      ],
+      "rationale": "Because the paper borrows language from conformal/selective prediction while presenting an empirical audit, a sharper negative-claims subsection would prevent overinterpretation.",
+      "text_only": true
+    },
+    {
+      "request": "Rebalance the experiments narrative so the domain-matched baseline result and the independent 60-item rerun are elevated to headline findings, ideally earlier in the section and with clearer forward references from the main table.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "These results materially change the interpretation of the headline 17.26% number and should not read like later caveats.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover more directly adjacent literature on LLM abstention, routing, and heterogeneous-task selective prediction, and specify more crisply what is novel here relative to those threads.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The current related-work discussion is competent but does not sharply isolate the paper's novelty from neighboring work on confidence-based abstention and task-aware routing.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a more principled sensitivity analysis over inferential units or resampling schemes, for example comparing item-level bootstrap to cell-level or panel-level resampling where feasible.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The data structure is hierarchical, and the paper's conclusions may look stronger under item-level resampling than under more conservative cell-aware uncertainty estimates.",
+      "text_only": false
+    },
+    {
+      "request": "If space permits, include one qualitative error-analysis table with representative accepted/rejected items from math, factual, and code domains to make the routing mechanism more concrete.",
+      "category": "new_figure",
+      "priority": "low",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current mechanism story is numerically convincing but somewhat abstract. A small qualitative table would help readers understand whether math fails because verifier scores are uninformative, because candidate generation is poor, or both.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper's main positive result is substantially weakened by domain-mix matching and by the negative independent rerun, so the current evidence supports a narrower case-study caution than the manuscript's present level of scientific ambition."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "created_at": "2026-05-31T03:54:33+00:00",
+    "paper": "20260524-conformal-ttc-risk-control-jss",
+    "review_type": "llm_self_review",
+    "review_type_zh": "LLM自评",
+    "source": "ara.agents.revision.RevisionAgent._get_llm_review",
+    "input_files": [
+      "main.tex",
+      "references.bib",
+      "sections/conclusion.tex",
+      "sections/declarations.tex",
+      "sections/discussion.tex",
+      "sections/experiments.tex",
+      "sections/introduction.tex",
+      "sections/method.tex",
+      "sections/related_work.tex"
+    ]
+  },
+  "_metadata": {
+    "created_at": "2026-05-31T03:54:33+00:00",
+    "paper": "20260524-conformal-ttc-risk-control-jss",
+    "input_files": [
+      "main.tex",
+      "references.bib",
+      "sections/conclusion.tex",
+      "sections/declarations.tex",
+      "sections/discussion.tex",
+      "sections/experiments.tex",
+      "sections/introduction.tex",
+      "sections/method.tex",
+      "sections/related_work.tex"
+    ],
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "review_type": "llm_self_review",
+    "review_type_zh": "LLM自评",
+    "not_external_peer_review": true,
+    "source": "ara.agents.revision.RevisionAgent._get_llm_review"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "project_title": "Targeted Revision Remediation for Prompt Compression Study",
+  "research_question": "For the auditable QA and summarization portions of the released artifact, which prompt compression strategies remain competitive against strong concrete baselines when compared at matched realized retained-token budgets, and with what uncertainty and stability on the released 0.5B downstream model?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Auditable matched-budget baseline rerun",
+      "type": "baseline",
+      "description": "Re-run only the task families that are already auditable in the released artifact (expected: QA and summarization), add concrete control baselines, and log realized retained-token budgets per example. Evaluate extractive, abstractive, and hybrid pipelines against select-first/truncation and a simple score-based extractive baseline under common realized budget bins rather than nominal compression targets alone. For stochastic compressors, run 3 seeds on a compact but fixed evaluation subset to support stability estimation. Do not include code-generation or multi-turn-dialogue in reported outputs unless fully reproducible inputs already exist in the artifact.",
+      "dependencies": [],
+      "inputs": [
+        "Released ARA experiment configs and prompt-compression pipeline code",
+        "Public QA and summarization datasets already referenced by the paper or artifact",
+        "Existing uncompressed prompts/contexts and any previously released compressed outputs",
+        "Single downstream 0.5B model checkpoint used in the paper"
+      ],
+      "outputs": [
+        "Per-example prediction files for each strategy and baseline",
+        "Per-example realized retained-token ratios and token counts",
+        "Seeded rerun logs for stochastic methods",
+        "A tidy results table keyed by dataset, task, method, nominal target ratio, realized ratio, and seed"
+      ],
+      "success_criteria": "All auditable QA/summarization runs complete locally; each method has per-example predictions plus realized-budget logs; at least two concrete baselines are present; unsupported code/dialogue result slots are left empty and explicitly excluded from downstream reporting.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a single runner script that loads released configs, reconstructs prompts, applies each compressor or baseline, records realized token retention, runs the downstream model in 4-bit/8-bit inference on GPU, and writes one row per example with prediction, metric inputs, seed, and realized budget."
+    },
+    {
+      "id": "task_02",
+      "name": "Uncertainty, matched-budget comparison, and paper-ready aggregation",
+      "type": "analysis",
+      "description": "Aggregate task_01 outputs into the minimal set of quantitative evidence needed for revision: bootstrap confidence intervals, paired matched-budget comparisons across methods, seed-stability estimates, and final figures/tables for the paper. Replace or justify any prior ANOVA-style claims only if they can be recomputed from the released data; otherwise omit them. Produce a scope-audit table that marks which task families are empirically supported in the artifact and therefore reportable, explicitly narrowing claims to the single 0.5B model family and to auditable task families only.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Tidy per-example results from task_01",
+        "Existing paper metric definitions",
+        "Released manuscript claim/task mapping if available, otherwise a manually specified claim list"
+      ],
+      "outputs": [
+        "CSV summary tables with mean performance, bootstrap 95% confidence intervals, and paired deltas at matched realized budgets",
+        "Stability table across seeds for stochastic methods",
+        "Figures for performance-vs-retained-budget and cost-performance frontier",
+        "A support-scope table identifying reportable versus removed task families/claims",
+        "A compact JSON or CSV artifact ready to feed directly into paper tables"
+      ],
+      "success_criteria": "The analysis yields uncertainty-aware results derived only from auditable data, supports cross-strategy conclusions at matched realized budgets, and produces final report artifacts that remove unsupported code/dialogue claims and narrow conclusions to the tested 0.5B model setting.",
+      "estimated_compute": "low",
+      "code_hint": "Implement a single analysis script that reads all run outputs, bins or matches examples by realized retained ratio, computes task metrics and paired bootstrap intervals, estimates across-seed variance, generates publication-ready plots, and writes a claim-support manifest for the revision."
+    }
+  ],
+  "expected_total_tasks": 2,
+  "resource_requirements": {
+    "python_packages": [
+      "torch",
+      "transformers",
+      "accelerate",
+      "bitsandbytes",
+      "datasets",
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn",
+      "evaluate",
+      "rouge-score",
+      "sacrebleu"
+    ],
+    "data_sources": [
+      "Released ARA artifact outputs, configs, and prompt assets",
+      "Public QA and summarization datasets already cited by the paper/artifact (reuse exact splits where available)",
+      "Public HuggingFace model checkpoint for the paper's 0.5B downstream model if not already cached locally"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 150
+  }
+}

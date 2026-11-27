@@ -1,0 +1,99 @@
+{
+  "project_title": "Rank as Regularization in Few-Shot Text Classification",
+  "research_question": "How does optimal LoRA rank vary with training set size in few-shot text classification, and can rank serve as an effective regularization mechanism?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Protocol audit and split reconciliation",
+      "type": "setup",
+      "description": "Parse the existing experiment artifacts, extract the actually completed configurations, and build a single consistent manifest of datasets, sample sizes, seeds, backbone, LoRA placement, and run status. Reconcile the manuscript claims against exp/results_summary.json and the per-task outputs, and flag mismatches such as missing datasets, failed runs, and inconsistent model/configuration choices.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local artifacts under projects/lora-rank-study/exp/",
+        "Manuscript revision files under projects/lora-rank-study/writing/revisions/round_1/"
+      ],
+      "outputs": [
+        "reconciled_manifest.json with one canonical experimental protocol",
+        "artifact_audit.json with completed/failed/missing run summary",
+        "protocol_mismatch_report.csv"
+      ],
+      "success_criteria": "The manifest clearly identifies one consistent protocol and accounts for all existing runs, including failed or missing ones, without contradictions.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a Python script that walks the exp/ tree, loads status/results JSON files, normalizes dataset names, seed lists, sample sizes, and model metadata, then emits a canonical manifest and mismatch report."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact baseline and control rerun",
+      "type": "baseline",
+      "description": "Run a minimal, high-leverage comparison on one representative few-shot classification dataset using the same sampled splits across methods. Compare a low-rank LoRA setting against full fine-tuning, adapters, prefix tuning, and a matched-parameter low-rank control under the same model-selection protocol, with a small seed set to produce quantitative evidence for the reviewer-identified baseline gap.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Canonical splits and protocol from task_01",
+        "Public HuggingFace dataset(s), preferably one representative dataset already used in the study",
+        "Existing ARA training code and transformer/PEFT stack"
+      ],
+      "outputs": [
+        "baseline_control_results.json with per-seed metrics",
+        "baseline_comparison_table.csv",
+        "seed_level_predictions.parquet or jsonl",
+        "training_logs/"
+      ],
+      "success_criteria": "All comparison methods complete on the same splits and seeds, and the output includes comparable accuracy and train-test gap metrics for each method.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one Python training script that loads a small encoder model, reuses the same few-shot splits, and trains/evaluates four conditions: full fine-tuning, adapters, prefix tuning, and matched-parameter LoRA plus the paper's low-rank setting, using 2-3 seeds and early stopping."
+    },
+    {
+      "id": "task_03",
+      "name": "Final reconciliation tables and figures",
+      "type": "analysis",
+      "description": "Aggregate all repaired and preexisting results into publication-ready tables and figures. Compute mean, standard deviation, confidence intervals, paired tests where paired seeds/splits exist, seed-level variability views, and a compact results table that reconciles the manuscript with the artifact summary.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "reconciled_manifest.json",
+        "artifact_audit.json",
+        "baseline_control_results.json",
+        "Existing rank-sweep outputs under projects/lora-rank-study/exp/"
+      ],
+      "outputs": [
+        "complete_results_table.csv",
+        "paired_stat_tests.csv",
+        "seed_variability_appendix.csv",
+        "protocol_reconciliation_figure.png",
+        "final_remediation_summary.json"
+      ],
+      "success_criteria": "The outputs include a complete, internally consistent table and figures that directly address the protocol discrepancy, missing-baseline concern, and seed-level variability concern.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one Python analysis script that merges all result files, computes summary statistics and paired tests, generates a compact reconciliation figure plus seed-variability plots, and exports paper-ready CSV tables."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "datasets",
+      "pandas",
+      "numpy",
+      "pyarrow",
+      "transformers",
+      "torch",
+      "scikit-learn",
+      "accelerate",
+      "peft",
+      "bitsandbytes",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "tqdm"
+    ],
+    "data_sources": [
+      "Existing local project artifacts under projects/lora-rank-study/exp/",
+      "HuggingFace datasets used by the study, especially a representative text classification dataset for the baseline/control rerun"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 90
+  }
+}

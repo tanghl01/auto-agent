@@ -1,0 +1,112 @@
+{
+  "blockers": [
+    {
+      "category": "new_experiment",
+      "evidence_artifacts": [
+        "simulated_vs_real_table.csv",
+        "baseline_comparison_table.csv",
+        "results.json"
+      ],
+      "evidence_summary": "Real-output pilot artifacts pooled 180 labeled rows; best pooled real AUROC: SCP-Embed 0.576",
+      "id": "blocker_01_new_experiment",
+      "priority": "high",
+      "rationale": "The experiments section repeatedly claims a pilot on real outputs, but the paper provides no auditable evidence for it. Without this, the real-data claims are not scientifically assessable.",
+      "request": "Add a precise, reproducible description of the claimed real-output pilot: model names, decoding settings, datasets, annotation source, exclusion criteria, number of examples, and full result tables with confidence intervals.",
+      "status": "addressed",
+      "targets": [
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_analysis",
+      "evidence_artifacts": [
+        "sensitivity_breakdown_table.csv",
+        "sensitivity_breakdown.png",
+        "operational_cost_summary.csv",
+        "results.json"
+      ],
+      "evidence_summary": "metric ranking tracked across 11 stress levels; non-SCP first wins overall at fraction=0.50",
+      "id": "blocker_02_new_analysis",
+      "priority": "high",
+      "rationale": "This directly addresses the central circularity concern and tests whether the method works only when hallucinations are assumed to be inconsistent.",
+      "request": "Add a dedicated sensitivity analysis that varies the mass of self-consistent hallucinations and reports when the ranking of SCP metrics breaks down.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ]
+    },
+    {
+      "category": "missing_baseline",
+      "evidence_artifacts": [
+        "baseline_comparison_table.csv",
+        "simulated_vs_real_table.csv",
+        "results.json"
+      ],
+      "evidence_summary": "ranked pooled comparison produced 8 methods with 95% CIs; top method SCP-Embed",
+      "id": "blocker_03_missing_baseline",
+      "priority": "high",
+      "rationale": "The paper's novelty and practical value can only be judged relative to strong prior black-box baselines, not mostly simulated baselines.",
+      "request": "Compare more directly and quantitatively against the closest prior reference-free baselines on real outputs, especially SelfCheckGPT-style variants, semantic entropy, majority vote, and uncertainty/confidence methods.",
+      "status": "addressed",
+      "targets": [
+        "related_work",
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_figure",
+      "evidence_artifacts": [
+        "simulated_vs_real_table.csv",
+        "sensitivity_breakdown.png"
+      ],
+      "evidence_summary": "",
+      "id": "blocker_04_new_figure",
+      "priority": "medium",
+      "rationale": "A clear separation would prevent scope confusion and make it easier to assess how much, if at all, the real-data evidence supports the simulation findings.",
+      "request": "Add a figure or table that explicitly distinguishes simulated results from any real-output results and reports them side by side.",
+      "status": "addressed",
+      "targets": [
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_analysis",
+      "evidence_artifacts": [
+        "sensitivity_breakdown_table.csv",
+        "sensitivity_breakdown.png",
+        "operational_cost_summary.csv",
+        "results.json"
+      ],
+      "evidence_summary": "lowest total review-time burden: SCP-Embed at 2.20 minutes",
+      "id": "blocker_05_new_analysis",
+      "priority": "medium",
+      "rationale": "The current N=5 recommendation is not convincing without a fuller end-to-end cost model.",
+      "request": "Make the cost analysis operationally complete by accounting for claim extraction cost, pairwise comparison scaling, NLI inference overhead, response-length variability, and threshold-dependent escalation cost.",
+      "status": "addressed",
+      "targets": [
+        "experiments",
+        "discussion"
+      ]
+    }
+  ],
+  "headline_findings": {
+    "best_real_auroc": 0.5759144237405107,
+    "best_real_f1": 0.056338028169014,
+    "best_real_method": "scp_embedding",
+    "best_real_method_label": "SCP-Embed",
+    "labeled_real_rows": 180,
+    "lowest_total_cost_method": "scp_embedding",
+    "lowest_total_cost_method_label": "SCP-Embed",
+    "scored_rows": 600,
+    "sensitivity_first_non_scp_win_fraction": 0.5,
+    "sensitivity_first_scp_flip_fraction": null
+  },
+  "residual_limitations": [
+    "Real-output comparison remains small (180 labeled pooled examples) and excludes unlabeled or ambiguous cases.",
+    "The current artifacts address quantitative blockers, but manuscript-level scope, related-work positioning, and simulator specification still require text revision.",
+    "Simulation outputs expose pooled AUROC summaries, but per-method simulation confidence intervals were not available in the discovered artifact set.",
+    "Real-output evidence is pooled over a compact TruthfulQA-based pilot with two small models and two temperatures, so broader external validity is still limited."
+  ]
+}

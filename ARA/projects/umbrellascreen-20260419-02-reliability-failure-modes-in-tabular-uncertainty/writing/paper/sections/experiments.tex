@@ -1,0 +1,70 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+We evaluate missingness-conditional post-hoc calibration on 15 public multiclass tabular datasets selected under fixed size and class-count constraints. After splitting each dataset into $60\%$ training, $20\%$ calibration, and $20\%$ test partitions, the benchmark contains 74{,}729 examples in total, with 37{,}364 calibration examples and 37{,}365 test examples. The completed archive spans 3 to 26 classes and ranges from 1{,}484 examples for yeast to 70{,}000 for MNIST-784. The base predictive layer is held fixed throughout, so any change in reliability or abstention behavior can be attributed to the calibrator rather than to retraining, following standard post-hoc calibration practice \citep{platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}.
+
+We compare six calibrated variants: global temperature scaling, isotonic regression, beta calibration, a score-only conditional logistic calibrator, a conditional calibrator augmented with missingness fraction, and a conditional calibrator augmented with the full discovered missingness summary. This yields 180 calibrated prediction artifacts in the archive, corresponding to 15 datasets $\times$ 6 calibration methods $\times$ 2 scored splits. We treat each dataset-method-split artifact as a unit of evaluation because the calibrator is fit on the calibration split and then applied unchanged to the held-out test split; this keeps the accounting aligned with the post-hoc setting and makes the calibration-versus-test comparison explicit. The design is deliberately lightweight relative to higher-capacity multiclass recalibration families such as Dirichlet calibration \citep{kull2019dirichlet}, because the paper asks whether conditioning on missingness can improve reliability without materially increasing pipeline complexity.
+
+Figure~\ref{fig:experiment_setup} summarizes the protocol from dataset curation through held-out calibration and selective evaluation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experiment pipeline for missingness-conditional calibration on the 15-dataset tabular benchmark. A fixed base classifier is trained once per dataset, predictions are generated on held-out calibration and test splits, post-hoc calibrators are fit on the calibration split, and probability as well as selective-classification metrics are computed on the test split under matched operating points.}
+\label{fig:experiment_setup}
+\end{figure}
+
+The evaluation protocol combines probabilistic and selective metrics because good abstention requires both well-scaled confidence and useful ordering of errors \citep{gneiting2007probabilistic, geifman2017selective, fisch2022calibrated}. Reliability is measured with negative log-likelihood, Brier score, and 15-bin expected calibration error, together with adaptive ECE diagnostics motivated by the known instability of histogram-based summaries \citep{vaicenavicius2019evaluating, nixon2019measuring, widmann2019calibration, silvafilho2023survey}. Selective behavior is measured by area under the risk--coverage curve, realized risk at target coverage levels between $0.50$ and $1.00$, and silent high-confidence error rates at confidence thresholds of $0.90$, $0.95$, and $0.99$, following the operational view that calibrated scores should support stable rejection policies rather than only good aggregate likelihood \citep{geifman2017selective, fisch2022calibrated}.
+
+The benchmark also includes a missingness audit at the dataset/split level. In the observed archive used here, the discovered missingness summaries are degenerate on the calibration artifacts: the pooled fit sees zero missing fraction, zero missing values, zero missing per feature, zero missing per row, zero applied missing fraction, zero applied missing columns, and zero has-any-missingness indicators. Consistently, the unique-mask count is one and pattern entropy is zero for the observed calibration artifacts. This matters for interpretation: when the conditioning variables do not vary on the held-out calibration split, the proposed conditional calibrator is not empirically identifiable, and any comparison between the score-only and missingness-augmented variants can only be read as a negative audit of this benchmark rather than as evidence about the method under informative missingness. The missingness motivation remains substantive in general, because structured absence can encode mechanism rather than noise \citep{rubin1976inference, schafer2002missing, sperrin2020missing, mitra2023structured}, and calibration assessment itself can change when predictors are missing \citep{shin2022assessing}; however, this archive does not provide the variation needed to test that hypothesis directly.
+
+\subsection{Main Results}
+
+Table~\ref{tab:overall_results} shows that post-hoc calibration substantially improves probability quality over the raw baseline, but the strongest gains come from standard global methods rather than from missingness-conditioned variants. The uncalibrated predictor achieves test NLL $0.1754$, Brier score $0.0833$, and ECE$_{15}$ $0.0195$, whereas every calibrated method reduces all three quantities. Isotonic regression obtains the best overall test NLL at $0.1570$, the best Brier score at $0.0807$, and the best ECE$_{15}$ at $0.0032$, improving NLL by $0.0184$ and ECE$_{15}$ by $0.0163$ relative to the raw baseline. Temperature scaling is weaker on reliability than isotonic regression, with test NLL $0.1589$ and ECE$_{15}$ $0.0130$, but it slightly improves risk at $90\%$ coverage to $0.01760$, compared with $0.01793$ for beta calibration and the conditional family. Beta calibration and the three conditional variants occupy an intermediate regime with nearly identical overall test reliability, each around NLL $0.157706$, Brier $0.080977$, and ECE$_{15}$ $0.006160$. These results are consistent with the broader calibration literature, which has repeatedly shown that simple post-hoc methods can materially improve score reliability even when predictive accuracy is unchanged \citep{guo2017calibration, naeini2015obtaining, kull2017beta, silvafilho2023survey}. The central empirical point is narrower: in this archive, the best observed gains do not require missingness conditioning, and the conditional methods do not separate from the score-only ablation.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccccccc}
+\hline
+Method & Acc. & NLL & Brier & ECE$_{15}$ & AURC & Risk@0.90 & Silent@0.95 \\
+\hline
+Raw baseline & 0.9388 & 0.1754 & 0.0833 & 0.0195 & -- & -- & -- \\
+Temperature scaling & 0.9388 & 0.1589 & 0.0825 & 0.0130 & 0.005884 & 0.01760 & 0.00522 \\
+Isotonic regression & 0.9388 & 0.1570 & 0.0807 & 0.0032 & 0.005958 & 0.01796 & 0.00479 \\
+Beta calibration & 0.9388 & 0.1577 & 0.0810 & 0.0062 & 0.005884 & 0.01793 & 0.00637 \\
+Conditional score only & 0.9388 & 0.1577 & 0.0810 & 0.0062 & 0.005884 & 0.01793 & 0.00637 \\
+Conditional + missing fraction & 0.9388 & 0.1577 & 0.0810 & 0.0062 & 0.005884 & 0.01793 & 0.00637 \\
+Conditional + all missingness & 0.9388 & 0.1577 & 0.0810 & 0.0062 & 0.005884 & 0.01793 & 0.00637 \\
+\hline
+\end{tabular}
+\caption{Overall test-set results aggregated over 37{,}365 examples from 15 datasets. All calibrated methods improve reliability relative to the raw baseline, but the three missingness-conditional variants are numerically indistinguishable and do not outperform the best global calibrator.}
+\label{tab:overall_results}
+\end{table}
+
+The dataset-level view in Figure~\ref{fig:quality_by_task} reinforces that conclusion by showing substantial heterogeneity across tasks, but no visible separation among the three conditional variants. Some datasets are already highly reliable before calibration, as indicated by near-ceiling accuracy on optdigits, pendigits, texture, and MNIST-784, while others remain difficult even after recalibration, most notably yeast, where beta calibration still yields test NLL $1.6076$, ECE$_{15}$ $0.2404$, and risk $0.3806$ at $90\%$ coverage. By contrast, isotonic regression and the conditional family produce stronger reliability on moderately difficult tasks such as satimage, page-blocks, and DNA, where test NLL falls into the $0.09$--$0.25$ range with substantially lower calibration error than the raw predictor. The family-level averages make the comparison explicit: the global family averages test NLL $0.157884$, Brier $0.081381$, ECE$_{15}$ $0.007464$, and AURC $0.005909$, while the missingness-conditional family averages test NLL $0.157706$, Brier $0.080977$, ECE$_{15}$ $0.006160$, and AURC $0.005884$. Those averages are descriptive only; they do not indicate that richer conditioning helped, because the conditional variants collapse to the same fitted solution on this archive. The selective metrics therefore remain conservative in interpretation: calibration clearly sharpens score reliability, but the experiment does not provide evidence that conditioning on observed missingness improves selective classification beyond what a score-only recalibration already achieves \citep{gneiting2007probabilistic, vaicenavicius2019evaluating, fisch2022calibrated}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quality_by_task.png}
+\caption{Task-stratified benchmark results for the calibrated methods. The figure highlights pronounced dataset heterogeneity in calibration and selective behavior, while also showing that the three missingness-conditional variants overlap almost perfectly across the observed-set benchmark.}
+\label{fig:quality_by_task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis shows why the conditional methods fail to differentiate: the benchmark, as executed, does not contain informative missingness variation on the calibration artifacts. During pooled fitting, all discovered missingness summary features are constant at zero, so the proposed missingness-conditional model becomes mathematically equivalent to the score-only ablation, and the three conditional variants are identical up to numerical precision. This collapse is visible both in the per-method summaries and in the reconciled evaluation tables: the maximum absolute delta across tracked metrics among \texttt{conditional\_score\_only}, \texttt{conditional\_score\_plus\_missing\_fraction}, and \texttt{conditional\_score\_plus\_all\_missingness} is at most $10^{-12}$, while their test AURC is exactly $0.0058840099$ and their risk at $90\%$ coverage is exactly $0.01793095$. Figure~\ref{fig:mechanism_diagnostics} makes the same point visually by showing that the proposed conditioning variables are inert on the available observed-set benchmark.
+
+The substantive implication is not that missingness-conditioned calibration is ineffective in principle. The literature on structured missingness and missing-covariate calibration gives reason to expect regime-specific failures when the missingness process is informative \citep{rubin1976inference, schafer2002missing, shin2022assessing, mitra2023structured, sperrin2020missing}. Rather, the present archive demonstrates that such a method is unidentifiable when the experimental protocol suppresses missingness heterogeneity. This limitation is especially important for post-hoc reliability studies because calibration maps can only exploit signals that vary on the held-out split. The negative result is therefore methodologically informative: it shows that missingness must be represented as an actual benchmark axis, not merely as a conceptual motivation, if one wants to test whether conditional recalibration improves risk--coverage behavior.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for the calibration benchmark. The figure shows that observed missingness summaries are effectively degenerate on the current archive, causing the score-only, missing-fraction, and full-missingness conditional calibrators to collapse to the same fitted behavior and nearly identical selective metrics.}
+\label{fig:mechanism_diagnostics}
+\end{figure}
+
+\subsection{Scope and Limitations}
+
+The present study should therefore be read as a benchmark-conditional evaluation rather than a general test of missingness-aware calibration. The dataset suite is dominated by classic UCI- and MNIST-style complete-data benchmarks, so it does not provide controlled MCAR, MAR, or MNAR regimes in which the descriptor-specific pooling idea can be probed under identifiable missingness structure. Relatedly, the base learner is fixed in this experiment, but different tabular model families are known to exhibit different miscalibration profiles, and those differences may interact with the value of post-hoc calibration. A fuller assessment would require both a benchmark with genuine missingness variation and a clearer analysis of the proposed partial-pooling scheme, including how estimation error should scale with descriptor support and when shrinkage toward the global calibrator is expected to dominate stratum-specific fitting. Within the present archive, the defensible conclusion is narrower: global post-hoc calibrators improve reliability, and the proposed missingness-conditional variants do not add measurable benefit when the conditioning variables are degenerate on the evaluation split.

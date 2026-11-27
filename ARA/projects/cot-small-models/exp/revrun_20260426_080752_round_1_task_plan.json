@@ -1,0 +1,61 @@
+{
+  "project_title": "Targeted Revision Remediation for Compressed Chain-of-Thought Prompting",
+  "research_question": "Can the paper be repaired with a minimal audit and recomputation pass that makes the experimental record auditable, clarifies the comparison set, and produces a defensible table of verified results for compressed CoT prompting in sub-1B models?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "provenance_audit_and_baseline_inventory — verify conditions and exclusions",
+      "type": "baseline",
+      "description": "Scan existing artifacts and logs to build a compact provenance table for every model-task-prompt-decoding condition, mark each as confirmatory, auxiliary, or excluded, and record whether generations succeeded. Explicitly include the direct prompt baseline and the standard verbose CoT baseline, and record self-consistency as excluded if no successful audited core result exists for it.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment outputs, logs, and result files already present in the repository",
+        "Any saved prompt templates and run manifests for model-task-condition combinations"
+      ],
+      "outputs": [
+        "A machine-readable provenance table (CSV or JSON) listing model, task, prompt style, decoding setting, role, and success/failure status",
+        "A short exclusion report for any baseline discussed in the paper but not supported by successful audited runs"
+      ],
+      "success_criteria": "Every condition in the paper is accounted for, confirmatory versus auxiliary versus excluded is unambiguous, and self-consistency is either supported by successful runs or explicitly listed as excluded with a reason.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that walks the results directory, parses run metadata, normalizes condition names, tags each condition, and emits a provenance table plus an exclusion summary."
+    },
+    {
+      "id": "task_02",
+      "name": "metric_recompute_and_report_generation — fix denominators and finalize evidence",
+      "type": "analysis",
+      "description": "Recompute the reported metrics from the audited runs using a clearly defined denominator for examples, seeds, and prompt styles; produce confidence intervals or bootstrap uncertainty for the main comparison; and generate the final table and figure(s) used in the paper revision.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Provenance table from task_01",
+        "Existing model outputs and gold labels",
+        "Paper's current table definitions or metric formulas"
+      ],
+      "outputs": [
+        "Recomputed metrics table with explicit denominators and success counts",
+        "A compact figure or plot comparing direct prompt, verbose CoT, and compressed CoT on the audited core",
+        "A publication-ready summary table that separates confirmatory, auxiliary, and excluded conditions"
+      ],
+      "success_criteria": "Reported counts match the underlying examples and seeds, denominators are stated explicitly, and the final outputs are sufficient to replace the inconsistent table in the manuscript.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that loads the provenance table and prediction files, recomputes accuracy or exact-match metrics, calculates uncertainty intervals, validates arithmetic against the claimed sample counts, and writes CSV/LaTeX/PNG outputs."
+    }
+  ],
+  "expected_total_tasks": 2,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts, logs, prompts, and prediction outputs in the repository"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 15
+  }
+}

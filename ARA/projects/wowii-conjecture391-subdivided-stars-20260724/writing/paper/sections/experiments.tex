@@ -1,0 +1,125 @@
+\section{Exact Enumeration and Reproducibility}
+\label{sec:experiments}
+
+The purpose of the computation is narrow: certify the minimum order and
+uniqueness of \(H_3\), and provide a falsification audit of the hand
+calculations.  It is not used to prove the structural classification.  The supplied
+Python program uses NetworkX 3.5 for graph representation and for access to
+\texttt{graph\_atlas\_g}, which returns the complete list of graphs through
+seven vertices in the Read--Wilson atlas
+\citep{readWilson1998,hagberg2008networkx,networkxAtlas2026}.  All parameter
+calculations are implemented locally with integer bit masks.  There are no
+random seeds, heuristics, solver tolerances, or floating-point comparisons.
+
+For a graph of order \(n\), a subset mask \(S\) is declared 2-dominating
+exactly when every vertex outside \(S\) has at least two adjacency bits in
+\(S\).  Masks are scanned in increasing cardinality, which returns
+\(\gammatwo\) and all minimum witnesses.  To compute \(\pc\), the program
+first records every mask that is the vertex set of a simple path; the path
+need not be induced, and chords are allowed.  More precisely,
+\texttt{endpoints[mask]} contains exactly those vertices that can end a
+simple path with vertex set \texttt{mask}.  This invariant holds for
+singleton masks and is preserved by appending an unused neighbor; conversely,
+deleting the final vertex of any nontrivial simple path gives the preceding
+state.  Hence a mask is accepted exactly when its vertices support a simple
+path.
+
+The program then uses a set-partition dynamic program.  For each nonempty
+remaining mask, it fixes the least vertex and minimizes over path masks
+containing that anchor.  Every path partition has exactly one member
+containing the anchor, after whose removal the recurrence solves the
+remaining partition; induction on the mask size therefore shows that no
+cover is excluded.  Matching numbers are computed by the standard exact
+recurrence that either leaves the least remaining vertex unmatched or pairs
+it with one of its remaining neighbors.  The two induced terms are then
+evaluated from the degree partition, so the final inequality test shares no
+optimization shortcut with the proof in \cref{sec:proof}.
+
+\begin{computationalproposition}
+\label{prop:atlas}
+Among connected simple graphs of order greater than two and at most seven,
+the smallest order of a counterexample to Conjecture~\ref{conj:wowii391} is
+five.  Up to isomorphism, \(H_3\) is the unique counterexample of that order.
+\end{computationalproposition}
+
+\Cref{prop:atlas} follows from exhaustive evaluation of the complete atlas
+slice.  The audit counts are shown in \cref{tab:atlas}.  The totals agree with
+the standard connected-unlabelled counts at each order, and the unique
+minimum Atlas representative is emitted as \texttt{DBc}; this label-dependent
+graph6 string refers to the Atlas ordering.  The scan includes all 994
+connected unlabelled graphs of orders three through seven; it finds 21
+violations in total, with the first at order five.
+
+\begin{table}[t]
+\centering
+\caption{Exact Graph Atlas audit for Conjecture 391.  Every connected
+unlabelled graph in the indicated range is tested.}
+\label{tab:atlas}
+\begin{tabular}{@{}rrr@{}}
+\toprule
+Order & Connected graphs tested & Violations \\
+\midrule
+3 & 2   & 0  \\
+4 & 6   & 0  \\
+5 & 21  & 1  \\
+6 & 112 & 4  \\
+7 & 853 & 16 \\
+\midrule
+Total & 994 & 21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The archived five-vertex certificate records
+\[
+\begin{array}{c|cccccc}
+ & \gammatwo & \pc & \mu(G[\Dtwo]) &
+ \card{E(G[\Dhigh])} & \mu(G) & \text{RHS of \cref{eq:wowii391}}\\
+\hline
+H_3 & 4 & 2 & 0 & 0 & 2 & 3.
+\end{array}
+\]
+It also lists the two minimum 2-dominating sets and a minimum two-path cover.
+As separate regression tests, the program constructs \(H_r\) for
+\(3\le r\le9\), \(B_m\) for \(2\le m\le5\), every \(K_{1,q}\) for
+\(2\le q\le6\), and every double star \(S_{a,b}\) with
+\(1\le a\le b\le6\).  The inequalities \(a\le b\) remove the center-swap
+isomorphism.  It additionally checks 50 centered depth-two tree isomorphism
+types of order at most eleven, with up to three direct leaves, two to four
+support branches, and nondecreasing support-leaf counts between one and three.
+All 87 checks agree with
+\cref{thm:family,thm:unbounded-family,prop:double-star-values,prop:diameter-four-values,thm:diameter-four-classification}.
+These spot checks are intentionally not presented as evidence for the
+universal quantifier; they guard the implementation and transcription of the
+closed-form proof.
+
+From an unpacked copy of the distributed supplement, reproduction and
+comparison require:
+\begin{verbatim}
+python -m pip install -r requirements-lock.txt
+python verify_wowii_391.py \
+  --output verification_certificate.regenerated.json \
+  --compare-to verification_certificate.json --quiet
+\end{verbatim}
+The second command leaves the archived certificate unchanged.  Its comparison
+ignores only environment metadata (the Python and NetworkX version strings)
+and requires equality of every invariant, witness, formula-grid record, and
+Graph Atlas count.
+The archived run used Python 3.12.3 and the pinned dependency NetworkX 3.5.
+The checker first relabels every input graph to
+\(\{0,\ldots,n-1\}\), making the bit-mask representation independent of the
+caller's vertex labels.  The certificate records the environment, the exact
+graph, every relevant invariant, the family and classification checks, and
+the per-order atlas counts in machine-readable JSON.  A SHA-256 inventory
+covers the checker, certificate, dependency lock, proof note, and captured
+source pages.  The review supplement contains those files themselves, not
+only their names: the exact Python checker, JSON certificate, dependency
+lock, source captures, reproduction instructions, and integrity manifest are
+all included.  The exact reviewed identifiers are:
+\begin{center}
+\small
+Verifier SHA-256:\\
+\texttt{c7bc60ba0c9901ef7d3ee396c49706a491015d6403424bc95767f3ab8484241b}\\[0.25em]
+Certificate SHA-256:\\
+\texttt{4623f85d3813f253f07923c62c191557029de925cfb6d8baeabc9e8196b52169}
+\end{center}

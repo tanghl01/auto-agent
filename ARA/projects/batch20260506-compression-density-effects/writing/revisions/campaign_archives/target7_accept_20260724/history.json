@@ -1,0 +1,965 @@
+{
+  "rounds_completed": 4,
+  "revision_rounds_completed": 3,
+  "final_score": 4.0,
+  "best_score": 5.0,
+  "best_round": 1,
+  "accepted": false,
+  "target_self_review_score": 7.0,
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is careful and potentially useful as an artifact note, but its novelty and empirical breadth are below the threshold of a selective NeurIPS, ICML, or ACL main conference. More importantly, the central reader-visible measurement is only an unvalidated component-wise estimate, and the regression-risk evidence becomes modest after controlling for condition structure. These issues require substantive new analysis and experiments rather than editorial revision.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The core accounting distinction is sensible and could support a useful reproducibility or evaluation-methodology article. Publication would require exact validation of the token measurement, stronger uncertainty and calibration protocols, replicated stochastic controls, and robustness across at least one additional pipeline or genuinely noncompliant compressor. These repairs remain compatible with the same central paper but are scientifically substantial.",
+      "source": "merged_conservative"
+    }
+  },
+  "scientific_gap_count": 6,
+  "history": [
+    {
+      "round": 1,
+      "scores": {
+        "clarity": 7,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 4,
+        "overall": 5
+      },
+      "target_self_review_scores": {
+        "clarity": 7,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 4,
+        "overall": 5
+      },
+      "accepted": false,
+      "changes_made": false,
+      "sections_revised": [],
+      "main_tex_revised": false,
+      "attempted_changes": true,
+      "compile_rollback": true,
+      "repair_performed": false,
+      "action_plan": {
+        "text_edit_requests": [
+          {
+            "request": "Add full implementation and timing details, including tokenizer flags, truncation side, prompt whitespace, seeds, sample identifiers, hardware, CUDA synchronization, warm-up, and repeated timing variability.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "These details are necessary to reproduce both the central token accounting and the unusually precise latency values.",
+            "text_only": true
+          },
+          {
+            "request": "Revise the title and abstract to foreground exact post-template accounting under a single capped FLAN-T5 pipeline and treat risk modeling as secondary exploratory analysis.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The most credible contribution is the capped-pipeline accounting audit; the risk result is confounded in its headline form and modest after controls.",
+            "text_only": true
+          },
+          {
+            "request": "Condense repeated limitations and numerical summaries across sections, and replace them with explicit research questions and a compact statement of supported versus unsupported claims.",
+            "category": "text_only",
+            "priority": "low",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The paper is generally readable but repeats the same caveats and results extensively, obscuring the central empirical message.",
+            "text_only": true
+          }
+        ],
+        "main_tex_requests": [
+          {
+            "request": "Revise the title and abstract to foreground exact post-template accounting under a single capped FLAN-T5 pipeline and treat risk modeling as secondary exploratory analysis.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The most credible contribution is the capped-pipeline accounting audit; the risk result is confounded in its headline form and modest after controls.",
+            "text_only": true
+          }
+        ],
+        "scientific_gap_requests": [
+          {
+            "request": "Compute reader-visible context from the exact jointly encoded and truncated model input, including special tokens and the tokenizer's actual truncation policy, and report a validation test against the saved input IDs.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "This is the central measurement of the paper, but component-wise tokenization is not guaranteed to match the token sequence consumed by the reader.",
+            "text_only": false
+          },
+          {
+            "request": "Redefine or stress-test regression events using the uncompressed prediction as reference, exclude the reference condition from evaluation, and vary the F1-drop threshold.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The present labels are mechanically coupled to budget and to a potentially erroneous 0.85 reference, which can create artificial predictability.",
+            "text_only": false
+          },
+          {
+            "request": "Report grouped uncertainty and paired statistical comparisons for all risk-model feature sets, particularly the condition-only versus condition-plus-visible comparison.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The main controlled improvement is numerically modest and cannot be interpreted without uncertainty that respects repeated rows per source example.",
+            "text_only": false
+          },
+          {
+            "request": "Use a nested held-out calibration protocol and compare class-balanced scores with unweighted or prior-corrected probability models.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "Balanced class weights distort the fitted prior, and an isotonic Brier score is not meaningful unless calibration and evaluation data are separated.",
+            "text_only": false
+          },
+          {
+            "request": "Evaluate at least one established learned or rewriting compressor under the same exact pre-wrap and reader-visible accounting protocol.",
+            "category": "missing_baseline",
+            "priority": "high",
+            "targets": [
+              "experiments",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The general relevance of the measurement proposal is not demonstrated by controls whose realized pre-wrap budgets nearly equal their nominal targets by construction.",
+            "text_only": false
+          },
+          {
+            "request": "Repeat random sentence retention across multiple seeds and report mean performance and uncertainty at each budget.",
+            "category": "new_experiment",
+            "priority": "high",
+            "targets": [
+              "experiments"
+            ],
+            "rationale": "A single random draw cannot support conclusions about random retention or its apparent advantage at ratio 0.70.",
+            "text_only": false
+          },
+          {
+            "request": "Specify the BM25 implementation and define overlap recall, then compute comparable evidence-preservation measures for head and random controls where possible.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The content-selection diagnostic is valuable but currently lacks enough detail and symmetric measurement for interpretation or reproduction.",
+            "text_only": false
+          }
+        ],
+        "recommendations": {
+          "schema_version": "ara.review_recommendations.v1",
+          "conference": {
+            "seven_point": {
+              "decision": "weak_reject",
+              "label": "Weak Reject",
+              "confidence": "high",
+              "rationale": "The paper identifies a sensible reporting distinction and shows commendable restraint, but the core reader-visible quantity is not yet demonstrated to equal the actual model input, the headline predictive result is confounded, the controlled increment lacks uncertainty, and stochastic and modern-compressor baselines are insufficient. The contribution is also too narrow and expected for a selective full-paper venue without broader validation.",
+              "source": "merged_conservative"
+            }
+          },
+          "journal": {
+            "decision": "major_revision",
+            "label": "Major Revision",
+            "confidence": "high",
+            "rationale": "The work could become a useful measurement note after exact input accounting, repaired risk-label and calibration protocols, uncertainty estimates, repeated random controls, stronger reproducibility documentation, and validation on at least one realistic compressor. These changes are scientifically substantial but remain compatible with the manuscript's core framing.",
+            "source": "merged_conservative"
+          }
+        },
+        "publishability_summary": {
+          "text_ready": true,
+          "scientific_ready": false,
+          "blocking_reason": "The central reader-visible measurement is only an unvalidated estimate, while the risk-analysis claims rely on confounded labels and point estimates without adequate grouped uncertainty."
+        },
+        "score_uplift_strategy": {
+          "plateau_mode": true,
+          "target_score": 7.0,
+          "current_overall": 5.0,
+          "blocker_types": [
+            "inferential_incoherence",
+            "missing_baseline",
+            "scope_external_validity",
+            "implementation_ambiguity",
+            "overclaim"
+          ],
+          "priority_ladder": [
+            {
+              "blocker_type": "inferential_incoherence",
+              "title": "Lock down the inferential unit before adding breadth",
+              "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+            },
+            {
+              "blocker_type": "missing_baseline",
+              "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+              "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+            },
+            {
+              "blocker_type": "scope_external_validity",
+              "title": "Use one compact scope extension when narrowness remains the blocker",
+              "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+            },
+            {
+              "blocker_type": "implementation_ambiguity",
+              "title": "Make the protocol auditable",
+              "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+            },
+            {
+              "blocker_type": "overclaim",
+              "title": "Downgrade unsupported positives instead of defending them",
+              "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+            }
+          ],
+          "claim_policy": [
+            "Do not turn borderline or post-hoc positive effects into headline claims.",
+            "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+            "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+            "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+            "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+          ],
+          "task_blueprint": [
+            "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+            "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+            "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+          ],
+          "preferred_scientific_categories": [
+            "new_analysis",
+            "missing_baseline",
+            "new_data_or_model",
+            "new_experiment",
+            "new_figure"
+          ]
+        }
+      }
+    },
+    {
+      "round": 2,
+      "scores": {
+        "clarity": 7,
+        "soundness": 4,
+        "significance": 3,
+        "novelty": 3,
+        "overall": 4
+      },
+      "target_self_review_scores": {
+        "clarity": 7,
+        "soundness": 4,
+        "significance": 3,
+        "novelty": 3,
+        "overall": 4
+      },
+      "accepted": false,
+      "changes_made": false,
+      "sections_revised": [],
+      "main_tex_revised": false,
+      "attempted_changes": false,
+      "compile_rollback": false,
+      "repair_performed": false,
+      "action_plan": {
+        "text_edit_requests": [
+          {
+            "request": "Add all implementation and reproducibility details, including sample selection, random seeds, bootstrap settings, hardware, package versions, tokenizer options, and random-retention behavior.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "These details are necessary to reproduce the small metric differences and verify the accounting boundary.",
+            "text_only": true
+          },
+          {
+            "request": "Revise the title, abstract, introduction, and conclusion to foreground exact accounting and the matched-budget content-selection result while demoting the confounded pooled AUROC.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "conclusion"
+            ],
+            "rationale": "The most defensible findings are descriptive, whereas the visually prominent 0.9460 AUROC risks overstating evidence for transferable regression-risk prediction.",
+            "text_only": true
+          },
+          {
+            "request": "Condense repeated numerical summaries and limitations across the introduction, method, discussion, and conclusion.",
+            "category": "text_only",
+            "priority": "low",
+            "targets": [
+              "introduction",
+              "method",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The manuscript can retain its commendable caution while becoming substantially more concise and easier to audit.",
+            "text_only": true
+          }
+        ],
+        "main_tex_requests": [
+          {
+            "request": "Revise the title, abstract, introduction, and conclusion to foreground exact accounting and the matched-budget content-selection result while demoting the confounded pooled AUROC.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "conclusion"
+            ],
+            "rationale": "The most defensible findings are descriptive, whereas the visually prominent 0.9460 AUROC risks overstating evidence for transferable regression-risk prediction.",
+            "text_only": true
+          }
+        ],
+        "scientific_gap_requests": [
+          {
+            "request": "Add paired bootstrap or grouped-resampling confidence intervals for AUROC and AUPRC differences between the condition-only and visible-token models.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "experiments"
+            ],
+            "rationale": "The credible reported increment is small, and point estimates alone do not show that it is stable.",
+            "text_only": false
+          },
+          {
+            "request": "Compute reader-visible context tokens from the exact final prompt tokenization and truncation, then compare these counts against the current component-wise estimate.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The paper's central contribution depends on the validity of this quantity, while separate component tokenization may not reproduce tokenization of the concatenated prompt.",
+            "text_only": false
+          },
+          {
+            "request": "Use a nested calibration protocol with separate model-fitting, calibration, and evaluation groups, and address the prior shift induced by class_weight=balanced.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "Raw balanced-logistic probabilities and potentially in-sample isotonic results cannot support conclusions about probability calibration.",
+            "text_only": false
+          },
+          {
+            "request": "Report overlap-recall or another common evidence-preservation proxy for every BM25, head, and random condition, together with paired confidence intervals for F1 differences.",
+            "category": "new_analysis",
+            "priority": "medium",
+            "targets": [
+              "experiments"
+            ],
+            "rationale": "This would connect content selection to performance and make the strongest diagnostic comparison statistically interpretable.",
+            "text_only": false
+          },
+          {
+            "request": "Evaluate exact token accounting on at least one additional reader or input cap, preferably including a compressor whose achieved budget materially differs from its requested budget.",
+            "category": "new_data_or_model",
+            "priority": "medium",
+            "targets": [
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The present head-truncation setup makes nominal and achieved pre-wrap ratios nearly identical by construction, limiting both novelty and external validity.",
+            "text_only": false
+          },
+          {
+            "request": "Re-evaluate regression prediction after excluding 0.85 reference rows and using leakage-resistant held-out-budget or held-out-condition evaluation with identical baselines and splits.",
+            "category": "new_experiment",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The current labels and features share a strong deterministic dependence on budget, so leave-one-dataset-out AUROC does not establish instance-level predictive value.",
+            "text_only": false
+          }
+        ],
+        "recommendations": {
+          "schema_version": "ara.review_recommendations.v1",
+          "conference": {
+            "seven_point": {
+              "decision": "weak_reject",
+              "label": "Weak Reject",
+              "confidence": "high",
+              "rationale": "The paper is clearly written, appropriately scoped, and contains a useful BM25 diagnostic, but the central measurement is not validated against the exact final tokenization and the risk analysis is strongly confounded by budget and reference-condition construction. Even if those issues were repaired, the current evidence from one capped reader and simple controls is too limited and incremental for a selective NeurIPS/ICML/ACL acceptance.",
+              "source": "merged_conservative"
+            }
+          },
+          "journal": {
+            "decision": "major_revision",
+            "label": "Major Revision",
+            "confidence": "high",
+            "rationale": "The measurement-note framing is potentially publishable after substantial repair. Exact visible-token validation, a leakage-resistant risk protocol, proper calibration evaluation, uncertainty for model comparisons, stronger reproducibility documentation, and modestly broader validation could yield a sound and useful empirical note without changing its core topic.",
+            "source": "merged_conservative"
+          }
+        },
+        "publishability_summary": {
+          "text_ready": true,
+          "scientific_ready": false,
+          "blocking_reason": "The exactness of the central reader-visible-token measurement is unverified, and the headline regression-risk evidence is confounded by budget and reference-label construction."
+        },
+        "score_uplift_strategy": {
+          "plateau_mode": true,
+          "target_score": 7.0,
+          "current_overall": 4.0,
+          "blocker_types": [
+            "inferential_incoherence",
+            "missing_baseline",
+            "scope_external_validity",
+            "implementation_ambiguity",
+            "overclaim"
+          ],
+          "priority_ladder": [
+            {
+              "blocker_type": "inferential_incoherence",
+              "title": "Lock down the inferential unit before adding breadth",
+              "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+            },
+            {
+              "blocker_type": "missing_baseline",
+              "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+              "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+            },
+            {
+              "blocker_type": "scope_external_validity",
+              "title": "Use one compact scope extension when narrowness remains the blocker",
+              "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+            },
+            {
+              "blocker_type": "implementation_ambiguity",
+              "title": "Make the protocol auditable",
+              "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+            },
+            {
+              "blocker_type": "overclaim",
+              "title": "Downgrade unsupported positives instead of defending them",
+              "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+            }
+          ],
+          "claim_policy": [
+            "Do not turn borderline or post-hoc positive effects into headline claims.",
+            "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+            "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+            "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+            "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+          ],
+          "task_blueprint": [
+            "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+            "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+            "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+          ],
+          "preferred_scientific_categories": [
+            "new_analysis",
+            "missing_baseline",
+            "new_data_or_model",
+            "new_experiment",
+            "new_figure"
+          ]
+        }
+      }
+    },
+    {
+      "round": 3,
+      "scores": {
+        "clarity": 8,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 3,
+        "overall": 4
+      },
+      "target_self_review_scores": {
+        "clarity": 8,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 3,
+        "overall": 4
+      },
+      "accepted": false,
+      "changes_made": false,
+      "sections_revised": [],
+      "main_tex_revised": false,
+      "attempted_changes": true,
+      "compile_rollback": true,
+      "repair_performed": false,
+      "action_plan": {
+        "text_edit_requests": [
+          {
+            "request": "Document all sampling, seed, hardware, timing, bootstrap, cross-validation, feature-scaling, regularization, tokenizer, and BM25 implementation details.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "These details are necessary to reproduce the reported small effects and interpret the unusually low latency values.",
+            "text_only": true
+          },
+          {
+            "request": "Add an explicit audit of prior prompt-compression papers indicating which budget boundaries each reports.",
+            "category": "related_work",
+            "priority": "medium",
+            "targets": [
+              "related_work"
+            ],
+            "rationale": "The novelty claim depends on post-template and realized-token accounting being absent or inconsistent in prior evaluations.",
+            "text_only": true
+          },
+          {
+            "request": "Shorten the abstract and introduction, remove repeated numerical summaries from later sections, and make the BM25 content-selection result and cap-induced saturation the central empirical messages.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The current presentation is repetitive and gives disproportionate prominence to a fragile exploratory risk analysis.",
+            "text_only": true
+          },
+          {
+            "request": "Remove or substantially qualify latency comparisons unless CUDA synchronization and repeated-run uncertainty are added.",
+            "category": "text_only",
+            "priority": "low",
+            "targets": [
+              "experiments",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The reported sub-millisecond differences are not meaningful under the described timing procedure.",
+            "text_only": true
+          }
+        ],
+        "main_tex_requests": [
+          {
+            "request": "Shorten the abstract and introduction, remove repeated numerical summaries from later sections, and make the BM25 content-selection result and cap-induced saturation the central empirical messages.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The current presentation is repetitive and gives disproportionate prominence to a fragile exploratory risk analysis.",
+            "text_only": true
+          }
+        ],
+        "scientific_gap_requests": [
+          {
+            "request": "Compute reader-visible context tokens exactly from the actual serialized and truncated reader input, including special tokens and tokenizer boundary effects, and compare these values with the current component-wise estimate.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The paper's central measurement is currently an estimate whose accuracy is neither guaranteed nor validated.",
+            "text_only": false
+          },
+          {
+            "request": "Repair the probability-calibration evaluation by accounting for class weighting, using strictly separated calibration and test folds, and reporting prevalence, prevalence-only Brier score, Brier skill, reliability plots, and uncertainty.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "Raw probabilities from balanced logistic regression are not calibrated to the natural event prevalence, and the isotonic evaluation protocol is currently ambiguous.",
+            "text_only": false
+          },
+          {
+            "request": "Repeat the regression-risk analysis excluding the reference-budget rows and define regressions against the uncompressed output; provide per-dataset and pooled results with grouped bootstrap confidence intervals.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "Reference rows are deterministically negative and budget features are mechanically related to the outcome, potentially inflating ranking performance.",
+            "text_only": false
+          },
+          {
+            "request": "Compute the same evidence-overlap or answer-evidence recall proxy for BM25, head truncation, and random retention, with paired uncertainty.",
+            "category": "new_analysis",
+            "priority": "medium",
+            "targets": [
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The proposed explanation that content selection drives quality cannot be evaluated when the explanatory measurement is reported for only one method.",
+            "text_only": false
+          },
+          {
+            "request": "Evaluate at least two input caps or prompt-overhead configurations and one compressor with nontrivial requested-versus-realized length deviation.",
+            "category": "new_experiment",
+            "priority": "high",
+            "targets": [
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The central distinction is only scientifically consequential if it persists beyond one short context window and a control whose pre-wrap ratio matches the nominal ratio by construction.",
+            "text_only": false
+          },
+          {
+            "request": "Repeat random retention across multiple seeds and report uncertainty for EM, F1, visible tokens, and comparisons with head truncation.",
+            "category": "new_experiment",
+            "priority": "medium",
+            "targets": [
+              "experiments"
+            ],
+            "rationale": "A single stochastic realization cannot support conclusions about the relative quality profile of random retention.",
+            "text_only": false
+          }
+        ],
+        "recommendations": {
+          "schema_version": "ara.review_recommendations.v1",
+          "conference": {
+            "seven_point": {
+              "decision": "reject",
+              "label": "Reject",
+              "confidence": "high",
+              "rationale": "The paper is clear and responsibly scoped, but the central contribution is currently an experimental-reporting recommendation rather than a sufficiently novel or broadly validated research result. The exactness of the central visible-token measurement is unverified, the main experiment is narrow, and the regression analysis has serious reference-label, confounding, and calibration concerns. These issues require new analyses and experiments rather than camera-ready clarification.",
+              "source": "merged_conservative"
+            }
+          },
+          "journal": {
+            "decision": "major_revision",
+            "label": "Major Revision",
+            "confidence": "medium",
+            "rationale": "A focused measurement note could become publishable if it validates exact final-input accounting, demonstrates the issue across caps and nontrivial compressors, repairs the risk and calibration analyses, and strengthens reproducibility. The BM25 diagnostic and saturation results provide a useful foundation, but substantial scientific work is still required.",
+            "source": "merged_conservative"
+          }
+        },
+        "publishability_summary": {
+          "text_ready": true,
+          "scientific_ready": false,
+          "blocking_reason": "The central measurement is not validated as exact, and the evidence is too narrow and confounded to establish a significant general measurement contribution."
+        },
+        "score_uplift_strategy": {
+          "plateau_mode": true,
+          "target_score": 7.0,
+          "current_overall": 4.0,
+          "blocker_types": [
+            "inferential_incoherence",
+            "missing_baseline",
+            "scope_external_validity",
+            "implementation_ambiguity",
+            "overclaim"
+          ],
+          "priority_ladder": [
+            {
+              "blocker_type": "inferential_incoherence",
+              "title": "Lock down the inferential unit before adding breadth",
+              "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+            },
+            {
+              "blocker_type": "missing_baseline",
+              "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+              "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+            },
+            {
+              "blocker_type": "scope_external_validity",
+              "title": "Use one compact scope extension when narrowness remains the blocker",
+              "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+            },
+            {
+              "blocker_type": "implementation_ambiguity",
+              "title": "Make the protocol auditable",
+              "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+            },
+            {
+              "blocker_type": "overclaim",
+              "title": "Downgrade unsupported positives instead of defending them",
+              "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+            }
+          ],
+          "claim_policy": [
+            "Do not turn borderline or post-hoc positive effects into headline claims.",
+            "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+            "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+            "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+            "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+          ],
+          "task_blueprint": [
+            "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+            "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+            "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+          ],
+          "preferred_scientific_categories": [
+            "new_analysis",
+            "missing_baseline",
+            "new_data_or_model",
+            "new_experiment",
+            "new_figure"
+          ]
+        }
+      }
+    },
+    {
+      "round": 4,
+      "scores": {
+        "clarity": 7,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 4,
+        "overall": 4
+      },
+      "target_self_review_scores": {
+        "clarity": 7,
+        "soundness": 5,
+        "significance": 4,
+        "novelty": 4,
+        "overall": 4
+      },
+      "accepted": false,
+      "evaluation_only": true,
+      "changes_made": false,
+      "action_plan": {
+        "text_edit_requests": [
+          {
+            "request": "Define the BM25 scoring implementation, sentence selection and ordering, evidence-overlap proxy, and all preprocessing choices; compute overlap recall for the non-BM25 controls if the proxy permits it.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The strongest content-selection finding cannot currently be reproduced or mechanistically interpreted.",
+            "text_only": true
+          },
+          {
+            "request": "Shorten the repeated numerical summaries and recast the risk analysis as secondary to the exact token-accounting audit.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The manuscript currently gives disproportionate prominence to a confounded exploratory analysis whose conditioned improvement is modest.",
+            "text_only": true
+          },
+          {
+            "request": "Add a direct comparison table showing which cited prompt-compression papers report requested budgets, realized tokenizer lengths, final post-template lengths, and truncation behavior.",
+            "category": "related_work",
+            "priority": "low",
+            "targets": [
+              "related_work"
+            ],
+            "rationale": "This would make the novelty and practical gap in existing reporting conventions concrete rather than asserted.",
+            "text_only": true
+          }
+        ],
+        "main_tex_requests": [
+          {
+            "request": "Shorten the repeated numerical summaries and recast the risk analysis as secondary to the exact token-accounting audit.",
+            "category": "title_abstract_scope",
+            "priority": "medium",
+            "targets": [
+              "introduction",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "The manuscript currently gives disproportionate prominence to a confounded exploratory analysis whose conditioned improvement is modest.",
+            "text_only": true
+          }
+        ],
+        "scientific_gap_requests": [
+          {
+            "request": "Add grouped bootstrap confidence intervals and paired tests for the condition-only versus condition-plus-visible risk models, and report results separately for each held-out dataset.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "The claimed incremental signal is small and may not be statistically or operationally meaningful; pooled metrics across only two transfer directions conceal heterogeneity.",
+            "text_only": false
+          },
+          {
+            "request": "Instrument the exact final FLAN-T5 input and compare exact context-token visibility with the current component-wise estimate on every example.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The paper's central contribution is accurate token accounting, but separate tokenization of prompt components may disagree with tokenization of their concatenation and may mishandle special tokens or truncation boundaries.",
+            "text_only": false
+          },
+          {
+            "request": "Rework probability calibration using a protocol that reserves calibration data within each training fold and accounts for the altered prior induced by balanced class weights.",
+            "category": "new_analysis",
+            "priority": "high",
+            "targets": [
+              "method",
+              "experiments"
+            ],
+            "rationale": "The current severe miscalibration is partly expected from balanced class weighting, while the reported isotonic result may be optimistic without strictly held-out calibration.",
+            "text_only": false
+          },
+          {
+            "request": "Report achieved-budget distributions, maximum and upper-quantile budget errors for BM25, and stratify quality by budget-adherence error.",
+            "category": "new_analysis",
+            "priority": "medium",
+            "targets": [
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "Rare budget deviations are materially larger than the mean error and weaken the claim that the diagnostic is uniformly matched-budget.",
+            "text_only": false
+          },
+          {
+            "request": "Evaluate at least one additional reader/tokenizer or context-window cap and one compressor whose realized output length does not track the requested budget by construction.",
+            "category": "new_data_or_model",
+            "priority": "high",
+            "targets": [
+              "experiments",
+              "discussion",
+              "conclusion"
+            ],
+            "rationale": "A broader methodological recommendation is not supported by one capped FLAN-T5 pipeline dominated by head truncation, where nominal and pre-wrap ratios are nearly identical.",
+            "text_only": false
+          },
+          {
+            "request": "Repeat random sentence retention over multiple fixed seeds and report paired confidence intervals for random, head, and BM25 comparisons.",
+            "category": "new_experiment",
+            "priority": "medium",
+            "targets": [
+              "experiments"
+            ],
+            "rationale": "A single stochastic selection run does not separate method behavior from seed-specific sentence choices.",
+            "text_only": false
+          },
+          {
+            "request": "Either document hardware, precision, synchronization, warm-up, repeated timing, and latency dispersion or remove latency comparisons from the main claims.",
+            "category": "method_clarification",
+            "priority": "medium",
+            "targets": [
+              "method",
+              "experiments",
+              "discussion"
+            ],
+            "rationale": "Unsynchronized or single-run GPU timings can be misleading, and the reported differences are extremely small.",
+            "text_only": false
+          }
+        ],
+        "recommendations": {
+          "schema_version": "ara.review_recommendations.v1",
+          "conference": {
+            "seven_point": {
+              "decision": "reject",
+              "label": "Reject",
+              "confidence": "high",
+              "rationale": "The paper is careful and potentially useful as an artifact note, but its novelty and empirical breadth are below the threshold of a selective NeurIPS, ICML, or ACL main conference. More importantly, the central reader-visible measurement is only an unvalidated component-wise estimate, and the regression-risk evidence becomes modest after controlling for condition structure. These issues require substantive new analysis and experiments rather than editorial revision.",
+              "source": "merged_conservative"
+            }
+          },
+          "journal": {
+            "decision": "major_revision",
+            "label": "Major Revision",
+            "confidence": "medium",
+            "rationale": "The core accounting distinction is sensible and could support a useful reproducibility or evaluation-methodology article. Publication would require exact validation of the token measurement, stronger uncertainty and calibration protocols, replicated stochastic controls, and robustness across at least one additional pipeline or genuinely noncompliant compressor. These repairs remain compatible with the same central paper but are scientifically substantial.",
+            "source": "merged_conservative"
+          }
+        },
+        "publishability_summary": {
+          "text_ready": true,
+          "scientific_ready": false,
+          "blocking_reason": "The central reader-visible token measure is not validated against actual model inputs, and the broader usefulness of the measurement is supported only by a narrow, confounded single-reader audit."
+        },
+        "score_uplift_strategy": {
+          "plateau_mode": true,
+          "target_score": 7.0,
+          "current_overall": 4.0,
+          "blocker_types": [
+            "inferential_incoherence",
+            "missing_baseline",
+            "scope_external_validity",
+            "implementation_ambiguity",
+            "overclaim"
+          ],
+          "priority_ladder": [
+            {
+              "blocker_type": "inferential_incoherence",
+              "title": "Lock down the inferential unit before adding breadth",
+              "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+            },
+            {
+              "blocker_type": "missing_baseline",
+              "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+              "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+            },
+            {
+              "blocker_type": "scope_external_validity",
+              "title": "Use one compact scope extension when narrowness remains the blocker",
+              "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+            },
+            {
+              "blocker_type": "implementation_ambiguity",
+              "title": "Make the protocol auditable",
+              "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+            },
+            {
+              "blocker_type": "overclaim",
+              "title": "Downgrade unsupported positives instead of defending them",
+              "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+            }
+          ],
+          "claim_policy": [
+            "Do not turn borderline or post-hoc positive effects into headline claims.",
+            "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+            "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+            "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+            "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+          ],
+          "task_blueprint": [
+            "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+            "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+            "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+          ],
+          "preferred_scientific_categories": [
+            "new_analysis",
+            "missing_baseline",
+            "new_data_or_model",
+            "new_experiment",
+            "new_figure"
+          ]
+        }
+      }
+    }
+  ]
+}

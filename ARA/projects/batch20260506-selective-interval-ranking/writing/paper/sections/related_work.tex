@@ -1,0 +1,91 @@
+\section{Related Work}
+
+Selective prediction originates in decision-theoretic formulations that
+permit a classifier to reject observations when the expected cost of
+prediction exceeds the cost of abstention. \citet{chow1970optimum}
+characterized the optimal reject rule under known posterior probabilities,
+establishing the confidence-threshold structure that underlies modern
+selective classifiers. \citet{herbei2006classification} studied
+classification with a reject option from a statistical learning perspective,
+while \citet{elyaniv2010foundations} formalized selective risk, coverage, and
+the risk--coverage trade-off. Deep-learning approaches have operationalized
+these ideas through post hoc confidence thresholding
+\citep{geifman2017selective} and jointly trained selection mechanisms
+\citep{geifman2019selectivenet}. Closely related set-valued methods replace
+abstention with prediction sets, including least-ambiguous classifiers
+\citep{sadinle2019least}. Risk-controlling prediction sets and
+learn-then-test calibration further connect selective prediction to
+finite-sample statistical guarantees
+\citep{bates2021distributionfree,angelopoulos2021learn}. Across these
+traditions, guarantees for a fixed rule do not automatically remain valid
+when the confidence threshold is chosen adaptively from the same calibration
+observations.
+
+For a fixed accepted set, selective error estimation reduces to one-sided
+inference for a binomial proportion, whose discreteness is especially
+consequential at small sample sizes and near the boundary.
+\citet{wilson1927probable} derived the score interval now known as the Wilson
+interval, whereas \citet{clopper1934confidence} obtained an exact interval by
+inverting binomial tests. \citet{jeffreys1946invariant} motivated the beta
+posterior associated with the Jeffreys interval, providing a Bayesian
+construction with favorable frequentist behavior but without uniform exact
+coverage. Comparative analyses by \citet{brown2001interval} and
+\citet{brown2002confidence} document the erratic coverage of conventional
+intervals, while \citet{agresti1998approximate} illustrates how adjusted
+approximations can improve finite-sample performance. Bootstrap inference,
+beginning with \citet{efron1979bootstrap}, offers percentile and basic
+constructions that can degenerate when every observed Bernoulli outcome lies
+at the same boundary. Bias-corrected and accelerated procedures
+\citep{efron1987better,diciccio1996bootstrap} and smoothing methods
+\citep{hall1988theoretical} address higher-order and lattice effects, although
+bootstrap confidence claims can remain questionable in irregular regimes
+\citep{brown2001interval}. The present audit differs from a broad asymptotic
+comparison: it locks seven executable one-sided endpoints to manuscript
+equations, evaluates all accepted counts through 250 by exact binomial
+summation over a declared rare-risk interval, and separates an enumerated
+BCa law from finite-resample seed randomness. The earlier 36-row manifest is
+retained only as a 12-cell lineage check because its scenario labels do not
+change the fixed-binomial law.
+
+Adaptive threshold selection introduces a distinct multiplicity problem
+because each candidate threshold defines a nested but data-dependent accepted
+set. Exact binomial procedures provide confidence statements for an
+individually specified Bernoulli risk \citep{cai2005onesided}, yet repeatedly
+inspecting such statements over a threshold grid can inflate the probability
+of selecting an invalid rule. Learn-then-test methods explicitly treat
+candidate predictors as a family of hypotheses and thereby connect
+calibration to simultaneous error control \citep{angelopoulos2021learn}.
+Classical Bonferroni control and the step-down refinement of
+\citet{holm1979multiple} convert marginal tests into familywise guarantees
+under arbitrary dependence, whereas sample splitting avoids reuse of the
+observations that determine the selected threshold. Relative to
+learn-then-test, our technical increment is narrow: we instantiate the strict
+composite null \(R(t)>r\) with an exact conditional binomial test, prove the
+empty-count and deployed-threshold implications, and establish the paired
+utility consequence of Holm's classical rejection-set inclusion for nested
+thresholds. We do not claim Holm itself as novel.
+
+A fixed sequence is another classical gatekeeping construction: hypotheses
+are tested in a prespecified order at the full level, and testing stops at the
+first non-rejection. Strong familywise control follows under arbitrary
+dependence and does not require the truth values to be monotone in that
+order. Power, however, depends on placing an informative and rejectable
+hypothesis early. We include the natural high-to-low confidence order as a
+direct comparator and a data-guided order learned on an independent pilot
+half. Proposition~\ref{prop:fixed-sequence-family} covers both by conditioning
+on any pilot information used to freeze the order before validation, and the
+experiment measures the resulting ordering benefit and half-sample cost. This
+comparison narrows the claim about Holm to a robust default for the fixed
+family studied here, rather than superiority over every prespecified ordered
+strategy.
+
+Our adaptive experiments compare these principles with uncorrected pointwise
+selection under a strict-null independent-score mechanism and three
+known-risk utility mechanisms, calibration sizes \(50\) and
+\(250\), \(21\) candidate thresholds, three risk targets, two significance
+levels, and \(50{,}000\) paired trials per scenario--size cell. The
+accompanying scope audit uses the Stanford Sentiment Treebank
+\citep{socher2013sst}, whose binary sentiment task was incorporated into GLUE
+by \citet{wang2019glue}. Because that audit contains one dataset/model cluster
+and only one rank family among its three score constructions, it remains
+illustrative and is excluded from general empirical claims.

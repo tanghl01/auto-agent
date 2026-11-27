@@ -1,0 +1,94 @@
+{
+  "project": "batch20260506-compression-density-effects",
+  "best_score": 5.0,
+  "accepted": false,
+  "target_self_review_score": 7.0,
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is careful and potentially useful as an artifact note, but its novelty and empirical breadth are below the threshold of a selective NeurIPS, ICML, or ACL main conference. More importantly, the central reader-visible measurement is only an unvalidated component-wise estimate, and the regression-risk evidence becomes modest after controlling for condition structure. These issues require substantive new analysis and experiments rather than editorial revision.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The core accounting distinction is sensible and could support a useful reproducibility or evaluation-methodology article. Publication would require exact validation of the token measurement, stronger uncertainty and calibration protocols, replicated stochastic controls, and robustness across at least one additional pipeline or genuinely noncompliant compressor. These repairs remain compatible with the same central paper but are scientifically substantial.",
+      "source": "merged_conservative"
+    }
+  },
+  "scientific_gap_count": 6,
+  "scientific_gap_requests": [
+    {
+      "request": "Compute reader-visible context tokens exactly from the actual serialized and truncated reader input, including special tokens and tokenizer boundary effects, and compare these values with the current component-wise estimate.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's central measurement is currently an estimate whose accuracy is neither guaranteed nor validated.",
+      "text_only": false
+    },
+    {
+      "request": "Repair the probability-calibration evaluation by accounting for class weighting, using strictly separated calibration and test folds, and reporting prevalence, prevalence-only Brier score, Brier skill, reliability plots, and uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Raw probabilities from balanced logistic regression are not calibrated to the natural event prevalence, and the isotonic evaluation protocol is currently ambiguous.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the regression-risk analysis excluding the reference-budget rows and define regressions against the uncompressed output; provide per-dataset and pooled results with grouped bootstrap confidence intervals.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Reference rows are deterministically negative and budget features are mechanically related to the outcome, potentially inflating ranking performance.",
+      "text_only": false
+    },
+    {
+      "request": "Compute the same evidence-overlap or answer-evidence recall proxy for BM25, head truncation, and random retention, with paired uncertainty.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The proposed explanation that content selection drives quality cannot be evaluated when the explanatory measurement is reported for only one method.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate at least two input caps or prompt-overhead configurations and one compressor with nontrivial requested-versus-realized length deviation.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The central distinction is only scientifically consequential if it persists beyond one short context window and a control whose pre-wrap ratio matches the nominal ratio by construction.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat random retention across multiple seeds and report uncertainty for EM, F1, visible tokens, and comparisons with head truncation.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A single stochastic realization cannot support conclusions about the relative quality profile of random retention.",
+      "text_only": false
+    }
+  ]
+}

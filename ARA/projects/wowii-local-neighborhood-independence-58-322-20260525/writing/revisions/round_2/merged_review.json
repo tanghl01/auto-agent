@@ -1,0 +1,166 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 8,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 6
+  },
+  "strengths": [
+    "The counterexample family is explicit, elementary, and convincingly analyzed: the clique Q gives sharp upper bounds for induced bipartite subgraphs and forests, while the K_{3,3} core supplies the required witnesses.",
+    "The computations of bip(G_k), forest(G_k), and the local-independence average are correct and sufficiently detailed; the threshold k >= 55 follows exactly from the displayed rational inequality.",
+    "The complement-local total-domination argument is concise and mathematically correct: a vertex missing both endpoints of an edge would force those endpoints to be adjacent in the complement.",
+    "The manuscript carefully limits the Lean claim to the concrete graph G_{55} and does not represent the infinite family as formally verified."
+  ],
+  "weaknesses": [
+    "The provenance and mathematical relevance of the complement-local version attributed to WOWII 322 are not established adequately. A readily available formal transcription states the condition on G rather than on its complement, while the manuscript repeatedly calls the complement version the original or source formulation without reproducing primary-source evidence.",
+    "The two principal results are only loosely connected, and the WOWII 322 component is an elementary implication whose novelty depends almost entirely on the disputed transcription. This makes the contribution thin for a selective combinatorics journal.",
+    "The related-work discussion is too generic and omits directly relevant modern work specifically on well-totally-dominated graphs; the description of a keyword search is not a substitute for a substantive comparison with known structural results.",
+    "The Lean artifact is described precisely, but the manuscript supplies no independently checkable account of whether the cited commit was rebuilt for review, whether all relevant definitions coincide extensionally with the prose definitions, or whether the certificate relies on computational reduction or auxiliary axioms outside the two-file placeholder scan.",
+    "There are minor presentation defects, including literal parentheses in place of mathematics in sections such as sharpness and related_work, for example '(5)', '(k>54)', and '(G)'."
+  ],
+  "section_feedback": {
+    "formalization": "The manuscript-to-declaration table and the limitation to G_{55} are good practices. Before publication, the supplement should be independently rebuilt from the pinned commit and the review record should report whether the declarations use only accepted Lean axioms. The authors should also explain the implementation of b, largestInducedForestSize, l_avg, and Nat.ceil sufficiently to rule out coercion or empty-set convention mismatches. Most importantly, a formal theorem for a complement-modified conjecture does not verify that this was the historical WOWII 322 statement.",
+    "introduction": "The introduction gives a clear account of the construction and appropriately disclaims global minimality and formalization of the full family. However, it should not describe the complement-local WOWII 322 statement as source-fixed without presenting decisive primary-source evidence. The introduction should distinguish three objects explicitly: the primary historical statement, later transcriptions, and the theorem actually proved here. If the complement condition cannot be authenticated, present the result as an independent companion observation rather than a resolution of WOWII 322.",
+    "preliminaries": "The definitions and construction are precise. It would improve readability to state immediately that Q is a clique and V(G_k) minus Q has exactly four vertices, as these are the two structural invariants used throughout. The counterexample proposition is correctly quantified. For the total-domination theorem, separate the stronger theorem actually proved from the historically scoped corollary: the useful hypotheses are the complement-local condition together with the existence of an edge and nonemptiness conditions sufficient for minimal total dominating sets.",
+    "proof": "The main counterexample proof is correct. The five-vertex witness induces a tree with edges c_1a_0, a_0b_1, a_1b_1, and a_2b_1; listing these edges would make the lower bound immediately verifiable. The six-vertex obstruction is complete, and the local-average calculation correctly treats all six core vertices. The rigidity proof is also correct, but the lemma claiming every minimal total dominating set has size two should make existence assumptions explicit: under the paper's connected order-at-least-five setting there is no issue, whereas the standalone stronger formulation should state that G has a total dominating set, or equivalently in this context at least one edge and no isolated vertices.",
+    "related_work": "The discussion is too broad for assessing novelty. Add direct engagement with the literature on well-totally-dominated graphs, especially results concerning total domination number two, and explain whether the edge-pair property or the resulting WTD criterion is already implicit there. Likewise, document the status search for WOWII 58 more reproducibly by identifying the exact versions of the problem list inspected. The current negative-search paragraph is commendably cautious but does not substantiate priority.",
+    "rigidity": "",
+    "sharpness": "The family-specific threshold is derived correctly, and the manuscript properly avoids claiming global minimality. The section should correct the malformed parenthesized mathematics and could state explicitly that the ratio is always below six because k+6 < k+18. No exhaustive search for smaller counterexamples is needed unless the authors wish to make a minimality claim.",
+    "wowii_formulations": ""
+  },
+  "required_changes": [
+    "Resolve the provenance of WOWII 322 using a quotation, scan, or precise page-level citation to the primary source. If the primary source places the local condition on G, remove claims that the complement-local theorem resolves WOWII 322 and reframe it as an independent variant.",
+    "Expand the related-work comparison with research specifically on well-totally-dominated graphs and total domination number two, and reassess the novelty of the complement-local criterion in that context.",
+    "Clarify the hypotheses of the standalone minimal-total-dominating-set lemma so that the stronger statement does not rely implicitly on the connected order-at-least-five context.",
+    "Provide an independently reproducible Lean artifact account, including an axiom report and a concise explanation that the formal definitions and coercions match the manuscript definitions.",
+    "Correct the malformed mathematical typography in related_work, sharpness, and wowii_formulations."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the current assertions about the 'original complement formulation' of WOWII 322 with a source-documented account, or remove the WOWII 322 resolution claim and label the theorem as a complement-local variant.",
+      "category": "theorem_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "preliminaries",
+        "rigidity",
+        "wowii_formulations"
+      ],
+      "rationale": "The theorem proved is sound, but its significance and claimed resolution status depend on whether the complement is genuinely present in the historical statement.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the total-domination result directly with the modern literature on well-totally-dominated graphs, particularly the case of total domination number two.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "rigidity"
+      ],
+      "rationale": "Without this comparison, the novelty of the companion theorem cannot be evaluated.",
+      "text_only": true
+    },
+    {
+      "request": "Restate the minimal-total-dominating-set lemma with explicit existence or non-isolation hypotheses, while retaining the current theorem as an immediate connected-graph corollary.",
+      "category": "theorem_scope",
+      "priority": "medium",
+      "targets": [
+        "rigidity"
+      ],
+      "rationale": "This makes the advertised stronger internal result logically self-contained outside the source theorem's connected setting.",
+      "text_only": true
+    },
+    {
+      "request": "Add a short formalization audit describing the definitions of the three graph parameters, the treatment of rational division and ceiling, and the output of Lean's axiom inspection for the exported declarations.",
+      "category": "formalization_artifact",
+      "priority": "medium",
+      "targets": [
+        "formalization"
+      ],
+      "rationale": "A successful build and a scan for placeholder tokens do not alone establish that the certificate has the claimed definitional correspondence or dependency profile.",
+      "text_only": false
+    },
+    {
+      "request": "List the four edges of the five-vertex induced-tree witness and correct occurrences where mathematical expressions are printed as literal parenthesized text.",
+      "category": "proof_exposition",
+      "priority": "low",
+      "targets": [
+        "proof",
+        "related_work",
+        "sharpness",
+        "wowii_formulations"
+      ],
+      "rationale": "These changes improve immediate verifiability and remove avoidable typesetting distractions.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "medium",
+        "rationale": "The central counterexample is correct and neat, but the contribution is modest for a selective venue, the second result is elementary, and its claimed connection to WOWII 322 rests on unresolved source provenance.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The mathematics of the counterexample family appears sound and potentially publishable as a short note. Substantial revision is needed to authenticate or retract the WOWII 322 attribution, establish novelty against the WTD literature, and strengthen verification of the formal artifact.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The main proof is sound, but the claimed resolution and novelty of the WOWII 322 component depend on an inadequately supported and apparently conflicting source transcription."
+  },
+  "review_metadata": {
+    "reviewer_role": "math",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 8,
+      "soundness": 8,
+      "significance": 5,
+      "novelty": 5,
+      "overall": 6
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "weak_reject",
+          "label": "Weak Reject",
+          "confidence": "medium",
+          "rationale": "The central counterexample is correct and neat, but the contribution is modest for a selective venue, the second result is elementary, and its claimed connection to WOWII 322 rests on unresolved source provenance.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "high",
+        "rationale": "The mathematics of the counterexample family appears sound and potentially publishable as a short note. Substantial revision is needed to authenticate or retract the WOWII 322 attribution, establish novelty against the WTD literature, and strengthen verification of the formal artifact.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

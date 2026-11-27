@@ -1,0 +1,43 @@
+{
+  "task": "Compact re-evaluation of selective metrics from stored prediction artifacts",
+  "selection_policy": {
+    "audited_dataset_filter": {
+      "benchmark_selected_15": true,
+      "completed_task04": true
+    },
+    "run_selection": "For each canonical dataset, pick the available run with the lowest validation calibrated-margin AURC from task_04 metrics."
+  },
+  "score_rules": {
+    "calibrated_margin": {
+      "definition": "Top-1 calibrated probability minus top-2 calibrated probability on stored temperature-scaled probabilities.",
+      "matched_coverage_tuning": "Threshold chosen on validation scores to target each requested coverage."
+    },
+    "calibrated_confidence": {
+      "definition": "Top-1 calibrated probability on stored temperature-scaled probabilities.",
+      "matched_coverage_tuning": "Threshold chosen on validation max-probability scores to target each requested coverage."
+    },
+    "split_conformal_singleton": {
+      "definition": "Split-conformal singleton acceptance using validation nonconformity 1 - p_true on calibrated validation probabilities.",
+      "matched_coverage_tuning": "qhat = ceil((n + 1) * target_coverage) validation quantile of nonconformity; accept a test example only when the induced conformal label set is a singleton.",
+      "aurc_proxy": "AURC is reported from a singleton-separation proxy curve based on calibrated top1-top2 gap because singleton acceptance is not nested across all conformal thresholds."
+    }
+  },
+  "target_coverages": [
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    0.95
+  ],
+  "uncertainty": {
+    "bootstrap_repetitions": 200,
+    "bootstrap_unit": "test examples only; validation thresholds are held fixed",
+    "paired_test": {
+      "method": "two-sided sign-flip permutation test on per-dataset deltas",
+      "repetitions": 5000
+    }
+  },
+  "tuning_budget": "No model retraining. Uses only stored calibrated validation/test probabilities and task_04 metrics when available for run selection.",
+  "binary_note": "On binary tasks, calibrated margin is a monotonic transform of calibrated max-probability, so ranking-based differences should collapse; this is marked explicitly in outputs.",
+  "dataset_count": 15
+}

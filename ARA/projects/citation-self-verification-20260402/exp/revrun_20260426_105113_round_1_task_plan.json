@@ -1,0 +1,83 @@
+{
+  "project_title": "Targeted Revision Remediation: Evidence-Aware Self-Verification for Fabricated Citations",
+  "research_question": "Does evidence-aware self-verification reduce fabricated citations more reliably than intrinsic self-checking or compute-matched evidence-only controls, and are the gains robust under transparent inferential reporting?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact audit and protocol lock-down",
+      "type": "setup",
+      "description": "Locate the existing benchmark, model outputs, retrieval artifacts, annotations, and evaluation logs; standardize them into a single manifest; and encode the exact metric definitions needed for the revision, including fabrication/support/confusion categories, lambda sensitivity inputs, and the split protocol used for any calibration or thresholding.",
+      "dependencies": [],
+      "inputs": [
+        "Local experiment artifacts, CSV/JSON/NPY/parquet outputs, logs, and any annotation files already present in the workspace"
+      ],
+      "outputs": [
+        "A normalized artifact manifest",
+        "A cleaned evaluation-ready dataset snapshot",
+        "A protocol note capturing metric definitions, split usage, and threshold calibration inputs"
+      ],
+      "success_criteria": "All required artifacts are discoverable and mapped to stable paths; the evaluation dataset can be loaded without manual intervention; metric and split definitions are explicit enough to reproduce downstream scoring.",
+      "estimated_compute": "minimal",
+      "code_hint": "Python script that recursively scans known experiment/output directories, validates file schemas, merges run metadata into one manifest, and writes a compact JSON index for downstream analysis."
+    },
+    {
+      "id": "task_02",
+      "name": "Control-baseline recomputation and inferential checks",
+      "type": "baseline",
+      "description": "Recompute the main evaluation for the proposed method alongside one stronger control baseline and one compute-matched evidence-only ablation, then quantify fabrication/support/unsupported-real outcomes with paired bootstrap confidence intervals and sensitivity to the lambda/threshold settings.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Normalized artifact manifest and evaluation snapshot from task_01",
+        "Existing method outputs and any baseline predictions or scores",
+        "If present, retrieved passages and bibliographic metadata"
+      ],
+      "outputs": [
+        "Per-regime metric tables",
+        "Pairwise bootstrap confidence intervals and p-values",
+        "Confusion breakdowns for fabricated, unsupported-but-real, and supported citations",
+        "Lambda/threshold sensitivity summaries"
+      ],
+      "success_criteria": "The script produces reproducible quantitative evidence directly comparing evidence-aware verification against at least one stronger control and one compute-matched ablation, with explicit uncertainty estimates and no missing metric categories.",
+      "estimated_compute": "low",
+      "code_hint": "Python script that loads stored predictions, computes triad-style citation outcomes per regime, performs paired bootstrap resampling by prompt or item, and writes a wide results table plus raw resample summaries."
+    },
+    {
+      "id": "task_03",
+      "name": "Final aggregation tables and figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired results into publication-ready tables and figures, including per-domain intervals, full confusion matrices, and a compact baseline comparison that distinguishes confirmatory from descriptive findings while tightening the paper claims around the repaired evidence.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Metric tables and bootstrap outputs from task_02",
+        "Benchmark metadata such as domain labels or prompt groups"
+      ],
+      "outputs": [
+        "Final summary table",
+        "Per-domain results table with intervals",
+        "One or more figures suitable for the paper",
+        "A machine-readable appendix table for claims and limitations"
+      ],
+      "success_criteria": "The outputs reconcile all key metrics into a single coherent presentation, include per-domain uncertainty, and make the main claim supportable at the narrower benchmark-conditional level required by the revision.",
+      "estimated_compute": "minimal",
+      "code_hint": "Python script that joins the metric outputs, formats LaTeX/CSV-ready tables, generates compact plots with intervals, and emits a claim-friendly summary for the manuscript."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local benchmark artifacts, stored model outputs, retrieval passages, bibliographic metadata, and annotation files in the workspace"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

@@ -1,0 +1,210 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript reports a negative result rather than obscuring it and repeatedly limits its conclusion to one ESOL threshold, split, schema, and retrieval protocol.",
+    "It recognizes that the success-query slice has no relevant documents and appropriately identifies the 56 failure queries as the only potentially informative retrieval slice.",
+    "The raw, structured, and compression-matched summary comparison is conceptually useful; the summary control is particularly important because it challenges the hypothesis that fielded structure, rather than compression, is beneficial.",
+    "The presentation is generally readable, and the direction of the principal structured-minus-raw differences is stated consistently in the main narrative.",
+    "The paper distinguishes thresholded low-solubility observations from genuine failed experiments, avoiding a stronger and misleading interpretation of ESOL.",
+    "The discussion acknowledges that similarity-based novelty and utility proxies do not establish chemical validity."
+  ],
+  "weaknesses": [
+    "The relevance criterion is not scientifically specified. The central predicate C(q,m) is described only as a protocol selector in unreproduced scripts. Without its definition, readers cannot determine what constitutes relevance, whether labels use test outcomes or descriptors unavailable at deployment, how many relevant records each query has, or whether MRR, NDCG, and recall measure a meaningful retrieval task.",
+    "The retrieval system is materially under-specified: the lexical scorer, semantic encoder, model versions, preprocessing, score normalization, tuned lambda, selected K, validation objective, random seeds, and context limits are absent. Saying these are fixed by the protocol does not make the paper reproducible.",
+    "The structured transformation is also insufficiently specified. No complete mapping rules, examples, archive statistics, placeholder rates, field lengths, or evidence that the summary condition is genuinely length matched are reported. Consequently, the intervention cannot be replicated or interpreted.",
+    "The comparison is asymmetric because only low-solubility records are transformed while high-solubility records remain raw. This may make archive representation itself a near-direct label cue and confounds field structure with class-conditional distribution shift.",
+    "The success slice is not merely statistically degenerate; it reveals that the task definition evaluates retrieval only for low-solubility queries. Reporting all-query metrics and hypothesis tests on 112 queries is therefore unnecessary and potentially misleading, even if labeled descriptive.",
+    "The failure-slice confidence interval is reported without specifying its estimator or bootstrap procedure, and the manuscript promises paired sign and permutation tests but does not report the failure-slice p-values or tie counts. The available evidence shows many ties, which should be explicit.",
+    "The generation experiment is not reproducible: no generator model, version, decoding parameters, prompts, number of samples, random seeds, retrieved K, or per-query aggregation procedure is given.",
+    "The novelty and utility proxies lack validation. Utility is only an embedding-similarity contrast between high- and low-solubility training records, which may largely measure resemblance to the threshold label rather than whether a hypothesis is useful, correct, actionable, or chemically plausible.",
+    "The downstream comparison reports pooled hypothesis counts and means even though conditions generate different numbers of hypotheses. This creates unit-of-analysis and weighting ambiguities, and no paired uncertainty analysis is presented despite the method claiming failure-slice inference.",
+    "The mechanism claim about loss of lexical cues is speculative. No token-overlap, descriptor-retention, exact-match, or controlled retrieval-component analysis directly demonstrates the proposed mechanism.",
+    "The same-dataset top-5 rate is uninformative in a benchmark whose archive and queries all come from ESOL. It cannot support claims about dataset bias or lexical regularity.",
+    "Only one deterministic split and threshold are evaluated. With 56 informative queries and no alternative seeds, scaffold splits, thresholds, or external molecular dataset, robustness and significance for a top-tier venue are limited.",
+    "The paper omits a stronger hybrid representation that retains raw text while adding fields, despite its own discussion identifying this as the natural design. The evidence packet also mentions a hybrid proxy that is not clearly defined or incorporated into the manuscript.",
+    "Several internal descriptions are inconsistent or ambiguous: the abstract calls the all-query interval descriptive but foregrounds it; the experiments refer to a sign test without reporting its result; and the evidence artifacts use a misleading raw_vs_structured label for values interpreted as structured-minus-raw.",
+    "The contribution is currently closer to an audit of one inadequately documented protocol than a broadly informative result about schema-aware retrieval."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is commendably cautious about treating low solubility as operational rather than experimental failure. However, the scientific retrieval task is never motivated precisely: it remains unclear why the unspecified C(q,m) relation identifies records useful for hypothesis generation. State the deployment scenario, information available in a query, definition of a useful analogue, and reason that binary threshold agreement plus C should represent relevance. The three contributions currently overstate reproducibility because the fixed protocol is not actually described. The headline numbers are repeated at length and could be replaced with a concise statement of the research question and evaluation validity requirements.",
+    "related_work": "The coverage is broad but shallow and misses the most relevant work on molecular similarity search, chemical information retrieval, scaffold-aware evaluation, molecular representation learning, nearest-neighbor baselines using fingerprints, and retrieval for molecular-property prediction or explanation. DPR, REALM, and generic provenance systems do not provide the strongest comparison frame for an ESOL retrieval experiment. The paper should explain how its relevance judgments and text representations compare with chemistry-native similarity measures such as molecular fingerprints and descriptor-based retrieval. It should also distinguish negative-result archives from ordinary binary thresholding more sharply.",
+    "preliminaries": "The method/setup is not sufficiently defined for review or reproduction. Give an explicit formula or algorithm for C(q,m), report relevance-set sizes, and state whether test logS or the derived side label is included in queries. Fully specify the raw record serialization, seven-field transformation, summary algorithm, tokenization, placeholder policy, and length distributions. Provide the exact lexical and semantic scorers, encoder and checkpoint, normalization, lambda, K, validation search space and objective, generator, prompt, decoding parameters, seeds, and software versions. Explain why high-solubility records are not transformed and analyze the resulting class-conditional representation cue. The statement that test leakage is prevented 'by construction' is unsupported until the query construction and tuning process are disclosed.",
+    "proof": "There is no theorem or proof, so this category is not applicable in the conventional sense. The empirical analogue of the central proof is nevertheless incomplete: the paper has not established that its relevance criterion measures useful retrieval, that the observed effect is attributable to schema structure, or that downstream proxies measure hypothesis quality. The negative numerical comparison itself appears plausible, but its interpretation requires the missing definitions, controlled comparisons, and paired analyses.",
+    "formalization": "The notation gives the appearance of precision while leaving decisive objects opaque. C(q,m), Lex, Sem, their normalization, the reference set R, and the similarity function are not operationally defined. M+ and M- encode the same thresholded outcome used to define the task, raising a circularity concern for utility. Define every set and function algorithmically, state the aggregation unit for multiple hypotheses, and distinguish estimands for the 56-query failure slice from descriptive full-set quantities. The delta naming in artifacts should be corrected so raw-minus-structured and structured-minus-raw cannot be confused.",
+    "sharpness": "The manuscript is appropriately cautious about generalization, but some residual claims remain sharper than the evidence. The compression control shows that this structured serialization performs worse; it does not show that schema boundaries suppress lexical cues or that compression explains 'much' of the gap without direct analysis. The same-dataset audit is tautological for a single-dataset archive. The title is defensible only if 'schema-aware retrieval' is not read as a general method; naming the specific hybrid retriever or representation would improve precision. A useful paper could emerge as a transparent protocol audit, but it needs a valid, explicit relevance task and substantially stronger robustness evidence."
+  },
+  "required_changes": [
+    "Define and justify C(q,m) completely, disclose all query features, and demonstrate that relevance does not use unavailable or leaked test information.",
+    "Make the retrieval and generation pipelines reproducible by reporting models, checkpoints, preprocessing, serialization, hyperparameters, validation selection, prompts, decoding, seeds, and aggregation rules.",
+    "Provide complete structured and summary construction procedures, representative examples, token-length distributions, placeholder rates, and field-retention statistics.",
+    "Restrict confirmatory retrieval reporting to the 56 non-degenerate queries; report paired effect sizes, confidence intervals, permutation and sign-test results, tie counts, and the exact resampling procedures on that slice.",
+    "Reanalyze downstream outputs at the query level with paired uncertainty, equalized sampling or clearly justified weighting, and separate failure-slice results. Remove inferential language if these analyses are not performed.",
+    "Add chemistry-native retrieval baselines, including fingerprint and molecular-descriptor similarity, to establish whether the textual retrieval task is meaningful.",
+    "Add a raw-plus-structured hybrid baseline and symmetric transformations of both outcome classes to separate schema effects from information deletion and class-conditional formatting.",
+    "Evaluate robustness across multiple split seeds and thresholds, preferably including scaffold-aware splits or an additional molecular-property dataset.",
+    "Replace speculative mechanism claims with direct analyses of lexical overlap, descriptor retention, field ablations under consistent metrics, and lexical-versus-semantic retrieval contributions.",
+    "Clarify and validate novelty and utility proxies against expert judgments or an independently motivated downstream task; otherwise frame all generation results strictly as unvalidated diagnostics.",
+    "Correct metric-direction labels and reconcile discrepancies between manuscript terminology and evidence artifacts.",
+    "Remove or substantially reinterpret the same-dataset bias analysis, which is tautological when every record comes from ESOL."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the opaque C(q,m) reference with a complete algorithm, examples of relevant and non-relevant pairs, relevance-set cardinality statistics, and an explicit leakage analysis.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The validity of every retrieval metric depends on this predicate; without it, the central experiment cannot be evaluated.",
+      "text_only": false
+    },
+    {
+      "request": "Report the full retrieval and generation implementation, including model/checkpoint identities, preprocessing, hyperparameters, validation protocol, prompts, decoding settings, and random seeds.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is not sufficient to reproduce either the rankings or the generated hypotheses.",
+      "text_only": true
+    },
+    {
+      "request": "Add molecular-fingerprint and descriptor-based nearest-neighbor baselines evaluated using the same relevance definition.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Chemistry-native baselines are necessary to determine whether text retrieval is competitive or scientifically meaningful on ESOL.",
+      "text_only": false
+    },
+    {
+      "request": "Add raw-plus-schema and symmetric all-record schema controls.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These controls separate field structure from information deletion and from the class-conditional formatting cue created by rewriting only low-solubility records.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate the principal retrieval comparison across multiple random and scaffold-aware splits, alternative thresholds, and preferably a second molecular dataset.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A result based on one split and 56 informative queries is too fragile to support a top-tier empirical contribution.",
+      "text_only": false
+    },
+    {
+      "request": "Report all paired statistics exclusively on the informative failure slice, including estimator definitions, tie counts, multiplicity handling, and per-query distributions.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The all-query tests mix informative observations with 56 structurally zero queries and should not be the main statistical evidence.",
+      "text_only": false
+    },
+    {
+      "request": "Conduct query-level paired analyses of novelty and utility with controlled numbers of generations per query, and report failure-slice results separately.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Pooled means with unequal hypothesis counts do not identify whether structured retrieval changes per-query generation quality.",
+      "text_only": false
+    },
+    {
+      "request": "Validate the novelty and utility proxies using blinded expert ratings or an independently justified predictive or experimental criterion.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Similarity to outcome-partitioned training records is not established as a measure of chemical novelty or practical utility.",
+      "text_only": false
+    },
+    {
+      "request": "Add direct lexical-retention and retrieval-component analyses rather than inferring a lexical mechanism from aggregate performance.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The proposed mechanism is plausible but not demonstrated by the current ablations or tautological same-dataset statistics.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the abstract and conclusion around an inadequately generalizable case study and remove emphasis on all-query significance tests.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The informative estimand contains only 56 failure queries, while the generation conclusions rely on unvalidated proxies.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work to cover chemical similarity search, molecular fingerprints and descriptors, scaffold-aware evaluation, and molecular retrieval-augmented systems.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current generic RAG and provenance framing omits the most relevant domain methods and evaluation concerns.",
+      "text_only": true
+    },
+    {
+      "request": "Provide examples and quantitative diagnostics for raw, structured, and summarized records, including token distributions and missing-field rates.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Readers need to see what information was retained or removed and whether the claimed length matching actually holds.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The paper is candid and potentially useful as a negative-result case study, but its central relevance function, retrieval implementation, schema construction, and generation protocol are not sufficiently specified. The downstream proxies are unvalidated, the comparison is confounded by class-conditional rewriting, and robustness is limited to one split with 56 informative queries. These are scientific and reproducibility blockers rather than presentation issues."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "A publishable protocol-audit paper may be possible, but repair requires a new experimental cycle: explicit and validated relevance judgments, chemistry-native and hybrid baselines, symmetric controls, multiple splits, complete reproducibility details, and properly paired downstream evaluation. These changes are too substantial for ordinary revision."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central retrieval task and pipeline are not reproducibly defined, and the single-split evidence with unvalidated generation proxies cannot support the claimed scientific interpretation."
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "project_title": "Targeted Revision Remediation for Regularized Classwise Temperature Scaling",
+  "research_question": "Can regularized classwise temperature scaling improve multiclass selective classification on public tabular benchmarks, and are any gains robust to calibration size, class imbalance, and statistical uncertainty?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact audit and result inventory",
+      "type": "setup",
+      "description": "Locate existing local experiment artifacts, manifests, per-unit scores, and exclusion logs; reconstruct the retained evaluation set and method coverage; produce a machine-readable inventory of what can be re-analysed without rerunning training.",
+      "dependencies": [],
+      "inputs": [
+        "Local experiment directories, CSV/JSON/NPY/parquet outputs, logs, and paper tables already present in the workspace"
+      ],
+      "outputs": [
+        "Artifact inventory JSON/CSV",
+        "Retained-unit manifest",
+        "Exclusion summary by dataset/method/reason"
+      ],
+      "success_criteria": "All existing reusable result files are identified, the retained 19-unit subset is reproducibly enumerated, and missing methods/units are explicitly flagged for later analysis.",
+      "estimated_compute": "minimal",
+      "code_hint": "Walk the workspace, parse filenames and manifests, read tables into pandas, normalize unit identifiers, and emit an inventory plus exclusion counts grouped by dataset/model/method."
+    },
+    {
+      "id": "task_02",
+      "name": "Robustness and baseline re-analysis",
+      "type": "analysis",
+      "description": "Recompute the paper's key comparisons from stored outputs with paired uncertainty estimates, including full method tables, bootstrap confidence intervals, paired nonparametric tests, and a calibration-size sensitivity analysis using subsampled calibration splits where the stored artifacts permit it.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Retained-unit score tables from existing artifacts",
+        "Calibration-set size metadata or per-example calibration predictions if available",
+        "Method outputs for raw, global temperature scaling, classwise/shrinkage CTS, vector scaling, and any other already-computed baselines"
+      ],
+      "outputs": [
+        "Per-method summary table with mean/std/CI",
+        "Paired comparison table with Wilcoxon p-values and bootstrap deltas",
+        "Calibration-size sensitivity table/plot",
+        "Updated exclusion-aware notes on which claims remain descriptive vs confirmatory"
+      ],
+      "success_criteria": "The main claims are supported or downgraded using explicit uncertainty quantification, calibration-size trends are quantified, and all available methods are compared on the same retained units.",
+      "estimated_compute": "low",
+      "code_hint": "Load stored per-unit results, compute AURC/NLL deltas versus raw and GTS, bootstrap across units and/or test examples, run paired Wilcoxon tests, and if calibration subsets exist, stratify by n_cal and per-class counts to trace CTS/GTS sensitivity."
+    },
+    {
+      "id": "task_03",
+      "name": "Final tables and figure assembly",
+      "type": "analysis",
+      "description": "Aggregate the re-analysis into publication-ready tables and figures: full method comparison, exclusion audit table, calibration-size sensitivity plot, and a concise summary of which findings are robust versus descriptive.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Task 02 summary tables and statistical outputs",
+        "Task 01 exclusion inventory"
+      ],
+      "outputs": [
+        "Final LaTeX/CSV tables",
+        "Figure files for the paper",
+        "Short machine-readable summary of revised claims"
+      ],
+      "success_criteria": "The paper-ready outputs contain the full method set, uncertainty intervals, exclusion accounting, and a clear separation of robust and descriptive results.",
+      "estimated_compute": "minimal",
+      "code_hint": "Format summary tables, generate a compact comparison plot and sensitivity plot with matplotlib/seaborn, and export CSV/PNG/PDF assets for direct insertion into the revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts, logs, manifests, and paper tables in the workspace; no new external dataset download required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

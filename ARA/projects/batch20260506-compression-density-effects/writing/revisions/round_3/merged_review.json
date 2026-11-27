@@ -1,0 +1,229 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 2,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 2
+  },
+  "strengths": [
+    "The manuscript identifies a legitimate measurement problem: a requested compression ratio need not equal the token exposure ultimately presented to the reader.",
+    "The proposed pairing of compressed conditions with an uncompressed control is appropriate for removing stable example difficulty from the outcome.",
+    "Grouping all variants of a base example within one cross-validation fold and proposing base-example-clustered uncertainty estimation are sound design choices.",
+    "The paper is unusually candid that the designated downstream analysis failed and generally avoids interpreting missing estimates as null effects.",
+    "Requiring materialized reader rows, post-assembly token accounting, and a prompt-survival audit is a useful reproducibility principle."
+  ],
+  "weaknesses": [
+    "The central scientific question is not answered. No eligible predictive comparison, uncertainty interval, calibration result, or compressor comparison is reported for the claimed target execution, so this is presently an unexecuted protocol rather than a completed empirical paper.",
+    "The blanket claim that the record contains zero inferential outputs conflicts with the supplied evidence packet. Other listed lineages report, for example, an exact-minus-nominal AUROC difference of -0.1265 with a confidence interval of [-0.1883, -0.0651], a log-loss difference of 0.00844, repeated grouped-split results, and an older 8,000-row analysis. The manuscript must distinguish 'no valid result in the designated prompt-corrected lineage' from 'no result exists' and justify why each existing result is ineligible.",
+    "The evidence packet also reports materialized per-example predictions, exact-visibility artifacts, and a template-survival audit in other tasks, while the paper repeatedly states that such inputs were absent. Without an explicit lineage crosswalk, artifact hashes, eligibility decisions, and exclusion accounting, the provenance argument is not auditable.",
+    "The realized-retention estimand is ambiguous. The equations divide total final-prompt token counts, but the prose repeatedly interprets the result as retained evidence. Fixed instructions, question tokens, separators, chat templates, and special tokens can dominate this ratio and pull it toward one even when evidence is heavily compressed.",
+    "It is unclear whether token counts are measured before or after model context-window truncation, chat-template application, special-token insertion, and reservation of generation tokens. This is particularly serious because the supplied audit states that the complete Answer cue survived in only 11.7% of 17,600 legacy prompts.",
+    "A standalone realized-retention model versus a standalone nominal-ratio model does not isolate the value of exact accounting. Both variables can encode dataset, compressor, budget, context length, and cap-saturation effects. The decisive comparison should test whether realized deviation adds held-out predictive value beyond nominal ratio and fixed condition controls on identical rows.",
+    "The 54 registered specifications are not enumerated, prioritized, or supplied with a verifiable commitment time. A SHA-256 digest proves content identity only after the referenced objects are available; by itself it does not establish preregistration or that specifications preceded outcome inspection.",
+    "Essential implementation details are absent, including the actual reader and tokenizer, model versions, retriever, compressor implementations, budgets, prompt template, context limits, decoding procedure, benchmark subsets, scoring normalization, saliency definitions, and missingness rates.",
+    "The unit of analysis is inconsistent: fold counts are called assignments in some places and examples in others. The relationships among 1,277 assignments, 1,600 benchmark examples, 8,000 analysis rows, and 17,600 audited prompts in the supplied materials are not reconciled.",
+    "The binary event Delta < 0 is sensitive to metric discreteness, scoring noise, and stochastic generation. The paper does not quantify event prevalence, repeated-run reliability, floor and ceiling effects, or sensitivity to practically meaningful regression thresholds.",
+    "The scanner-alert and root-cause taxonomy is largely disconnected from the QA prediction question and occupies substantial space without reported quantities. It reads as workflow-specific metadata rather than scientific evidence.",
+    "The novelty case is modest and insufficiently situated. Measuring the final tokenizer-visible length is sensible engineering practice, but the related-work discussion does not establish how the proposed estimand or predictive protocol differs from prior budget-adherence and prompt-truncation audits."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, but the introduction alternates between calling realized retention a total reader-prompt ratio and a measure of retained evidence. These are different quantities when instructions, questions, templates, and special tokens are fixed. Define both explicitly and state which scientific claim each supports. The introduction also presents the work as a predictive study despite immediately acknowledging that prediction was never executed. Either complete the target analysis or retitle and frame the submission as a protocol and artifact-failure case study. The repeated fold counts and workflow failure details could be shortened here and moved to experiments.",
+    "method": "",
+    "related_work": "The coverage of prominent RAG and compression systems is competent but mostly descriptive. Add direct comparison with work that measures achieved rather than requested compression, tokenizer-specific context use, truncation failures, budget adherence, and prediction of QA errors. Explain precisely what each compressor-native saliency score means and whether such scores are comparable even after standardization. The section should make a sharper novelty argument for reader-boundary accounting rather than implying that final token counting itself is new."
+  },
+  "required_changes": [
+    "Materialize and validate the reader rows, final token accounting, and prompt-survival data, then execute the registered out-of-fold comparison on a reconciled common cohort.",
+    "Provide a complete lineage crosswalk covering every supplied run, status, cohort size, artifact, checksum, and eligibility decision; explain why the existing numerical results are invalid for the target claim rather than stating that no results exist.",
+    "Operationally distinguish full-prompt retention, evidence-only retention, and absolute reader-visible evidence tokens after all templating, special-token insertion, truncation, and generation-token reservation.",
+    "Release or reproduce the complete 54-specification registry, actual SHA-256 digest, referenced manifests, commitment timestamp, primary endpoint, and analysis code.",
+    "Use an incremental common-row comparison that controls for dataset, compressor, nominal budget, baseline score, and uncompressed context length, rather than relying only on standalone predictor models.",
+    "Report event prevalence, out-of-fold Brier or log loss, AUROC, AUPRC, calibration intercept and slope, calibration curves, and base-example-clustered confidence intervals, with sensitivity analyses for meaningful regression thresholds.",
+    "Fully document the reader, tokenizer, retriever, compressors, saliency definitions, prompts, context limits, decoding settings, datasets, exclusions, and per-fold counts.",
+    "Either align the title, abstract, figures, and contribution claims with a protocol-only paper or complete the empirical study; the current title is not appropriate for an analysis that produced no eligible predictions."
+  ],
+  "change_requests": [
+    {
+      "request": "Rebuild the missing prompt-corrected artifacts and run the prespecified out-of-fold predictor comparison on the locked cohort.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The main hypothesis cannot be evaluated without aligned final prompts, token exposures, paired reader outcomes, and held-out predictions.",
+      "text_only": false
+    },
+    {
+      "request": "Audit and reconcile the target run with all numerical analyses and artifacts in the evidence packet, including the negative fixed-hash result, legacy positive result, 1,277 assignments, 1,600 examples, 8,000 rows, and 17,600 prompt audits.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current claim of zero inferential outputs is misleading unless every existing result is mapped to a lineage and excluded under explicit, reproducible criteria.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the standalone-predictor comparison with a common-row nested analysis testing whether realized-minus-nominal deviation improves prediction beyond nominal budget, dataset, compressor, baseline score, and context-length controls.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "This comparison isolates the incremental information supplied by exact accounting and reduces confounding by experimental condition and cap saturation.",
+      "text_only": false
+    },
+    {
+      "request": "Add full-prompt retention, evidence-only retention, absolute visible evidence tokens, and prompt-survival or supporting-evidence preservation as distinct predictors or ablations.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Total-prompt length is not equivalent to evidence retention, and equal token fractions can preserve very different answer-bearing content.",
+      "text_only": false
+    },
+    {
+      "request": "Enumerate all 54 specifications, identify the single primary model and contrast, document transformations and missing-data rules, and provide the exact lineage digest and commitment evidence.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A registry count and unnamed SHA-256 lineage are not independently auditable and do not establish prospective registration.",
+      "text_only": true
+    },
+    {
+      "request": "Define the exact model-visible sequence used for token accounting, including chat templating, special tokens, truncation order, context limit, generation-token reservation, and whether non-evidence prompt components enter the ratio.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The central estimand changes materially depending on these implementation choices, especially given the reported Answer-cue truncation failure.",
+      "text_only": true
+    },
+    {
+      "request": "Report clustered uncertainty and robustness for discrimination, proper scoring, and calibration, including event prevalence, AUPRC, calibration intercept and slope, threshold sensitivity, and refitting within resampling when appropriate.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Cross-validation alone does not quantify uncertainty, calibration, class imbalance, dependence among repeated conditions, or sensitivity to the strict negative-delta label.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title and abstract to describe a protocol and provenance failure if the predictive analysis remains unavailable; otherwise state the completed primary result and its uncertainty.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present title promises a predictive result that the designated execution did not produce.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the task-quality and mechanism figures with figures populated from validated target-lineage observations and uncertainty, or remove them and clearly label any remaining diagram as purely schematic.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Figures labeled as quality or mechanism diagnostics can imply empirical support despite the stated absence of the rows needed to estimate those quantities.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work to cover achieved-budget measurement, final-tokenizer accounting, prompt-template truncation audits, budget-adherence tails, and prior QA-error prediction.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The current survey does not establish that the estimand or evaluation protocol is novel relative to closely related measurement and reliability work.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper presents a reasonable protocol and an important warning about artifact validation, but it does not execute the central predictive study. Moreover, the supplied evidence contains numerical results and artifacts that conflict with the manuscript's blanket statements, making the claimed evidence boundary itself insufficiently reconciled. Completing and auditing the experiment could change the conclusion substantially, so this cannot be accepted as a finished top-tier conference contribution.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The core idea could support a useful empirical or reproducibility paper, but repair requires materializing data, rerunning the central analysis, resolving contradictory lineages, adding appropriate nested baselines and statistical evaluation, and rewriting the contribution around whatever result emerges. Those changes require a fundamentally new review cycle rather than an ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The designated prompt-corrected analysis was never completed, while unreconciled supplied lineages contain conflicting numerical results and artifact claims."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 2,
+      "significance": 3,
+      "novelty": 4,
+      "overall": 2
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper presents a reasonable protocol and an important warning about artifact validation, but it does not execute the central predictive study. Moreover, the supplied evidence contains numerical results and artifacts that conflict with the manuscript's blanket statements, making the claimed evidence boundary itself insufficiently reconciled. Completing and auditing the experiment could change the conclusion substantially, so this cannot be accepted as a finished top-tier conference contribution.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "The core idea could support a useful empirical or reproducibility paper, but repair requires materializing data, rerunning the central analysis, resolving contradictory lineages, adding appropriate nested baselines and statistical evaluation, and rewriting the contribution around whatever result emerges. Those changes require a fundamentally new review cycle rather than an ordinary revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

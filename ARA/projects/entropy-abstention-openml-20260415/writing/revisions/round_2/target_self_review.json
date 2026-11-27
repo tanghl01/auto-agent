@@ -1,0 +1,206 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper asks a practically relevant and well-motivated question, and it correctly distinguishes probability quality, predictive accuracy, argmax switching, and uncertainty-based error ordering.",
+    "The train/calibration/test separation and paired comparisons are appropriate in principle, and clustering the three mfeat views avoids an obvious source of pseudoreplication.",
+    "Including maximum-probability and top-two-margin baselines is valuable; their advantage over entropy may be more practically important than the calibration comparison itself.",
+    "The fixed-correctness decomposition, argmax-switch reporting, and explicit investigation of score ties are thoughtful diagnostic additions.",
+    "The manuscript is unusually candid about negative findings, heterogeneous source effects, and the poor optimization behavior of the evaluated Dirichlet ODIR configuration."
+  ],
+  "weaknesses": [
+    "The primary protocol is internally contradictory. The method states that expected random ordering within ties is primary and stable ordering is a sensitivity analysis, whereas the experiments and mechanism analysis state the reverse. This is consequential because tie handling changes qualitative conclusions and produces differences comparable to several primary effects.",
+    "The inferential test is also contradictory: the method specifies two-sided paired sign-flip tests, while the experiments and primary table specify one-sided Pratt Wilcoxon signed-rank tests. The reported adjusted p-values therefore cannot be reproduced from a unique prespecified protocol.",
+    "Dirichlet ODIR reached optimizer success in only 14 of 60 fits. Results from 46 iteration-limited fits are not a sound evaluation of the calibration method, yet ODIR contributes prominently to the abstract and conclusions.",
+    "All main results condition on one seed-42 split and apparently one stochastic training realization. Source-cluster bootstrapping addresses variation across the selected sources but does not capture split, calibration-sample, or model-initialization variability.",
+    "The manuscript repeatedly moves from failure to detect an average benefit to language that calibration is rejected as a general repair. No equivalence margin, minimum detectable effect, power analysis, or sufficiently broad sampling frame supports that negative generalization.",
+    "The inferential population is unclear. Thirteen hand-selected OpenML sources are treated as independent sampling units, but the population to which the Wilcoxon tests and bootstrap intervals are intended to generalize is not defined.",
+    "Important reproducibility details are missing, including OpenML dataset/task IDs and versions, the probability floor epsilon, preprocessing by learner, complete learner hyperparameters and seeds, vector-scaling constraints and penalties, ODIR regularization grids and inner validation, optimizer settings, and handling of degenerate isotonic outputs.",
+    "Several secondary analyses appear without adequate methods: the out-of-fold learned rejector, fixed-correctness E-AURC, calibration-sample halving, coverage discretization, and diagnostic hypothesis tests are not fully specified.",
+    "The supplied evidence packet contains incompatible result regimes, including 60-run and 300-run/five-seed summaries. It also contains negative E-AURC values, which are impossible under the manuscript's definition when the oracle is the minimum-AURC ordering. The authoritative analysis lineage is therefore unclear.",
+    "The normalized task-quality figure and duplicated pipeline diagrams provide less scientific information than a source-level effect plot, risk-coverage curves, or a table exposing the two influential clusters that reverse the temperature-scaling mean."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, and the distinction between calibration and ranking is explained well. However, that distinction is already broadly understood through proper scoring and discrimination theory, so the genuinely new contribution should be identified more precisely: the source-aware benchmark, fixed-correctness decomposition, or tie audit. The introduction currently devotes excessive space to exact results and ends with stronger claims than the design supports. State the estimand, target population, and hypotheses explicitly, and replace claims of rejecting calibration in general with the narrower conclusion that no average improvement was detected on these fixed in-distribution tasks and splits.",
+    "related_work": "The section covers foundational rejection and calibration literature competently, but it largely stops around 2019 and concludes by repeating the manuscript's numerical results rather than positioning the contribution. It should discuss the origin and known properties of AURC/E-AURC, modern selective-prediction evaluation, confidence ranking versus calibration, rank-preserving calibration, and recent work on calibration under shift. It should also explain how the tie-aware audit and argmax-preserving analysis differ from prior evaluations.",
+    "preliminaries": "The probability and risk-coverage definitions are mostly readable, and using log probabilities makes the transformations applicable across learner families. Nevertheless, this is probability-temperature scaling rather than necessarily scaling native model logits, and that distinction should be explicit. Provide the exact epsilon, all optimization and regularization details, OpenML identifiers, class-count safeguards, and the finite-sample oracle formula. Most importantly, reconcile the mutually incompatible descriptions of the primary tie rule and hypothesis test. The claimed independence and superpopulation interpretation of the 13 source units also require justification.",
+    "proof": "There is no theoretical proof, so the relevant issue is whether the empirical argument proves the stated conclusion. It currently does not: non-significance is not equivalence, one split does not characterize calibration-sample variability, and averaging four fixed learners does not establish a general learner-level effect. The result that temperature improves 11 of 13 sources but has a near-zero mean because of two large adverse effects calls for source-level reporting, leave-one-source-out sensitivity, heterogeneity estimates, and a clearly justified estimand. The one-sided versus two-sided test discrepancy must be resolved before any inferential claims are accepted.",
+    "formalization": "Equation-level exposition is generally strong, but fixed-correctness E-AURC and analytic tie averaging need formal definitions because they support central mechanism claims. E-AURC is zero for the oracle but its attainable scale still depends on error prevalence, so subtracting oracle AURC does not make comparisons wholly independent of accuracy when a calibrator switches labels. Ordinary and fixed-correctness analyses should therefore be presented jointly. The evidence packet's negative E-AURC entries must also be explained or corrected, since they violate the stated oracle-regret interpretation.",
+    "sharpness": "The limitations section is thoughtful, especially regarding the 13 sources, distribution shift, and ODIR optimization. The conclusion nevertheless overreaches by saying the results reject calibration as a general repair and establish broad principles. The supported conclusion is narrower: under one fixed split of these selected tabular tasks, none of four fitted calibrators demonstrated a source-mean entropy E-AURC benefit. ODIR findings should be labeled as a failure of this implementation/configuration, not evidence against canonical Dirichlet calibration. The paper should also elevate the strong raw-score baselines and clearly label unadjusted secondary comparisons as exploratory.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Identify the authoritative tie policy and statistical test, reconcile all conflicting descriptions, and recompute the primary table using a row-order-invariant tie rule.",
+    "Rerun Dirichlet ODIR with verified convergence and a documented tuning protocol, or remove it from the primary comparative claims and retain it only as an implementation-failure case study.",
+    "Quantify split and stochastic-training uncertainty using repeated stratified partitions and learner seeds, or integrate and reconcile the existing five-seed artifacts included in the evidence packet.",
+    "Replace the general negative conclusion with a benchmark-conditional statement unless a prespecified equivalence margin and adequately powered equivalence analysis support a stronger claim.",
+    "Provide source-level effects, leave-one-source-out sensitivity, and learner-level heterogeneity so readers can understand the two large adverse clusters behind the temperature-scaling mean.",
+    "Audit the E-AURC implementation against the nonnegativity invariant and provide a manifest identifying the authoritative run, code version, input hashes, and status of older 300-run artifacts.",
+    "Add complete OpenML, preprocessing, model, calibrator, optimization, regularization, seed, and coverage-rounding specifications.",
+    "Define or remove the learned-rejector, fixed-correctness, half-calibration, and secondary-testing results that currently appear without a reproducible protocol."
+  ],
+  "change_requests": [
+    {
+      "request": "Choose and document one primary tie convention and one primary paired test, then regenerate all estimates, intervals, p-values, and tie-sensitivity counts consistently. Expected within-tie ordering should be favored over stable input order because it is invariant to row order.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The manuscript currently gives opposite descriptions of both the tie policy and inferential test, and tie effects are of the same order as the reported calibration effects.",
+      "text_only": false
+    },
+    {
+      "request": "Refit Dirichlet ODIR using verified convergence, documented optimizer tolerances, multiple initializations, and a defensible inner calibration-partition tuning procedure; report results separately by convergence status.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Iteration-limited solutions in 46 of 60 runs cannot support conclusions about the method's accuracy or selective-ranking behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the benchmark across multiple stratified train/calibration/test splits and stochastic learner seeds, preserving pairing within each source-split-learner combination and accounting for the nested dependence in uncertainty estimates.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single split can dominate small E-AURC differences, especially for flexible calibrators and calibration partitions as small as 297 observations.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the abstract-level, introductory, discussion, and concluding language from 'rejects calibration as a general repair' to 'found no confirmed source-mean benefit under the evaluated benchmark,' unless an equivalence analysis justifies the stronger statement.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Failure to reject a null of no improvement is not evidence of equivalence or universal ineffectiveness.",
+      "text_only": true
+    },
+    {
+      "request": "Report a prespecified practical equivalence margin or minimum effect of interest, power or interval-width assessment, source-level effects, leave-one-source-out estimates, and learner-by-source heterogeneity.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The central contribution is a negative and heterogeneous result; its interpretation depends on distinguishable effect size and sensitivity to a few sources.",
+      "text_only": false
+    },
+    {
+      "request": "Run an invariant audit showing that every ordinary and fixed-correctness E-AURC is nonnegative under its corresponding oracle, and publish an artifact manifest explaining which 60-run and 300-run files are authoritative, legacy, or sensitivity analyses.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Negative E-AURC values in the supplied evidence conflict with the formal definition, while multiple incompatible run counts make provenance ambiguous.",
+      "text_only": false
+    },
+    {
+      "request": "Add OpenML IDs and versions, exact split construction, learner and preprocessing configurations, all random seeds, epsilon, vector-scaling constraints and penalties, ODIR grids and optimizer settings, isotonic edge-case handling, and software/code availability information.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Dataset names and broad learner descriptions are insufficient to reproduce effects as small as those reported.",
+      "text_only": true
+    },
+    {
+      "request": "Formally define fixed-correctness E-AURC, the out-of-fold rejector, calibration-sample halving, exact coverage rounding, and all secondary test procedures, or remove the corresponding quantitative claims.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These analyses materially influence the interpretation but cannot currently be reconstructed from the methods.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or supplement the normalized task-quality plot with a source-level forest plot for all four primary effects and representative risk-coverage curves with uncertainty across splits; identify influential sources and learner families.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Aggregate normalized bars conceal the heterogeneity that determines the main conclusion.",
+      "text_only": false
+    },
+    {
+      "request": "Update the literature review on selective-risk evaluation, AURC/E-AURC, calibration versus confidence ranking, and argmax-preserving calibration, and remove the paragraph that merely repeats this paper's results.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The conceptual distinction is not itself novel, so accurate positioning is necessary to establish the paper's incremental contribution.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question and diagnostic framing are useful, but a fixed-decision top-tier venue cannot rely on primary results whose tie convention and statistical test are contradictory, whose most flexible calibrator usually failed to converge, and whose general conclusion rests on one split of 13 selected sources. These are scientific rather than cosmetic issues and require recomputation or new experiments.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The study could become a useful negative benchmark without changing its central topic, but it requires substantial repair: an authoritative and tie-invariant analysis, converged calibrator fits, repeated splits or integration of the existing multi-seed results, provenance cleanup, fuller reproducibility details, and narrower or equivalence-supported claims.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The primary E-AURC analysis is not uniquely reproducible because the tie rule and statistical test conflict across sections, while most ODIR fits did not converge."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

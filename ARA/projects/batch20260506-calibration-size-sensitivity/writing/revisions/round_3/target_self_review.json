@@ -1,0 +1,236 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 2,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper clearly motivates the important distinction between probability calibration and the confidence ordering needed for selective classification.",
+    "Treating raw probabilities as an explicit action is sensible, and the raw–temperature–diagonal action space provides an interpretable progression in calibration flexibility.",
+    "The intended separation of inner action selection from outer evaluation is methodologically appropriate and avoids direct evaluation-label leakage.",
+    "AURC, excess AURC, error-detection AUROC, and fixed-coverage risks provide complementary views of selective performance.",
+    "The deterministic action-tie convention and explicit family-level aggregation improve procedural reproducibility.",
+    "The manuscript is unusually candid that its available presentation does not establish efficacy, avoiding a direct unsupported claim of improvement."
+  ],
+  "weaknesses": [
+    "The paper contains essentially no empirical result about its central decision rule. Counts of confirmatory, descriptive, and withdrawn claims are metadata, not evidence that the selector works. There are no policy effects, confidence intervals, p-values, action frequencies, task-level results, or comparisons against baselines.",
+    "The claim that task counts and other results are unavailable conflicts with the supplied experiment record. The packet identifies 15 recoverable datasets, 14 common-grid datasets, 12 common-grid families, three base models, 652 complete base cases, and 630 common-grid cases. These should be reported and reconciled rather than characterized as unavailable.",
+    "The evidence packet records incompatible selector outcomes: one reconstruction reports raw selected in all 630 common-grid cases, while a matched diagnostic reconstruction reports raw in only 191 of 630 cases. Until the algorithm, fit sizes, evaluation sizes, and fallback behavior are reconciled, it is unclear which rule the manuscript formalizes.",
+    "The paper's audit count of 13 confirmatory rows is not mapped to the supplied summary reporting zero confirmatory policy claims and 16 declared primary comparisons. The 137-row audit itself is absent, making its contents and prespecification unverifiable.",
+    "All available calibration repetitions appear to reuse one outer test partition per dataset. They quantify calibration-subsample variability conditional on a fixed test set, not repeated train/test-split variability. The manuscript's language about repeated outer partitions and general uncertainty is therefore misleading.",
+    "Crucial experimental details are missing: task IDs and inclusion criteria, base classifiers and hyperparameters, calibration fractions and repetitions, inner-fold count and construction, optimizer and regularization, convergence criteria, random seeds, and computational cost.",
+    "The evidence reports substantial cross-fitting infeasibility, including 360 infeasible rows, but the method does not define how missing classes, failed calibrator fits, or infeasible folds affect action selection. The concentrated 23-case MNIST omission is also not analyzed.",
+    "Resolving confidence ties by original row order is deterministic but scientifically arbitrary. With quantized tabular-model probabilities, this can materially alter AURC and can couple the metric to dataset storage order. Tie-averaged AURC or sensitivity to random tie permutations is needed.",
+    "The sign-flip test requires a defensible exchangeability or symmetry condition that is not established for a learned selector compared asymmetrically with one of its candidate actions. With only 12 common-grid families, the estimand and finite-family limitations also need explicit treatment.",
+    "The so-called accuracy-normalized excess AURC is a subtraction, not a normalization. Because diagonal calibration can change predicted labels, excess AURC can conceal accuracy changes; top-1 error must be reported alongside it.",
+    "Applying temperature scaling to log probabilities from heterogeneous tabular models is a power transformation unless genuine logits are available. The manuscript should distinguish this from standard logit temperature scaling and analyze sensitivity to probability clipping.",
+    "The novelty is modest: cross-validating a small set of post-hoc transformations, including the identity map, on a deployment metric is a straightforward model-selection wrapper. No theory or convincing experiment currently demonstrates a new general principle.",
+    "The low-compute claim is supported only by counting base-classifier refits. Cross-fitting calibrators can still be costly, and no runtime, memory, or fit-count comparison is presented.",
+    "At least two bibliography entries are materially incorrect. The key bartlett2008reject entry contains different authors, title, year, and venue, while guo2017calibration is not the cited Guo et al. temperature-scaling paper."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear and technically relevant, but the contribution statement should distinguish a proposed protocol from a validated method. It currently elevates audit-row counts to a contribution while omitting the recoverable empirical scope and outcomes. State the actual dataset, family, model, fraction, and case counts; explain why selecting the identity transform by cross-validated AURC is novel relative to ordinary model selection; and narrow the title and contribution claims unless efficacy results are added.",
+    "related_work": "The section covers foundational calibration and selective-classification work reasonably well, but it needs a direct comparison with work on calibration-method selection, cross-validated post-hoc model selection, selective calibration, and confidence-ranking optimization. It should explain what diagonal calibration means relative to vector and Dirichlet calibration. The Bartlett and Guo bibliography records must be corrected, and all citation metadata should be audited.",
+    "preliminaries": "There is no standalone preliminaries section; the setup is embedded in Method. The definitions of confidence, selective risk, and AURC are readable, but the input representation requires clarification. For classifiers that output probabilities rather than logits, softmax(log(p)/T) is a power transform. Specify probability validation, clipping, missing-class handling, class-order alignment, and whether the original logits are ever available. Define the number and construction of inner folds and the exact unit at which an action is selected.",
+    "proof": "No theorem or proof is claimed, which is acceptable for an empirical paper. However, there is consequently no theoretical result establishing selection consistency, robustness to small calibration sets, or validity of the proposed tie preference. The scientific contribution must therefore be supported by substantially stronger empirical evidence than is currently presented.",
+    "formalization": "The action and metric equations are mostly clear, but several statistical choices need repair. A fold-size-weighted mean of foldwise AURCs is not the same as a pooled out-of-fold AURC, and the final calibrator is trained on more data than each selection-time calibrator. The implications of this fit-size mismatch should be tested. Define fallback behavior for infeasible folds, justify the family superpopulation estimand and sign-flip exchangeability, report the exact family map, and distinguish uncertainty conditional on one fixed outer split from repeated-split uncertainty. Rename excess AURC or justify the word normalized, and report top-1 error because diagonal calibration can change labels.",
+    "sharpness": "The limitations are candid, but they currently remove the empirical basis for the paper's central contribution. Moreover, the supplied evidence is richer than the manuscript admits and contains unresolved contradictions. The defensible scope is presently a protocol specification, not a demonstrated decision rule for OpenML tasks. Claims should remain conditional on the observed datasets and fixed test partitions until a canonical reconstruction, full result release, and repeated-split evaluation are completed.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Identify one canonical implementation of the proposed selector and reconcile the 630-of-630 versus 191-of-630 raw-selection discrepancy under identical fit sizes, evaluation sizes, folds, and fallback rules.",
+    "Report the complete empirical scope and central outcomes: datasets, families, models, calibration fractions, case counts, action frequencies, paired effect sizes, confidence intervals, raw and adjusted p-values, and the actual claim ledger.",
+    "Evaluate the policy over genuinely repeated outer train/test partitions, or sharply restrict all inference to calibration-resampling variability conditional on one fixed test set.",
+    "Document and analyze missing cells, infeasible cross-fitting cases, optimizer failures, class-absence cases, fallback actions, and the concentrated MNIST omissions.",
+    "Recompute AURC using a tie-invariant convention and provide sensitivity analyses for confidence ties, action-tie tolerance, calibration fit size, and family weighting.",
+    "Add always-raw, always-temperature, always-diagonal, oracle-per-case, and simple validation-selection baselines on the same common grid.",
+    "Justify the sign-flip test assumptions, define the family-level estimand, and report exact or appropriately calibrated inference given the small number of families.",
+    "Correct the bibliography and align the title, abstract, introduction, discussion, and conclusion with the evidence actually established."
+  ],
+  "change_requests": [
+    {
+      "request": "Produce a canonical replay of the manuscript's selector and reconcile why the supplied records report both 630 of 630 and 191 of 630 raw selections. Publish case-level action decisions and hashes linking every decision to its folds, fit size, evaluation set, and fallback status.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The conflicting reconstructions directly concern the paper's central algorithm and currently prevent verification of any result.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the claim-status-only results with numerical policy evaluation, including the 15 recoverable datasets, the 14-dataset and 12-family common grid, three base models, 652 complete cases, 630 common-grid cases, action frequencies, paired effects, confidence intervals, and adjusted p-values.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A top-tier empirical paper cannot evaluate efficacy through audit-row counts, especially when the submission packet contains recoverable quantitative evidence.",
+      "text_only": false
+    },
+    {
+      "request": "Run genuinely repeated outer train/test splits with all calibration fitting and action selection nested inside each training split. If this cannot be done, remove language suggesting repeated outer-partition evidence and state that uncertainty is conditional on one fixed test partition per dataset.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Calibration repetitions over a shared test set do not measure training-split or test-sample variability and cannot support the current generalization language.",
+      "text_only": false
+    },
+    {
+      "request": "Document the exact calibration implementation: whether inputs are true logits or clipped log probabilities, epsilon value, diagonal parameter constraints and identifiability convention, regularization, optimizer, convergence checks, inner-fold count, class-missing behavior, and all fallback rules.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These choices determine both feasibility and action selection, and the reported infeasible cross-fitting cases show that they are not peripheral implementation details.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute AURC with tie averaging or the expected AURC over random permutations within tied-score blocks, and report sensitivity to random row permutations and the 10^-12 action-tie tolerance.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Stable input order is reproducible but not invariant and may bias results for models that produce many identical confidence scores.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the selector against always raw, always temperature-scaled, always diagonal-calibrated, a per-case oracle upper bound, and simple same-budget validation selectors on exactly the same complete grid.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These baselines are necessary to determine whether selection adds value beyond a fixed action and how much achievable action-selection signal exists.",
+      "text_only": false
+    },
+    {
+      "request": "Report top-1 error and NLL alongside AURC and excess AURC, and analyze cases where diagonal calibration changes labels. Rename the metric to accuracy-adjusted excess AURC unless a genuine normalization is introduced.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Subtracting the accuracy-conditional optimum can obscure classification changes caused by diagonal calibration.",
+      "text_only": false
+    },
+    {
+      "request": "Define the target population of dataset families, publish family assignments, justify sign-flip exchangeability, enumerate sign flips exactly when feasible, and provide sensitivity to equal-family versus equal-dataset weighting.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "With only 12 common-grid families, inferential assumptions and weighting choices can materially determine conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Add a forest-style figure showing per-family paired AURC effects and intervals, together with action frequencies by dataset, model, and calibration size.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current generic diagnostics do not reveal effect heterogeneity, uncertainty, or whether a small subset of families drives the aggregate.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the bartlett2008reject and guo2017calibration entries and audit all citation metadata against the cited works.",
+      "category": "related_work",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "related_work",
+        "method",
+        "discussion"
+      ],
+      "rationale": "The current entries misattribute foundational claims and undermine confidence in the literature review.",
+      "text_only": true
+    },
+    {
+      "request": "Unless validated performance is supplied, retitle and rewrite the framing as a protocol or audit framework rather than an effective calibration-skipping decision rule, and explicitly state that no benefit has been demonstrated.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The present evidence supports procedural specification but not efficacy or reliable harmful-calibration detection.",
+      "text_only": true
+    },
+    {
+      "request": "Report wall-clock time, number of calibration fits, peak memory, and compute relative to fixed-action calibration and base-model training.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Zero base-classifier refits alone does not establish that the cross-fitted policy is meaningfully low-compute.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper articulates a reasonable protocol but supplies no auditable efficacy result, omits essential experimental details, relies on one fixed outer split per dataset, and is accompanied by contradictory reconstructions of the central selector. The novelty of selecting among three transformations is insufficient without strong empirical or theoretical support.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable paper could emerge from a canonical rerun, complete quantitative reporting, repeated outer-split evaluation, tie-invariant analysis, appropriate baselines, and repaired provenance. Those changes alter the central evidence and require a new review cycle rather than an ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The defined selector lacks a reconciled numerical evaluation, and the available reconstructions conflict while using only one fixed outer split per dataset."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

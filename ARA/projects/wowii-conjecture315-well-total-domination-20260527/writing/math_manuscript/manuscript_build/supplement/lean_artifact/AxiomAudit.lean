@@ -1,0 +1,4 @@
+import AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture315
+
+#print axioms SimpleGraph.nonpendant_adjacent_pendant_of_indepNum_eq_pendant_card
+#print axioms SimpleGraph.conjecture315

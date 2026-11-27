@@ -1,0 +1,85 @@
+{
+  "project_title": "Compressed CoT Prompting for Sub-1B Models: Minimal Remediation Plan",
+  "research_question": "Does compressed chain-of-thought prompting improve reasoning accuracy in a sub-1B language model relative to direct answering, standard verbose CoT, and a budget-parity control that reinvests compression savings into additional demonstrations?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Prepare evaluation subset and budget-matched prompt templates",
+      "type": "data",
+      "dependencies": [],
+      "inputs": [
+        "Public reasoning datasets already referenced in the proposal (e.g. GSM8K, SVAMP, StrategyQA or a single representative subset)",
+        "Existing prompt-format definitions from the paper draft"
+      ],
+      "outputs": [
+        "A compact evaluation file with fixed train/dev/test or prompt/dev/test splits",
+        "Prompt template files for direct, verbose CoT, compressed CoT, and budget-parity control conditions",
+        "Token-budget accounting metadata per prompt variant"
+      ],
+      "success_criteria": "A reproducible local script emits a frozen evaluation subset and validated prompt templates with identical accounting for all comparison conditions.",
+      "estimated_compute": "minimal",
+      "code_hint": "Load one representative public benchmark subset, filter to short questions, fix a held-out test split, and serialize prompt templates plus per-condition token counts so later runs can enforce budget parity."
+    },
+    {
+      "id": "task_02",
+      "name": "Run the core comparison under matched budget",
+      "type": "experiment",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Frozen evaluation subset and prompt templates from task_01",
+        "A local small model such as Qwen2.5-0.5B-Instruct or TinyLlama-1.1B in 4-bit or 8-bit inference mode"
+      ],
+      "outputs": [
+        "Per-example model outputs for direct, verbose CoT, compressed CoT, and budget-parity control",
+        "Accuracy and exact-match logs",
+        "Multiple repeated-split or repeated-sample runs for uncertainty estimation"
+      ],
+      "success_criteria": "The script completes successfully on the local GPU within budget and produces comparable outputs for all conditions, including the budget-parity control that reinvests compression savings into extra demonstrations without increasing total token budget.",
+      "estimated_compute": "low",
+      "code_hint": "Run batched inference across the selected prompts, keep total context length fixed across conditions, optionally add demonstrations only in the budget-parity arm, and log predictions, token usage, and run identifiers for repeated-split variance estimates."
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate results into paper-ready tables and figures",
+      "type": "analysis",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Model outputs and score logs from task_02",
+        "Prompt-budget metadata from task_01"
+      ],
+      "outputs": [
+        "A summary table of accuracy by condition and task",
+        "A compact figure showing performance vs compression level and the budget-parity control",
+        "Confidence intervals or repeated-run dispersion summaries",
+        "A short machine-readable results report for the manuscript"
+      ],
+      "success_criteria": "The script generates publication-ready tables/figures that directly answer whether compressed CoT outperforms verbose CoT and whether budget-parity reinvestment changes the conclusion.",
+      "estimated_compute": "minimal",
+      "code_hint": "Compute metrics, bootstrap or repeated-run uncertainty, compare all conditions side by side, and export CSV/JSON plus a clean plot suitable for insertion into the paper."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "datasets",
+      "torch",
+      "accelerate",
+      "bitsandbytes",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Public reasoning datasets such as GSM8K and SVAMP from HuggingFace Datasets or equivalent public mirrors"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 60
+  }
+}

@@ -1,0 +1,373 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Replay-Readiness Metric}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-14 13:16:16 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Replay-Readiness Metric \\
+Execution project name & blockchain-local-readiness-ara-20260514 \\
+Research question & Can a deterministic, artifact-level replay-readiness score explain observed DeFi incident replay outcomes better than attack-family labels alone? \\
+Tasks planned & 5 \\
+Tasks completed & 5 \\
+Tasks failed & 0 \\
+Run start & 2026-05-14T12:43:27+00:00 \\
+Run end & 2026-05-14T13:14:09+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment set evaluated whether a deterministic replay-readiness metric explains realized DeFi replay outcomes better than attack-family labels alone. Across the executed corpus, the central result is supportive but narrow: replay-readiness outperformed the family-only baseline on partition purity, improving from \(0.75\) to \(0.8333\), with a reported purity gain of \(0.0833\). The best readiness method in the final comparison was \texttt{\detokenize{equal_score}}, although \texttt{\detokenize{equal_score}} and \texttt{\detokenize{necessity_score}} tied in the final comparison table.
+
+The evidence base is small and operationally constrained. The realized replay set contains \(n=12\) cases, with outcome counts of \(1\) verified, \(1\) blocked by archive-state access, \(1\) failed due to replay logic, and \(9\) not implemented. This means most negative outcomes are engineering or infrastructure bottlenecks rather than clean falsifications of replayability. That distinction matters: the main experiment found that failed executed cases had much higher mean readiness scores than no-test cases, with equal-score means of \(95.0\) versus \(35.5556\) and necessity-score means of \(94.7369\) versus \(27.4853\). The report therefore supports a conservative interpretation: readiness appears necessary for successful replay, but not sufficient once execution reaches chain-state and replay-logic constraints.
+
+The strongest limitation is data integration quality. Task \texttt{\detokenize{task_01}} reported \(0.0\) join coverage in both directions between the normalized incident corpus and the realized replay corpus, with \(0\) matched case IDs, \(12\) replay case IDs without incident matches, and only \(1\) unique incident-side case ID after harmonization. As a result, claims that depend on incident-side metadata joining cleanly into replay-side evidence should be treated as weak. The final verdict of supported'' is reasonable only for the local replay artifact layer, not for the full \(2{,}036\)-row incident corpus.
+
+\section{Experiment Set Covered}
+
+The experiment ran five tasks end-to-end between 2026-05-14T12:43:27+00:00 and 2026-05-14T13:14:09+00:00, with all five tasks completing successfully and no final task-level failures reported. The execution report at \path{exp/results_summary.json} records \(5/5\) completed tasks and \(0\) failed tasks.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|p{0.11\textwidth}|p{0.22\textwidth}|p{0.12\textwidth}|X|}
+\hline
+Task ID & Purpose & Status & Main result \\
+\hline
+\texttt{\detokenize{task_01}} & Validate and harmonize local artifacts & success & All required inputs found; cleaned tables written; join coverage remained \(0.0\) in both directions. \\
+\hline
+\texttt{\detokenize{task_02}} & Build attack-family baseline & success & All \(12\) replay cases received known family labels; family partition purity was \(0.75\); \(3\) mixed family groups remained. \\
+\hline
+\texttt{\detokenize{task_03}} & Compute replay-readiness scores & success & Both score variants computed for all \(12\) cases; per-case ordinal monotonicity was \(28/29=0.9655\) with \(0\) discordant pairs and \(1\) tie. \\
+\hline
+\texttt{\detokenize{task_04}} & Run ablations and counterfactual scenarios & success & Staged scenarios showed score increases from metadata-only to scaffold-plus-logic conditions, with archive-state remaining unsatisfied in the highest staged scenario. \\
+\hline
+\texttt{\detokenize{task_05}} & Reconcile final metrics and outputs & success & Final comparison favored replay-readiness over family-only baseline; hypothesis verdict recorded as supported. \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+Methodologically, the experiment set covered four evidence layers: artifact harmonization, taxonomy-only baseline, deterministic feature scoring, and staged ablation/counterfactual analysis. In blockchain-security terms, this is an evidence-readiness study rather than a direct exploit study: it normalizes incident and replay artifacts, measures whether replay-critical evidence exists, and checks whether those evidence features track realized replay status.
+
+\section{Data and Artifact Inventory}
+
+The main source artifacts were local and deterministic. Task \texttt{\detokenize{task_01}} found all required inputs: the quality report, normalized incidents table, normalized protocols table, replay results, replay blocker matrix, and counterfactual blocker-group table. Reported source row counts were \(2{,}036\) incident rows, \(7{,}250\) protocol rows, \(12\) replay-result rows, \(12\) blocker-matrix rows, and \(7\) counterfactual-group rows.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|X|p{0.13\textwidth}|p{0.12\textwidth}|X|}
+\hline
+Artifact path & Task & Type & Use in analysis \\
+\hline
+\path{exp/task_01/cleaned_incident_table.csv} & \texttt{\detokenize{task_01}} & cleaned table & Canonical incident-side normalization layer; used for attempted joins and baseline construction. \\
+\hline
+\path{exp/task_01/cleaned_replay_results.csv} & \texttt{\detokenize{task_01}} & cleaned table & Canonical replay outcome layer for all \(12\) realized cases. \\
+\hline
+\path{exp/task_01/cleaned_blocker_matrix.csv} & \texttt{\detokenize{task_01}} & cleaned table & Blocker categories used in readiness feature construction and disagreement analysis. \\
+\hline
+\path{exp/task_01/cleaned_counterfactual_groups.csv} & \texttt{\detokenize{task_01}} & cleaned table & Counterfactual scenario input used by ablation analysis. \\
+\hline
+\path{exp/task_01/provenance_manifest.json} & \texttt{\detokenize{task_01}} & manifest & Records source paths, mappings, and parse warnings. \\
+\hline
+\path{exp/task_02/family_vs_outcome_contingency.csv} & \texttt{\detokenize{task_02}} & summary table & Attack-family baseline contingency table. \\
+\hline
+\path{exp/task_03/per_case_replay_readiness_scores.csv} & \texttt{\detokenize{task_03}} & scored cases & Per-case features and both score variants. \\
+\hline
+\path{exp/task_03/replay_readiness_rubric_spec.csv} & \texttt{\detokenize{task_03}} & rubric & Documents ten readiness features and their weights. \\
+\hline
+\path{exp/task_04/counterfactual_scenario_table.csv} & \texttt{\detokenize{task_04}} & scenario table & Staged readiness scenarios for counterfactual groups. \\
+\hline
+\path{exp/task_05/final_comparison_table.csv} & \texttt{\detokenize{task_05}} & final table & Side-by-side comparison of family-only versus readiness metrics. \\
+\hline
+\path{exp/task_05/disagreement_cases_inferred_artifacts.csv} & \texttt{\detokenize{task_05}} & disagreement inventory & Enumerates disagreement cases and inferred missing artifact classes. \\
+\hline
+\path{exp/task_05/readiness_threshold_summary.csv} & \texttt{\detokenize{task_05}} & threshold table & Final threshold behavior for readiness methods. \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+The task-\texttt{\detokenize{task_05}} feature list confirms that both readiness metrics were computed from ten explicit features: \texttt{\detokenize{chain_specificity}}, \texttt{\detokenize{protocol_linkage}}, \texttt{\detokenize{tx_or_fork_anchor}}, \texttt{\detokenize{replay_scaffold}}, \texttt{\detokenize{rpc_binding}}, \texttt{\detokenize{metadata_ready}}, \texttt{\detokenize{contract_context}}, \texttt{\detokenize{no_archive_blocker}}, \texttt{\detokenize{no_logic_gap}}, and \texttt{\detokenize{evm_harness_fit}}. This is a useful audit property: the metric is traceable to artifact-level evidence rather than latent model outputs.
+
+Data quality issues were material. Task \texttt{\detokenize{task_01}} recorded \(7\) parse warnings, including path resolution via alternate base directories and one schema warning stating that the incidents table had no obvious incident-name column found.'' Missingness on the cleaned incident table was extreme for some replay-relevant fields: \texttt{\detokenize{chain_normalized}} and \texttt{\detokenize{incident_name}} were both missing in all \(2{,}036\) incident rows after task-level harmonization, while \texttt{\detokenize{incident_slug}}, \texttt{\detokenize{protocol_slug}}, and \texttt{\detokenize{stable_case_id}} had zero missing values. On the replay table, all key fields were present except \texttt{\detokenize{blocker_category}}, which had \(1\) missing value.
+
+\section{Task-by-Task Results}
+
+\subsection*{Task \texttt{\detokenize{task_01}}: Artifact validation and harmonization}
+
+Task \texttt{\detokenize{task_01}} successfully produced cleaned incident, replay, blocker, and counterfactual tables plus a provenance manifest. The operational outcome, however, was a failed semantic integration between the incident catalog and the replay corpus. The join summary reported \(2{,}036\) incident rows, \(12\) replay rows, \(0\) matched case IDs, replay join coverage \(=0.0\), incident join coverage \(=0.0\), \(12\) replay case IDs without incident matches, and only \(1\) unique incident-side case ID. This means the normalized incident corpus did not function as a reliable lookup layer for the replay sample under the chosen stable-case-ID harmonization.
+
+Replay outcomes were distributed as \(1\) \texttt{\detokenize{verified}}, \(1\) \texttt{\detokenize{failed\_replay\_logic}}, \(1\) \texttt{\detokenize{blocked\_archive\_state}}, and \(9\) \texttt{\detokenize{not\_implemented}}. Blocker categories showed the same pattern: \(9\) \texttt{\detokenize{replay\_implementation\_gap}}, \(1\) \texttt{\detokenize{historical\_state}}, \(1\) \texttt{\detokenize{replay\_logic}}, and \(1\) \texttt{\detokenize{none}}. The immediate implication is that most outcome variance in this sample is dominated by whether a replay harness exists at all.
+
+\subsection*{Task \texttt{\detokenize{task_02}}: Attack-family baseline}
+
+Task \texttt{\detokenize{task_02}} assigned attack-family labels to all \(12\) realized replay cases, with family assignment rate \(=1.0\) and unknown-family rate \(=0.0\). The resulting baseline is internally complete on the replay side, but its explanatory separation is limited. Reported partition purity was \(0.75\), and \(3\) family groups were mixed across outcomes.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|p{0.22\textwidth}|p{0.10\textwidth}|p{0.11\textwidth}|p{0.11\textwidth}|p{0.11\textwidth}|p{0.10\textwidth}|X|}
+\hline
+Attack family & Total & Verified & Failed logic & Archive blocked & Not implemented & Interpretation \\
+\hline
+\texttt{\detokenize{contract-bug}} & 2 & 0 & 0 & 0 & 2 & Purely no-test in this sample. \\
+\hline
+\texttt{\detokenize{flash-loan}} & 2 & 1 & 0 & 0 & 1 & Mixed; contains the only verified case and one no-test case. \\
+\hline
+\texttt{\detokenize{flash-loan-governance}} & 1 & 0 & 0 & 0 & 1 & Singleton no-test group. \\
+\hline
+\texttt{\detokenize{logic-bug}} & 1 & 0 & 0 & 0 & 1 & Singleton no-test group. \\
+\hline
+\texttt{\detokenize{oracle-manipulation}} & 3 & 0 & 0 & 1 & 2 & Mixed; includes both archive-state failure and no-test outcomes. \\
+\hline
+\texttt{\detokenize{reentrancy}} & 3 & 0 & 1 & 0 & 2 & Mixed; includes replay-logic failure and no-test outcomes. \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+The family-only baseline therefore clusters broad exploit styles, but it does not cleanly separate operational replay outcomes. This is consistent with the local research seed written by task \texttt{\detokenize{task_02}}: taxonomy alone is too coarse to absorb infrastructure, harness, and archive-state bottlenecks.
+
+\subsection*{Task \texttt{\detokenize{task_03}}: Deterministic replay-readiness scoring}
+
+Task \texttt{\detokenize{task_03}} computed two score variants, \texttt{\detokenize{equal\_score}} and \texttt{\detokenize{necessity\_score}}, for all \(12\) replay cases. Per-case ordinal monotonicity was strong for both metrics: \(29\) total pairwise comparisons, \(28\) concordant, \(0\) discordant, \(1\) tie, and monotonicity rate \(=0.9655\). Excluding ties, the strict concordance rate was \(1.0\).
+
+The most important negative result is that high readiness did not guarantee verification. Task \texttt{\detokenize{task_03}} reported mean equal score \(=95.0\) and mean necessity score \(=94.7369\) for failed executed cases, compared with \(35.5556\) and \(27.4853\) for no-test cases. This supports the interpretation that the metric successfully distinguishes unprepared cases from prepared ones, but prepared cases can still fail because of archive-state access or replay-logic correctness.
+
+\subsection*{Task \texttt{\detokenize{task_04}}: Ablations and counterfactual scenarios}
+
+Task \texttt{\detokenize{task_04}} stress-tested the metric under staged artifact-availability scenarios. The full realized-case means were \(50.8333\) for equal score and \(44.7368\) for necessity score. Counterfactual scenario analysis then showed deterministic score increases as scaffold and logic artifacts were added.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|p{0.30\textwidth}|p{0.13\textwidth}|p{0.14\textwidth}|X|}
+\hline
+Scenario & Equal score & Necessity score & Remaining unsatisfied blockers \\
+\hline
+\texttt{\detokenize{metadata\_only}} & 60.0 & 52.6316 & \texttt{\detokenize{historical\_state}}, \texttt{\detokenize{replay\_logic}}, \texttt{\detokenize{test\_scaffold}} \\
+\hline
+\texttt{\detokenize{metadata\_plus\_scaffold}} & 80.0 & 73.6842 & \texttt{\detokenize{historical\_state}}, \texttt{\detokenize{replay\_logic}} \\
+\hline
+\texttt{\detokenize{metadata\_plus\_scaffold\_plus\_logic}} & 90.0 & 89.4737 & \texttt{\detokenize{historical\_state}} \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+The staged results are useful because they isolate what the readiness metric is sensitive to. Adding scaffold and logic materially increases readiness, but archive-state availability remains a terminal blocker even in the most favorable staged scenario reported. In security-evidence terms, this means the metric captures artifact completeness but cannot collapse chain-state availability into software readiness.
+
+A separate caveat is that the local counterfactual-group artifact appears smaller than the proposal narrative suggests. Task \texttt{\detokenize{task_01}} reported \(7\) source and cleaned counterfactual-group rows, while the proposal text refers to \(20\) benchmark groups. Because the reportable execution evidence here shows \(7\) rows in \path{cleaned_counterfactual_groups.csv}, any claim about complete coverage of \(20\) groups is not verified by the provided local outputs.
+
+\subsection*{Task \texttt{\detokenize{task_05}}: Final reconciliation}
+
+Task \texttt{\detokenize{task_05}} integrated the upstream outputs and produced the final comparison table in \path{exp/task_05/final_comparison_table.csv}. Both readiness methods achieved partition purity \(=0.8333\), macro purity \(=0.6667\), mixed-group count \(=1\), and bucketed ordinal monotonicity \(=1.0000\). The attack-family baseline remained at partition purity \(=0.7500\), macro purity \(=0.8056\), and mixed-group count \(=3\), with no ordinal metric reported.
+
+The task-level hypothesis assessment stored in \path{exp/task_05/results.json} marked the hypothesis as supported, with the stated rationale that replay-readiness exceeds family-only explanatory purity and preserves near-monotone ordering, but archive-state and replay-logic blockers prevent all high-readiness cases from becoming verified cases. This is a fair reading of the local outputs.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Validate and harmonize local incident and replay artifacts & completed &  \\
+task\_02 & Build attack-family baseline from normalized incidents & completed &  \\
+task\_03 & Compute deterministic replay-readiness scores for realized cases & completed &  \\
+task\_04 & Run ablations and counterfactual readiness scenarios & completed &  \\
+task\_05 & Reconcile metrics and generate final tables and figures & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+The main quantitative comparison is between taxonomy-only partitioning and readiness-based partitioning. The family-only baseline achieved partition purity \(0.75\), while both readiness variants achieved \(0.8333\). The reported gain, \(0.0833\), is real but modest. Because \(n=12\), that gain should be interpreted as indicative rather than stable.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|p{0.29\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|p{0.14\textwidth}|X|}
+\hline
+Method & Partition purity & Mixed groups & Ordinal monotonicity & Notes \\
+\hline
+Attack family baseline & 0.7500 & 3 & not reported & Broad exploit labels capture some structure but mix outcome states. \\
+\hline
+Replay-readiness \texttt{\detokenize{equal\_score}} & 0.8333 & 1 & 1.0000 (bucketed); 0.9655 per-case & Cleanly isolates most no-test cases and preserves outcome ordering. \\
+\hline
+Replay-readiness \texttt{\detokenize{necessity\_score}} & 0.8333 & 1 & 1.0000 (bucketed); 0.9655 per-case & Same final separation as equal score in the available outputs. \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+The threshold summaries are more restrictive. The best threshold recorded by task \texttt{\detokenize{task_05}} was \(100.0000\) for both score variants, selecting \(2\) cases total: \(1\) verified and \(1\) failed, for a verified rate of \(0.5000\). This means the metric can define a very high-readiness subset, but even the strictest threshold does not isolate verified replay cleanly. Put differently, the thresholding exercise supports readiness as a screening metric, not as a direct predictor of verification.
+
+The per-case monotonicity analysis is stronger than the threshold analysis. For both score variants, all \(18\) failed-versus-no-test comparisons were concordant, all \(9\) verified-versus-no-test comparisons were concordant, and the only non-strict comparison was one tie in the \(2\) verified-versus-failed comparisons. This is useful because it shows the metric preserves severity ordering even when it cannot perfectly separate top-end outcomes.
+
+The disagreement inventory also helps quantify what the metric misses. Task \texttt{\detokenize{task_05}} reported \(3\) disagreement cases. Their blocker categories were distributed across \texttt{\detokenize{historical\_state}} (\(1\)), \texttt{\detokenize{replay\_implementation\_gap}} (\(1\)), and \texttt{\detokenize{replay\_logic}} (\(1\)). Inferred missing artifact classes were: \texttt{\detokenize{replay\_logic}} (\(2\)), \texttt{\detokenize{archive\_state}} (\(1\)), \texttt{\detokenize{contract\_context}} (\(1\)), \texttt{\detokenize{metadata\_validation}} (\(1\)), \texttt{\detokenize{rpc\_configuration}} (\(1\)), \texttt{\detokenize{test\_scaffold}} (\(1\)), and \texttt{\detokenize{transaction\_or\_fork\_anchor}} (\(1\)). This pattern is consistent with the experiment's threat model: replay outcomes depend on execution context and engineering completeness, not only on incident labels.
+
+\section{Robustness, Failures, and Caveats}
+
+The main robustness strength is determinism. All five tasks completed successfully, the score features are explicit, and the core outputs are machine-readable tables in \path{exp/task_03}, \path{exp/task_04}, and \path{exp/task_05}. The experiment also used two readiness variants rather than a single hand-tuned score, and both variants converged to the same final purity.
+
+The main weakness is the sample and join structure. The realized replay corpus has only \(12\) cases, and task \texttt{\detokenize{task_01}} reported complete failure of the incident-to-replay join. That means the reported superiority of replay-readiness over attack family is established only on the replay-side artifact layer, where family labels were already available in the replay table. It does not show that the broader normalized incident corpus can currently support replay-readiness estimation at scale.
+
+Several failure modes are operational rather than statistical. First, \(9/12\) replay outcomes were \texttt{\detokenize{not\_implemented}}, so the dataset is backlog-heavy. Second, one executed case failed due to archive-state access and one due to replay logic, showing that even complete metadata and scaffolding do not guarantee replay verification. Third, the counterfactual analysis appears to rely on a local cleaned table with \(7\) rows, which is materially smaller than the \(20\)-group framing in the proposal narrative.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{|p{0.28\textwidth}|p{0.13\textwidth}|X|}
+\hline
+Issue & Evidence level & Consequence \\
+\hline
+Incident-replay join coverage \(=0.0\) & verified from \texttt{\detokenize{task_01}} outputs & Prevents strong claims that incident-side normalization directly supports realized replay attribution. \\
+\hline
+Replay sample size \(n=12\) & verified from replay outputs & Limits stability of purity, threshold, and monotonicity estimates. \\
+\hline
+Backlog-dominated outcomes (\(9\) not implemented) & verified from replay outputs & Inflates the importance of harness availability relative to end-to-end verification. \\
+\hline
+Archive-state and replay-logic failures among high-readiness cases & verified from \texttt{\detokenize{task_03}} and \texttt{\detokenize{task_05}} & Shows readiness is not sufficient for verification. \\
+\hline
+Counterfactual-group row-count mismatch with proposal narrative & verified from \texttt{\detokenize{task_01}} row counts & Weakens any claim that staged scenario coverage fully represents the originally described benchmark scope. \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+No formal significance tests are warranted from the provided evidence. The sample is too small, outcome classes are sparse, and the experiment objective is operational comparison rather than population inference. The correct interpretation is comparative and descriptive.
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The next experiment should address identifier integrity before adding more modeling. The immediate blocker is the \(0.0\) join coverage between the \(2{,}036\)-row incident corpus and the \(12\)-case replay corpus. A follow-up task should rebuild case keys using multiple deterministic anchors, such as \texttt{\detokenize{incident\_slug}}, protocol identifiers, chain labels, fork blocks, and transaction anchors, then re-run the full pipeline. Without this, scaling the metric beyond the replay-side sample is not justified.
+
+A second follow-up should separate \texttt{runnable'' from}verifiable.'' The current metric already distinguishes no-test cases from implemented cases, but it does not distinguish archive-state and replay-logic failures from successful verification at the top end. A targeted extension should add execution-context features for historical-state availability, RPC reproducibility, and logic-completeness checks, then compare whether those features resolve the observed high-readiness disagreements in \path{exp/task_05/disagreement_cases_inferred_artifacts.csv}.
+
+A third follow-up should normalize the benchmark scope for counterfactual analysis. The proposal text refers to \(20\) benchmark groups, while the cleaned local artifact for counterfactual groups has \(7\) rows. The next run should reconcile whether the missing groups were dropped during preprocessing, represented in another table, or never materialized locally. Until that is resolved, coverage claims from \path{exp/task_04/counterfactual_threshold_coverage_summary.csv} should be read as valid only for the local cleaned scenario set.
+
+A fourth follow-up should evaluate whether coarser causal labels outperform exploit-family labels. The current family baseline is a reasonable strawman, but the research seeds already suggest alternatives such as chain support, archive-state availability, or engineering backlog. A deterministic categorical baseline built from these operational factors would be a more demanding comparator than attack family alone.
+
+Finally, the replay corpus itself should be expanded. The current outcome distribution of \(1\) verified, \(2\) executed-but-unsuccessful, and \(9\) not implemented does not provide enough verified cases to characterize the upper tail of readiness. The most useful next cases are not random new incidents; they are cases where scaffold, transaction or fork anchor, and contract context already exist, but verification remains blocked by archive-state or replay-logic issues. Those cases are the shortest path to determining whether the current metric can evolve from a readiness screen into a stronger reproducibility predictor.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+disagreement\_cases\_inferred\_artifacts.csv & \path{exp/task_05/disagreement_cases_inferred_artifacts.csv} \\
+final\_comparison\_table.csv & \path{exp/task_05/final_comparison_table.csv} \\
+readiness\_threshold\_summary.csv & \path{exp/task_05/readiness_threshold_summary.csv} \\
+research\_seeds.json & \path{exp/task_05/research_seeds.json} \\
+results.json & \path{exp/task_05/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+ablation\_per\_case\_scores.csv & \path{exp/task_04/ablation_per_case_scores.csv} \\
+ablation\_threshold\_coverage\_summary.csv & \path{exp/task_04/ablation_threshold_coverage_summary.csv} \\
+ablation\_variant\_table.csv & \path{exp/task_04/ablation_variant_table.csv} \\
+counterfactual\_scenario\_table.csv & \path{exp/task_04/counterfactual_scenario_table.csv} \\
+counterfactual\_threshold\_coverage\_summary.csv & \path{exp/task_04/counterfactual_threshold_coverage_summary.csv} \\
+disagreement\_case\_inventory.csv & \path{exp/task_04/disagreement_case_inventory.csv} \\
+disagreement\_summary.csv & \path{exp/task_04/disagreement_summary.csv} \\
+research\_seed.json & \path{exp/task_04/research_seed.json} \\
+results.json & \path{exp/task_04/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+exact\_contingency\_tables.csv & \path{exp/task_03/exact_contingency_tables.csv} \\
+research\_seed.json & \path{exp/task_03/research_seed.json} \\
+results.json & \path{exp/task_03/results.json} \\
+score\_bucket\_summary.csv & \path{exp/task_03/score_bucket_summary.csv} \\
+threshold\_summary\_necessity\_score.csv & \path{exp/task_03/threshold_summary_necessity_score.csv} \\
+per\_case\_replay\_readiness\_scores.csv & \path{exp/task_03/per_case_replay_readiness_scores.csv} \\
+replay\_readiness\_rubric\_spec.csv & \path{exp/task_03/replay_readiness_rubric_spec.csv} \\
+threshold\_summary\_equal\_score.csv & \path{exp/task_03/threshold_summary_equal_score.csv} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+baseline\_per\_case\_table.csv & \path{exp/task_02/baseline_per_case_table.csv} \\
+family\_purity\_summary.csv & \path{exp/task_02/family_purity_summary.csv} \\
+family\_vs\_outcome\_contingency.csv & \path{exp/task_02/family_vs_outcome_contingency.csv} \\
+research\_seeds.json & \path{exp/task_02/research_seeds.json} \\
+results.json & \path{exp/task_02/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+results.json & \path{exp/task_01/results.json} \\
+cleaned\_blocker\_matrix.csv & \path{exp/task_01/cleaned_blocker_matrix.csv} \\
+cleaned\_counterfactual\_groups.csv & \path{exp/task_01/cleaned_counterfactual_groups.csv} \\
+cleaned\_incident\_table.csv & \path{exp/task_01/cleaned_incident_table.csv} \\
+cleaned\_replay\_results.csv & \path{exp/task_01/cleaned_replay_results.csv} \\
+provenance\_manifest.json & \path{exp/task_01/provenance_manifest.json} \\
+research\_seed.json & \path{exp/task_01/research_seed.json} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+figure\_replay\_outcome\_by\_score\_bucket.svg & \path{exp/task_05/figure_replay_outcome_by_score_bucket.svg} \\
+figure\_staged\_counterfactual\_threshold\_coverage.svg & \path{exp/task_05/figure_staged_counterfactual_threshold_coverage.svg} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

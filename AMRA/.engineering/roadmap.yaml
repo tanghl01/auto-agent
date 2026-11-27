@@ -1,0 +1,4177 @@
+{
+  "decision_log_path": ".engineering/state/decision-log.jsonl",
+  "default_timeout_seconds": 300,
+  "milestones": [
+    {
+      "id": "baseline",
+      "objective": "Verify the project can run its baseline checks under the shared engineering harness.",
+      "status": "completed",
+      "tasks": [
+        {
+          "acceptance": [
+            {
+              "command": "python3 -m pytest -q",
+              "name": "Run Python test suite",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "file_scope": [
+            "**"
+          ],
+          "id": "tests",
+          "max_attempts": 2,
+          "status": "passed",
+          "title": "Run Python test suite"
+        }
+      ],
+      "title": "Project Baseline"
+    },
+    {
+      "id": "comath-state-dashboard",
+      "title": "CoMath State And Dashboard",
+      "status": "completed",
+      "objective": "Add durable Co-Mathematician project/workstream/claim state models, artifact graph, uncertainty ledger, and a Markdown dashboard without invoking external LLM backends.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T07:00:23Z",
+      "tasks": [
+        {
+          "id": "comath-state-dashboard-impl",
+          "title": "Implement CoMath state models and dashboard",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/workstreams.py",
+            "src/ara_math/artifact_graph.py",
+            "src/ara_math/uncertainty.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/workspace.py",
+            "tests/test_comath_state.py",
+            "tests/test_comath_dashboard.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "prompt": "Read artifacts/design/ai_comath_migration_plan_20260510.md. Implement Phase 1 only: durable CoMath dataclasses/enums, artifact graph helpers, uncertainty ledger helpers, and dashboard rendering for an existing ARA project. Do not integrate LLM calls yet. Keep APIs small and testable. Preserve existing user changes."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Fix the failing CoMath state/dashboard acceptance tests with minimal scoped changes. Do not broaden scope beyond the task files."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath state tests",
+              "command": "python3 -m pytest tests/test_comath_state.py tests/test_comath_dashboard.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T07:00:23Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-cli",
+      "title": "CoMath CLI",
+      "status": "completed",
+      "objective": "Expose the state/dashboard layer through stable CLI commands.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T07:14:19Z",
+      "tasks": [
+        {
+          "id": "comath-cli-impl",
+          "title": "Add CoMath CLI commands",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/cli.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/workstreams.py",
+            "tests/test_comath_cli.py",
+            "tests/test_comath_state.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "prompt": "Implement CLI commands for init-comath-project, add-workstream, review-workstream placeholder/state-only mode, and project-dashboard. Reuse the Phase 1 modules. Commands must be deterministic and local; no external LLM calls. Preserve existing CLI behavior and tests."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Fix failing CoMath CLI tests while keeping the CLI surface backward-compatible."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath CLI tests",
+              "command": "python3 -m pytest tests/test_comath_cli.py tests/test_comath_state.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T07:14:19Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-review-gate",
+      "title": "CoMath Review Gate",
+      "status": "completed",
+      "objective": "Add multi-reviewer approval logic so workstreams with source debt, Lean placeholders, or statement drift cannot be approved.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T07:21:53Z",
+      "tasks": [
+        {
+          "id": "comath-review-gate-impl",
+          "title": "Implement review-gated workstream completion",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/review_gate.py",
+            "src/ara_math/workstreams.py",
+            "src/ara_math/artifact_graph.py",
+            "src/ara_math/uncertainty.py",
+            "src/ara_math/coordinator.py",
+            "tests/test_comath_review_gate.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "prompt": "Implement Phase 3 review gates from the design doc. Add logic/source/lean/computation/global review decisions. A workstream must not approve if it has source debt, theorem debt, sorry/admit/axiom findings, statement drift, or no dependency path to the original theorem. Keep the implementation local and unit-testable."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Fix failing review gate tests with minimal changes."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath review gate tests",
+              "command": "python3 -m pytest tests/test_comath_review_gate.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T07:21:53Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-runner-wrappers",
+      "title": "CoMath Runner Wrappers",
+      "status": "completed",
+      "objective": "Wrap existing proof_lab, lean_formalizer, closure, and literature capabilities as workstream executors that persist artifacts and blockers.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T07:31:23Z",
+      "tasks": [
+        {
+          "id": "comath-runner-wrappers-impl",
+          "title": "Wrap existing runners as workstream executors",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/comath_runners.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/workstreams.py",
+            "src/ara_math/proof_lab.py",
+            "src/ara_math/lean_formalizer.py",
+            "src/ara_math/literature.py",
+            "tests/test_comath_runners.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement Phase 2 runner wrappers. Do not rewrite proof_lab or lean_formalizer internals unless a tiny adapter hook is necessary. Add workstream executor abstractions for proof strategy, Lean formalization, closure, and source/literature checks. Persist run directories, status, blockers, and artifact paths into the CoMath workstream state."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing runner wrapper tests. Prefer adapter-level changes over modifying existing runner behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath runner wrapper tests",
+              "command": "python3 -m pytest tests/test_comath_runners.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T07:31:23Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-scheduler-loop",
+      "title": "CoMath Scheduler Loop",
+      "objective": "Implement dependency-aware project coordination and a bounded local loop that chooses the next workstream based on source debt, Lean debt, proof gap, computation gap, and repeated stalls.",
+      "tasks": [
+        {
+          "id": "comath-scheduler-loop-impl",
+          "title": "Implement coordinator scheduling loop",
+          "agent_approval_required": true,
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "file_scope": [
+            "src/ara_math/coordinator.py",
+            "src/ara_math/comath_runners.py",
+            "src/ara_math/workstreams.py",
+            "src/ara_math/cli.py",
+            "tests/test_comath_scheduler.py",
+            "tests/test_comath_cli.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement Phase 4 coordinator scheduling and a run-comath-loop CLI command. The loop must be bounded by time/workstream limits, dependency-aware, and able to freeze stalled branches with a freeze package. It must update dashboard/status after each workstream. Do not start external long proof campaigns in tests."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing scheduler/CLI tests with minimal scoped changes."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath scheduler tests",
+              "command": "python3 -m pytest tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "status": "passed",
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T08:19:26Z"
+        }
+      ],
+      "status": "completed",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T08:19:26Z"
+    },
+    {
+      "id": "comath-ces75-template",
+      "title": "CoMath CES75 Template",
+      "objective": "Apply the new layer to the active CES75/Erdos866 project by generating source-debt, Lean-chain, source-audit, and global-review workstream templates without mutating the Lean proof file.",
+      "tasks": [
+        {
+          "id": "comath-ces75-template-impl",
+          "title": "Add CES75/Erdos866 workstream bootstrap template",
+          "agent_approval_required": true,
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "file_scope": [
+            "src/ara_math/coordinator.py",
+            "src/ara_math/workstreams.py",
+            "src/ara_math/cli.py",
+            "projects/erdos-866-ai-continuation-20260505/comath/**",
+            "tests/test_comath_ces75_template.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "prompt": "Implement Phase 6 bootstrap support for the active CES75/Erdos866 project. Create a safe command or helper that initializes four workstreams: source-dense-central-block, lean-current-final-window, source-audit-ces75-theorem4, and global-review. Do not edit the Lean proof file. The dashboard must identify dense central block source debt as the key blocker."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Fix failing CES75 bootstrap tests. Do not mutate project-owned Lean proof files."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath CES75 template tests",
+              "command": "python3 -m pytest tests/test_comath_ces75_template.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "status": "passed",
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T08:24:26Z"
+        }
+      ],
+      "status": "completed",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T08:24:26Z"
+    },
+    {
+      "id": "comath-parallel-execution",
+      "title": "CoMath Parallel Execution",
+      "status": "completed",
+      "objective": "Add bounded worker-pool execution for independent CoMath workstreams while serializing Lean write targets and recording resource decisions.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T09:00:00Z",
+      "tasks": [
+        {
+          "id": "comath-parallel-execution-impl",
+          "title": "Implement bounded parallel workstream execution",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/coordinator.py",
+            "src/ara_math/comath_runners.py",
+            "src/ara_math/cli.py",
+            "tests/test_comath_parallel.py",
+            "tests/test_comath_scheduler.py",
+            "tests/test_comath_cli.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement Phase 5 parallel execution from artifacts/design/ai_comath_migration_plan_20260510.md. Add bounded worker pools for independent workstreams, separate LLM/Lean concurrency limits, same-Lean-target serialization, and loop report resource decisions. Keep tests deterministic with fake executors; do not launch long external campaigns."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing parallel execution tests with minimal scoped changes. Preserve existing scheduler behavior and CLI compatibility."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath parallel execution tests",
+              "command": "python3 -m pytest tests/test_comath_parallel.py tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comath-paper-capability-baseline",
+      "title": "CoMath Public Paper Capability Baseline",
+      "status": "completed",
+      "objective": "Close the local architecture gaps against arXiv:2605.06651: intake refinement, role contracts, computation reproducibility, theory memory, and capability evaluation, while not claiming Google internal model parity.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T10:45:00Z",
+      "tasks": [
+        {
+          "id": "comath-paper-capability-baseline-impl",
+          "title": "Implement public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/comath_capabilities.py",
+            "src/ara_math/comath_runners.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/cli.py",
+            "tests/test_comath_capabilities.py",
+            "tests/test_comath_cli.py",
+            "artifacts/design/ai_comath_migration_plan_20260510.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 10800,
+              "prompt": "Implement the remaining local AI Co-Mathematician public-paper capability baseline: deterministic intent refinement and workstream decomposition; specialist role contracts; reproducible computation manifests/certificates/rerun verification; theory-building memory; and a local capability evaluation report. Keep claims scoped to architecture parity, not Google internal model or benchmark parity."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing CoMath capability baseline tests with minimal scoped changes and preserve previous CoMath scheduler/review behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py tests/test_comath_parallel.py tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Full test suite",
+              "command": "python3 -m pytest -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T10:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-codex-specialist-orchestration",
+      "title": "CoMath Codex Specialist Orchestration",
+      "status": "completed",
+      "objective": "Use the existing Codex CLI ChatGPT login as a programmable backend for multiple GPT-5.5 specialist instances, with durable prompts, outputs, workstream state, and testable fake-provider isolation.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T13:15:00Z",
+      "tasks": [
+        {
+          "id": "comath-codex-specialist-orchestration-impl",
+          "title": "Implement Codex ChatGPT specialist orchestration",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/comath_specialists.py",
+            "src/ara_math/comath_runners.py",
+            "src/ara_math/comath_capabilities.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/cli.py",
+            "tests/test_comath_specialists.py",
+            "artifacts/design/ai_comath_migration_plan_20260510.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 10800,
+              "prompt": "Implement multi-specialist orchestration over the existing Codex CLI ChatGPT login. Add provider abstraction, fake provider tests, Codex CLI provider, persistent prompts/outputs, loop report, workstream executor, and CLI commands. Unit tests must not call the real Codex service."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing specialist orchestration tests while preserving existing CoMath behavior and keeping real Codex calls out of tests."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath specialist orchestration tests",
+              "command": "python3 -m pytest tests/test_comath_specialists.py tests/test_comath_capabilities.py tests/test_comath_runners.py tests/test_comath_cli.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Full test suite",
+              "command": "python3 -m pytest -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T13:15:00Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-research-workbench-hardening",
+      "title": "CoMath Research Workbench Hardening",
+      "status": "completed",
+      "objective": "Close the next gaps to the public AI Co-Mathematician architecture: specialist long-term memory, autonomous source-audit loop, and local benchmark regression harness.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-10T14:05:00Z",
+      "tasks": [
+        {
+          "id": "comath-research-workbench-hardening-impl",
+          "title": "Implement specialist memory, source audit loop, and local benchmarks",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/comath_specialists.py",
+            "src/ara_math/comath_source_audit.py",
+            "src/ara_math/comath_benchmarks.py",
+            "src/ara_math/comath_capabilities.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/cli.py",
+            "tests/test_comath_specialists.py",
+            "tests/test_comath_workbench_hardening.py",
+            "artifacts/design/ai_comath_migration_plan_20260510.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 10800,
+              "prompt": "Implement the next CoMath hardening phase: persistent specialist memory/resume, automatic source auditor query/audit loop, and local benchmark harness. Tests must use fake providers and must not invoke real Codex calls."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing hardening tests with minimal scoped changes while preserving Codex specialist orchestration behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "CoMath workbench hardening tests",
+              "command": "python3 -m pytest tests/test_comath_workbench_hardening.py tests/test_comath_specialists.py tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Full test suite",
+              "command": "python3 -m pytest -q",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-10T14:05:00Z"
+        }
+      ]
+    },
+    {
+      "id": "amra-portfolio-campaign-refactor",
+      "title": "AMRA Portfolio Campaign Refactor",
+      "status": "completed",
+      "objective": "Implement the AMRA portfolio campaign system from docs/portfolio_campaign_spec.md: canonical AMRA interfaces, durable portfolio memory, broad scouting, independent evaluation, attack scheduling, memory consolidation, library harvesting, dashboard reports, and AMRA result bundles.",
+      "generated_by": "codex-amra-framework-bootstrap",
+      "generated_at": "2026-05-18T08:00:00Z",
+      "tasks": [
+        {
+          "id": "amra-legacy-module-disposition",
+          "title": "Classify legacy ara_math modules before migration",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "docs/amra_legacy_module_disposition.zh.md",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml",
+            "tests/test_amra_interfaces.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex validates AMRA legacy module disposition",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Implement task package 0 from docs/amra_engineering_harness_development_plan.zh.md. Validate and refine docs/amra_legacy_module_disposition.zh.md so every src/ara_math/*.py file has an explicit disposition. Do not delete or move legacy modules in this task. Update roadmap references if needed."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Legacy module disposition covers every ara_math Python file",
+              "command": "python3 - <<'PY'\nfrom pathlib import Path\ndoc = Path('docs/amra_legacy_module_disposition.zh.md').read_text(encoding='utf-8')\nmissing = [p.name for p in sorted(Path('src/ara_math').glob('*.py')) if f'`{p.name}`' not in doc]\nif missing:\n    raise SystemExit(f'missing module disposition entries: {missing}')\nprint('covered', len(list(Path('src/ara_math').glob('*.py'))))\nPY",
+              "required": true,
+              "timeout_seconds": 60
+            },
+            {
+              "name": "AMRA interface tests still pass",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "amra-rename-hardening",
+          "title": "Harden canonical AMRA package and CLI interfaces",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "amra/**",
+            "ara_math/**",
+            "src/ara_math/__init__.py",
+            "src/ara_math/cli.py",
+            "pyproject.toml",
+            "run.py",
+            "research_lab.yaml",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex hardens AMRA interfaces",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Implement task package 1 from docs/amra_engineering_harness_development_plan.zh.md. Harden the canonical AMRA package and CLI interface while preserving legacy ara_math and ara-math compatibility. Keep changes scoped to package/CLI metadata, research_lab.yaml, and focused tests. Do not remove src/ara_math yet."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA interface tests",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_cli_flow.py",
+              "required": true,
+              "timeout_seconds": 600
+            },
+            {
+              "name": "AMRA CLI smoke",
+              "command": "python3 -m amra --help >/tmp/amra_help.txt && python3 -m amra list-problems --bank data/problem_bank.yaml --json >/tmp/amra_problem_list.json && python3 -m ara_math list-problems --bank data/problem_bank.yaml --json >/tmp/ara_math_problem_list.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ]
+        },
+        {
+          "id": "amra-portfolio-data-layer",
+          "title": "Implement durable AMRA portfolio data layer",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_memory.py",
+            "src/amra/portfolio_campaign.py",
+            "tests/test_portfolio_memory.py",
+            "tests/test_portfolio_campaign.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA portfolio data layer",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 2 from docs/amra_engineering_harness_development_plan.zh.md. Extend the AMRA portfolio scaffold into a complete durable data layer: append-only problem lifecycle, claim ledger, route ledger, failed route ledger, global index merge, and resume pack generation. Keep tests deterministic and local."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio data tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_memory.py tests/test_portfolio_campaign.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        {
+          "id": "amra-broad-scouting-integration",
+          "title": "Connect portfolio campaigns to broad scouting",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_campaign.py",
+            "src/ara_math/math_scout.py",
+            "src/ara_math/cli.py",
+            "tests/test_portfolio_scouting.py",
+            "tests/test_math_scout.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex integrates AMRA broad scouting",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 3 from docs/amra_engineering_harness_development_plan.zh.md. Connect run-portfolio-campaign to short-budget MathScoutRunner probes with deterministic fake-runner tests. Scout failures and timeouts must still write valid artifacts."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio scouting tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_scouting.py tests/test_math_scout.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Portfolio campaign smoke",
+              "command": "python3 -m amra run-portfolio-campaign --bank data/problem_bank.yaml --run-name harness-smoke --scout-limit 3 --promote-top 1 --scout-timeout 60 --json >/tmp/amra_portfolio_campaign.json",
+              "required": true,
+              "timeout_seconds": 180
+            }
+          ]
+        },
+        {
+          "id": "amra-independent-evaluator",
+          "title": "Add independent portfolio evaluator",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_evaluator.py",
+            "src/amra/portfolio_campaign.py",
+            "src/ara_math/cli.py",
+            "tests/test_portfolio_evaluator.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA independent evaluator",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 4 from docs/amra_engineering_harness_development_plan.zh.md. Add a read-only independent evaluator over durable proof, Lean, claim, route, and failed-route artifacts. It must produce amra.difficulty_evaluation.v1 and support promote/continue/park/freeze/source_recover/counterexample_review recommendations."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio evaluator tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_evaluator.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        {
+          "id": "amra-pure-agent-runner-migration",
+          "title": "Promote pure agent runners into canonical AMRA agents",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/ara_math/pure_agents.py",
+            "src/ara_math/agent_tools.py",
+            "src/ara_math/proof_state.py",
+            "src/ara_math/focused_attack.py",
+            "src/amra/agents/**",
+            "src/amra/proof/**",
+            "tests/test_pure_agents.py",
+            "tests/test_focused_attack.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            "docs/amra_legacy_module_disposition.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex migrates AMRA pure agent runners",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 4.5 from docs/amra_engineering_harness_development_plan.zh.md. Promote pure_agents.py into canonical AMRA proof agent runner modules under src/amra/agents and src/amra/proof while preserving legacy ara_math imports and behavior. Do not delete legacy files. Keep existing durable run artifacts, prompt/output/report behavior, and focused attack integration."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Pure agent runner tests",
+              "command": "python3 -m pytest -q tests/test_pure_agents.py tests/test_focused_attack.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Canonical and legacy pure agent imports agree",
+              "command": "python3 - <<'PY'\nfrom amra.agents.proof import UnifiedProofAgentLoop\nfrom amra.agents.lean import LeanFromNaturalProofAgent\nfrom ara_math.pure_agents import UnifiedProofAgentLoop as LegacyUnifiedProofAgentLoop\nassert UnifiedProofAgentLoop is LegacyUnifiedProofAgentLoop\nassert LeanFromNaturalProofAgent is not None\nPY",
+              "required": true,
+              "timeout_seconds": 60
+            }
+          ]
+        },
+        {
+          "id": "amra-attack-scheduling-locks",
+          "title": "Implement attack scheduling, locks, and isolated workspaces",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_scheduler.py",
+            "src/amra/portfolio_campaign.py",
+            "src/ara_math/campaign_loop.py",
+            "src/ara_math/focused_attack.py",
+            "src/ara_math/lean_formalizer.py",
+            "tests/test_portfolio_scheduler.py",
+            "tests/test_focused_attack.py",
+            "tests/test_lean_formalizer.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA attack scheduler",
+              "executor": "codex",
+              "timeout_seconds": 10800,
+              "prompt": "Implement task package 5 from docs/amra_engineering_harness_development_plan.zh.md. Add promoted-target scheduling, lock files, isolated formal workspaces, and progress velocity metrics. Do not allow two workers to write the same canonical Lean workspace or library module."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio scheduler tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_scheduler.py tests/test_focused_attack.py tests/test_lean_formalizer.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ]
+        },
+        {
+          "id": "amra-memory-consolidation",
+          "title": "Implement AMRA memory consolidation and failed-route retrieval",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_memory.py",
+            "src/amra/portfolio_campaign.py",
+            "src/ara_math/proof_state.py",
+            "tests/test_portfolio_memory_consolidation.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA memory consolidation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 6 from docs/amra_engineering_harness_development_plan.zh.md. Automatically consolidate proof outputs, Lean reports, review notes, claims, routes, failed routes, and global indexes. Include a P6-style failed-route regression fixture."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio memory consolidation tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_memory_consolidation.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ]
+        },
+        {
+          "id": "amra-library-harvesting",
+          "title": "Implement canonical AMRA library harvesting",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/amra_library.py",
+            "src/amra/portfolio_campaign.py",
+            "src/ara_math/ara_library.py",
+            "src/ara_math/lean.py",
+            "src/ara_math/cli.py",
+            "amra_library/**",
+            "tests/test_amra_library.py",
+            "tests/test_lean_executor.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA library harvesting",
+              "executor": "codex",
+              "timeout_seconds": 10800,
+              "prompt": "Implement task package 7 from docs/amra_engineering_harness_development_plan.zh.md. Add canonical amra_library / AmraLibrary support with legacy ara_library / AraLibrary migration shims. Harvest only Lean-verified declarations with no sorry/admit/axiom/opaque/placeholders."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA library tests",
+              "command": "python3 -m pytest -q tests/test_amra_library.py tests/test_lean_executor.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "AMRA library CLI smoke",
+              "command": "python3 -m amra init-amra-library --json >/tmp/amra_library_init.json && python3 -m amra build-amra-library --timeout 120 --json >/tmp/amra_library_build.json",
+              "required": false,
+              "timeout_seconds": 240
+            }
+          ]
+        },
+        {
+          "id": "amra-dashboard-result-bundle",
+          "title": "Add AMRA portfolio reports and result bundle export",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_reports.py",
+            "src/amra/result_bundle.py",
+            "src/ara_math/cli.py",
+            "research_lab.yaml",
+            "tests/test_amra_result_bundle.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implements AMRA reports and result bundles",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement task package 8 from docs/amra_engineering_harness_development_plan.zh.md. Add portfolio final reports and amra_result_bundle export for ARA consumption. The bundle must distinguish natural-language proof sketches from Lean-verified declarations."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA result bundle tests",
+              "command": "python3 -m pytest -q tests/test_amra_result_bundle.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "amra-initial-spec-completion",
+      "title": "AMRA Initial Spec Completion",
+      "status": "completed",
+      "objective": "Finish the AMRA-side result bundle and known-problem proof smoke required by the initial ARA ecosystem spec.",
+      "tasks": [
+        {
+          "id": "amra-ara-result-bundle-contract-hardening",
+          "title": "Harden AMRA result bundle contract for ARA consumption",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "file_scope": [
+            "**",
+            "src/amra/**",
+            "src/ara_math/cli.py",
+            "research_lab.yaml",
+            "tests/fixtures/**",
+            "tests/test_amra_result_bundle_contract.py",
+            "tests/test_amra_result_bundle.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex hardens AMRA ARA result bundle contract",
+              "executor": "codex",
+              "prompt": "Implement task package 10 from /home/biostar/work/projects/ara/docs/initial_spec_remaining_harness_packages.zh.md. Build on the existing AMRA result bundle exporter and harden the ARA-facing contract: proof sketches, Lean build reports, verified declarations, unresolved blockers, artifact manifest, limitations, and writing brief must be separated so ARA cannot treat a sketch as Lean-verified. Add deterministic fixtures and focused tests. Preserve existing AMRA CLI compatibility aliases.",
+              "timeout_seconds": 2400,
+              "no_progress_timeout_seconds": 480,
+              "requested_capabilities": [
+                "agent"
+              ]
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA contract fixture exports bundle",
+              "command": "python3 -m amra export-amra-result-bundle --project tests/fixtures/amra_contract_project --output /tmp/amra_contract_bundle >/tmp/amra_contract_export.json",
+              "required": true,
+              "timeout_seconds": 240
+            },
+            {
+              "name": "AMRA result bundle contract tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_result_bundle_contract.py tests/test_amra_result_bundle.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 420
+            }
+          ]
+        },
+        {
+          "id": "amra-known-problem-proof-smoke",
+          "title": "Run bounded known-problem proof and formalization smoke for ARA bundle export",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "file_scope": [
+            "**",
+            "src/amra/**",
+            "src/ara_math/cli.py",
+            "tests/fixtures/**",
+            "tests/test_amra_known_problem_smoke.py",
+            "tests/test_amra_result_bundle.py",
+            "docs/amra_engineering_harness_development_plan.zh.md",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA known problem smoke",
+              "executor": "codex",
+              "prompt": "Implement task package 11 from /home/biostar/work/projects/ara/docs/initial_spec_remaining_harness_packages.zh.md. Add a bounded known-problem proof/formalization smoke path that can run on a deterministic fixture problem, emit proof_attempt_ledger, Lean report, verified/blocked status, and export an AMRA result bundle for ARA consumption. Do not require solving an open problem or running long LLM calls.",
+              "timeout_seconds": 2400,
+              "no_progress_timeout_seconds": 480,
+              "requested_capabilities": [
+                "agent"
+              ]
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA known problem smoke emits bundle",
+              "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_known_problem_bundle --json >/tmp/amra_known_problem_smoke.json",
+              "required": true,
+              "timeout_seconds": 180
+            },
+            {
+              "name": "AMRA known problem smoke tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_known_problem_smoke.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 420
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comath-intake-refinement",
+      "title": "CoMath Intake Refinement",
+      "status": "completed",
+      "objective": "Add deterministic project intake and goal/workstream decomposition before optional LLM refinement.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "comath-intake-refinement-covered-by-paper-capability-baseline",
+          "title": "Covered by public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": false,
+          "file_scope": [],
+          "implementation": [],
+          "repair": [],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-computation-repro",
+      "title": "CoMath Computation Reproducibility",
+      "status": "completed",
+      "objective": "Add reproducible computation manifests, certificate hashes, and rerun verification gates.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "comath-computation-repro-covered-by-paper-capability-baseline",
+          "title": "Covered by public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": false,
+          "file_scope": [],
+          "implementation": [],
+          "repair": [],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-specialist-roles",
+      "title": "CoMath Specialist Roles",
+      "status": "completed",
+      "objective": "Promote ideation, source audit, computation, Lean, review, and theory-building roles into explicit contracts.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "comath-specialist-roles-covered-by-paper-capability-baseline",
+          "title": "Covered by public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": false,
+          "file_scope": [],
+          "implementation": [],
+          "repair": [],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-theory-memory",
+      "title": "CoMath Theory Memory",
+      "status": "completed",
+      "objective": "Add conjecture graph, reusable lemma inventory, novelty notes, and failed-hypothesis suppression.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "comath-theory-memory-covered-by-paper-capability-baseline",
+          "title": "Covered by public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": false,
+          "file_scope": [],
+          "implementation": [],
+          "repair": [],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ]
+    },
+    {
+      "id": "comath-evaluation-harness",
+      "title": "CoMath Evaluation Harness",
+      "status": "completed",
+      "objective": "Add local benchmark/evaluation suites for scheduling, source-debt control, Lean promotion safety, and reproducibility.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "comath-evaluation-harness-covered-by-paper-capability-baseline",
+          "title": "Covered by public-paper capability baseline",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 1,
+          "manual_approval_required": false,
+          "agent_approval_required": false,
+          "file_scope": [],
+          "implementation": [],
+          "repair": [],
+          "acceptance": [
+            {
+              "name": "CoMath capability baseline tests",
+              "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+              "required": true,
+              "timeout_seconds": 600
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ]
+    },
+    {
+      "id": "amra-next-development-targets",
+      "title": "AMRA Next Development Targets",
+      "status": "completed",
+      "objective": "Implement the next development targets from the portfolio campaign spec: finish canonical package migration, converge legacy shims, consolidate duplicate proof/agent/formalization layers, and extend the portfolio campaign loop toward trusted source ranking, domain executors, and a nontrivial closed-theorem benchmark.",
+      "generated_by": "engineering-harness-continuation",
+      "generated_at": "2026-05-19T03:22:34Z",
+      "tasks": [
+        {
+          "id": "amra-canonical-core-migration",
+          "title": "Move stable core modules into canonical AMRA packages",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/__init__.py",
+            "src/ara_math/models.py",
+            "src/ara_math/workspace.py",
+            "src/ara_math/runtime.py",
+            "src/ara_math/context.py",
+            "src/ara_math/problem_bank.py",
+            "src/ara_math/artifact_graph.py",
+            "src/ara_math/lean_audit.py",
+            "src/ara_math/lean_contract.py",
+            "tests/test_amra_interfaces.py",
+            "tests/test_problem_bank.py",
+            "tests/test_workspace_and_planning.py",
+            "tests/test_lean_executor.py",
+            "docs/portfolio_campaign_spec.md",
+            "docs/portfolio_campaign_spec.zh.md",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/decisions/2026-05-19-spec-governance.zh.md",
+            "docs/repository_relationships_architecture.zh.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement the first safe slice of Section 16.2 canonical migration. Create canonical AMRA packages for stable shared modules, such as amra.core, amra.infra, amra.problem_banks, and amra.lean. Move or wrap the active implementations so new code and tests can import canonical amra.* paths. Keep ara_math.* compatibility through thin deprecated shims and preserve existing CLI behavior. Remove the amra namespace path tunneling only if all current amra.* imports still resolve through explicit modules. Do not make live model calls in tests."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing canonical migration tests with minimal scoped changes. Preserve legacy ara_math compatibility and avoid broad refactors outside the migration slice."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Canonical core migration tests",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_problem_bank.py tests/test_workspace_and_planning.py tests/test_lean_executor.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Canonical AMRA imports resolve",
+              "command": "python3 -c \"import importlib; [importlib.import_module(name) for name in ('amra.core.models', 'amra.core.workspace', 'amra.infra.runtime', 'amra.problem_banks.registry', 'amra.lean.contract')]\"",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-legacy-shim-convergence",
+          "title": "Convert migrated legacy modules into explicit compatibility shims",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/test_amra_interfaces.py",
+            "tests/test_amra_legacy_shims.py",
+            "docs/amra_legacy_module_disposition.zh.md",
+            "docs/portfolio_campaign_spec.md",
+            "docs/portfolio_campaign_spec.zh.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "prompt": "Continue Section 16.2 legacy cleanup after the canonical core migration. Convert already-migrated ara_math modules into explicit deprecated compatibility shims that import from canonical amra.* modules. Add or update an import audit test so accidental new src/amra dependencies on ara_math are visible, while allowing documented temporary exceptions for unmigrated modules. Do not remove behavior; preserve ara_math CLI/import compatibility."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 2400,
+              "prompt": "Fix failing legacy shim convergence tests with minimal scoped changes. Keep documented compatibility and avoid touching unrelated algorithm code."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Legacy shim compatibility tests",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_amra_legacy_shims.py",
+              "required": true,
+              "timeout_seconds": 600
+            },
+            {
+              "name": "Legacy CLI remains importable",
+              "command": "python3 -m ara_math --help",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-proof-loop-consolidation",
+          "title": "Add canonical proof loop adapters and routing contracts",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/proof_lab.py",
+            "src/ara_math/proof_search.py",
+            "src/ara_math/math_attack.py",
+            "src/ara_math/campaign_loop.py",
+            "src/ara_math/goal_campaign.py",
+            "src/ara_math/closure.py",
+            "src/ara_math/focused_attack.py",
+            "tests/test_amra_proof_loops.py",
+            "tests/test_amra_interfaces.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Consolidate duplicate proof-loop entry points behind canonical AMRA adapter contracts. Add a small amra proof-runner registry or equivalent routing layer that can call existing proof_lab, proof_search, math_attack, campaign_loop, goal_campaign, closure, and focused_attack behavior without rewriting their internals. Add deterministic tests for route selection, status normalization, and report metadata. No live model calls in tests."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing proof-loop consolidation tests through adapter-level changes. Avoid changing existing runner semantics unless required by the contract."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Proof loop adapter tests",
+              "command": "python3 -m pytest -q tests/test_amra_proof_loops.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-agent-tool-normalization",
+          "title": "Normalize agent and tool ownership under AMRA",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/agents/**",
+            "src/amra/**",
+            "src/ara_math/pure_agents.py",
+            "src/ara_math/agent_tools.py",
+            "src/ara_math/proof_state.py",
+            "tests/test_pure_agents.py",
+            "tests/test_agent_tools.py",
+            "tests/test_amra_agent_tools.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Move AMRA agent/tool ownership toward canonical amra.agents modules. Normalize tool registry, episode state, proof-state, and Lean-agent adapters behind stable AMRA imports while keeping ara_math.pure_agents, ara_math.agent_tools, and ara_math.proof_state as compatibility shims. Tests must use fake providers and must not call live LLM backends."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing agent/tool normalization tests while preserving deterministic fake-provider behavior and legacy imports."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA agent tool tests",
+              "command": "python3 -m pytest -q tests/test_pure_agents.py tests/test_agent_tools.py tests/test_amra_agent_tools.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-formalization-layer-consolidation",
+          "title": "Consolidate Lean formalization and audit layers",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/lean/**",
+            "src/amra/**",
+            "src/ara_math/formalization.py",
+            "src/ara_math/lean_formalizer.py",
+            "src/ara_math/lean.py",
+            "src/ara_math/lean_contract.py",
+            "src/ara_math/lean_audit.py",
+            "tests/test_lean_executor.py",
+            "tests/test_amra_formalization.py",
+            "tests/test_amra_result_bundle.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Consolidate Lean executor, formalizer, contract, and audit behavior behind canonical amra.lean imports. Keep existing public behavior and result bundle contracts stable, and preserve ara_math.* compatibility shims for migrated modules. Add deterministic tests that validate imports, audit output, and bundle contract compatibility without live model calls."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing formalization consolidation tests with minimal scoped changes while preserving Lean result bundle contracts."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Formalization layer tests",
+              "command": "python3 -m pytest -q tests/test_lean_executor.py tests/test_amra_formalization.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-portfolio-active-execution-loop",
+          "title": "Add bounded active execution to portfolio campaigns",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/portfolio_campaign.py",
+            "src/amra/portfolio_scheduler.py",
+            "src/amra/**",
+            "src/ara_math/cli.py",
+            "tests/test_portfolio_campaign.py",
+            "tests/test_portfolio_scheduler.py",
+            "tests/test_amra_portfolio_execution.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "prompt": "Extend the portfolio campaign loop so promoted problems can optionally run bounded deterministic proof/formalization attempts in isolated workspaces when an explicit attack budget is provided. Update state transitions for verified, failed, parked, and library-candidate outcomes. Tests must use fake runners and must not launch live Codex/model calls or long search."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing portfolio active-execution tests with minimal scoped changes. Keep default campaign behavior deterministic and cheap."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Portfolio execution tests",
+              "command": "python3 -m pytest -q tests/test_portfolio_campaign.py tests/test_portfolio_scheduler.py tests/test_amra_portfolio_execution.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "Portfolio dry run remains local",
+              "command": "python3 -m amra portfolio-campaign --help",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-source-quality-ranking",
+          "title": "Add trusted source quality ranking and audit artifacts",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/literature.py",
+            "src/ara_math/comath_source_audit.py",
+            "data/**",
+            "tests/test_literature.py",
+            "tests/test_amra_source_quality.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement a deterministic source-quality scoring layer for AMRA. Prefer curated local snapshots and explicit provenance metadata over live crawling. Integrate quality scores into portfolio evaluation/audit artifacts so source debt, statement provenance, and trust reasons are visible. Add tests with local fixtures only."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing source-quality ranking tests while keeping all tests local and deterministic."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Source quality tests",
+              "command": "python3 -m pytest -q tests/test_literature.py tests/test_amra_source_quality.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-domain-search-executors",
+          "title": "Add deterministic domain-specific search executor interfaces",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/domain_executors/**",
+            "src/amra/**",
+            "data/problem_bank.yaml",
+            "tests/test_amra_domain_executors.py",
+            "tests/test_problem_bank.py"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Add deterministic domain-specific search executor interfaces for AMRA, with first local stubs or bounded executors for unitary perfect numbers, amicable numbers, triangle dissections, and Carmichael-style problems. Integrate executor metadata with problem-bank or portfolio scouting records. Do not run unbounded searches; tests must use small deterministic fixtures."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "prompt": "Fix failing domain executor tests while preserving bounded local behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Domain executor tests",
+              "command": "python3 -m pytest -q tests/test_amra_domain_executors.py tests/test_problem_bank.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        },
+        {
+          "id": "amra-nontrivial-closed-theorem-benchmark",
+          "title": "Add a nontrivial closed-theorem end-to-end benchmark",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 2,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/cli.py",
+            "tests/test_amra_known_problem_smoke.py",
+            "tests/test_amra_nontrivial_benchmark.py",
+            "data/**",
+            "docs/portfolio_campaign_spec.md",
+            "docs/portfolio_campaign_spec.zh.md"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "prompt": "Add a deterministic nontrivial closed-theorem benchmark that exercises the end-to-end AMRA bundle path beyond toy fixtures. It should select a medium-difficulty closed problem, produce a natural-language proof artifact, build or verify a small Lean declaration where feasible, and emit a result bundle/library-candidate report. Keep runtime bounded and tests local."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing nontrivial benchmark tests with minimal scoped changes. Preserve the existing known-problem smoke bundle contract."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Nontrivial benchmark tests",
+              "command": "python3 -m pytest -q tests/test_amra_known_problem_smoke.py tests/test_amra_nontrivial_benchmark.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Existing known problem smoke still emits bundle",
+              "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_known_problem_bundle --json",
+              "required": true,
+              "timeout_seconds": 240
+            }
+          ],
+          "e2e": [],
+          "generated_by": "engineering-harness-continuation",
+          "generated_at": "2026-05-19T03:22:34Z"
+        }
+      ],
+      "spec_refs": [
+        "docs/portfolio_campaign_spec.zh.md#16.2",
+        "docs/portfolio_campaign_spec.md#16.2"
+      ]
+    },
+    {
+      "id": "amra-ara-handoff-readiness",
+      "title": "AMRA ARA Handoff Readiness",
+      "status": "completed",
+      "objective": "Complete the existing AMRA-ARA-001 spec direction by making AMRA's deterministic proof bundles explicitly ready for public ARA dispatch, wait, validation, and consumption without overstating Lean verification.",
+      "tasks": [
+        {
+          "id": "AMRA-ARA-001",
+          "title": "Export AMRA result bundles for ARA consumption",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/**",
+            "docs/**",
+            "research_lab.yaml",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA ARA handoff readiness",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA dynamic spec task AMRA-ARA-001. Strengthen AMRA's ARA-facing result bundle path so a deterministic known-problem proof smoke emits a bundle with clear artifact manifest, verification boundaries, natural-language proof artifacts, Lean status, unresolved blockers, limitations, and drafting handoff notes. Keep implementation local and deterministic. Do not edit ARA. Update research_lab.yaml dispatch/bundle metadata if needed, focused tests, docs, and dynamic spec tracking."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA ARA handoff readiness",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-ARA-001 using failing acceptance evidence. Keep changes scoped to AMRA bundle export, manifest metadata, tests, docs, and spec tracking. Preserve deprecated ara_math compatibility and do not edit ARA."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA known problem bundle smoke",
+              "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_ara_known_bundle --json >/tmp/amra_ara_known_smoke.json",
+              "required": true,
+              "timeout_seconds": 300
+            },
+            {
+              "name": "AMRA ARA handoff tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_known_problem_smoke.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": []
+        }
+      ]
+    },
+    {
+      "id": "amra-remaining-spec-completion",
+      "title": "AMRA Remaining Spec Completion",
+      "status": "active",
+      "objective": "Drain the remaining AMRA dynamic spec tasks: canonical naming cleanup, portfolio campaign closure, and stronger NL/Lean faithful modeling.",
+      "tasks": [
+        {
+          "id": "AMRA-NAMING-001",
+          "title": "Complete canonical AMRA migration and legacy shim convergence",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/**",
+            "docs/**",
+            "README.md",
+            "pyproject.toml",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex completes AMRA canonical naming cleanup",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA dynamic spec task AMRA-NAMING-001. Continue retiring remaining src/ara_math compatibility surfaces by moving active implementations behind canonical amra.* modules where practical, making legacy files thin deprecated shims, and adding import/CLI audit coverage. Preserve python3 -m amra and deprecated ara_math compatibility. Do not remove behavior without tests and do not run live model calls."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA canonical naming cleanup",
+              "executor": "codex",
+              "timeout_seconds": 3000,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-NAMING-001 using failing acceptance evidence. Preserve legacy compatibility and keep changes scoped to naming, canonical imports, shims, tests, docs, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA canonical import tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_problem_bank.py tests/test_workspace_and_planning.py tests/test_lean_executor.py",
+              "required": true,
+              "timeout_seconds": 900
+            },
+            {
+              "name": "AMRA CLI works",
+              "command": "python3 -m amra --help >/tmp/amra_cli_help.txt && python3 -m ara_math --help >/tmp/ara_math_cli_help.txt",
+              "required": true,
+              "timeout_seconds": 180
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": []
+        },
+        {
+          "id": "AMRA-PORTFOLIO-001",
+          "title": "Finish portfolio scouting, evaluation, scheduling, and memory consolidation",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/**",
+            "docs/**",
+            "data/**",
+            "artifacts/portfolio_campaigns/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex completes AMRA portfolio campaign loop",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1500,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA dynamic spec task AMRA-PORTFOLIO-001. Wire completed scouting, evaluator, memory, source ranking, domain executor, and active-execution slices into one end-to-end portfolio campaign loop with stronger difficulty scoring, abandon/park policy, resume-pack governance, and durable memory consolidation. Keep tests deterministic and local; no live Codex/model calls or long proof campaigns."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA portfolio campaign loop",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-PORTFOLIO-001 using failing acceptance evidence. Keep changes scoped to portfolio campaign, scheduler, memory, reports, tests, docs, fixtures, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA portfolio tests pass",
+              "command": "python3 -m pytest -q tests/test_portfolio_campaign.py tests/test_portfolio_scheduler.py tests/test_portfolio_memory.py tests/test_amra_portfolio_execution.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA portfolio CLI smoke runs",
+              "command": "python3 -m amra run-portfolio-campaign --bank data/problem_bank.yaml --run-name harness-final-portfolio-smoke --scout-limit 3 --promote-top 1 --scout-timeout 30 --json >/tmp/amra_portfolio_smoke.json",
+              "required": true,
+              "timeout_seconds": 420
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": []
+        },
+        {
+          "id": "AMRA-LEAN-001",
+          "title": "Strengthen NL/Lean alternating proof loop and faithful modeling",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/**",
+            "docs/**",
+            "data/**",
+            "projects/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex strengthens AMRA NL Lean faithful modeling",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1500,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA dynamic spec task AMRA-LEAN-001. Strengthen the alternating natural-language/Lean proof loop and faithful modeling checks so AMRA distinguishes informal claims, Lean-verified declarations, blocked formalization gaps, and model mismatch. Add deterministic regression coverage around harder closed targets or known blockers, without live LLM calls or long Lean campaigns."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA NL Lean faithful modeling",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-LEAN-001 using failing acceptance evidence. Keep changes scoped to proof/formalization loop, Lean audit/contract, result bundle boundaries, tests, docs, fixtures, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA proof and formalization tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_known_problem_smoke.py tests/test_amra_nontrivial_benchmark.py tests/test_lean_formalizer.py tests/test_focused_attack.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA known problem smoke emits bundle",
+              "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_lean_known_bundle --json >/tmp/amra_lean_known.json",
+              "required": true,
+              "timeout_seconds": 300
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "e2e": []
+        }
+      ]
+    },
+    {
+      "id": "amra-canonical-migration-completion",
+      "title": "AMRA Canonical Migration Completion",
+      "status": "completed",
+      "objective": "Move all active ara_math theorem-search, orchestration, proof, Lean, evaluation, source, review, library, and bundle behavior into canonical src/amra modules; leave src/ara_math as deprecated compatibility shims only.",
+      "tasks": [
+        {
+          "id": "AMRA-CANONICAL-INVENTORY-001",
+          "title": "Create canonical migration inventory and import audit",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "docs/amra_canonical_migration_spec.zh.md",
+            "docs/amra_legacy_module_disposition.zh.md",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml",
+            "src/amra/**",
+            "src/ara_math/**",
+            "tests/test_amra_interfaces.py",
+            "tests/test_amra_legacy_migration_map.py",
+            "tests/test_amra_legacy_shims.py"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-CANONICAL-INVENTORY-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-CANONICAL-INVENTORY-001. Create a machine-readable inventory for every src/ara_math module, classify active implementation versus shim status, and add an import audit that blocks undeclared ara_math dependencies from canonical src/amra modules. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-CANONICAL-INVENTORY-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-CANONICAL-INVENTORY-001 using failing acceptance evidence. Keep changes scoped to migration inventory, import audit tests, docs, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA migration inventory tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_amra_legacy_migration_map.py",
+              "required": true,
+              "timeout_seconds": 600
+            },
+            {
+              "name": "AMRA canonical CLI help still works",
+              "command": "python3 -m amra --help >/tmp/amra_canonical_inventory_help.txt",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ]
+        },
+        {
+          "id": "AMRA-ORCHESTRATION-MIGRATION-001",
+          "title": "Migrate CoMath orchestration and review state into canonical AMRA modules",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/core/**",
+            "src/amra/orchestration/**",
+            "src/amra/review/**",
+            "src/amra/scheduler/**",
+            "src/amra/portfolio_memory.py",
+            "src/amra/portfolio_scheduler.py",
+            "src/amra/portfolio_reports.py",
+            "src/ara_math/workstreams.py",
+            "src/ara_math/coordinator.py",
+            "src/ara_math/uncertainty.py",
+            "src/ara_math/review.py",
+            "src/ara_math/review_gate.py",
+            "src/ara_math/comath_runners.py",
+            "tests/test_amra_orchestration_state.py",
+            "tests/test_comath_state.py",
+            "tests/test_comath_scheduler.py",
+            "tests/test_comath_review_gate.py",
+            "tests/test_amra_legacy_shims.py",
+            "docs/amra_canonical_migration_spec.zh.md",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-ORCHESTRATION-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-ORCHESTRATION-MIGRATION-001. Move CoMath project/workstream/claim state, coordinator scheduling state, uncertainty ledgers, artifact-graph state, and review gates behind canonical amra.orchestration/amra.review/amra.scheduler APIs. Legacy ara_math modules should become compatibility shims or thin forwarders. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-ORCHESTRATION-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-ORCHESTRATION-MIGRATION-001 using failing orchestration/review tests while preserving existing CoMath behavior through legacy shims."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA orchestration migration tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_orchestration_state.py tests/test_comath_state.py tests/test_comath_scheduler.py tests/test_comath_review_gate.py",
+              "required": true,
+              "timeout_seconds": 900
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ]
+        },
+        {
+          "id": "AMRA-PROOF-RUNNERS-MIGRATION-001",
+          "title": "Migrate proof search, proof lab, closure, and attack runners into amra.proof",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/proof/**",
+            "src/amra/agents/**",
+            "src/amra/lean/**",
+            "src/amra/core/**",
+            "src/ara_math/proof_lab.py",
+            "src/ara_math/proof_search.py",
+            "src/ara_math/math_attack.py",
+            "src/ara_math/closure.py",
+            "src/ara_math/campaign_loop.py",
+            "src/ara_math/goal_campaign.py",
+            "src/ara_math/retrieval.py",
+            "src/ara_math/planning.py",
+            "src/ara_math/proof_system.py",
+            "src/ara_math/pure_agents.py",
+            "src/ara_math/proof_state.py",
+            "src/ara_math/focused_attack.py",
+            "tests/test_amra_proof_runners.py",
+            "tests/test_proof_lab.py",
+            "tests/test_proof_search.py",
+            "tests/test_closure_prover.py",
+            "tests/test_math_attack.py",
+            "tests/test_pure_agents.py",
+            "docs/amra_canonical_migration_spec.zh.md",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-PROOF-RUNNERS-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-PROOF-RUNNERS-MIGRATION-001. Move proof_lab, proof_search, closure prover, math_attack, campaign loop, goal campaign, retrieval, planning, and proof-system APIs into canonical amra.proof/amra.agents modules. Keep durable run directories and deterministic tests; legacy imports must forward to canonical implementations. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-PROOF-RUNNERS-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-PROOF-RUNNERS-MIGRATION-001 using failing proof-runner tests. Keep all tests local and avoid live Codex/model calls."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA proof runner migration tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_proof_runners.py tests/test_proof_lab.py tests/test_proof_search.py tests/test_closure_prover.py tests/test_math_attack.py tests/test_pure_agents.py",
+              "required": true,
+              "timeout_seconds": 1200
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ],
+          "updated_at": "2026-05-19T23:11:29Z",
+          "last_note": "Canonical proof runner migration completed; required deterministic pytest suite passed.",
+          "last_phase": "drive"
+        },
+        {
+          "id": "AMRA-SOURCES-EVALUATION-MIGRATION-001",
+          "title": "Migrate source recovery, evaluator, specialist, and scouting layers",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/sources/**",
+            "src/amra/evaluation/**",
+            "src/amra/scheduler/**",
+            "src/amra/portfolio_*.py",
+            "src/amra/legacy_migration.py",
+            "src/amra/math_scout.py",
+            "src/amra/source_quality.py",
+            "src/amra/problem_banks/**",
+            "src/ara_math/literature.py",
+            "src/ara_math/comath_source_audit.py",
+            "src/ara_math/comath_capabilities.py",
+            "src/ara_math/comath_specialists.py",
+            "src/ara_math/comath_benchmarks.py",
+            "src/ara_math/evaluator.py",
+            "src/ara_math/obligation_refiner.py",
+            "src/ara_math/scouting.py",
+            "src/ara_math/strategy.py",
+            "src/ara_math/convergence.py",
+            "src/ara_math/banking.py",
+            "tests/test_amra_sources_evaluation.py",
+            "tests/test_literature.py",
+            "tests/test_portfolio_evaluator.py",
+            "tests/test_math_scout.py",
+            "tests/test_amra_source_quality.py",
+            "tests/test_amra_legacy_shims.py",
+            "docs/amra_canonical_migration_spec.zh.md",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-SOURCES-EVALUATION-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-SOURCES-EVALUATION-MIGRATION-001. Move literature/source audit, specialist contracts, evaluator policies, obligation refinement, strategy/scouting/convergence, and problem banking helpers into canonical amra.sources/amra.evaluation/amra.scheduler/portfolio modules. Tests must use local fixtures and preserve evaluator decisions. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-SOURCES-EVALUATION-MIGRATION-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-SOURCES-EVALUATION-MIGRATION-001 using failing source/evaluator/scouting tests. Do not add live network dependencies."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA sources/evaluation migration tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_sources_evaluation.py tests/test_literature.py tests/test_portfolio_evaluator.py tests/test_math_scout.py tests/test_amra_source_quality.py",
+              "required": true,
+              "timeout_seconds": 1200
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ],
+          "updated_at": "2026-05-20T00:00:00Z",
+          "last_note": "Canonical source/evaluation migration completed; required deterministic pytest suite passed.",
+          "last_phase": "drive"
+        },
+        {
+          "id": "AMRA-CANONICAL-CLI-ORCHESTRATOR-001",
+          "title": "Make canonical AMRA CLI and orchestrator use only canonical modules",
+          "status": "passed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/cli.py",
+            "src/ara_math/__main__.py",
+            "src/ara_math/orchestrator.py",
+            "amra/__init__.py",
+            "amra/__main__.py",
+            "ara_math/__init__.py",
+            "ara_math/__main__.py",
+            "research_lab.yaml",
+            "pyproject.toml",
+            "tests/test_amra_canonical_cli.py",
+            "tests/test_cli_flow.py",
+            "tests/test_amra_known_problem_smoke.py",
+            "tests/test_amra_result_bundle.py",
+            "tests/test_amra_interfaces.py",
+            "docs/amra_canonical_migration_spec.zh.md",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-CANONICAL-CLI-ORCHESTRATOR-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-CANONICAL-CLI-ORCHESTRATOR-001. Make python3 -m amra route through canonical modules only for theorem search, portfolio campaign, known-problem smoke, Lean formalization, and result bundle export. python3 -m ara_math must remain a deprecated forwarding CLI. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-CANONICAL-CLI-ORCHESTRATOR-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-CANONICAL-CLI-ORCHESTRATOR-001 using failing CLI/result-bundle tests while preserving deprecated CLI compatibility."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA canonical CLI tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_canonical_cli.py tests/test_cli_flow.py tests/test_amra_known_problem_smoke.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Canonical known problem smoke emits bundle",
+              "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_canonical_cli_bundle --json >/tmp/amra_canonical_cli_bundle.json",
+              "required": true,
+              "timeout_seconds": 240
+            },
+            {
+              "name": "Deprecated ara_math known problem smoke still works",
+              "command": "python3 -m ara_math run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_legacy_cli_bundle --json >/tmp/amra_legacy_cli_bundle.json",
+              "required": true,
+              "timeout_seconds": 240
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ],
+          "updated_at": "2026-05-19T23:36:01Z",
+          "last_note": "Canonical CLI/orchestrator migration completed; required pytest and deterministic canonical/deprecated CLI bundle smokes passed.",
+          "last_phase": "drive"
+        },
+        {
+          "id": "AMRA-LEGACY-SHIM-CLEANUP-001",
+          "title": "Reduce src/ara_math to deprecated compatibility shims",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "file_scope": [
+            "src/amra/**",
+            "src/ara_math/**",
+            "amra/**",
+            "ara_math/**",
+            "tests/**",
+            "docs/**",
+            "research_lab.yaml",
+            "pyproject.toml",
+            "amra_library/**",
+            "ara_library/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA-LEGACY-SHIM-CLEANUP-001",
+              "executor": "codex",
+              "timeout_seconds": 9000,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA canonical migration task AMRA-LEGACY-SHIM-CLEANUP-001. Finish cleanup so src/ara_math contains only deprecated compatibility shims or explicit forwarding wrappers. Active theorem search, orchestration, proof attack, Lean formalization, source/evaluation, review, portfolio, library, and bundle behavior must live in src/amra. Update import audits and docs. Keep behavior deterministic and local; do not call live LLM/model APIs, do not run long Lean campaigns, and preserve deprecated ara_math compatibility. Update docs, tests, spec tracking, and legacy migration maps."
+            }
+          ],
+          "repair": [
+            {
+              "name": "codex repairs AMRA-LEGACY-SHIM-CLEANUP-001",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Repair AMRA-LEGACY-SHIM-CLEANUP-001 using failing import-audit and smoke evidence. Preserve python3 -m ara_math compatibility while removing active legacy implementations."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA legacy shim cleanup tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_legacy_shims.py tests/test_amra_interfaces.py tests/test_amra_proof_runners.py tests/test_amra_orchestration_state.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA portfolio and known-problem smokes pass",
+              "command": "python3 -m pytest -q tests/test_portfolio_campaign.py tests/test_amra_portfolio_execution.py tests/test_amra_known_problem_smoke.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Canonical package import audit passes",
+              "command": "python3 - <<'PY'\nfrom pathlib import Path\nviolations=[]\nfor path in Path(\"src/amra\").rglob(\"*.py\"):\n    text=path.read_text(encoding=\"utf-8\", errors=\"ignore\")\n    for i,line in enumerate(text.splitlines(),1):\n        if \"import ara_math\" in line or \"from ara_math\" in line:\n            if \"LEGACY\" not in line and \"compat\" not in line.lower():\n                violations.append(f\"{path}:{i}:{line.strip()}\")\nif violations:\n    raise SystemExit(\"undeclared ara_math imports remain: \" + repr(violations[:20]))\nprint(\"canonical import audit passed\")\nPY",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "spec_refs": [
+            "docs/amra_canonical_migration_spec.zh.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "amra-remaining-proof-lean-library-harness-plan",
+      "title": "AMRA Remaining Proof Lean Library Harness Plan",
+      "status": "active",
+      "objective": "Drain the remaining AMRA partial requirements for proof stability, NL/Lean faithful modeling, and verified-only library promotion.",
+      "tasks": [
+        {
+          "id": "AMRA-PROOF-STABILITY-001",
+          "title": "Harden bounded natural-language and mixed proof search loop",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "file_scope": [
+            "src/amra/**",
+            "tests/**",
+            "docs/**",
+            "data/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex hardens AMRA proof stability",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA-PROOF-STABILITY-001. Add a bounded deterministic proof-loop stability benchmark over representative local fixtures, with resume records, failure taxonomy, budget controls, mixed proof-search regression coverage, docs, and spec tracking. Do not run live model calls or unbounded proof search."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA proof stability benchmark runs",
+              "command": "python3 -m amra proof-stability benchmark --suite tests/fixtures/proof_stability_suite.yaml --out /tmp/amra_proof_stability --json >/tmp/amra_proof_stability.json",
+              "required": true,
+              "timeout_seconds": 600
+            },
+            {
+              "name": "AMRA proof stability tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_proof_stability.py tests/test_amra_known_problem_smoke.py tests/test_amra_proof_runners.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ]
+        },
+        {
+          "id": "AMRA-NL-LEAN-FAITHFULNESS-001",
+          "title": "Strengthen natural-language to Lean faithful modeling loop",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "file_scope": [
+            "src/amra/**",
+            "tests/**",
+            "docs/**",
+            "data/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA NL Lean faithfulness checks",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "no_progress_timeout_seconds": 1200,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA-NL-LEAN-FAITHFULNESS-001. Add faithful-modeling checks between natural-language proof obligations and Lean declarations, including mismatch taxonomy, blocked formalization evidence, deterministic fixtures, result-bundle integration, docs, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA faithfulness audit runs",
+              "command": "python3 -m amra formalization audit-faithfulness --bundle /tmp/amra_proof_stability --out /tmp/amra_faithfulness --json >/tmp/amra_faithfulness.json",
+              "required": true,
+              "timeout_seconds": 600
+            },
+            {
+              "name": "AMRA faithfulness tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_faithfulness.py tests/test_amra_known_problem_smoke.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ]
+        },
+        {
+          "id": "AMRA-LIBRARY-CURATOR-001",
+          "title": "Add verified-only library curator and reusable lemma promotion gates",
+          "status": "completed",
+          "max_attempts": 2,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "file_scope": [
+            "src/amra/**",
+            "tests/**",
+            "docs/**",
+            "data/**",
+            ".engineering/spec_tasks.yaml",
+            ".engineering/roadmap.yaml"
+          ],
+          "implementation": [
+            {
+              "name": "codex implements AMRA library curator",
+              "executor": "codex",
+              "timeout_seconds": 5400,
+              "no_progress_timeout_seconds": 900,
+              "requested_capabilities": [
+                "agent"
+              ],
+              "prompt": "Implement AMRA-LIBRARY-CURATOR-001. Add verified-only library promotion, curator review records, reusable lemma metadata, rejection reasons, CLI/report artifacts, result-bundle integration, tests, docs, and spec tracking."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "AMRA library curator runs",
+              "command": "python3 -m amra library curate --candidates /tmp/amra_faithfulness --out /tmp/amra_library_curator --json >/tmp/amra_library_curator.json",
+              "required": true,
+              "timeout_seconds": 420
+            },
+            {
+              "name": "AMRA library curator tests pass",
+              "command": "python3 -m pytest -q tests/test_amra_library_curator.py tests/test_amra_result_bundle.py tests/test_amra_interfaces.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 120
+            }
+          ],
+          "evidence": [
+            {
+              "kind": "code",
+              "path": "src/amra/library_curator.py"
+            },
+            {
+              "kind": "test",
+              "path": "tests/test_amra_library_curator.py"
+            },
+            {
+              "kind": "doc",
+              "path": "docs/amra_library_curator.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "amra-research-capabilities-expansion",
+      "title": "AMRA Research Capabilities Expansion",
+      "status": "planned",
+      "objective": "Implement docs/amra_research_capabilities_spec.zh.md in ordered task packages, expanding AMRA from theorem/proof automation to broader mathematical research automation while preserving canonical proof/Lean behavior.",
+      "generated_by": "codex",
+      "generated_at": "2026-05-21T03:20:00Z",
+      "tasks": [
+        {
+          "id": "AMRA-RESEARCH-ONTOLOGY-001",
+          "title": "Add AMRA research object ontology and graph extensions",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-LIBRARY-CURATOR-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-RESEARCH-ONTOLOGY-001"
+          ],
+          "file_scope": [
+            "src/amra/research/**",
+            "src/amra/core/artifact_graph.py",
+            "src/amra/orchestration/workstreams.py",
+            "src/amra/core/models.py",
+            "tests/test_amra_research_objects.py",
+            "tests/test_amra_research_artifact_graph.py",
+            "tests/test_amra_orchestration_state.py",
+            "docs/amra_research_capabilities_spec.zh.md",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-RESEARCH-ONTOLOGY-001 from docs/amra_research_capabilities_spec.zh.md Phase 1. Add canonical amra.research dataclasses for research objects/evidence, extend artifact graph kinds/relations and workstream kinds/statuses for non-proof research, and add deterministic tests. Preserve existing proof/Lean and portfolio behavior."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing ontology or graph tests with minimal scoped changes. Keep AMRA proof/Lean regressions stable and do not broaden the task beyond the declared file scope."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Research ontology tests",
+              "command": "python3 -m pytest -q tests/test_amra_research_objects.py tests/test_amra_research_artifact_graph.py tests/test_amra_orchestration_state.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "AMRA dynamic spec audit passes",
+              "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/amra_spec_sync_audit.json",
+              "required": true,
+              "timeout_seconds": 180
+            }
+          ]
+        },
+        {
+          "id": "AMRA-EXPERIMENT-HARNESS-001",
+          "title": "Add reproducible research experiment harness",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-RESEARCH-ONTOLOGY-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-EXPERIMENT-HARNESS-001",
+            "REQ-AMRA-RESEARCH-ONTOLOGY-001"
+          ],
+          "file_scope": [
+            "src/amra/research/**",
+            "src/amra/cli.py",
+            "src/amra/result_bundle.py",
+            "tests/test_amra_research_experiments.py",
+            "tests/test_amra_result_bundle.py",
+            "tests/fixtures/research_experiment_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-EXPERIMENT-HARNESS-001. Add ResearchExecutor request/result records, ExperimentRecord persistence, deterministic rerun metadata, reproducibility reports, CLI `python3 -m amra research run-executor`, fixture-based smoke, and result-bundle optional artifacts."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing experiment harness tests while keeping execution deterministic and local-only."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Research experiment tests",
+              "command": "python3 -m pytest -q tests/test_amra_research_experiments.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Research executor CLI smoke",
+              "command": "python3 -m amra research run-executor --fixture tests/fixtures/research_experiment_fixture.json --out /tmp/amra_research_experiment --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-CONJECTURE-DISCOVERY-001",
+          "title": "Add conjecture discovery and counterexample search pack",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-EXPERIMENT-HARNESS-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-CONJECTURE-DISCOVERY-001"
+          ],
+          "file_scope": [
+            "src/amra/discovery/**",
+            "src/amra/research/**",
+            "src/amra/cli.py",
+            "tests/test_amra_discovery.py",
+            "tests/test_amra_research_experiments.py",
+            "tests/fixtures/conjecture_mining_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-CONJECTURE-DISCOVERY-001. Add deterministic conjecture mining, bounded counterexample search, construction/negative-result records, novelty-gate handoff data, and CLI `python3 -m amra discovery mine-conjectures` using local fixtures."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing discovery tests without adding live crawling, unbounded search, or live model calls."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Discovery tests",
+              "command": "python3 -m pytest -q tests/test_amra_discovery.py tests/test_amra_research_experiments.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Conjecture mining CLI smoke",
+              "command": "python3 -m amra discovery mine-conjectures --fixture tests/fixtures/conjecture_mining_fixture.json --out /tmp/amra_conjecture_mining --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-ALGORITHM-OPTIMIZATION-001",
+          "title": "Add algorithm benchmark and optimization pack",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-CONJECTURE-DISCOVERY-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-ALGORITHM-OPTIMIZATION-001"
+          ],
+          "file_scope": [
+            "src/amra/algorithms/**",
+            "src/amra/research/**",
+            "src/amra/cli.py",
+            "tests/test_amra_algorithm_benchmark.py",
+            "tests/test_amra_research_experiments.py",
+            "tests/fixtures/algorithm_benchmark_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-ALGORITHM-OPTIMIZATION-001. Add algorithm specs, baseline/candidate benchmark schema, profiling metadata, optimization traces, regression risk records, benchmark gate inputs, and CLI `python3 -m amra algorithms run-benchmark`."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing algorithm benchmark tests while preserving deterministic fixtures and fair baseline reporting."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Algorithm benchmark tests",
+              "command": "python3 -m pytest -q tests/test_amra_algorithm_benchmark.py tests/test_amra_research_experiments.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Algorithm benchmark CLI smoke",
+              "command": "python3 -m amra algorithms run-benchmark --fixture tests/fixtures/algorithm_benchmark_fixture.json --out /tmp/amra_algorithm_benchmark --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-MODELING-PACK-001",
+          "title": "Add applied mathematical modeling pack",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-ALGORITHM-OPTIMIZATION-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-MODELING-001"
+          ],
+          "file_scope": [
+            "src/amra/modeling/**",
+            "src/amra/research/**",
+            "src/amra/research_review/**",
+            "src/amra/cli.py",
+            "tests/test_amra_modeling.py",
+            "tests/test_amra_research_review_gates.py",
+            "tests/fixtures/modeling_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-MODELING-PACK-001. Add model records, variables/units/assumptions schema, calibration/validation separation, sensitivity reports, validity ranges, model-validation gate inputs, and CLI `python3 -m amra modeling validate`."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing modeling tests with minimal scoped changes and keep model assumptions explicit."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Modeling tests",
+              "command": "python3 -m pytest -q tests/test_amra_modeling.py tests/test_amra_research_review_gates.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Model validation CLI smoke",
+              "command": "python3 -m amra modeling validate --fixture tests/fixtures/modeling_fixture.json --out /tmp/amra_modeling_validation --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-CRYPTO-SECURITY-PACK-001",
+          "title": "Add cryptography and security research pack",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-MODELING-PACK-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-CRYPTO-SECURITY-001"
+          ],
+          "file_scope": [
+            "src/amra/crypto/**",
+            "src/amra/research/**",
+            "src/amra/research_review/**",
+            "src/amra/cli.py",
+            "tests/test_amra_crypto_security.py",
+            "tests/test_amra_research_review_gates.py",
+            "tests/fixtures/crypto_security_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-CRYPTO-SECURITY-PACK-001. Add threat model, security game, assumption, reduction, bounded attack search, security gate records, and CLI `python3 -m amra crypto search-attack`. Attack failure must stay bounded evidence, not proof."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing crypto/security tests while preserving explicit threat models and assumptions."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Crypto/security tests",
+              "command": "python3 -m pytest -q tests/test_amra_crypto_security.py tests/test_amra_research_review_gates.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Crypto attack CLI smoke",
+              "command": "python3 -m amra crypto search-attack --fixture tests/fixtures/crypto_security_fixture.json --out /tmp/amra_crypto_security --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-ML-THEORY-PACK-001",
+          "title": "Add machine learning theory research pack",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-CRYPTO-SECURITY-PACK-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-ML-THEORY-001"
+          ],
+          "file_scope": [
+            "src/amra/ml_theory/**",
+            "src/amra/research/**",
+            "src/amra/research_review/**",
+            "src/amra/cli.py",
+            "tests/test_amra_ml_theory.py",
+            "tests/test_amra_research_review_gates.py",
+            "tests/fixtures/ml_theory_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-ML-THEORY-PACK-001. Add ML theory claim records, experiment manifests, dataset/model/training config ledgers, metric schema, scaling/optimization probes, theorem/empirical boundary tracking, and CLI `python3 -m amra ml-theory run-experiment`."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing ML theory tests while keeping empirical observations distinct from proof claims."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "ML theory tests",
+              "command": "python3 -m pytest -q tests/test_amra_ml_theory.py tests/test_amra_research_review_gates.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "ML theory CLI smoke",
+              "command": "python3 -m amra ml-theory run-experiment --fixture tests/fixtures/ml_theory_fixture.json --out /tmp/amra_ml_theory --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-RESEARCH-REVIEW-GATES-001",
+          "title": "Add research review gates for non-proof claims",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-ML-THEORY-PACK-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-RESEARCH-REVIEW-GATES-001"
+          ],
+          "file_scope": [
+            "src/amra/research_review/**",
+            "src/amra/research/**",
+            "src/amra/review/**",
+            "src/amra/result_bundle.py",
+            "src/amra/cli.py",
+            "tests/test_amra_research_review_gates.py",
+            "tests/test_comath_review_gate.py",
+            "tests/test_amra_result_bundle.py",
+            "tests/fixtures/research_review_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-RESEARCH-REVIEW-GATES-001. Add novelty, reproducibility, statistical, benchmark, model validation, security, and theory coherence gates with blocking decisions, CLI `python3 -m amra research review-object`, and result-bundle integration."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing research review gate tests while preserving existing proof/Lean review behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Research review gate tests",
+              "command": "python3 -m pytest -q tests/test_amra_research_review_gates.py tests/test_comath_review_gate.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 1200
+            },
+            {
+              "name": "Research review CLI smoke",
+              "command": "python3 -m amra research review-object --fixture tests/fixtures/research_review_fixture.json --out /tmp/amra_research_review --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        },
+        {
+          "id": "AMRA-RESEARCH-PORTFOLIO-001",
+          "title": "Integrate research tasks into portfolio campaigns and result bundles",
+          "status": "pending",
+          "max_attempts": 3,
+          "max_task_iterations": 3,
+          "manual_approval_required": false,
+          "agent_approval_required": true,
+          "depends_on": [
+            "AMRA-RESEARCH-REVIEW-GATES-001"
+          ],
+          "spec_refs": [
+            "REQ-AMRA-RESEARCH-PORTFOLIO-001"
+          ],
+          "file_scope": [
+            "src/amra/portfolio_campaign.py",
+            "src/amra/portfolio_memory.py",
+            "src/amra/research/**",
+            "src/amra/research_review/**",
+            "src/amra/result_bundle.py",
+            "src/amra/cli.py",
+            "tests/test_amra_research_portfolio.py",
+            "tests/test_portfolio_campaign.py",
+            "tests/test_amra_result_bundle.py",
+            "tests/fixtures/research_portfolio_fixture.json",
+            ".engineering/spec_tasks.yaml",
+            "docs/amra_implementation_status.zh.md",
+            "docs/spec_update_log.jsonl"
+          ],
+          "implementation": [
+            {
+              "name": "Codex implementation",
+              "executor": "codex",
+              "timeout_seconds": 7200,
+              "prompt": "Implement AMRA-RESEARCH-PORTFOLIO-001. Extend portfolio scoring/scheduling, durable research campaign directories, promotion candidates, theory maps, negative-result ledgers, research result-bundle artifacts, and CLI `python3 -m amra research campaign`."
+            }
+          ],
+          "repair": [
+            {
+              "name": "Codex repair",
+              "executor": "codex",
+              "timeout_seconds": 3600,
+              "prompt": "Fix failing research portfolio tests while preserving existing theorem portfolio campaign behavior."
+            }
+          ],
+          "acceptance": [
+            {
+              "name": "Research portfolio tests",
+              "command": "python3 -m pytest -q tests/test_amra_research_portfolio.py tests/test_portfolio_campaign.py tests/test_amra_result_bundle.py",
+              "required": true,
+              "timeout_seconds": 1500
+            },
+            {
+              "name": "Research campaign CLI smoke",
+              "command": "python3 -m amra research campaign --fixture tests/fixtures/research_portfolio_fixture.json --out /tmp/amra_research_campaign --json",
+              "required": true,
+              "timeout_seconds": 300
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "continuation": {
+    "enabled": true,
+    "goal": "Implement the AI Co-Mathematician-style coordination layer described in artifacts/design/ai_comath_migration_plan_20260510.md.",
+    "blueprint": "artifacts/design/ai_comath_migration_plan_20260510.md",
+    "stages": [
+      {
+        "id": "comath-state-dashboard",
+        "title": "CoMath State And Dashboard",
+        "objective": "Add durable Co-Mathematician project/workstream/claim state models, artifact graph, uncertainty ledger, and a Markdown dashboard without invoking external LLM backends.",
+        "tasks": [
+          {
+            "id": "comath-state-dashboard-impl",
+            "title": "Implement CoMath state models and dashboard",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/workstreams.py",
+              "src/ara_math/artifact_graph.py",
+              "src/ara_math/uncertainty.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/workspace.py",
+              "tests/test_comath_state.py",
+              "tests/test_comath_dashboard.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 5400,
+                "prompt": "Read artifacts/design/ai_comath_migration_plan_20260510.md. Implement Phase 1 only: durable CoMath dataclasses/enums, artifact graph helpers, uncertainty ledger helpers, and dashboard rendering for an existing ARA project. Do not integrate LLM calls yet. Keep APIs small and testable. Preserve existing user changes."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 2400,
+                "prompt": "Fix the failing CoMath state/dashboard acceptance tests with minimal scoped changes. Do not broaden scope beyond the task files."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath state tests",
+                "command": "python3 -m pytest tests/test_comath_state.py tests/test_comath_dashboard.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "status": "passed"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-cli",
+        "title": "CoMath CLI",
+        "objective": "Expose the state/dashboard layer through stable CLI commands.",
+        "tasks": [
+          {
+            "id": "comath-cli-impl",
+            "title": "Add CoMath CLI commands",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/cli.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/workstreams.py",
+              "tests/test_comath_cli.py",
+              "tests/test_comath_state.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 5400,
+                "prompt": "Implement CLI commands for init-comath-project, add-workstream, review-workstream placeholder/state-only mode, and project-dashboard. Reuse the Phase 1 modules. Commands must be deterministic and local; no external LLM calls. Preserve existing CLI behavior and tests."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 2400,
+                "prompt": "Fix failing CoMath CLI tests while keeping the CLI surface backward-compatible."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath CLI tests",
+                "command": "python3 -m pytest tests/test_comath_cli.py tests/test_comath_state.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "status": "passed"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-review-gate",
+        "title": "CoMath Review Gate",
+        "objective": "Add multi-reviewer approval logic so workstreams with source debt, Lean placeholders, or statement drift cannot be approved.",
+        "tasks": [
+          {
+            "id": "comath-review-gate-impl",
+            "title": "Implement review-gated workstream completion",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/review_gate.py",
+              "src/ara_math/workstreams.py",
+              "src/ara_math/artifact_graph.py",
+              "src/ara_math/uncertainty.py",
+              "src/ara_math/coordinator.py",
+              "tests/test_comath_review_gate.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 5400,
+                "prompt": "Implement Phase 3 review gates from the design doc. Add logic/source/lean/computation/global review decisions. A workstream must not approve if it has source debt, theorem debt, sorry/admit/axiom findings, statement drift, or no dependency path to the original theorem. Keep the implementation local and unit-testable."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 2400,
+                "prompt": "Fix failing review gate tests with minimal changes."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath review gate tests",
+                "command": "python3 -m pytest tests/test_comath_review_gate.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "status": "passed"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-runner-wrappers",
+        "title": "CoMath Runner Wrappers",
+        "objective": "Wrap existing proof_lab, lean_formalizer, closure, and literature capabilities as workstream executors that persist artifacts and blockers.",
+        "tasks": [
+          {
+            "id": "comath-runner-wrappers-impl",
+            "title": "Wrap existing runners as workstream executors",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/comath_runners.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/workstreams.py",
+              "src/ara_math/proof_lab.py",
+              "src/ara_math/lean_formalizer.py",
+              "src/ara_math/literature.py",
+              "tests/test_comath_runners.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Implement Phase 2 runner wrappers. Do not rewrite proof_lab or lean_formalizer internals unless a tiny adapter hook is necessary. Add workstream executor abstractions for proof strategy, Lean formalization, closure, and source/literature checks. Persist run directories, status, blockers, and artifact paths into the CoMath workstream state."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing runner wrapper tests. Prefer adapter-level changes over modifying existing runner behavior."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath runner wrapper tests",
+                "command": "python3 -m pytest tests/test_comath_runners.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ],
+            "status": "passed"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-scheduler-loop",
+        "title": "CoMath Scheduler Loop",
+        "objective": "Implement dependency-aware project coordination and a bounded local loop that chooses the next workstream based on source debt, Lean debt, proof gap, computation gap, and repeated stalls.",
+        "tasks": [
+          {
+            "id": "comath-scheduler-loop-impl",
+            "title": "Implement coordinator scheduling loop",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/coordinator.py",
+              "src/ara_math/comath_runners.py",
+              "src/ara_math/workstreams.py",
+              "src/ara_math/cli.py",
+              "tests/test_comath_scheduler.py",
+              "tests/test_comath_cli.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Implement Phase 4 coordinator scheduling and a run-comath-loop CLI command. The loop must be bounded by time/workstream limits, dependency-aware, and able to freeze stalled branches with a freeze package. It must update dashboard/status after each workstream. Do not start external long proof campaigns in tests."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing scheduler/CLI tests with minimal scoped changes."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath scheduler tests",
+                "command": "python3 -m pytest tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ],
+            "status": "passed",
+            "generated_by": "engineering-harness-continuation",
+            "generated_at": "2026-05-10T08:19:26Z"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-ces75-template",
+        "title": "CoMath CES75 Template",
+        "objective": "Apply the new layer to the active CES75/Erdos866 project by generating source-debt, Lean-chain, source-audit, and global-review workstream templates without mutating the Lean proof file.",
+        "tasks": [
+          {
+            "id": "comath-ces75-template-impl",
+            "title": "Add CES75/Erdos866 workstream bootstrap template",
+            "agent_approval_required": true,
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "file_scope": [
+              "src/ara_math/coordinator.py",
+              "src/ara_math/workstreams.py",
+              "src/ara_math/cli.py",
+              "projects/erdos-866-ai-continuation-20260505/comath/**",
+              "tests/test_comath_ces75_template.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 5400,
+                "prompt": "Implement Phase 6 bootstrap support for the active CES75/Erdos866 project. Create a safe command or helper that initializes four workstreams: source-dense-central-block, lean-current-final-window, source-audit-ces75-theorem4, and global-review. Do not edit the Lean proof file. The dashboard must identify dense central block source debt as the key blocker."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 2400,
+                "prompt": "Fix failing CES75 bootstrap tests. Do not mutate project-owned Lean proof files."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath CES75 template tests",
+                "command": "python3 -m pytest tests/test_comath_ces75_template.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "status": "passed",
+            "generated_by": "engineering-harness-continuation",
+            "generated_at": "2026-05-10T08:24:26Z"
+          }
+        ],
+        "status": "completed"
+      },
+      {
+        "id": "comath-parallel-execution",
+        "title": "CoMath Parallel Execution",
+        "status": "completed",
+        "objective": "Add bounded worker-pool execution for independent CoMath workstreams while serializing Lean write targets and recording resource decisions.",
+        "tasks": [
+          {
+            "id": "comath-parallel-execution-impl",
+            "title": "Implement bounded parallel workstream execution",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/ara_math/coordinator.py",
+              "src/ara_math/comath_runners.py",
+              "src/ara_math/cli.py",
+              "tests/test_comath_parallel.py",
+              "tests/test_comath_scheduler.py",
+              "tests/test_comath_cli.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Implement Phase 5 parallel execution from artifacts/design/ai_comath_migration_plan_20260510.md. Add bounded worker pools for independent workstreams, separate LLM/Lean concurrency limits, same-Lean-target serialization, and loop report resource decisions. Keep tests deterministic with fake executors; do not launch long external campaigns."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing parallel execution tests with minimal scoped changes. Preserve existing scheduler behavior and CLI compatibility."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath parallel execution tests",
+                "command": "python3 -m pytest tests/test_comath_parallel.py tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "comath-intake-refinement",
+        "title": "CoMath Intake Refinement",
+        "status": "completed",
+        "objective": "Add deterministic project intake and goal/workstream decomposition before optional LLM refinement.",
+        "tasks": [
+          {
+            "id": "comath-intake-refinement-covered-by-paper-capability-baseline",
+            "title": "Covered by public-paper capability baseline",
+            "status": "passed",
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "notes": "Deterministic intent refinement and automatic workstream decomposition are covered by comath-paper-capability-baseline."
+          }
+        ]
+      },
+      {
+        "id": "comath-computation-repro",
+        "title": "CoMath Computation Reproducibility",
+        "status": "completed",
+        "objective": "Add reproducible computation manifests, certificate hashes, and rerun verification gates.",
+        "tasks": [
+          {
+            "id": "comath-computation-repro-covered-by-paper-capability-baseline",
+            "title": "Covered by public-paper capability baseline",
+            "status": "passed",
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "notes": "Reproducible computation manifests, certificates, and verification are covered by comath-paper-capability-baseline."
+          }
+        ]
+      },
+      {
+        "id": "comath-specialist-roles",
+        "title": "CoMath Specialist Roles",
+        "status": "completed",
+        "objective": "Promote ideation, source audit, computation, Lean, review, and theory-building roles into explicit contracts.",
+        "tasks": [
+          {
+            "id": "comath-specialist-roles-covered-by-paper-capability-baseline",
+            "title": "Covered by public-paper capability baseline",
+            "status": "passed",
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "notes": "Specialist role contracts are covered by comath-paper-capability-baseline."
+          }
+        ]
+      },
+      {
+        "id": "comath-theory-memory",
+        "title": "CoMath Theory Memory",
+        "status": "completed",
+        "objective": "Add conjecture graph, reusable lemma inventory, novelty notes, and failed-hypothesis suppression.",
+        "tasks": [
+          {
+            "id": "comath-theory-memory-covered-by-paper-capability-baseline",
+            "title": "Covered by public-paper capability baseline",
+            "status": "passed",
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "notes": "Theory-building memory is covered by comath-paper-capability-baseline."
+          }
+        ]
+      },
+      {
+        "id": "comath-evaluation-harness",
+        "title": "CoMath Evaluation Harness",
+        "status": "completed",
+        "objective": "Add local benchmark/evaluation suites for scheduling, source-debt control, Lean promotion safety, and reproducibility.",
+        "tasks": [
+          {
+            "id": "comath-evaluation-harness-covered-by-paper-capability-baseline",
+            "title": "Covered by public-paper capability baseline",
+            "status": "passed",
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 600
+              }
+            ],
+            "notes": "Local capability evaluation is covered by comath-paper-capability-baseline."
+          }
+        ]
+      },
+      {
+        "id": "comath-paper-capability-baseline",
+        "title": "CoMath Public Paper Capability Baseline",
+        "status": "completed",
+        "objective": "Close the local architecture gaps against arXiv:2605.06651: intake refinement, role contracts, computation reproducibility, theory memory, and capability evaluation, while not claiming Google internal model parity.",
+        "generated_at": "2026-05-10T10:45:00Z",
+        "tasks": [
+          {
+            "id": "comath-paper-capability-baseline-impl",
+            "title": "Implement public-paper capability baseline",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/ara_math/comath_capabilities.py",
+              "src/ara_math/comath_runners.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/cli.py",
+              "tests/test_comath_capabilities.py",
+              "tests/test_comath_cli.py",
+              "artifacts/design/ai_comath_migration_plan_20260510.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 10800,
+                "prompt": "Implement the remaining local AI Co-Mathematician public-paper capability baseline: deterministic intent refinement and workstream decomposition; specialist role contracts; reproducible computation manifests/certificates/rerun verification; theory-building memory; and a local capability evaluation report. Keep claims scoped to architecture parity, not Google internal model or benchmark parity."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing CoMath capability baseline tests with minimal scoped changes and preserve previous CoMath scheduler/review behavior."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath capability baseline tests",
+                "command": "python3 -m pytest tests/test_comath_capabilities.py tests/test_comath_parallel.py tests/test_comath_scheduler.py tests/test_comath_cli.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Full test suite",
+                "command": "python3 -m pytest -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ],
+            "generated_by": "engineering-harness-continuation",
+            "generated_at": "2026-05-10T10:45:00Z"
+          }
+        ]
+      },
+      {
+        "id": "comath-codex-specialist-orchestration",
+        "title": "CoMath Codex Specialist Orchestration",
+        "status": "completed",
+        "objective": "Use the existing Codex CLI ChatGPT login as a programmable backend for multiple GPT-5.5 specialist instances, with durable prompts, outputs, workstream state, and testable fake-provider isolation.",
+        "generated_at": "2026-05-10T13:15:00Z",
+        "tasks": [
+          {
+            "id": "comath-codex-specialist-orchestration-impl",
+            "title": "Implement Codex ChatGPT specialist orchestration",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/ara_math/comath_specialists.py",
+              "src/ara_math/comath_runners.py",
+              "src/ara_math/comath_capabilities.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/cli.py",
+              "tests/test_comath_specialists.py",
+              "artifacts/design/ai_comath_migration_plan_20260510.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 10800,
+                "prompt": "Implement multi-specialist orchestration over the existing Codex CLI ChatGPT login. Add provider abstraction, fake provider tests, Codex CLI provider, persistent prompts/outputs, loop report, workstream executor, and CLI commands. Unit tests must not call the real Codex service."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing specialist orchestration tests while preserving existing CoMath behavior and keeping real Codex calls out of tests."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath specialist orchestration tests",
+                "command": "python3 -m pytest tests/test_comath_specialists.py tests/test_comath_capabilities.py tests/test_comath_runners.py tests/test_comath_cli.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Full test suite",
+                "command": "python3 -m pytest -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ],
+            "generated_by": "engineering-harness-continuation",
+            "generated_at": "2026-05-10T13:15:00Z"
+          }
+        ]
+      },
+      {
+        "id": "comath-research-workbench-hardening",
+        "title": "CoMath Research Workbench Hardening",
+        "status": "completed",
+        "objective": "Close the next gaps to the public AI Co-Mathematician architecture: specialist long-term memory, autonomous source-audit loop, and local benchmark regression harness.",
+        "generated_at": "2026-05-10T14:05:00Z",
+        "tasks": [
+          {
+            "id": "comath-research-workbench-hardening-impl",
+            "title": "Implement specialist memory, source audit loop, and local benchmarks",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/ara_math/comath_specialists.py",
+              "src/ara_math/comath_source_audit.py",
+              "src/ara_math/comath_benchmarks.py",
+              "src/ara_math/comath_capabilities.py",
+              "src/ara_math/coordinator.py",
+              "src/ara_math/cli.py",
+              "tests/test_comath_specialists.py",
+              "tests/test_comath_workbench_hardening.py",
+              "artifacts/design/ai_comath_migration_plan_20260510.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 10800,
+                "prompt": "Implement the next CoMath hardening phase: persistent specialist memory/resume, automatic source auditor query/audit loop, and local benchmark harness. Tests must use fake providers and must not invoke real Codex calls."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing hardening tests with minimal scoped changes while preserving Codex specialist orchestration behavior."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "CoMath workbench hardening tests",
+                "command": "python3 -m pytest tests/test_comath_workbench_hardening.py tests/test_comath_specialists.py tests/test_comath_capabilities.py -q",
+                "required": true,
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Full test suite",
+                "command": "python3 -m pytest -q",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ],
+            "generated_by": "engineering-harness-continuation",
+            "generated_at": "2026-05-10T14:05:00Z"
+          }
+        ]
+      },
+      {
+        "id": "amra-next-development-targets",
+        "title": "AMRA Next Development Targets",
+        "status": "active",
+        "objective": "Implement the next development targets from the portfolio campaign spec: finish canonical package migration, converge legacy shims, consolidate duplicate proof/agent/formalization layers, and extend the portfolio campaign loop toward trusted source ranking, domain executors, and a nontrivial closed-theorem benchmark.",
+        "spec_refs": [
+          "docs/portfolio_campaign_spec.zh.md#16.2",
+          "docs/portfolio_campaign_spec.md#16.2"
+        ],
+        "tasks": [
+          {
+            "id": "amra-canonical-core-migration",
+            "title": "Move stable core modules into canonical AMRA packages",
+            "status": "completed",
+            "max_attempts": 2,
+            "max_task_iterations": 3,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/**",
+              "src/ara_math/__init__.py",
+              "src/ara_math/models.py",
+              "src/ara_math/workspace.py",
+              "src/ara_math/runtime.py",
+              "src/ara_math/context.py",
+              "src/ara_math/problem_bank.py",
+              "src/ara_math/artifact_graph.py",
+              "src/ara_math/lean_audit.py",
+              "src/ara_math/lean_contract.py",
+              "tests/test_amra_interfaces.py",
+              "tests/test_problem_bank.py",
+              "tests/test_workspace_and_planning.py",
+              "tests/test_lean_executor.py",
+              "docs/portfolio_campaign_spec.md",
+              "docs/portfolio_campaign_spec.zh.md",
+              ".engineering/spec_tasks.yaml",
+              "docs/amra_implementation_status.zh.md",
+              "docs/decisions/2026-05-19-spec-governance.zh.md",
+              "docs/repository_relationships_architecture.zh.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Implement the first safe slice of Section 16.2 canonical migration. Create canonical AMRA packages for stable shared modules, such as amra.core, amra.infra, amra.problem_banks, and amra.lean. Move or wrap the active implementations so new code and tests can import canonical amra.* paths. Keep ara_math.* compatibility through thin deprecated shims and preserve existing CLI behavior. Remove the amra namespace path tunneling only if all current amra.* imports still resolve through explicit modules. Do not make live model calls in tests."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing canonical migration tests with minimal scoped changes. Preserve legacy ara_math compatibility and avoid broad refactors outside the migration slice."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Canonical core migration tests",
+                "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_problem_bank.py tests/test_workspace_and_planning.py tests/test_lean_executor.py",
+                "required": true,
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Canonical AMRA imports resolve",
+                "command": "python3 -c \"import importlib; [importlib.import_module(name) for name in ('amra.core.models', 'amra.core.workspace', 'amra.infra.runtime', 'amra.problem_banks.registry', 'amra.lean.contract')]\"",
+                "required": true,
+                "timeout_seconds": 120
+              }
+            ]
+          },
+          {
+            "id": "amra-legacy-shim-convergence",
+            "title": "Convert migrated legacy modules into explicit compatibility shims",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/**",
+              "src/ara_math/**",
+              "tests/test_amra_interfaces.py",
+              "tests/test_amra_legacy_shims.py",
+              "docs/amra_legacy_module_disposition.zh.md",
+              "docs/portfolio_campaign_spec.md",
+              "docs/portfolio_campaign_spec.zh.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 5400,
+                "prompt": "Continue Section 16.2 legacy cleanup after the canonical core migration. Convert already-migrated ara_math modules into explicit deprecated compatibility shims that import from canonical amra.* modules. Add or update an import audit test so accidental new src/amra dependencies on ara_math are visible, while allowing documented temporary exceptions for unmigrated modules. Do not remove behavior; preserve ara_math CLI/import compatibility."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 2400,
+                "prompt": "Fix failing legacy shim convergence tests with minimal scoped changes. Keep documented compatibility and avoid touching unrelated algorithm code."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Legacy shim compatibility tests",
+                "command": "python3 -m pytest -q tests/test_amra_interfaces.py tests/test_amra_legacy_shims.py",
+                "required": true,
+                "timeout_seconds": 600
+              },
+              {
+                "name": "Legacy CLI remains importable",
+                "command": "python3 -m ara_math --help",
+                "required": true,
+                "timeout_seconds": 120
+              }
+            ]
+          },
+          {
+            "id": "amra-proof-loop-consolidation",
+            "title": "Add canonical proof loop adapters and routing contracts",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/**",
+              "src/ara_math/proof_lab.py",
+              "src/ara_math/proof_search.py",
+              "src/ara_math/math_attack.py",
+              "src/ara_math/campaign_loop.py",
+              "src/ara_math/goal_campaign.py",
+              "src/ara_math/closure.py",
+              "src/ara_math/focused_attack.py",
+              "tests/test_amra_proof_loops.py",
+              "tests/test_amra_interfaces.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Consolidate duplicate proof-loop entry points behind canonical AMRA adapter contracts. Add a small amra proof-runner registry or equivalent routing layer that can call existing proof_lab, proof_search, math_attack, campaign_loop, goal_campaign, closure, and focused_attack behavior without rewriting their internals. Add deterministic tests for route selection, status normalization, and report metadata. No live model calls in tests."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing proof-loop consolidation tests through adapter-level changes. Avoid changing existing runner semantics unless required by the contract."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Proof loop adapter tests",
+                "command": "python3 -m pytest -q tests/test_amra_proof_loops.py tests/test_amra_interfaces.py",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          },
+          {
+            "id": "amra-agent-tool-normalization",
+            "title": "Normalize agent and tool ownership under AMRA",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/agents/**",
+              "src/amra/**",
+              "src/ara_math/pure_agents.py",
+              "src/ara_math/agent_tools.py",
+              "src/ara_math/proof_state.py",
+              "tests/test_pure_agents.py",
+              "tests/test_agent_tools.py",
+              "tests/test_amra_agent_tools.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Move AMRA agent/tool ownership toward canonical amra.agents modules. Normalize tool registry, episode state, proof-state, and Lean-agent adapters behind stable AMRA imports while keeping ara_math.pure_agents, ara_math.agent_tools, and ara_math.proof_state as compatibility shims. Tests must use fake providers and must not call live LLM backends."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing agent/tool normalization tests while preserving deterministic fake-provider behavior and legacy imports."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "AMRA agent tool tests",
+                "command": "python3 -m pytest -q tests/test_pure_agents.py tests/test_agent_tools.py tests/test_amra_agent_tools.py",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          },
+          {
+            "id": "amra-formalization-layer-consolidation",
+            "title": "Consolidate Lean formalization and audit layers",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/lean/**",
+              "src/amra/**",
+              "src/ara_math/formalization.py",
+              "src/ara_math/lean_formalizer.py",
+              "src/ara_math/lean.py",
+              "src/ara_math/lean_contract.py",
+              "src/ara_math/lean_audit.py",
+              "tests/test_lean_executor.py",
+              "tests/test_amra_formalization.py",
+              "tests/test_amra_result_bundle.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Consolidate Lean executor, formalizer, contract, and audit behavior behind canonical amra.lean imports. Keep existing public behavior and result bundle contracts stable, and preserve ara_math.* compatibility shims for migrated modules. Add deterministic tests that validate imports, audit output, and bundle contract compatibility without live model calls."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing formalization consolidation tests with minimal scoped changes while preserving Lean result bundle contracts."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Formalization layer tests",
+                "command": "python3 -m pytest -q tests/test_lean_executor.py tests/test_amra_formalization.py tests/test_amra_result_bundle.py",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          },
+          {
+            "id": "amra-portfolio-active-execution-loop",
+            "title": "Add bounded active execution to portfolio campaigns",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 3,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/portfolio_campaign.py",
+              "src/amra/portfolio_scheduler.py",
+              "src/amra/**",
+              "src/ara_math/cli.py",
+              "tests/test_portfolio_campaign.py",
+              "tests/test_portfolio_scheduler.py",
+              "tests/test_amra_portfolio_execution.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 9000,
+                "prompt": "Extend the portfolio campaign loop so promoted problems can optionally run bounded deterministic proof/formalization attempts in isolated workspaces when an explicit attack budget is provided. Update state transitions for verified, failed, parked, and library-candidate outcomes. Tests must use fake runners and must not launch live Codex/model calls or long search."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing portfolio active-execution tests with minimal scoped changes. Keep default campaign behavior deterministic and cheap."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Portfolio execution tests",
+                "command": "python3 -m pytest -q tests/test_portfolio_campaign.py tests/test_portfolio_scheduler.py tests/test_amra_portfolio_execution.py",
+                "required": true,
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Portfolio dry run remains local",
+                "command": "python3 -m amra portfolio-campaign --help",
+                "required": true,
+                "timeout_seconds": 120
+              }
+            ]
+          },
+          {
+            "id": "amra-source-quality-ranking",
+            "title": "Add trusted source quality ranking and audit artifacts",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/**",
+              "src/ara_math/literature.py",
+              "src/ara_math/comath_source_audit.py",
+              "data/**",
+              "tests/test_literature.py",
+              "tests/test_amra_source_quality.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Implement a deterministic source-quality scoring layer for AMRA. Prefer curated local snapshots and explicit provenance metadata over live crawling. Integrate quality scores into portfolio evaluation/audit artifacts so source debt, statement provenance, and trust reasons are visible. Add tests with local fixtures only."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing source-quality ranking tests while keeping all tests local and deterministic."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Source quality tests",
+                "command": "python3 -m pytest -q tests/test_literature.py tests/test_amra_source_quality.py",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          },
+          {
+            "id": "amra-domain-search-executors",
+            "title": "Add deterministic domain-specific search executor interfaces",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/domain_executors/**",
+              "src/amra/**",
+              "data/problem_bank.yaml",
+              "tests/test_amra_domain_executors.py",
+              "tests/test_problem_bank.py"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 7200,
+                "prompt": "Add deterministic domain-specific search executor interfaces for AMRA, with first local stubs or bounded executors for unitary perfect numbers, amicable numbers, triangle dissections, and Carmichael-style problems. Integrate executor metadata with problem-bank or portfolio scouting records. Do not run unbounded searches; tests must use small deterministic fixtures."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3000,
+                "prompt": "Fix failing domain executor tests while preserving bounded local behavior."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Domain executor tests",
+                "command": "python3 -m pytest -q tests/test_amra_domain_executors.py tests/test_problem_bank.py",
+                "required": true,
+                "timeout_seconds": 900
+              }
+            ]
+          },
+          {
+            "id": "amra-nontrivial-closed-theorem-benchmark",
+            "title": "Add a nontrivial closed-theorem end-to-end benchmark",
+            "status": "passed",
+            "max_attempts": 2,
+            "max_task_iterations": 2,
+            "manual_approval_required": false,
+            "agent_approval_required": true,
+            "file_scope": [
+              "src/amra/**",
+              "src/ara_math/cli.py",
+              "tests/test_amra_known_problem_smoke.py",
+              "tests/test_amra_nontrivial_benchmark.py",
+              "data/**",
+              "docs/portfolio_campaign_spec.md",
+              "docs/portfolio_campaign_spec.zh.md"
+            ],
+            "implementation": [
+              {
+                "name": "Codex implementation",
+                "executor": "codex",
+                "timeout_seconds": 9000,
+                "prompt": "Add a deterministic nontrivial closed-theorem benchmark that exercises the end-to-end AMRA bundle path beyond toy fixtures. It should select a medium-difficulty closed problem, produce a natural-language proof artifact, build or verify a small Lean declaration where feasible, and emit a result bundle/library-candidate report. Keep runtime bounded and tests local."
+              }
+            ],
+            "repair": [
+              {
+                "name": "Codex repair",
+                "executor": "codex",
+                "timeout_seconds": 3600,
+                "prompt": "Fix failing nontrivial benchmark tests with minimal scoped changes. Preserve the existing known-problem smoke bundle contract."
+              }
+            ],
+            "acceptance": [
+              {
+                "name": "Nontrivial benchmark tests",
+                "command": "python3 -m pytest -q tests/test_amra_known_problem_smoke.py tests/test_amra_nontrivial_benchmark.py",
+                "required": true,
+                "timeout_seconds": 1200
+              },
+              {
+                "name": "Existing known problem smoke still emits bundle",
+                "command": "python3 -m amra run-known-problem-smoke --problem imo_2025_p1 --max-seconds 60 --out /tmp/amra_known_problem_bundle --json",
+                "required": true,
+                "timeout_seconds": 240
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "profile": "python-agent",
+  "project": "amra",
+  "report_dir": ".engineering/reports/tasks",
+  "state_path": ".engineering/state/harness-state.json",
+  "version": 1
+}

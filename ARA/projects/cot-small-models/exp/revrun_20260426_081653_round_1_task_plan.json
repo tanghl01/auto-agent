@@ -1,0 +1,92 @@
+{
+  "project_title": "Targeted Revision Remediation for Compressed Chain-of-Thought Prompting",
+  "research_question": "Can a minimal, auditable rerun on a representative sub-1B model and benchmark subset establish whether compressed chain-of-thought formats outperform direct prompting and verbose CoT under matched token-budget constraints?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Failure reproduction and audit trace — minimal diagnostic rerun",
+      "type": "setup",
+      "description": "Reproduce the previously reported execution failure on one representative model/dataset pair, capture the exact error text, and classify the failure into a compact taxonomy so the paper has a self-contained diagnostic trace.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment config and any saved logs/artifacts from the failed run",
+        "One representative model checkpoint and one benchmark subset"
+      ],
+      "outputs": [
+        "A machine-readable failure report with exact error message or summarized stack trace",
+        "A compact error taxonomy assignment: decode failure, parse failure, schema failure, or wrong-answer failure",
+        "A small CSV/JSON audit log for the reproduced run"
+      ],
+      "success_criteria": "The same failure mode is reproduced on at least one representative run and the output records the exact diagnostic category plus a trace sufficient for review.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that loads the existing run config, re-executes one failing case end-to-end, catches exceptions and malformed outputs, and emits a structured JSON/CSV failure report with the taxonomy label and traceback snippet."
+    },
+    {
+      "id": "task_02",
+      "name": "Budget-parity comparison — direct vs verbose CoT vs compressed CoT",
+      "type": "experiment",
+      "description": "Run a compact comparison on one public sub-1B model and one representative public benchmark subset, using matched token budgets so compression savings can be reinvested into extra demonstrations or kept fixed as a control. This is the core evidence task for the revision.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Public model checkpoint (for example Qwen2.5-0.5B or TinyLlama-1.1B)",
+        "A small public dataset subset (for example GSM8K or SVAMP, capped at 200-500 examples)",
+        "Prompt templates for direct, verbose CoT, and compressed CoT",
+        "A fixed token budget policy for fair comparison"
+      ],
+      "outputs": [
+        "Per-example predictions for each prompt condition",
+        "Per-condition accuracy and parseability metrics",
+        "A budget-parity comparison table including the reinvested-demonstration variant"
+      ],
+      "success_criteria": "All three prompt conditions execute successfully on the selected subset, and the output includes quantitative metrics under a clearly documented budget-parity protocol.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single Python evaluation script using HuggingFace transformers that batches inference, applies the three prompt formats, enforces a fixed budget policy, optionally reallocates saved tokens to extra demonstrations, and saves predictions plus summary metrics."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation analysis — figures, tables, and claim tightening",
+      "type": "analysis",
+      "description": "Aggregate the reproduced failure evidence and the budget-parity comparison into the final revision assets: a validation-ladder figure or appendix panel, an error-taxonomy table, and the main result table with confirmatory versus descriptive claims separated.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Failure report from task_01",
+        "Prediction files and metrics from task_02"
+      ],
+      "outputs": [
+        "Publication-ready table of results",
+        "Figure showing the validation ladder or failure boundary",
+        "Table or appendix panel mapping runs to the error taxonomy",
+        "A compact claim summary that downgrades any non-confirmatory effect to descriptive"
+      ],
+      "success_criteria": "The script produces the final paper-ready artifacts without manual post-processing and the outputs directly address the reviewer-identified scientific gaps.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python analysis script that reads the saved JSON/CSV outputs, computes aggregate metrics and confidence intervals if possible, generates matplotlib/seaborn figures and LaTeX/CSV tables, and writes a short claim-discipline summary file."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "torch",
+      "datasets",
+      "accelerate",
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "scikit-learn"
+    ],
+    "data_sources": [
+      "Public HuggingFace model checkpoints for a sub-1B language model",
+      "Public benchmark subset such as GSM8K or SVAMP",
+      "Existing local experiment logs and artifacts from the failed run"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 75
+  }
+}

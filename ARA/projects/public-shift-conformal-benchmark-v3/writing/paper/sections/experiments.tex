@@ -1,0 +1,352 @@
+\section{Results}
+\label{sec:experiments}
+
+\subsection{Row-level audit and benchmark integrity}
+
+The row-level regeneration produced all 60 expected non-pseudo
+shift--seed pairs from 528,458 underlying analytic records and 6,176,410
+derived partition-role records.  Every pair contained
+source calibration, target calibration pool, and target test roles; all
+candidate-label probabilities were finite and in the probability simplex.
+Stable-key uniqueness and role-disjointness checks found no source/pool/test
+collision and, in particular, zero target-pool/test overlap.  All six budgets
+were feasible from the fixed pool.  The target analysis therefore contains
+exactly 36,000 unstratified calibration draws, with 100 draws for every
+shift--seed--budget combination.  The corrected baseline stage emitted
+source-Mondrian results for all 60 pairs, a domain-overlap diagnostic for every
+pair, and row-level weighted predictions wherever the gates permitted a
+primary comparison.  The final claim audit marked the package paper-ready.
+
+\subsection{Source calibration does not transport uniformly}
+
+Table~\ref{tab:remediation-primary} reports the equal-dataset estimand.  Source
+split conformal attained coverage 0.8091 at the 0.90 target, with mean set size
+1.4255 and class coverage gap 0.2344.  Moving to a class-conditional source
+threshold did not repair the domain mismatch: source Mondrian coverage was
+0.8078, set size 1.3930, and class gap 0.2157.  Thus, the principal source
+failure is not merely the use of one pooled threshold.
+
+\input{tables/remediation_primary_summary}
+\FloatBarrier
+
+The average conceals substantial shift heterogeneity.  Source-split coverage
+ranged from 0.3644 for the NHANES age-65 shift to 0.9466 for the BRFSS future
+years shift.  In other words, source transport can be severely anti-conservative
+or conservative depending on the boundary.  The paired display in
+Figure~\ref{fig:remediation-paired} therefore retains all 12 shifts rather than
+presenting the average as a universal effect.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{remediation_per_shift_paired.pdf}
+    \caption{Per-shift coverage and mean prediction-set size, averaged over
+    model seeds and, for target methods, 100 calibration draws per seed.
+    The horizontal reference is 0.90 coverage.  Weighted estimates appear
+    only for overlap-eligible shift--seed conditions; missing weighted points
+    are deliberate, not zero-valued outcomes.}
+    \label{fig:remediation-paired}
+\end{figure*}
+\FloatBarrier
+
+\subsection{Lineage target recalibration restores the operating point}
+
+At a 10\% target-label budget, marginal recalibration reached coverage 0.8993
+with mean set size 1.5623.  Target Mondrian recalibration reached 0.9001 with
+a smaller set size of 1.4881 and reduced the class coverage gap from 0.2344
+under source split to 0.0159.  At 20\%, Mondrian coverage remained 0.9000,
+set size fell slightly to 1.4858, and the class gap was 0.0116.  These
+comparisons use the same model and target test predictions, so the change is
+attributable to replacement of the source threshold by a target threshold.
+
+The result is consistent across dataset-level summaries but has different
+utility profiles.  At 10\%, marginal/Mondrian coverage was 0.900/0.900 for
+BRFSS, 0.900/0.901 for NHANES, and 0.899/0.900 for UCI.  The corresponding
+Mondrian set sizes were 1.399, 1.361, and 1.705, respectively.  Leaving out
+any one dataset leaves the target methods close to the 0.90 operating point
+(Appendix Table~\ref{tab:dataset_lodo}).  This robustness statement is
+descriptive: three datasets are too few to support a population claim about
+new data sources.
+
+\subsection{Outcome-blind roles confirm the target result}
+
+The outcome-blind role experiment preserves each target union and its original
+30/70 pool/test sizes but assigns roles without reading labels or scores.
+Every one of the 60 blind pairs has zero pool/test overlap; the largest
+empirical prevalence difference between its two roles is 0.0153.  Across all
+six budgets, the resulting target-recalibration estimates are nearly
+unchanged. Table~\ref{tab:role-assignment-sensitivity} shows that the absolute
+coverage difference between blind and lineage roles is at most 0.00175 and
+the absolute set-size difference at most 0.00453.
+
+\input{tables/role_assignment_sensitivity}
+\FloatBarrier
+
+At 10\%, outcome-blind target Mondrian coverage is 0.9006, mean set size
+1.4886, and class gap 0.0165, compared with 0.9001, 1.4881, and 0.0159 under
+the lineage roles.  Its class-0 and class-1 coverages are 0.9005 and 0.9017,
+and its full-set rate is 0.4886; the binary-score geometry yields no empty
+sets at this operating point.  The minimum eligible-subgroup coverage is
+0.8191 even though marginal and label-conditional coverage are close to
+nominal.  Thus target-role validity sensitivity supports the marginal result
+but does not turn it into a subgroup-conditional guarantee.  The underlying
+outcome model has equal-dataset target AUROC 0.746 and AUPRC 0.350, unchanged
+across calibration methods.
+The 0.0165 class-gap headline is the average absolute class gap computed
+within each draw; it is therefore not expected to equal the absolute
+difference between the two already averaged class coverages.
+
+At 0.5\%, outcome-blind target Mondrian reaches coverage 0.9113, set size
+1.6528, class gap 0.0596, minimum eligible-subgroup coverage 0.8348, and
+full-set rate 0.6528.  These values independently reproduce the lineage
+protocol's conservative small-budget behavior.
+
+The conclusion is also insensitive to which label-independent hash partition
+is chosen.  Across ten independently namespaced role assignments (600
+shift--seed role pairs and 60,000 calibration draws), 10\% target Mondrian
+coverage ranges from 0.8999 to 0.9020 with standard deviation 0.00066, and
+set size ranges from 1.4860 to 1.4919.  The mean within-draw class gap ranges
+only from 0.0155 to 0.0166.  Table~\ref{tab:role-randomization} reports the
+corresponding target-split and subgroup diagnostics.
+
+\input{tables/role_randomization}
+\FloatBarrier
+
+\subsection{Fully blind roles, an in-domain control, and multiple levels}
+
+The stronger role audit refits all 60 predictors after assigning both source
+train/calibration and target pool/test roles by feature- and outcome-blind
+PCG64 permutations.  All 120 domain partitions are disjoint and contain both
+classes.  The largest source- or target-role prevalence gap is 0.0140 and the
+mean gap is 0.00265.
+
+The matched in-domain control confirms the implementation before failures are
+attributed to transport.  Source split coverage is
+\(0.9509/0.9009/0.8011\) at nominal levels \(0.95/0.90/0.80\);
+source Mondrian gives \(0.9509/0.9013/0.8011\).  The calibration count in
+every control exactly matches that pair's 10\% target-label count.  Thus the
+same fitted-model, score, finite-rank, and prediction-set code reaches its
+operating point when calibration and test rows share a domain.
+
+On shifted targets, target Mondrian reaches
+\(0.9496/0.9001/0.7998\), with set sizes
+\(1.6424/1.4875/1.2470\).  The nested capped-source Mondrian comparator
+reaches \(0.9502/0.9011/0.8011\) with slightly smaller sets
+\(1.6392/1.4857/1.2459\).  Across the 3,600 nested selections, the
+target-only cap is chosen 1,685 times and a positive source cap 1,915 times.
+The gain is small, but it replaces the arbitrary fixed-shrinkage comparison
+with a label-budget-matched, internally selected borrowing rule.  It remains
+an empirical comparator, not a new transport guarantee.
+
+\input{tables/in_domain_multi_alpha}
+\FloatBarrier
+
+\subsection{The repair persists with a nonlinear predictive backbone}
+
+Table~\ref{tab:nonlinear-backbone} repeats the source and 10\% outcome-blind
+target comparisons with LightGBM on the same 60 shift--seed pairs.  The
+nonlinear model has slightly better discrimination (equal-dataset AUROC
+0.753 versus 0.746) and a less severe source-calibration failure: source
+split coverage is 0.831 rather than 0.809, with set size 1.376 rather than
+1.425.  Nevertheless, it remains materially below the 0.90 target.  Target
+Mondrian recalibration restores coverage to 0.9006 for both backbones; the
+LightGBM sets are slightly smaller (1.4747 versus 1.4886).  Thus the central
+transport-and-recalibration pattern is not an artifact of the elastic-net
+linear classifier, although two tabular backbones do not establish model-class
+universality.
+
+\input{tables/nonlinear_backbone}
+\FloatBarrier
+
+\subsection{Naive borrowing fails, while nested borrowing is competitive}
+
+Table~\ref{tab:outcome-blind-hybrid} compares methods with the same blind
+target labels.  At 10\%, pooled source--target Mondrian calibration reaches
+only 0.8267 coverage, while the fixed-shrinkage Mondrian rule reaches 0.8863.
+At 0.5\%, the corresponding values are 0.8092 and 0.8544.  Both retain
+substantial source-threshold bias and underperform target-only Mondrian
+recalibration in coverage and class balance.  Pooling uses all available
+source calibration labels and therefore cannot be dismissed as a smaller
+information budget; rather, source observations from the wrong calibration
+distribution overwhelm a small target draw.  The shrinkage rule attenuates
+but does not remove that effect.  Neither hybrid carries an exact
+shift-robust guarantee.
+The fully blind nested experiment gives a more qualified conclusion:
+source borrowing can be competitive when its amount is selected using only
+an internal target split.  Its improvement over target Mondrian is modest at
+all three levels, and nearly half the selections choose the target-only cap.
+The evidence therefore supports including a stronger borrowing baseline but
+does not overturn target Mondrian as the simplest consistently available
+method.
+
+\input{tables/outcome_blind_hybrid}
+\FloatBarrier
+
+\subsection{What the percentage budget means in absolute labels}
+
+The smallest 0.5\% budget averaged 280.5 labeled target examples and 46.1
+minority-class examples after giving each dataset equal weight, but the
+distribution was highly uneven: the corresponding minority means were 118.1
+for BRFSS, 7.2 for NHANES, and 12.9 for UCI.  Across the 6,000 raw draws at
+this budget, 34.55\% contained fewer than ten minority examples and eight
+draws (0.13\%) omitted a class entirely.  After giving the three datasets
+equal weight, the corresponding class-absence rate is 0.15\%.  These events
+would have been hidden by the stratified sampling used in the earlier
+aggregate experiment.
+
+Finite-sample handling matters in that regime.  At 0.5\%, marginal
+recalibration had coverage 0.9050, set size 1.5774, and class gap 0.1244.
+Mondrian recalibration had coverage 0.9101, set size 1.6493, and class gap
+0.0609.  The extra conservatism is expected: a missing or too-small label
+stratum receives an infinite threshold and therefore includes that candidate
+class.  As the budget grows, the class gap and set-size cost decline; by
+10\%, the Mondrian class gap is 0.0159.
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{remediation_calibration_budget.pdf}
+    \caption{Target-calibration behavior across six percentage budgets.
+    Absolute calibration and minority-label counts accompany coverage,
+    set-size utility, and algorithmic failure frequencies.  Ranges and
+    probabilities refer to repeated algorithmic calibration draws, not
+    repeated population samples.}
+    \label{fig:remediation-budget}
+\end{figure*}
+\FloatBarrier
+
+Figure~\ref{fig:remediation-budget} also clarifies an otherwise misleading
+threshold statistic.  The fraction of draws with coverage strictly below
+0.90 need not decline with budget: as the random threshold concentrates near
+the 0.90 operating point, roughly half of realizations can lie just below it.
+The severity diagnostic behaves as expected.  At 0.5\%, the equal-dataset
+probability of coverage below 0.85 was 0.043 for marginal and 0.030 for
+Mondrian recalibration; it was zero to the displayed precision for both
+methods by 10\%.  We therefore interpret convergence in conjunction with
+shortfall magnitude and set size, not as the event
+\(\widehat{\mathrm{coverage}}<0.90\) alone.
+
+\subsection{Coarsened-feature weighting: role and control audit}
+
+Under the lineage target roles, 25 of 60 shift--seed pairs pass all three
+coarsened-feature gates. Four shifts are eligible in all five seeds: BRFSS
+obesity, BRFSS South-region, NHANES obesity, and NHANES future-cycle. UCI
+age-over-70 and African-American shifts are eligible in three and two seeds.
+The remaining six shifts are ineligible in every seed. The diagnostics
+identify different projected-overlap failure modes. For example, BRFSS
+future years have domain-classifier AUROC 1.000 and support fraction 0,
+whereas NHANES age 65 has ESS only 1.8\% of source calibration on average.
+
+The outcome-blind rerun changes eligibility only modestly: 24 pairs pass, 23
+pass under both role protocols, two are lineage-only, and one is blind-only.
+On the 24 blind eligible pairs, weighted coverage is 0.8623 versus 0.7997 for
+source split, a paired gain of 0.0625; mean set size is 1.4859 versus 1.3652,
+an increase of 0.1207. On the 23 stable eligible pairs the corresponding
+gains are 0.0661 and 0.1295. All 60 pool/test assignments are disjoint and
+label independent. The implementation's equal-weight unit check reproduces
+ordinary split conformal in all 100 randomized cases at absolute tolerance
+\(10^{-12}\).
+
+Refitting after both source and target roles are assigned without labels or
+features preserves the direction.  Twenty-four of 60 pairs pass the
+coarsened-feature gates; weighted/source-split/source-Mondrian coverage is
+\(0.8601/0.8044/0.8044\), and the corresponding set sizes are
+\(1.4834/1.3730/1.3238\).  Relative to source split, weighting therefore
+changes coverage by \(+0.0558\) and set size by \(+0.1103\).  Twenty pairs
+are eligible under both the lineage and fully blind refit, with five
+lineage-only and four fully-blind-only pairs.
+
+\input{tables/outcome_blind_weighting}
+\FloatBarrier
+
+Table~\ref{tab:outcome-blind-weighting} also resolves the control naming.
+The lineage appendix's compact ``SM/W'' columns compare source Mondrian with
+weighting, whereas the reported \(+0.0637\) is independently merged against
+source split on the same 25 pairs. Both controls are now displayed
+explicitly. Appendix Table~\ref{tab:overlap_baselines} exposes every
+lineage-role gate and availability decision.
+
+These results do not establish full-space covariate-shift transport. Every
+one of the 12 deterministic source/target rules has disjoint assignment
+values in its defining feature space. The logistic model removes those
+variables, so its weights and gates describe only the remaining projected
+features. The positive paired direction is reproducible across role
+assignments, but the estimand is an eligible-subset empirical comparison.
+
+For the lineage-role fits, changing the gate rather than refitting the
+weights does not reverse the paired direction. Across all 36
+ESS/maximum-weight/support combinations,
+the eligible count ranges from 13 to 39 pairs, the weighting-minus-source
+coverage gain ranges from 0.0327 to 0.0663, and the set-size increase ranges
+from 0.0614 to 0.1218.  Table~\ref{tab:overlap-gate-sensitivity} shows
+one-factor contrasts around the primary gate.  These are sensitivity
+estimands on changing eligible subsets, not evidence that a particular gate
+is optimal.
+
+\input{tables/overlap_gate_sensitivity}
+\FloatBarrier
+
+\subsection{Shift-defining-feature ablation}
+
+The coarsened-feature weighting model already excludes every directly
+shift-defining variable listed in Table~\ref{tab:shift-definitions-full}.
+As a distinct outcome-model sensitivity, we also drop those variables before
+refitting the source predictor.  Across all 12 shifts, 10\% target split
+coverage then ranges from 0.8966 to 0.9111, while source split coverage still
+ranges from 0.6024 to 0.9497.  The target result therefore does not require
+the predictor to read the experimental shift label.  This ablation changes
+both discrimination and score distributions and is interpreted as a
+sensitivity, not as a superior feature-selection policy.
+Because the archived ablation did not retain prediction-set sizes, this
+coverage-only check is not used to compare utility or recommend the ablated
+model; all headline and primary method comparisons retain adjacent set-size
+results.
+
+\input{tables/shift_defining_feature_ablation}
+\FloatBarrier
+
+\subsection{Exploratory disjoint threshold mismatch}
+
+This analysis is not part of the confirmatory evidence. At the 10\% budget,
+the target-calibration-minus-source threshold diagnostic
+had Pearson association 0.735 and Spearman association 0.961 with source
+target-test shortfall across the 12 equal-weighted shifts.  Dataset-specific
+Spearman associations were 1.000 for BRFSS, 0.949 for NHANES, and 1.000 for
+UCI.  Figure~\ref{fig:remediation-threshold} displays the shift-level
+relationship.  Because the predictor uses only source and target-calibration
+scores while the response uses disjoint target-test labels, the association
+is not a leakage artifact.  It remains descriptive: the shifts overlap in
+records and defining variables, only 12 points are available, and no
+significance test is reported.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{remediation_disjoint_threshold.pdf}
+    \caption{Disjoint 10\%-budget threshold mismatch versus source-split
+    target-test shortfall.  Points are shift-level summaries.  Associations
+    are descriptive and no pooled \(p\)-value is computed.}
+    \label{fig:remediation-threshold}
+\end{figure}
+\FloatBarrier
+
+\subsection{Evidence reconciliation}
+
+The complete per-shift, dataset/leave-one-dataset-out, budget, and overlap
+tables are reproduced in Appendix~\ref{app:remediation-tables}.  Each table is
+generated from the validated remediation CSVs, not transcribed from the
+earlier aggregate manuscript.  The local evidence package also retains prediction-level
+outputs for all baseline methods, calibration-selection hashes, overlap
+diagnostics, implementation checks, and a machine-readable claim audit.  This
+reconciliation is important because the new row-level estimand differs from
+the earlier seed-median summary: the present headline weights datasets equally,
+uses unstratified target draws, and applies finite-sample missing-class rules
+without an argmax fallback.
+
+The authoritative validation manifest additionally resolves two apparent
+provenance conflicts.  All orchestrator, runner, and scientific result states
+for the three remediation tasks are success-like; timeout recovery describes
+script orchestration, not a blocked analysis.  Second, the legacy 0.8620
+source coverage and current 0.8091 headline are regenerated from the same 60
+source rows.  The former is their median, whereas the latter first averages
+within dataset and then gives the three datasets equal weight
+(Table~\ref{tab:numeric-reconciliation}).
+
+\input{tables/numeric_reconciliation}

@@ -1,0 +1,236 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{lineno}
+\usepackage{placeins}
+\hypersetup{hidelinks}
+
+\graphicspath{{figures/}}
+\journal{Journal of Biomedical Informatics}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+
+\begin{graphicalabstract}
+\centering
+\includegraphics[width=\textwidth]{graphical_abstract_story_v1.png}
+\end{graphicalabstract}
+
+\begin{highlights}
+\item We release a reusable public-health and clinical tabular benchmark for conformal prediction under deployment-style shift.
+\item Source-calibrated split conformal prediction is near nominal under exchangeable controls but degrades under real source-target partitions.
+\item A modest labeled target-domain recalibration set restores near-nominal marginal coverage across the benchmark.
+\item Threshold diagnostics show that target nonconformity quantile mismatch strongly tracks source-calibrated undercoverage.
+\item The study supports deployment-aware calibration monitoring while remaining explicit about its public-data and benchmark-specific scope.
+\end{highlights}
+
+\begin{frontmatter}
+
+\title{A public-health and clinical tabular benchmark for target-domain recalibration of conformal prediction under deployment shift}
+
+\author[sdju]{Zhipeng Chen\corref{cor1}}
+\ead{chenzhipeng@sdju.edu.cn}
+\author[sdju]{Jingyi Zhan}
+\author[sdju]{Qisheng Wang}
+\author[sdju]{Haolun Tang}
+\author[sdju]{Yan Feng\corref{cor1}}
+\ead{32118@sdju.edu.cn}
+\cortext[cor1]{Co-corresponding authors.}
+\address[sdju]{AI Agent Lab, School of Artificial Intelligence and Data Science, Shanghai DianJi University, Shanghai, China}
+
+\begin{abstract}
+\textbf{Objective:} Conformal prediction provides model-agnostic uncertainty sets, but its coverage guarantee depends on exchangeability. We evaluated whether target-domain recalibration repairs conformal coverage degradation under public-health and clinical tabular source-target shifts. \textbf{Methods:} We built a reusable benchmark from three public datasets: Behavioral Risk Factor Surveillance System diabetes survey data, National Health and Nutrition Examination Survey multicycle diabetes data, and the UCI diabetes readmission dataset, totaling 528,458 records. The benchmark defined 12 non-pseudo deployment-style shifts and matched pseudo-random exchangeable controls. A fixed source-trained stochastic-gradient logistic classifier was wrapped by source-calibrated split conformal prediction, a clipped source-only reweighting comparator, target-domain recalibration, and Mondrian target recalibration. Primary inference used the 12 shifts as units, with five seeds per shift treated as repeated-split sensitivity analyses. \textbf{Results:} Source-calibrated split conformal prediction achieved median coverage 0.9009 under exchangeable controls at a 0.90 target but declined to 0.8620 across the 60 non-pseudo shift runs. At the shift level, source-shift coverage error exceeded matched random-control error by a mean of 0.1129 (95\% bootstrap interval 0.0478--0.2027; Wilcoxon \(p=0.000488\)). Ten percent target-domain recalibration reduced shortfall relative to source calibration (mean difference \(-0.1013\), 95\% interval \(-0.1973\) to \(-0.0315\); \(p=0.0210\)) and achieved median coverage 0.9011. Mondrian target recalibration reduced the median class coverage gap to 0.0100. Target-oracle minus source conformal threshold mismatch strongly tracked source undercoverage across 60 shift runs (Spearman \(r=0.946\)). \textbf{Conclusion:} In this public benchmark, source-side conformal calibration can appear reliable under random splits while failing under realistic health-data shifts. Modest labeled target-domain recalibration was the most reliable repair among the evaluated strategies and provides a reproducible evaluation suite for deployment-aware conformal reliability in biomedical informatics.
+\end{abstract}
+
+\begin{keyword}
+conformal prediction \sep calibration \sep deployment shift \sep biomedical informatics \sep public health \sep clinical prediction \sep benchmark
+\end{keyword}
+
+\end{frontmatter}
+
+\linenumbers
+
+\section*{Statement of significance}
+Reliable uncertainty quantification is a central biomedical informatics problem because decision-support systems are often transported from a development population to a deployment population. This study contributes a reusable public benchmark, rather than only a single empirical demonstration, for auditing conformal prediction under public-health and clinical tabular source-target shifts. The results show that exchangeable random-split evaluation can mask substantial conformal undercoverage under realistic deployment-style partitions, and that target-domain recalibration with a modest labeled local sample can restore coverage more consistently than the implemented source-only weighting baseline. The study is intentionally scoped to public tabular health data and to the evaluated calibration strategies, but it provides data recipes, split definitions, run-level outputs, and diagnostic analyses that make the reliability claims reproducible and directly relevant to biomedical informatics workflows.
+
+\section{Introduction}
+Uncertainty quantification has become a practical requirement for biomedical machine learning systems, especially when predictions may inform screening, risk stratification, resource allocation, or clinical decision support \citep{collins2015tripod}. Conformal prediction is attractive in this setting because it can wrap a broad class of predictive models and return set-valued or interval-valued predictions with finite-sample marginal coverage under exchangeability \citep{vovk2005algorithmic, shafer2008tutorial, angelopoulos2021gentle, barber2023conformal}. In classification, a conformal predictor calibrated for 90\% coverage should include the true label in its prediction set at least 90\% of the time over repeated exchangeable draws. This model-agnostic reliability layer has therefore become a natural complement to predictive performance measures such as discrimination and calibration \citep{van_calster2016calibration, van_calster2019calibration}.
+
+The difficulty is that biomedical deployment is rarely exchangeable with model development. Public-health surveillance instruments change across cycles, disease prevalence drifts, regional and demographic composition vary, and clinical operations can shift because of coding practices, admission pathways, and care delivery context. These changes are central to biomedical informatics because they affect whether an algorithmic workflow remains reliable when transported from one data environment to another. Under such source-target mismatch, a conformal threshold estimated from source-domain nonconformity scores may no longer correspond to the target-domain score distribution. The resulting undercoverage is operationally important: a prediction set can appear well calibrated in retrospective random splits while becoming too narrow or too confident in the deployment population.
+
+Prior conformal work has developed split conformal prediction, covariate-shift weighting, adaptive or online procedures, and class-conditional variants \citep{papadopoulos2002inductive, lei2013efficient, tibshirani2019conformal, sadinle2019least, toccaceli2019combination, romano2020classification, sesia2021classification, gibbs2021adaptive, gibbs2023conformal}. A parallel biomedical informatics need is benchmark infrastructure that makes deployment-style reliability failures and repairs auditable on public data. Many health-data studies report random-split performance, yet random splits can be poor proxies for temporal, demographic, geographic, or care-setting transport. The present study addresses that benchmark gap. It does not introduce a new conformal algorithm or claim a general theory of shift correction. Instead, it evaluates already established calibration strategies under a standardized public-health and clinical tabular benchmark, with the benchmark itself organized as a reusable artifact.
+
+The objective was to determine whether target-domain recalibration can restore conformal coverage when source-calibrated split conformal prediction is transported across realistic public-data source-target boundaries. We compared source-only split conformal prediction, a clipped source-only importance-weighting comparator, ordinary target-domain recalibration, and Mondrian target recalibration. The benchmark spans Behavioral Risk Factor Surveillance System (BRFSS) diabetes survey data from 2011--2023 \citep{remington2020brfss, pierannunzi2013methodologic}, National Health and Nutrition Examination Survey (NHANES) multicycle diabetes data from 2011--2018 \citep{johnson2014nhanes}, and the UCI diabetes readmission dataset \citep{strack2014readmission}. It includes matched pseudo-random exchangeable controls, 12 non-pseudo deployment-style shifts, five repeated random seeds per shift, and target calibration budgets from 0.5\% to 20\%. This design lets the paper ask a biomedical informatics question directly: does conformal calibration remain reliable when evaluated under realistic public-health and clinical tabular transport, and what kind of recalibration evidence should be required before deployment?
+
+\section{Materials and methods}
+\subsection{Benchmark design}
+The benchmark uses three public tabular health datasets selected to represent complementary biomedical informatics settings: repeated public-health survey data and clinical encounter-level prediction. BRFSS contributes 420,000 respondent-year records after a cap of 60,000 records per included year \citep{remington2020brfss, pierannunzi2013methodologic}, NHANES contributes 36,943 participant-cycle records \citep{johnson2014nhanes}, and the UCI diabetes readmission dataset contributes 71,515 first inpatient encounters after removing invalid sex entries and deduplicating by patient identifier \citep{strack2014readmission}. The combined analytic benchmark therefore contains 528,458 records. BRFSS and NHANES are treated as binary self-reported diabetes classification tasks, while UCI is treated as binary 30-day readmission prediction. The benchmark uses public analytic tables as prediction datasets; BRFSS and NHANES survey weights, strata, and primary sampling unit variables are not used in conformal fitting or evaluation. This design focuses on prediction-threshold transport across observed source-target partitions, not on survey-weighted national prevalence estimation.
+
+\begin{table}[!htbp]
+\centering
+\caption{Public datasets and prediction tasks used in the benchmark.}
+\label{tab:datasets}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.4cm}rY Y@{}}
+\toprule
+Dataset & Records & Outcome & Source of deployment-style shifts \\
+\midrule
+BRFSS 2011--2023 & 420,000 & Self-reported diagnosed diabetes & Calendar period, age group, obesity status, race proxy, and US region \\
+NHANES 2011--2018 & 36,943 & Self-reported diabetes & Survey cycle, age group, obesity status, and race proxy \\
+UCI diabetes readmission & 71,515 & 30-day hospital readmission & Age group, emergency admission, and race proxy \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We defined 12 non-pseudo deployment shifts: five in BRFSS, four in NHANES, and three in UCI. These shifts were based on observed temporal, geographic, demographic, and care-setting boundaries rather than synthetic perturbations. Each non-pseudo shift was paired with a pseudo-random exchangeable control from the same dataset, seed, source-side split structure, and nominal coverage target. The controls divide records randomly into pseudo-source and pseudo-target groups with approximately matched sample sizes and class prevalences, making them negative controls for ordinary train-test variability. Figure~\ref{fig:pipeline} summarizes the evaluation protocol.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{jbi_experimental_pipeline_ai_v2.png}
+\caption{Benchmark evaluation protocol. A probabilistic classifier is fit on source-domain proper-training data, after which conformal thresholds are estimated from source calibration data, source-weighted calibration data, or labeled target-domain calibration data. Evaluation is performed on matched exchangeable controls or deployment-style target test sets. The same source-trained predictor is reused across conformal variants, so the comparison isolates threshold estimation rather than model retraining.}
+\label{fig:pipeline}
+\end{figure}
+\FloatBarrier
+
+\subsection{Prediction and conformal workflows}
+All experiments used a fixed scikit-learn pipeline. Numeric variables were median-imputed and standardized. Categorical variables were mode-imputed and one-hot encoded, with unknown levels ignored and rare categories grouped using a minimum frequency threshold of 20. These preprocessing steps were fit only on the source proper-training split within each run and were then applied unchanged to source calibration, target calibration, and target test rows. The probabilistic backbone was an elastic-net logistic classifier implemented with scikit-learn's \texttt{SGDClassifier} using logistic loss, elastic-net regularization, \(\ell_1\) ratio 0.10, regularization strength \(10^{-4}\), up to 1000 iterations, tolerance \(10^{-3}\), and balanced class weights. A sensitivity analysis repeated the central comparison with an L2-regularized logistic SGD backbone.
+
+For split conformal classification, nonconformity scores were computed as one minus the fitted probability assigned to the observed class. The source-calibrated workflow estimated the conformal quantile on the source calibration split and applied it directly to the target test set. The source-weighted comparator estimated an auxiliary logistic domain classifier to separate source calibration rows from unlabeled target rows, converted the domain posterior to source calibration weights using an odds-ratio correction, clipped weights to the range [0.05, 20], and then computed a weighted conformal quantile. This was included as a stabilized source-only baseline, not as an exhaustive evaluation of all density-ratio or covariate-shift methods.
+
+Target-domain recalibration used a labeled target calibration subset drawn from a fixed target calibration pool, with budgets of 0.5\%, 1\%, 2\%, 3\%, 5\%, 10\%, 15\%, and 20\% of the target domain. Budget subsets were sampled with stratification when possible and were disjoint from the final target test split. The ordinary target-recalibrated split conformal workflow estimated a marginal target-domain quantile. The Mondrian target recalibration workflow estimated class-conditional thresholds \citep{toccaceli2019combination} and was evaluated both for marginal coverage and class coverage gap. The nominal marginal coverage target was 0.90 throughout.
+
+\subsection{Statistical analysis and benchmark release}
+The primary inferential units were the 12 non-pseudo deployment shifts after averaging over five random seeds per shift. Seed-level results across 60 shift-run pairs were treated as repeated-split sensitivity analyses rather than independent deployment replications. We report median coverage and shortfall, shift-level mean and median differences, bootstrap intervals over shifts, and Wilcoxon signed-rank tests. Mechanism diagnostics recomputed three score-threshold quantities for every non-pseudo shift-run pair: the source conformal threshold, the diagnostic oracle 90th percentile of held-out target-test nonconformity scores, and the 10\% target recalibration threshold. The oracle target quantile is not deployable because it uses held-out target labels; it is included only to diagnose whether the source threshold is too low for the target score distribution.
+
+The benchmark release is organized as a standalone supplementary package rather than as scattered experiment output. It contains public data-source recipes, source-target split definitions, run-level outputs, metric summaries, subgroup audit files, target-budget summaries, paired statistical tests, shift-defining feature ablations, threshold diagnostic summaries, L2-backbone sensitivity results, manuscript-ready empirical tables and result figures, checksums, and release-validation metadata. The public release is available on GitHub as the manuscript-linked \texttt{paper-release} \citep{chen2026publicbench}. The current manuscript refers to this package as a benchmark in the machine-learning sense of a reusable evaluation suite, not as a single static held-out test file.
+
+\section{Results}
+\subsection{Source-calibrated conformal coverage degrades under deployment-style shift}
+Source-calibrated split conformal prediction behaved as expected under matched exchangeable controls. Across pseudo-random controls, median marginal coverage was 0.9009 at the 0.90 target. In contrast, across the 60 non-pseudo shift runs, the same source-calibrated workflow declined to median coverage 0.8620, corresponding to median shortfall 0.0380. In the primary shift-level analysis, source-shift coverage error exceeded matched random-control coverage error by a mean of 0.1129 and a median of 0.0493, with a 95\% bootstrap interval of 0.0478 to 0.2027 and Wilcoxon \(p=0.000488\) (Table~\ref{tab:primary}). Figure~\ref{fig:quality} shows the task-level distribution and the contrast between near-nominal controls and more variable shifted deployments.
+
+\begin{table}[!htbp]
+\centering
+\caption{Primary shift-level inference. Each of the 12 deployment shifts contributes one mean difference after averaging over five repeated random seeds. Positive differences in coverage error or shortfall indicate worse behavior for the first workflow in the comparison, except where the sign is explicitly target minus source.}
+\label{tab:primary}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}Yrrrr@{}}
+\toprule
+Comparison & Mean difference & Median difference & 95\% interval & \(p\) \\
+\midrule
+Shift vs random-control coverage error & 0.1129 & 0.0493 & [0.0478, 0.2027] & 0.000488 \\
+Target10 vs source shortfall & -0.1013 & -0.0340 & [-0.1973, -0.0315] & 0.0210 \\
+Weighted source vs source shortfall & -0.0344 & 0.0000104 & [-0.0968, 0.0001] & 0.7422 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{quality_by_task.png}
+\caption{Task-level coverage behavior across matched controls and deployment-style target settings. The main axis uses a linear empirical-coverage scale and shows the full range for the primary non-pseudo shift runs, including severe source-calibrated undercoverage in selected shifts. Solid callout boxes and connector arrows link the near-nominal random-control and 10\% target-recalibration regions to matched insets that magnify the \(0.89\)--\(0.91\) coverage band around the \(0.90\) target. Points are seed-level runs; boxes summarize their distribution by dataset.}
+\label{fig:quality}
+\end{figure}
+\FloatBarrier
+
+The deployment penalty was heterogeneous across shifts, a pattern that is important for informatics interpretation. Source split conformal remained close to nominal or conservative on some shifts, including BRFSS future-year, NHANES future-cycle, NHANES race proxy, and UCI race proxy. It failed sharply on others, especially NHANES age 65 years or older, where source coverage averaged 0.3645, and BRFSS obesity, where source coverage averaged 0.6902. Thus, the benchmark-level result is not that every public-health shift causes undercoverage, but that random-split evaluation can hide severe failures in realistic source-target partitions.
+
+\subsection{Target-domain recalibration restores marginal coverage}
+Target-domain recalibration moved coverage back toward nominal across the benchmark. At the practically convenient 10\% target budget, ordinary target-domain recalibration achieved median coverage 0.9011 and median shortfall 0.0000 across the 60 non-pseudo shift runs, although residual undercoverage remained in 28 of 60 runs with mean shortfall 0.0027. In the primary shift-level comparison, target10 reduced shortfall relative to source calibration by a mean of 0.1013 and a median of 0.0340; the bootstrap interval for the signed target-minus-source difference was \(-0.1973\) to \(-0.0315\), with Wilcoxon \(p=0.0210\). The Mondrian target recalibration workflow produced median coverage 0.9012 at the 10\% target budget and reduced the median class coverage gap to 0.0100 (Table~\ref{tab:budget}). The ordinary target split workflow restored marginal coverage but retained a larger class coverage gap, consistent with the label-conditional design of the Mondrian variant.
+
+\begin{table}[!htbp]
+\centering
+\caption{Target-domain recalibration budget summary across the 60 non-pseudo deployment-shift runs. Coverage and class gap are medians over runs. Mean shortfall and the number of runs below 0.90 coverage are included to show residual undercoverage that is hidden by a zero median shortfall.}
+\label{tab:budget}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{lrrrrr}
+\toprule
+Workflow & Target fraction & Coverage & Mean shortfall & Runs <0.90 & Class gap \\
+\midrule
+Target split & 0.005 & 0.9124 & 0.0032 & 19/60 & 0.0921 \\
+Target split & 0.010 & 0.9024 & 0.0058 & 25/60 & 0.0968 \\
+Target split & 0.050 & 0.9012 & 0.0032 & 27/60 & 0.1058 \\
+Target split & 0.100 & 0.9011 & 0.0027 & 28/60 & 0.1044 \\
+Target Mondrian & 0.005 & 0.9112 & 0.0043 & 19/60 & 0.0468 \\
+Target Mondrian & 0.010 & 0.9047 & 0.0050 & 23/60 & 0.0366 \\
+Target Mondrian & 0.050 & 0.9018 & 0.0028 & 24/60 & 0.0162 \\
+Target Mondrian & 0.100 & 0.9012 & 0.0023 & 26/60 & 0.0100 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+\FloatBarrier
+
+The implemented clipped source-only weighting comparator did not materially improve benchmark-level shortfall. Its median coverage remained 0.8620, and the shift-level weighted-source minus source shortfall difference was centered near zero with Wilcoxon \(p=0.7422\). This negative result should be read specifically as evidence about this stabilized odds-weighting implementation on this benchmark. It does not rule out other source-only adaptation methods, stronger density-ratio models, or model-specific domain adaptation.
+
+\subsection{Mechanism diagnostics support threshold-mismatch interpretation}
+The score-threshold diagnostic directly interrogated the quantity that split conformal prediction uses. Across 60 non-pseudo shift-run pairs, the gap between the diagnostic target-test 90th percentile of nonconformity scores and the source conformal threshold was strongly associated with source split coverage shortfall (Spearman \(r=0.946\), \(p=5.0\times10^{-30}\)). The corresponding association across the 12 shift-level means was also strong (Spearman \(r=0.961\), \(p=6.6\times10^{-7}\)). Figure~\ref{fig:threshold} visualizes this relationship. In shifts where the source threshold was far below the diagnostic target quantile, source-calibrated coverage failed more severely, and target recalibration moved the threshold toward the target-domain score distribution.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{score_threshold_mismatch.png}
+\caption{Direct score-threshold diagnostic across 60 non-pseudo shift-run pairs. Positive horizontal-axis values indicate that the source conformal threshold is below the diagnostic target-test 90th percentile of nonconformity scores. Larger positive threshold gaps track larger source-calibrated coverage shortfalls.}
+\label{fig:threshold}
+\end{figure}
+\FloatBarrier
+
+The mechanism analysis also clarifies the benchmark's limits. Absolute source-target prevalence difference was strongly associated with source shortfall over 12 shifts (Spearman \(r=0.826\), \(p=0.00094\)) and with the shortfall reduction achieved by 10\% target recalibration (Spearman \(r=0.741\), \(p=0.0058\)). Domain-classifier area under the curve was less informative because many shifts were nearly separable, producing a ceiling effect. Therefore, the data do not support a single scalar shift measure as a complete explanation. The more defensible interpretation is that several realistic public-health and clinical source-target boundaries in the benchmark change the nonconformity score distribution enough to break source-threshold transport.
+
+\subsection{Robustness and subgroup audits}
+Two robustness checks reduced the likelihood that the main result was an artifact of a single modeling or feature-definition choice. First, a shift-defining feature ablation removed the variables used to define each source-target boundary when those variables were present in the feature space. Source split conformal still had mean shortfall 0.0609, while 10\% target-domain recalibration had mean shortfall 0.0006. Across 60 matched ablation runs, the target-minus-source shortfall difference had Wilcoxon \(p=1.19\times10^{-8}\). Second, an L2-regularized logistic SGD sensitivity backbone reproduced the same qualitative pattern as the main elastic-net backbone: source split remained below nominal coverage, whereas 10\% target recalibration returned median coverage to approximately 0.90.
+
+The subgroup audit was descriptive rather than a formal fairness analysis. Across available subgroup axes such as age, race proxy, sex, region, obesity status, and UCI admission source, target recalibration generally improved the worst pooled subgroup coverage relative to source calibration, but some subgroup values remained below 0.90. This result is consistent with the paper's scope: target-domain recalibration repaired the benchmark-level marginal conformal threshold, while subgroup-conditional reliability remains an additional deployment audit target rather than a guarantee established here.
+
+\section{Discussion}
+This study shows that conformal prediction can behave very differently under random-split evaluation and deployment-style source-target evaluation in public tabular health data. In matched exchangeable controls, source-calibrated split conformal prediction achieved the expected near-nominal behavior. Under non-pseudo public-health and clinical shifts, the same source-derived thresholds often undercovered, with large failures in selected age- and obesity-defined shifts. These findings are consistent with the exchangeability requirement underlying conformal validity, but they make the issue concrete in a reproducible biomedical informatics benchmark.
+
+The most practically relevant finding is that modest labeled target-domain recalibration was a reliable repair among the evaluated strategies. This result is useful for health systems, public-health agencies, and informatics teams because collecting a small labeled target calibration sample may be easier than sharing complete source data, retraining the underlying model, or designing a bespoke domain-adaptation procedure. Importantly, the target recalibration workflows reused the source-trained predictor and changed only the conformal threshold. The study therefore isolates a deployment-maintenance intervention that is conceptually simple, auditable, and compatible with many probabilistic classifiers.
+
+The benchmark contribution is also central to the paper's fit with biomedical informatics. The release is organized as a reusable evaluation suite with public data-source recipes, source-target split definitions, run-level outputs, metrics, tables, and figures. This matters because deployment reliability is not only a modeling question; it is also an evaluation infrastructure question. A health-data uncertainty method that performs well on random splits may still be brittle under temporal, demographic, geographic, or care-setting transport. The benchmark gives future studies a public reference point for comparing recalibration, adaptation, and monitoring strategies under explicit source-target partitions.
+
+Several limitations should guide interpretation. First, the benchmark uses public tabular datasets and binary or near-binary prediction tasks. It does not establish how imaging, waveform, text, multimodal clinical systems, or contemporary private electronic health record deployments would behave under analogous shift. Second, BRFSS and NHANES are analyzed as harmonized individual-level prediction tables rather than as survey-weighted national estimators. Sampling weights and complex survey design variables are not incorporated into conformal fitting or evaluation, so reported prevalences and coverage summaries should be interpreted as properties of the analytic benchmark tables and partitions. Third, the UCI readmission component is a historical public dataset and should be treated as a stress-test source, not as evidence of readiness for modern hospital deployment. Fourth, the source-only weighting comparator is one stabilized implementation; its negative result should not be generalized to all weighting or adaptation methods. Fifth, marginal coverage is the main endpoint because it is the standard split-conformal guarantee, but marginal validity can coexist with subgroup heterogeneity and weaker conditional guarantees \citep{cauchois2020knowing}. The descriptive subgroup audit is therefore useful for transparency but does not prove subgroup-conditional validity.
+
+Future work should extend this benchmark in three directions. One direction is methodological, comparing target recalibration with stronger source-only density-ratio estimators, adaptive conformal procedures, and model-updating strategies. A second direction is empirical, adding private or consortium electronic health record datasets where source-target boundaries reflect real institutional deployment. A third direction is monitoring-oriented, studying how target calibration budgets should be allocated over time as prevalence and data collection practices change. Within the present evidence boundary, the study supports a pragmatic recommendation: when a public-health or clinical tabular deployment resembles the benchmarked shifts, conformal calibration should be monitored and refreshed locally rather than assumed to remain valid after source-side development.
+
+\section{Conclusion}
+In a public-health and clinical tabular benchmark spanning 528,458 records, 12 non-pseudo deployment-style shifts, matched exchangeable controls, and five repeated seeds per shift, source-calibrated split conformal prediction was near nominal under random controls but degraded under realistic source-target partitions. Target-domain recalibration with modest labeled target samples restored near-nominal marginal coverage more reliably than the implemented clipped source-only weighting comparator, and Mondrian target recalibration reduced class coverage gaps. These results provide benchmark-specific evidence for deployment-aware conformal calibration in biomedical informatics and a reusable public evaluation suite for future reliability studies.
+
+\section*{CRediT authorship contribution statement}
+Zhipeng Chen: Conceptualization, Methodology, Software, Formal analysis, Writing -- original draft, Writing -- review and editing, Supervision. Jingyi Zhan: Data curation, Validation, Visualization, Writing -- review and editing. Qisheng Wang: Software, Validation, Formal analysis, Writing -- review and editing. Haolun Tang: Data curation, Investigation, Writing -- review and editing. Yan Feng: Conceptualization, Supervision, Writing -- review and editing, Project administration.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This work was supported by the National Natural Science Foundation of China (Grant No. 62501380).
+
+\section*{Ethics approval}
+This study uses publicly available de-identified datasets and does not involve direct interaction with human participants by the authors. No new human-subject data were collected for this study.
+
+\section*{Data and code availability}
+The manuscript is accompanied by a public benchmark-results and paper-support release on GitHub: \href{https://github.com/chainstart/public-health-shift-conformal-benchmark}{GitHub repository}, \href{https://github.com/chainstart/public-health-shift-conformal-benchmark/releases/tag/paper-release}{\texttt{paper-release}} \citep{chen2026publicbench}. The repository contains run-level outputs, audit files, source-target split definitions, analysis summaries, empirical manuscript tables and result figures, checksums, release metadata, and validation code. The underlying source datasets are public-use data available from the original providers: \href{https://www.cdc.gov/brfss/annual_data/annual_data.htm}{CDC BRFSS annual survey data}, \href{https://wwwn.cdc.gov/nchs/nhanes/Default.aspx}{CDC/NCHS NHANES public data}, and the \href{https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999+2008}{UCI Machine Learning Repository diabetes readmission dataset}. The exact BRFSS annual-file URLs and NHANES cycle-file URLs used for this release are listed in the repository's \texttt{DATA\_SOURCES.md}.
+
+\section*{Declaration of generative AI and AI-assisted technologies in the writing process}
+During preparation of this manuscript, the authors used AI-assisted tools for code-generation assistance, and draft explanatory schematic artwork. The benchmark workflow figure used AI-assisted image generation, whereas the final graphical abstract was assembled with a text-controlled drawing script to preserve exact labels and numerical values. The authors reviewed and edited all AI-assisted content and take full responsibility for the published article. No generative AI tool was used to create, modify, or analyze the empirical result figures or reported numerical findings; those figures and tables were generated from the benchmark scripts and archived result files.
+
+\bibliographystyle{elsarticle-harv}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,202 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies an important and underexplored distinction between incident documentation, executable replay readiness, and successful replay.",
+    "The manuscript is unusually candid about its small pilot, heuristic linkage, threshold sensitivity, single verified case, and the limited role of the proposed score.",
+    "The rubric is explicitly defined, feature provenance is discussed, and the paper correctly avoids treating scanner alerts or narrative reports as proof of exploit reproduction.",
+    "The per-case table and blocker taxonomy make the dominant practical bottleneck clear: nine of twelve benchmark-linked cases lack a local replay test.",
+    "The comparison with simple artifact-based baselines appropriately reveals that the proposed weighted score does not improve macro-F1 or balanced accuracy in this pilot."
+  ],
+  "weaknesses": [
+    "The principal quantitative evaluation is partly circular. Several readiness features are copied from a blocker matrix containing replay-workflow or post-execution information, including archive-state and replay-logic diagnoses. The score is then compared with outcomes produced by that same workflow.",
+    "The sample consists of only 12 availability-selected benchmark cases, with one verified replay, two failed attempts, and nine unimplemented cases. It cannot validate a general rubric or meaningfully distinguish replay success from mere test availability.",
+    "The apparent separation is driven almost entirely by the presence of a replay scaffold. Binary test availability attains the same macro-F1 and balanced accuracy as the proposed score, so the weighted rubric has not demonstrated incremental value.",
+    "The ordinal monotonicity statistic excludes score ties. This removes the important tie between verified Euler Finance and failed Lendf.Me, making the reported value of 1.0 look stronger than the underlying ordering warrants.",
+    "The attack-family comparison is insufficiently specified. The paper does not provide the family assignments, group sizes, contingency table, or a clear definition of macro purity, preventing verification of the 0.9167 versus 0.8333 comparison.",
+    "The 2,036-record corpus is largely incidental to the empirical contribution: the executable evaluation uses only 12 non-random cases, and no corpus-wide readiness annotation, distribution, or sampling analysis is presented.",
+    "There are factual inconsistencies across sections. The abstract says four records required full manual adjudication, while the method says accepted links are never selected through manual best-guess tie-breaking and reports three manual-review flags. The conclusion incorrectly states that all 12 cases required heuristic recovery, despite two exact-slug matches.",
+    "Reproducibility is asserted more strongly than demonstrated. The manuscript names local CSV fields and commands but does not provide the actual data bundle, linkage implementation, feature matrix, execution environment, logs, or sufficient case-level provenance in the supplied paper.",
+    "The weighting scheme is described as fixed ex ante but is justified only informally. With ten binary mixed-provenance features and 12 cases, neither construct validity nor stability of the weights is established.",
+    "Several reported classification statistics are difficult to interpret because the score predicts three high cases as verified and nine low cases as not implemented, never predicts the attempted-unreplayable class, and is evaluated on the same pilot used to define and inspect the rubric."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear and the distinction between classification, documentation, and executable reproduction is valuable. However, the contribution list still overstates what is established. The paper does not empirically formalize a generally valid replay-readiness construct; it proposes and retrospectively audits a benchmark-specific checklist on 12 availability-selected cases. The introduction should state earlier that some features use workflow-derived blocker diagnoses and that the main observed separation is test availability rather than replay success. It should also explain what scientific conclusion the 2,036-case corpus supports beyond providing a linkage source.",
+    "related_work": "The section covers smart-contract analyzers, fuzzers, reproducibility, and dataset documentation reasonably well, but it lacks a focused comparison with existing exploit-reproduction datasets, transaction-replay frameworks, fork-based testing practices, incident benchmark schemas, and blockchain forensic replication studies. A structured comparison should identify which existing resources preserve transaction hashes, block anchors, contract versions, archive-state requirements, harnesses, and expected assertions, and then state precisely what the proposed rubric adds.",
+    "preliminaries": "There is no dedicated preliminaries section; relevant definitions appear in method. The definitions of deterministic local replay, local evidence, replay scaffold, verified, failed, and no_test should be consolidated and sharpened. In particular, the paper should distinguish reproducibility of an existing harness from independent reconstruction of an incident, and should specify what constitutes observing the claimed incident behavior. The ternary endpoint combines two qualitatively different failed outcomes: unavailable historical state and an execution or assertion failure.",
+    "proof": "The paper contains no theoretical proof, so proof correctness is not applicable. The closest analogue is the empirical argument that readiness orders outcomes better than attack family. That argument is not established because of mixed pre- and post-execution features, tie exclusion, an underspecified attack-family baseline, and only one positive case. It should be reframed as an illustrative case audit unless supported by a substantially larger outcome-independent evaluation.",
+    "formalization": "The equations are syntactically clear, but the construct formalization is under-validated. The feature vector mixes artifact presence, environment configuration, benchmark compatibility, and post hoc failure diagnoses. These should be separated into at least an ex ante evidence score and a post-attempt blocker profile. The monotonicity definition should count ties explicitly or report tie-aware concordance, and all metrics should include reproducible contingency data. The rationale for the weights and the relationship between the two-level 70-point bucket and the separate three-level threshold analysis also need clarification.",
+    "sharpness": "The discussion is appropriately cautious, but the title, abstract, and some contribution language still imply more validation than the evidence supports. The strongest defensible result is a descriptive audit of one local benchmark showing that missing harnesses dominate its 12 available replay records. The manuscript should remove claims of comparative explanatory value unless they survive an ex ante ablation, exact linkage sensitivity, and broader validation. The contradictions about exact versus heuristic linkage and manual review must also be corrected.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Separate strictly pre-execution evidence features from blocker or execution-derived features, and reevaluate the rubric using only the former when making any claim about association with replay outcomes.",
+    "Expand the replay evaluation substantially beyond 12 availability-selected cases, including multiple verified, attempted-unreplayable, and unimplemented incidents, or narrow the paper throughout to a descriptive benchmark case study with no validation claim.",
+    "Report the complete case-level feature matrix, attack-family labels, linkage stages, ambiguity flags, outcome evidence, replay commands, environment versions, and logs needed to reproduce every statistic.",
+    "Provide a tie-aware ordinal analysis and uncertainty estimates appropriate for the small sample; do not present tie-excluding monotonicity of 1.0 as strong ordering evidence.",
+    "Add ablations demonstrating whether the rubric contributes information beyond replay-test availability, artifact count, and pre-execution metadata.",
+    "Resolve the conflicting statements about two exact links, ten heuristic links, four duplicate-candidate cases, three manual-review flags, and alleged manual adjudication.",
+    "Define all evaluation metrics and thresholding protocols completely, including macro purity, the mapping from scores to three outcome predictions, and whether thresholds were selected before examining outcomes.",
+    "Clarify the role of the 2,036-incident corpus and either provide a meaningful corpus-level analysis or reduce its prominence in the title, abstract, and claimed contributions."
+  ],
+  "change_requests": [
+    {
+      "request": "Construct and evaluate an ex ante version of the score that excludes no_archive_blocker, no_logic_gap, and any other fields informed by replay diagnosis; compare it with the mixed-provenance audit score.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without this separation, the relationship between readiness and replay outcome is circular and cannot support predictive or explanatory claims.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the replay sample with enough verified and attempted cases to evaluate success separately from harness availability, using a documented sampling or inclusion protocol.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A single verified case and two attempted failures provide no reliable evidence about replay-success discrimination or generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Add ablations for test availability alone, strictly pre-execution metadata, each feature group, and leave-one-feature-group-out variants, with uncertainty intervals or permutation-based comparisons.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Current results show no macro-F1 or balanced-accuracy advantage over trivial heuristics, so incremental utility must be demonstrated.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute ordinal results with ties treated explicitly, for example using Kendall tau-b or a concordance statistic that penalizes or separately reports ties, and provide bootstrap or exact uncertainty intervals where meaningful.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Excluding ties hides the verified-versus-failed tie at score 100 and inflates the apparent strength of monotonic ordering.",
+      "text_only": false
+    },
+    {
+      "request": "Provide attack-family assignments, group counts, outcome contingency tables, and an exact definition of macro purity; add stronger non-rubric baselines if comparative claims are retained.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The reported comparison with attack-family labels is currently not independently verifiable or interpretable.",
+      "text_only": false
+    },
+    {
+      "request": "Release or include the complete pilot feature table, normalized linkage inputs, deterministic matching code or pseudocode, environment specification, replay commands, and per-case logs.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper's central contribution is auditability, but the supplied manuscript does not contain enough artifacts to reproduce its coding, linkage, or replay claims.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the title, abstract, introduction, and conclusion as a descriptive audit of a particular local benchmark unless a larger outcome-independent validation is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports a useful feasibility case study, not validation of a general replay-readiness metric.",
+      "text_only": true
+    },
+    {
+      "request": "Correct all linkage-accounting inconsistencies and distinguish duplicate-candidate flags, manual-review flags, and manual adjudication as separate concepts.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "Contradictory linkage descriptions undermine confidence in the audit trail and headline counts.",
+      "text_only": true
+    },
+    {
+      "request": "Add a focused comparison with existing exploit-replay datasets, fork-testing frameworks, transaction-reproduction resources, and incident benchmark schemas.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty of the rubric cannot be assessed adequately from comparisons centered mainly on vulnerability detectors and general reproducibility literature.",
+      "text_only": true
+    },
+    {
+      "request": "Explain the scientific role of the 2,036-case corpus and add corpus-level evidence-availability statistics or reduce the corpus-wide framing.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "At present, almost all empirical conclusions arise from 12 benchmark-conditioned cases, while the large corpus number receives disproportionate prominence.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper raises a worthwhile reproducibility problem and is commendably transparent, but the central empirical evidence is not strong enough for a selective conference. The evaluation has only one verified replay, uses availability-selected cases, mixes post-outcome blocker information into the score, and shows no material advantage over trivial artifact heuristics. Metric and linkage inconsistencies further limit confidence. Addressing these issues requires substantial new data and analysis rather than polishing.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The underlying topic and audit framework could support a valuable empirical-security paper, but a new review cycle is needed. A viable resubmission would require a larger replay corpus, an outcome-independent rubric, complete reproducibility artifacts, tie-aware and uncertainty-aware statistics, stronger baselines and ablations, and a precise treatment of linkage uncertainty.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The mixed-provenance score is evaluated on only 12 selected cases with one verified replay and does not outperform simple test-availability baselines."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

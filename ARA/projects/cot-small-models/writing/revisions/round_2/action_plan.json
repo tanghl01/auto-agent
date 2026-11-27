@@ -1,0 +1,215 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Include exact prompt templates, compression rules, parsing grammar, dataset sources, model revisions, package versions, decoding hyperparameters, token budgets, seeds, and commands.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current method is not reproducible and does not operationally define the intervention named in the title.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, introduction, experiments, discussion, and conclusion to state that the sole confirmed rerun invoked ybisk/piqa and failed on piqa.py, despite being labeled as a GSM8K-subset rerun; avoid calling this a confirmed GSM8K loader failure.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing obscures a critical routing discrepancy and attributes the failure to a benchmark path that was not actually exercised.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the duplicate V and V_exec definitions and formulate stage outcomes using success, failure, and not-observed states, with metrics conditioned on appropriate denominators.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current notation obscures rather than resolves the distinction between executability and downstream validity.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on evaluation harnesses, benchmark versioning, dataset-loader deprecations, artifact provenance, and reproducibility audits, while shortening generic CoT and scaling discussion.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The paper's actual contribution is infrastructure-focused, but its literature positioning remains predominantly model-reasoning-focused.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, experiments, discussion, and conclusion to state that the sole confirmed rerun invoked ybisk/piqa and failed on piqa.py, despite being labeled as a GSM8K-subset rerun; avoid calling this a confirmed GSM8K loader failure.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing obscures a critical routing discrepancy and attributes the failure to a benchmark path that was not actually exercised.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Add a condition-level provenance table mapping each reported condition to dataset identifier and revision, model revision, prompt, decoding configuration, seed coverage, raw artifact, earliest verified stage, and provenance class.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Aggregate counts cannot establish which claims are directly observed and which are reconstructed.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the example-row, seed-row, and condition counts, including why the combined synthesis has 90 seed rows rather than the apparent sum of 162.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "Unresolved accounting inconsistencies undermine confidence in the recovered archive and all aggregate tables.",
+      "text_only": false
+    },
+    {
+      "request": "Separate execution coverage from performance: represent unexecuted, missing, and reconstructed observations explicitly, and recompute metrics without treating pre-generation failures as model outputs with zero accuracy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Conflating missing execution with incorrect model behavior invalidates the statistical interpretation of the reported zeros.",
+      "text_only": false
+    },
+    {
+      "request": "Repair the loader and run end-to-end canaries that demonstrate successful loading, rendering, model invocation, non-empty decoding, answer extraction, and scoring for each model-task path.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "An infrastructure audit should verify the repaired boundary; otherwise it only records an isolated exception without establishing the intended stack's behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Rerun the direct, verbose-CoT, and compressed-CoT comparison on aligned examples and seeds, reporting generation success, adherence, exact match, uncertainty, and paired comparisons under explicit token or compute budgets.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "This is required if the paper intends to retain any substantive connection to compressed-CoT efficacy or budget parity.",
+      "text_only": false
+    },
+    {
+      "request": "Trace and document why a run labeled gsm8k_500.json called load_dataset on ybisk/piqa, then execute explicit canary loads for the intended GSM8K and syllogism sources.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without this diagnosis, the central mechanism could simply be a misconfigured benchmark selector.",
+      "text_only": false
+    },
+    {
+      "request": "Replace or revise figures whose captions claim task invariance, universal failure, or failure-stage concentration unless those claims are supported by stage-level logs for all plotted conditions.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Plots of uniform reconstructed zeros do not independently localize a mechanism and may visually overstate the evidence.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper demonstrates only one confirmed loader exception, and that rerun appears to invoke PIQA despite being presented as a GSM8K path. The 42-condition conclusions rely on reconstructed summaries whose relationship to actual execution is not established. Although the manuscript shows commendable caution, the evidence does not support its broader diagnostic language, and the contribution is not sufficiently novel or substantial for a selective conference without a repaired evaluation or systematic audit.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable infrastructure-audit paper could emerge, but it requires a new review cycle: the routing discrepancy must be resolved, provenance must be reconstructed at condition level, missing execution must be separated from zero performance, and either the intended experiment must run end to end or a broader systematic compatibility audit must be conducted. These are central scientific additions rather than editorial revisions.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The only confirmed rerun loads PIQA rather than the claimed GSM8K path, while the universal 42-condition failure account rests on incomplete reconstructed artifacts rather than verified condition-level executions."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one compact scope extension, such as extra operating targets, one extra model family, or a cleaner multi-dataset audit.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

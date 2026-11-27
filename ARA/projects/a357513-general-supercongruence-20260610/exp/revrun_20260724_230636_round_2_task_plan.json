@@ -1,0 +1,123 @@
+{
+  "project_title": "Targeted Revision Remediation for Reciprocal-Weight Apéry Kernels",
+  "research_question": "Can the existing single-weight classification be extended to a natural reciprocal-affine weight family with exact symbolic certificates, while accurately auditing or demoting the Lean artifact, sufficiently improving scope and significance for a local self-review score of at least 7.0?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Reproduce the original result and audit the Lean artifact",
+      "type": "baseline",
+      "description": "Create task_01_reproduce_and_audit.py. Inventory the existing manuscript, tables, JSON/CSV results, kernel evaluator, and Lean sources. Recompute the published single-weight case using exact rational arithmetic and compare every available value with the paper and stored outputs. Identify Lean declarations named in the manuscript, scan their dependency closure for sorry, admit, unsafe declarations, or custom axioms, and collect axiom reports when the local Lean project supports them. If a complete dynamic audit cannot be produced, record that limitation and generate text that presents the artifact only as an unaudited compilation record.",
+      "dependencies": [],
+      "inputs": [
+        "Existing manuscript sources and paper tables",
+        "Existing local JSON, CSV, text, or log outputs for the original conjecture",
+        "Existing kernel evaluator or exact formula implementation",
+        "Existing Lean source tree, build metadata, and compilation logs"
+      ],
+      "outputs": [
+        "artifacts/task_01/artifact_manifest.json",
+        "artifacts/task_01/baseline_reproduction.json with exact expected and observed values",
+        "artifacts/task_01/lean_audit.json with declaration-level placeholder and axiom counts",
+        "artifacts/task_01/lean_audit.txt suitable for supplementary material",
+        "artifacts/task_01/artifact_positioning.txt containing either audited wording or mandatory demotion wording"
+      ],
+      "success_criteria": "The original case is reproduced with zero exact-arithmetic mismatches over the full range reported by the paper. Every manuscript-named Lean declaration is mapped to a source declaration and receives a no-sorry and axiom status, or is explicitly marked unaudited with demotion text. The JSON report must include counts of checked values, declarations, placeholders, custom axioms, and unresolved declarations.",
+      "estimated_compute": "low",
+      "code_hint": "Use pathlib and rglob to discover local artifacts, csv/json readers for stored results, and fractions.Fraction or sympy.Rational for exact recomputation. Strip Lean comments and strings before static token checks. Follow local imports to form a dependency closure. If a lakefile and lake executable exist, generate a temporary audit Lean file containing #print axioms commands and invoke it through subprocess with argv form; otherwise retain the static audit and select the unaudited-compilation wording. Never treat finite numerical agreement as a formal proof.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_01/*"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Test a reciprocal-affine theorem extension",
+      "type": "experiment",
+      "description": "Create task_02_reciprocal_family.py. Extend the original reciprocal weight to the natural family w_{a,b}(k)=1/(a*k+b), using coprime integer pairs with 1<=a<=6 and 0<=b<=6 and excluding poles on the kernel support. Include the published weight as the baseline. Reuse the existing Apéry-kernel evaluator and proof normalization to search for the same type of telescoping or coefficient identity over symbolic a and b. Verify every proposed identity after clearing denominators and reducing it coefficientwise. Independently evaluate all admissible parameter pairs and n=0 through 40 with exact rationals. Run matched negative controls using repeated-pole weights 1/(a*k+b)^2 and quadratic-denominator weights 1/(k^2+b) to determine whether the extension is genuinely specific rather than an artifact of finite testing.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "artifacts/task_01/baseline_reproduction.json",
+        "artifacts/task_01/artifact_manifest.json",
+        "Existing exact Apéry-kernel evaluator and original proof identity",
+        "Synthetic deterministic parameter grid for reciprocal-affine weights and negative controls"
+      ],
+      "outputs": [
+        "artifacts/task_02/family_evaluations.csv with one row per weight and n",
+        "artifacts/task_02/symbolic_certificates.json",
+        "artifacts/task_02/scope_summary.json",
+        "artifacts/task_02/counterexamples.json containing exact first failures",
+        "artifacts/task_02/control_comparison.csv"
+      ],
+      "success_criteria": "The script completes every admissible family and control case using exact arithmetic, exactly recovers the published baseline, and records reproducible certificates or exact counterexamples. A broader-theorem claim is eligible only if a parameter-universal symbolic identity reduces identically to zero and at least 20 non-equivalent reciprocal-affine weights have zero exact-check failures through n=40. Finite checks without a universal certificate are labeled exploratory. If the gate fails, the outputs must identify the maximal certified subfamily and trigger narrow-short-note positioning rather than an unsupported general claim.",
+      "estimated_compute": "medium",
+      "code_hint": "Import the current kernel implementation identified by task_01. Represent all numeric quantities with Fraction or sympy.Rational. Enumerate and sort parameter pairs deterministically, cache kernel terms, and use at most three worker processes for independent exact checks. Construct a bounded-degree telescoping ansatz matching the original proof, solve its linear coefficient equations exactly, then verify candidates by expanding the cleared-denominator residual and requiring every coefficient to vanish. Record full parameter definitions, exclusions, certificate hashes, evaluation counts, and first failing n values.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_02/*"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate evidence and gate the revised claims",
+      "type": "analysis",
+      "description": "Create task_03_remediation_analysis.py. Reconcile the baseline, reciprocal-family experiment, negative controls, and Lean audit into paper-ready tables and one compact scope figure. Quantify the number and proportion of weights covered, symbolic-certificate status, exact validation count, failure rate, maximal verified n, control failure behavior, and Lean placeholder/axiom status. Apply a preregistered claim gate: present a broad theorem only when task_02 meets its universal-certificate criterion; otherwise report the strongest certified subfamily descriptively and retarget the manuscript as a narrowly focused short note. Likewise, present the Lean artifact as audited only when every named declaration passes; otherwise use the demoted compilation-record language. Produce a local self-review evidence sheet and explicitly record whether the 7.0 target is reached.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All JSON, CSV, and text artifacts from task_01",
+        "All JSON and CSV artifacts from task_02",
+        "Existing local self-review scores and rubric"
+      ],
+      "outputs": [
+        "artifacts/task_03/remediation_summary.json",
+        "artifacts/task_03/reciprocal_scope_table.csv",
+        "artifacts/task_03/reciprocal_scope_table.tex",
+        "artifacts/task_03/formalization_audit_table.tex",
+        "artifacts/task_03/reciprocal_scope_heatmap.png",
+        "artifacts/task_03/claim_and_positioning_decision.txt",
+        "artifacts/task_03/self_review_evidence.json"
+      ],
+      "success_criteria": "All reported totals reconcile exactly with task-level artifacts; the table distinguishes symbolic certification, finite validation, and negative controls; and the figure is generated without missing cells. The claim decision must mechanically follow the stated gates, label exploratory results as descriptive, and never infer a theorem from finite testing alone. The self-review evidence file must report the resulting score and pass status for the 7.0 target; if the target is missed, it must recommend narrow-note submission rather than inflating the claim.",
+      "estimated_compute": "low",
+      "code_hint": "Load task outputs with json and pandas, assert row counts and hashes before aggregation, and generate a small a-by-b heatmap with matplotlib whose cells distinguish certified, verified-only, excluded, and failed cases. Emit LaTeX tables with exact counts and footnotes defining the deterministic validation range. Compute the claim and artifact-positioning decisions from explicit Boolean gates, then serialize the evidence used by the local review rubric.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_03/*"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "sympy",
+      "pandas",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local manuscript, proof, Lean, table, log, and experiment artifacts",
+      "Synthetic deterministic reciprocal-affine parameter grid",
+      "No external datasets, model downloads, training, or network access"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

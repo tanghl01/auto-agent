@@ -1,0 +1,138 @@
+\section{The inherited 720 layer}\label{sec:first-layer-301}
+
+Write \(\Div(m)\) for the set of positive divisors of \(m\).  Let
+\[
+ D_{720}=\Div(720)\setminus\{1\}
+ =\{d_1<d_2<\cdots<d_{29}\}.
+\]
+Because \(720=2^4 3^2 5\), the map
+\begin{equation}\label{eq:d720-residue-map-301}
+ d\longmapsto
+ \bigl(\vpad2(d),\vpad3(d),\vpad5(d)\bigr)
+ \pmod{(5,3,2)}
+\end{equation}
+is a bijection from \(D_{720}\) onto the \(29\) nonzero residue classes.
+Define
+\[
+ \Mzero=\left\{m:
+ \vpad2(m)\equiv0\pmod5,\ 
+ \vpad3(m)\equiv0\pmod3,\ 
+ \vpad5(m)\equiv0\pmod2\right\}.
+\]
+Formula~\eqref{eq:valuation-density-301} gives
+\begin{equation}\label{eq:m0-density-301}
+ \dens(\Mzero)
+ =\frac{1/2}{1-2^{-5}}
+  \frac{2/3}{1-3^{-3}}
+  \frac{4/5}{1-5^{-2}}
+ =\frac{120}{403}.
+\end{equation}
+
+The residue map also proves that the blocks \(mD_{720}\),
+\(m\in\Mzero\), are pairwise vertex-disjoint.  Indeed, if
+\(m_1d=m_2e\), reduction of the three valuations modulo \((5,3,2)\)
+gives \(d=e\) by \eqref{eq:d720-residue-map-301}; cancellation then gives
+\(m_1=m_2\).  Every point in every such block has a nonzero residue.
+
+For completeness, we state precisely the finite certificate used inside
+each block.  Form a hypergraph \(\mathcal H\) on \(D_{720}\) whose edges are
+the inclusion-minimal subsets \(E\) for which, for some \(a\in E\),
+\[
+ \frac1a=\sum_{b\in E\setminus\{a\}}\frac1b.
+\]
+Let \(\alpha_j\) be the independence number of the hypergraph induced by
+\(\{d_1,\ldots,d_j\}\).  Exact enumeration gives the following data:
+\[
+\begin{array}{c|rrrrrrrrrrrrrrr}
+j&1&2&3&4&5&6&7&8&9&10&11&12&13&14&15\\ \hline
+d_j&2&3&4&5&6&8&9&10&12&15&16&18&20&24&30\\
+\alpha_j&1&2&3&4&4&5&6&7&7&7&8&9&9&9&9
+\end{array}
+\]
+\[
+\begin{array}{c|rrrrrrrrrrrrrr}
+j&16&17&18&19&20&21&22&23&24&25&26&27&28&29\\ \hline
+d_j&36&40&45&48&60&72&80&90&120&144&180&240&360&720\\
+\alpha_j&10&10&10&10&10&11&11&11&11&11&11&11&11&11 .
+\end{array}
+\]
+The exact certificate has three independently checkable obligations.  First,
+the verifier multiplies every reciprocal relation by \(720\), enumerates the
+corresponding integer subset sums with weights \(720/d\), and removes every
+nonminimal edge; this produces \(3622\) genuine minimal reciprocal edges.
+Second, for every prefix it checks the displayed witness of size
+\(\alpha_j\) against all induced edges.  Third, a cached recursive decision
+search branches both with and without a selected vertex and exhaustively
+rules out an independent set of size \(\alpha_j+1\).  Thus the witnesses
+prove the lower inequalities and the failed decision searches prove the
+upper inequalities in every reported equality
+\(\alpha(\{d_1,\ldots,d_j\})=\alpha_j\).
+
+The self-contained standard-library replay command is
+\begin{quote}\small
+\texttt{python3 supplement/result\_bundle/artifacts/verify\_720.py}.
+\end{quote}
+It reports \texttt{minimal\_hyperedges=3622}, all \(29\) certified prefix
+values, and the exact tail
+\[
+\begin{aligned}
+ \texttt{weighted\_sum}&=\texttt{139/240},\\
+ \texttt{dilation\_density}&=\texttt{120/403},\\
+ \texttt{forced\_omission\_density}&=\texttt{139/806}.
+\end{aligned}
+\]
+In particular, setting \(d_{30}=\infty\), so that \(1/d_{30}=0\), it checks
+the
+exact identity
+\begin{equation}\label{eq:720-weighted-certificate-301}
+ \sum_{j=1}^{29}(j-\alpha_j)
+ \left(\frac1{d_j}-\frac1{d_{j+1}}\right)
+ =\frac{139}{240}.
+\end{equation}
+
+\begin{proposition}[First-layer omission]\label{prop:first-layer-301}
+Uniformly over unit-fraction-free \(A\subseteq[N]\), the number of omitted
+points belonging to the indicated blocks is at least
+\[
+ \left(\frac{139}{806}+o(1)\right)N
+\]
+points belonging to the union of the blocks \(mD_{720}\),
+\(m\in\Mzero\).
+\end{proposition}
+
+\begin{proof}
+If
+\[
+ \frac{N}{d_{j+1}}<m\leq\frac{N}{d_j},
+\]
+then precisely the first \(j\) vertices of \(mD_{720}\) lie in \([N]\).
+Their intersection with \(A\) is independent in the corresponding prefix of
+\(\mathcal H\), since scaling preserves every reciprocal identity.  Hence
+at least \(j-\alpha_j\) of those vertices are absent.  The blocks are
+pointwise disjoint, so these absences may be summed over \(m\in\Mzero\).
+Using the density \eqref{eq:m0-density-301} in each of the finitely many
+intervals gives, with an error independent of \(A\),
+\[
+\begin{aligned}
+ |[N]\setminus A|_{\rm first}
+ &\geq \frac{120}{403}N
+ \sum_{j=1}^{29}(j-\alpha_j)
+ \left(\frac1{d_j}-\frac1{d_{j+1}}\right)+o(N)\\
+ &=\frac{120}{403}\frac{139}{240}N+o(N)
+ =\frac{139}{806}N+o(N),
+\end{aligned}
+\]
+where \eqref{eq:720-weighted-certificate-301} was used in the second line.
+\end{proof}
+
+This proposition is the reproducible \(720\)-layer input from
+\citet{wang2026}.  Its complementary upper coefficient is
+\(1-139/806=667/806\).  The new observation needed below is not a
+reweighting of the same box: by \eqref{eq:d720-residue-map-301}, the entire
+zero class
+\begin{equation}\label{eq:zero-residue-301}
+ \mathcal U=\left\{n:
+ (\vpad2(n),\vpad3(n),\vpad5(n))
+ \equiv(0,0,0)\pmod{(5,3,2)}\right\}
+\end{equation}
+is pointwise unused by this layer.

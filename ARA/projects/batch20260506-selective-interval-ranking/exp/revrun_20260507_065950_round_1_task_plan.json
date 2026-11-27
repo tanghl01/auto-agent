@@ -1,0 +1,68 @@
+{
+  "project_title": "Targeted Revision Remediation for Small-Sample Selective Prediction Risk Bounds",
+  "research_question": "Using existing local selective-prediction artifacts, do the paper's conclusions about one-sided binomial bounds versus bootstrap remain valid after adding a stronger small-sample baseline, regime-stratified analyses, uncertainty quantification, and transparent dataset/result accounting?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Recompute Regime-Stratified Interval Benchmark With One Added Baseline",
+      "type": "baseline",
+      "description": "Load existing local experiment artifacts containing accepted-set outcomes, thresholded slices, or per-regime summaries; recompute one-sided interval comparisons with regime stratification by accepted-set size, observed error count k, and alpha; add one omitted classical comparator from the small-sample binomial literature such as the Agresti-Coull or likelihood-ratio-based one-sided bound if implementable from scipy/statsmodels; and estimate uncertainty for key aggregate metrics using lightweight bootstrap-over-regimes or exact/binomial confidence intervals over violation indicators. If raw slice-level artifacts exist, operate directly on them; otherwise reconstruct from the finest available stored summaries without rerunning models.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local CSV/JSON/NPY/parquet artifacts with selective prediction slice results, accepted-set counts, error counts, thresholds, seeds, or per-dataset summaries",
+        "Existing method definitions for Wilson, Jeffreys, Clopper-Pearson, bootstrap percentile, and bootstrap BCa bounds",
+        "Paper configuration values for alpha levels and any tie-handling or acceptance-threshold conventions"
+      ],
+      "outputs": [
+        "A unified per-slice comparison table with columns for dataset/source, split or seed, alpha, accepted-set size n, observed errors k, interval method, lower/upper bound, violation flag, bound width or retained coverage proxy, and whether the slice enters the main paper comparison",
+        "A compact aggregate metrics table stratified by n-bin, k, and alpha with uncertainty intervals for violation rate and efficiency summaries",
+        "A baseline-coverage note file documenting the added comparator and, if another standard baseline cannot be implemented cleanly, a machine-readable exclusion reason"
+      ],
+      "success_criteria": "Produces a single machine-readable benchmark table covering all available local evidence, includes at least one additional credible one-sided comparator, and yields quantitative regime-level evidence for where bootstrap methods diverge or become indistinguishable, with uncertainty reported for the main comparisons.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script that scans a results directory for prior artifacts, normalizes schemas, computes one-sided bounds using scipy/statsmodels, bins regimes by accepted-set size, k, and alpha, computes aggregate violation/efficiency summaries, and writes tidy CSV/JSON outputs. Prefer deterministic recomputation from stored counts; do not retrain or redownload models."
+    },
+    {
+      "id": "task_02",
+      "name": "Generate Evidence Audit Table And Paper-Ready Remediation Figures",
+      "type": "analysis",
+      "description": "Aggregate task_01 outputs into the minimal set of paper-ready tables and figures needed for reviewer remediation: a result-accounting audit table listing every dataset/source mentioned and whether it was processed successfully and used in final interval comparisons; regime-stratified plots showing method behavior versus accepted-set size, k, and alpha; uncertainty-aware summaries for the main ranking; and a compact claim-discipline summary that tags findings as confirmatory or descriptive depending on evidence strength, especially for the limited real-data component.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Per-slice and aggregate outputs from task_01",
+        "Paper dataset/source manifest, manuscript table references, or experiment naming conventions available locally",
+        "Any existing figure/table directories to preserve naming compatibility"
+      ],
+      "outputs": [
+        "A dataset/source accounting table with processing status, inclusion status, and downstream figure/table references",
+        "Final summary tables for interval validity and efficiency with uncertainty annotations",
+        "2 to 4 paper-ready figures for regime-stratified comparisons and bootstrap failure onset",
+        "A short JSON summary of revised claims indicating which conclusions are supported only descriptively because real-data evidence remains narrow"
+      ],
+      "success_criteria": "Creates a transparent audit trail for all cited datasets/sources, produces final figures/tables directly usable in the paper, and makes the practical recommendation auditable and narrower where evidence remains dominated by synthetic stress tests.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one analysis script that reads task_01 outputs plus any local manifest files, builds the accounting table, computes final summaries with error bars, renders static matplotlib/seaborn figures, and emits a concise JSON file for manuscript claim updates."
+    }
+  ],
+  "expected_total_tasks": 2,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "statsmodels"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts and manifests from the current paper workspace",
+      "Synthetic and text-domain results already produced in prior runs",
+      "No new training data or model downloads; only local artifact-backed recomputation and analysis"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

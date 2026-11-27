@@ -1,0 +1,93 @@
+\section{Experiments}
+
+\subsection{Setup}
+
+We analyze a retrospective corpus of 50 local reviews across 10 projects, each with repeated local reviews. The study is descriptive rather than prospective: it asks whether repeated local review, together with simple aggregation rules, changes thresholded routing decisions in an automated pipeline. The primary outcomes are the project-level standard deviation of the overall score and flip rates under different aggregation rules. For the main analysis, the reference decision threshold is the pipeline acceptance cutoff at score 6, and each project's reference decision is defined by thresholding the median of its observed local-review scores. Aggregate quantities are macro-averaged over projects, and uncertainty is summarized with bootstrap confidence intervals obtained by resampling projects.
+
+This design has several important limitations. The reference decision is itself derived from the same finite review pool that is later resampled for uncertainty estimates, so the reported flip rates should be read as self-referential stability measures relative to an empirical consensus, not as estimates of disagreement against ground truth. In addition, the threshold-6 analysis is one-sided: all project medians lie below the acceptance threshold, so observed flips are reject-to-accept only. Finally, repeated reviews are only partially stratified by acquisition conditions: the corpus includes one same-batch repeated group, but the sample is too small to support a robust independence analysis across prompts, temperatures, model versions, or batch structure.
+
+\begin{table}[t]
+\centering
+\caption{Core statistics for local-review instability and aggregation at threshold 6. The analysis is one-sided because no project has an empirical median above the acceptance cutoff, so flip rates measure reject-to-accept stability relative to the same finite review pool used to define the reference decision.}
+\label{tab:main-stats}
+\begin{tabular}{lc}
+\toprule
+Statistic & Value \\
+\midrule
+Projects & 10 \\
+Local reviews & 50 \\
+Mean project std.\ of overall score & 0.347 [$0.187$, $0.487$] \\
+Median project std.\ of overall score & 0.442 \\
+Boundary projects with median score in $[5,6]$ & 2 \\
+Mean single-review flip rate ($k=1$) & 0.012 [$0.000$, $0.037$] \\
+Mean median-aggregation flip rate ($k=3$) & 0.004 [$0.000$, $0.012$] \\
+Mean majority-vote flip rate ($k=3$) & 0.004 [$0.000$, $0.012$] \\
+Mean-score aggregation flip rate ($k=3$) & 0.0002 [$0.000$, $0.0005$] \\
+Adaptive band policy flip rate & 0.003 [$0.000$, $0.010$] \\
+Adaptive band policy avg.\ reviews used & 1.47 [$1.10$, $1.88$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Project-Level Variability}
+
+The first result is that repeated local reviews are not interchangeable at the score level. Across projects, the mean standard deviation of the overall score is 0.347 and the median is 0.442. Figure~\ref{fig:project-instability} shows that this variability is concentrated rather than uniform: most projects are far from the decision boundary and therefore stable under threshold-6 routing, while a small number of boundary-near projects account for most of the practical instability in the corpus. The most unstable project is \texttt{entropy-abstention-openml-20260415}, which has a score standard deviation of 0.5 and a single-review flip rate of 0.124 under threshold-6 evaluation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{project_instability.png}
+\caption{Project-level instability of repeated local review. Boundary projects are highlighted and dominate the practical routing risk.}
+\label{fig:project-instability}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Per-project instability summary at threshold 6. The effect is concentrated in the two boundary projects; all other projects remain effectively stable under thresholded routing.}
+\label{tab:per-project}
+\begin{adjustbox}{width=\linewidth,center}
+\begin{tabular}{lccccc}
+\toprule
+Project & Reviews & Median score & Std.\ score & Single flip & Median $k=3$ flip \\
+\midrule
+\texttt{entropy-abstention} & 16 & 5.0 & 0.500 & 0.124 & 0.039 \\
+\texttt{entropy-threshold} & 7 & 5.0 & 0.452 & 0.000 & 0.000 \\
+\texttt{cot-small-models} & 4 & 4.0 & 0.707 & 0.000 & 0.000 \\
+\texttt{lora-rank-study} & 3 & 4.0 & 0.471 & 0.000 & 0.000 \\
+\texttt{selective-margin} & 3 & 4.0 & 0.471 & 0.000 & 0.000 \\
+\texttt{prompt-compression} & 4 & 4.0 & 0.433 & 0.000 & 0.000 \\
+\texttt{temperature-diversity} & 4 & 4.0 & 0.433 & 0.000 & 0.000 \\
+\texttt{citation-self-verification} & 3 & 4.0 & 0.000 & 0.000 & 0.000 \\
+\texttt{llm-self-consistency} & 3 & 4.0 & 0.000 & 0.000 & 0.000 \\
+\texttt{score-normalization} & 3 & 4.0 & 0.000 & 0.000 & 0.000 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+\subsection{Aggregation Reduces Boundary Flips}
+
+At the decision level, the main question is whether repeated review makes continue/stop routing more stable. Within this corpus, the largest gains are for median and majority aggregation at $k=3$. Mean single-review flip rate is 0.012, while median aggregation and majority voting at $k=3$ reduce that rate to 0.004, and mean-score aggregation reduces it further to 0.0002. Figure~\ref{fig:boundary-flips} shows where the improvement comes from: projects far from the acceptance threshold remain at zero flip rate, while the two boundary projects account for essentially all residual instability. For boundary projects, mean median flip rate falls from 0.062 at $k=1$ to 0.019 at $k=3$ in \texttt{entropy-abstention}; the other boundary project contributes 0.000 at these settings.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{boundary_flip_rates_k3.png}
+\caption{Mean flip rate at $k=3$ for boundary and non-boundary projects. Aggregation matters almost entirely in the threshold-near cases.}
+\label{fig:boundary-flips}
+\end{figure}
+
+Here, a review set is accepted by majority vote only when more than half of the individual review votes meet or exceed the threshold, so even-$k$ ties are rejected. Mean-score aggregation averages the observed scores within a review set and then applies the same threshold. These rules are simple by design; they are intended to isolate how much stability can be recovered from repeated local review without introducing a learned aggregation model.
+
+This boundary concentration is operationally important because it suggests that uniform repeated review is not always the most efficient use of compute. Most projects are far from the acceptance threshold and benefit little from additional review. Figure~\ref{fig:policy-tradeoff} therefore compares uniform repeated-review policies to a simple boundary-aware policy that escalates only when the first review falls in the ambiguity band around 5--6. That adaptive policy lowers mean flip rate from 0.012 to 0.003 while using 1.47 reviews on average, compared with 3 reviews for uniform $k=3$ policies. This result is best read as a workflow design observation rather than a general claim about optimal sequential stopping.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\linewidth]{policy_tradeoff.png}
+\caption{Compute-stability trade-off for simple workflow policies at threshold 6. Boundary-triggered escalation captures most of the stability gain of uniform repeated review at substantially lower review cost.}
+\label{fig:policy-tradeoff}
+\end{figure}
+
+\subsection{Threshold and Boundary Sensitivity}
+
+A natural concern is that the boundary concentration could depend on the particular threshold choice or on the empirical consensus used to define the reference decision. To probe this, we performed a threshold-5 sensitivity analysis with the same protocol. The resulting rates are not reported as a separate quantitative table in this manuscript, so the section is framed in terms of inferences only from the reported threshold-6 summaries.
+
+Because the reference decision is computed from the same finite review pool used in the analysis, these results should be interpreted as stability under resampling of observed reviewer scores, not as a fully independent estimate of latent task quality. In small per-project samples, that distinction matters: the bootstrap confidence intervals summarize uncertainty over projects, but they do not eliminate the circularity inherent in comparing aggregates to an empirical consensus derived from the same data. The practical takeaway is therefore narrower than a general statement about label correctness. Within this retrospective corpus, repeated review and simple aggregation are sufficient to stabilize thresholded routing, especially near the decision boundary, but the evidence does not support stronger claims about independence, calibration, or out-of-sample disagreement structure.

@@ -1,0 +1,93 @@
+\section{Introduction}
+
+Selective prediction augments a classifier with an abstention option, allowing a system to withhold predictions whose expected error cost is too high. The idea originates in decision-theoretic classification with rejection \citep{chow1970optimum, herbei2006classification} and is now commonly expressed through a risk--coverage curve: a confidence threshold determines both the fraction of examples receiving predictions and the error probability among those accepted \citep{elyaniv2010foundations, geifman2017selective, geifman2019selectivenet}. Related prediction-set and risk-control methods seek finite-sample reliability without forcing a prediction on every example \citep{sadinle2019least, angelopoulos2021learn, bates2021distributionfree}. In all of these settings, a seemingly small implementation choice---the one-sided bound used to certify accepted-set risk---can determine whether a deployed guarantee is valid.
+
+Two distinct inferential stresses arise in threshold calibration. First, a stringent threshold can leave only a small number of accepted calibration examples, placing binomial inference close to the boundary where approximate and bootstrap procedures may under-cover. If no calibration error is observed, an ordinary empirical bootstrap cannot generate an error and may report a zero upper endpoint even when the true risk is positive. Second, a pointwise-valid bound for one prespecified threshold does not automatically remain valid after the same labels are used to search a family of thresholds. Favorable random errors influence which threshold is selected, creating a multiple-comparison problem. Boundary failure and post-selection failure can occur together, but they require different diagnoses and different repairs.
+
+This paper separates those mechanisms through a repaired evidence pipeline.
+We first reconcile the mathematical definitions of Wilson, Jeffreys,
+Clopper--Pearson, percentile, basic, BCa, and smoothed-percentile upper bounds
+with their executable implementations.  The original fixed-risk manifest had
+36 rows, but its three scenario labels induce the same conditional binomial
+law and therefore represent only 12 unique inferential cells.  We retain that
+manifest as a lineage check rather than evidence of breadth.  The primary
+audit instead covers every accepted count \(n=1,\ldots,250\), both nominal
+levels, and the selective-risk interval \(p\in[10^{-4},.20]\), and searches
+the exact coverage function at every endpoint discontinuity.  The maximum
+excess across this audit is numerically zero for Clopper--Pearson, \(0.0390\)
+for Wilson, \(0.1045\) for Jeffreys, \(0.1242\) for smoothed percentile,
+\(0.2207\) for BCa with its conditional bootstrap law exactly enumerated, and
+\(0.9899\) for ordinary percentile and basic bootstrap.  A separate
+20-seed experiment measures rather than conditions away finite-\(B\) BCa
+randomness and exposes six seed--count--level cases with nonmonotone
+positive-count endpoints.
+
+We next isolate selection error in a strict-null experiment rather than
+inferring it from methods that already fail pointwise. Scores are independent
+of errors and uniform over 21 ordered bins, while every accepted set has
+risk \(0.1005\), strictly above the target \(0.10\). At \(m=250\) and
+\(\alpha=.05\), two million common-random-number trials put the maximum
+failure probability of any single exact test at \(0.0378\), with every
+simultaneous upper limit below .05. Searching all nominal tests instead fails
+with probability \(0.1334\), whose simultaneous lower limit is \(0.1327\).
+Bonferroni, Holm, and a high-to-low fixed sequence remain within their
+familywise guarantees. A 12-configuration one-factor sensitivity changes
+\(M\), \(m\), the strict-null gap, and the score-mass geometry. Uncorrected
+search failure remains between \(0.0890\) and \(0.1559\), and every
+simultaneous lower limit remains above \(.05\). This example supplies the
+missing causal contrast:
+the endpoint is exact at every fixed threshold, and the excess arises from
+repeated search.
+
+We then evaluate adaptive certification on three discrete known-risk
+mechanisms designed to expose smooth score ordering, heavily tied accepted
+sets, and a rare-error boundary slice. The design uses calibration sizes
+\(50\) and \(250\), a fixed family of 21 thresholds, targets
+\(r\in\{0.01,0.05,0.10\}\), levels
+\(\alpha\in\{0.01,0.05\}\), and 50,000 paired trials per scenario--size cell.
+The same 300,000 base calibration draws support all 36 reporting cells and
+all methods. The comparison includes the seven uncorrected pointwise
+procedures, Bonferroni and Holm, a predeclared high-to-low fixed sequence, an
+independently pilot-ordered fixed sequence, two distinct split-sample
+controls, and a predeclared fixed-threshold reference. Ordinary
+percentile and basic bootstrap reach target-risk failure \(0.8063\); BCa
+with its conditional bootstrap law enumerated exactly reaches \(0.2528\).
+The finite-\(B\) and exact-law BCa versions disagree on 0.877\% of 1.8
+million paired actions. In contrast, every asserted-valid exact control has
+a simultaneous 95\% failure upper limit at or below \(\alpha\) in all
+reporting cells.
+
+Finally, we compare classical ordered and step-down controls. A fixed
+sequence tests each exact hypothesis at level \(\alpha\) and stops at its
+first non-rejection. The predeclared narrow-to-broad order begins with a
+sparse high-score set and has equal-cell utility only \(0.0053\). A
+data-guided variant uses an independent pilot half to order thresholds by
+their exact-binomial \(p\)-values, freezes that order, and tests it on the
+validation half. Conditional on the pilot it has the same familywise
+guarantee under arbitrary dependence, reaches mean utility \(0.1535\), and
+has maximum observed failure \(0.0012\). This contrast makes both the power
+cost of ordering and the sample cost of independent data-guided ordering
+explicit. For each
+threshold, an exact lower-tail binomial \(p\)-value tests whether its risk
+exceeds the target; Holm's step-down procedure then controls the probability
+of certifying any unsafe threshold under arbitrary dependence among the
+nested accepted sets \citep{holm1979multiple}.  This is an application of
+Holm, not a new multiple-testing theorem.  The contribution is to connect its
+composite-null test, empty-count convention, and rejection-set inclusion to
+the deployed selective threshold.  Holm contains the Bonferroni rejection
+set, so selecting the lowest rejected threshold weakly dominates Bonferroni
+accepted coverage in every calibration realization.  Across the paired
+experiment, Holm improves mean utility in 10 of 36 adaptive cells, never
+reduces it in any trial, raises equal-cell mean accepted coverage from
+\(0.1777\) to \(0.1801\), and retains maximum observed target-risk failure
+\(0.0011\). In the tied mechanism, collapsing 21 grid thresholds to five
+population-distinct accepted sets raises both procedures' utility, but
+Holm still exceeds Bonferroni (\(0.1479\) versus \(0.1435\)). Finite-sample
+propositions state the fixed-threshold, Bonferroni-family,
+independent-certificate, fixed-sequence, and Holm-family guarantees with
+their assumptions explicit. SST-2 is retained only as an illustrative scope
+audit: one dataset/model cluster and rank-equivalent score constructions
+cannot establish broad empirical validity.  The resulting contribution is
+not a universal ranking or a new step-down procedure, but a reproducible
+account of how to move from a fixed-threshold binomial statement to a
+defensible adaptively selected selective-risk certificate.

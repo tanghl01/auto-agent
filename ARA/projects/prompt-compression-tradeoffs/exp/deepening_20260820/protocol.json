@@ -1,0 +1,54 @@
+{
+  "schema_version": "ara.deepening-protocol.v1",
+  "paper_id": "20260305aillm0002",
+  "project_slug": "prompt-compression-tradeoffs",
+  "protocol_date": "2026-08-20",
+  "status": "draft",
+  "research_question": "When real model inference and failure costs are counted, which prompt-compression methods remain Pareto-efficient across model families and task types?",
+  "primary_hypotheses": [
+    {
+      "id": "H1",
+      "statement": "Method rankings by token reduction differ materially from rankings by end-to-end cost at matched task quality.",
+      "falsifier": "The locked rankings agree across every model-task cell within the preregistered uncertainty tolerance."
+    },
+    {
+      "id": "H2",
+      "statement": "No single compression method dominates across model families, task types, and compression levels after retry and failure costs are included.",
+      "falsifier": "One method is Pareto-dominant across the locked panel."
+    }
+  ],
+  "primary_metrics": [
+    "end_to_end_cost_at_matched_quality",
+    "task_success_rate",
+    "latency_and_retry_adjusted_token_cost",
+    "pareto_front_membership"
+  ],
+  "data_plan": {
+    "status": "two_by_two_pilot_pending",
+    "pilot_model_families": 2,
+    "pilot_task_types": 2,
+    "compression_levels": [0.0, 0.25, 0.5, 0.75],
+    "full_panel_requires_open_or_version_pinned_models": true
+  },
+  "split_plan": {
+    "status": "not_materialized",
+    "partitions": ["development", "locked_test"],
+    "grouping_unit": "task_instance_family",
+    "confirmatory_unlocks": 1
+  },
+  "go_no_go": {
+    "go": "The 2x2 pilot is technically reproducible and exposes either a rank reversal or a measurable quality-cost interaction worth scaling.",
+    "no_go": "No interaction or rank reversal is detectable and variance makes costs uninterpretable; do not launch the full matrix."
+  },
+  "stopping_rules": [
+    "Do not replace failed generations silently; record retries and failures as cost.",
+    "Do not change task scoring after viewing locked-test outcomes.",
+    "Only one primary GPU inference job may run at a time."
+  ],
+  "evidence_boundary": {
+    "old_results_read_only": true,
+    "exploratory_outputs_separate": true,
+    "confirmatory_unlocked": false,
+    "manuscript_updates_allowed": false
+  }
+}

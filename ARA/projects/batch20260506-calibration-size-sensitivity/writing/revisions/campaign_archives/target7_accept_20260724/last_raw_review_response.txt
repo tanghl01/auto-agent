@@ -1,0 +1,166 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 5,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper identifies a meaningful distinction between probability calibration and selective-classification quality: improved NLL need not imply improved AURC.",
+    "The manuscript is unusually explicit about its restricted scope, concentrated missing cases, absence of fixed-coverage metrics, probe-fit rather than pre-fit operation, and diagonal rather than full Dirichlet calibration.",
+    "Leave-one-dataset-out evaluation is substantially more appropriate than randomly splitting the 1,304 correlated transition rows.",
+    "The case-level reduction selects exactly one action from raw, temperature scaling, and diagonal Dirichlet-style calibration, making the principal deployment analysis more realistic than two independent row-level decisions.",
+    "Comparisons against always-raw, unconditional calibration, a rule-based selector, a shallow tree, and metric-specific oracles provide useful context.",
+    "The mechanism analysis offers a plausible descriptive connection between calibration support, confidence-rank distortion, and AURC harm without presenting that association as causal."
+  ],
+  "weaknesses": [
+    "The headline policy improvements lack dataset-clustered uncertainty intervals or hypothesis tests. Repeated fractions, resamples, base learners, and calibrators do not supply independent evidence, leaving only 15 dataset clusters and making the stability of small AURC gains especially uncertain.",
+    "The central joint objective is highly sensitive to within-case normalization. Dividing by each metric's maximum within-case regret gives a full-scale contribution to arbitrarily small metric differences, so negligible AURC fluctuations can influence labels as strongly as meaningful NLL differences.",
+    "The joint gate is supervised using binary candidate-versus-raw labels and only afterward converted into a three-action policy. This surrogate is not shown to be aligned with directly minimizing case-level joint regret or selecting the best of the three actions.",
+    "Only two calibrators and two simple selector families are evaluated. There is no direct multiclass policy baseline, no validation-only empirical selector, and no stronger algorithm-selection baseline, making it difficult to isolate the value of the proposed formulation.",
+    "The manuscript repeatedly emphasizes dataset-clustered paired interpretation but does not actually report cluster-level confidence intervals, permutation tests, sign tests, or a table of held-out-dataset effects for the principal case-level policies.",
+    "The fixed test set is reused across calibration fractions and resamples. This is not leakage by itself, but it induces strong dependence and makes case-level averages easy to overinterpret without hierarchical or dataset-level aggregation.",
+    "Twenty-three missing cases are concentrated in larger-fraction MNIST conditions. Merely conditioning conclusions on completed cases does not quantify how this nonrandom missingness affects results.",
+    "Upstream preprocessing, software versions, and base-model hyperparameters are unavailable, materially limiting reproducibility and making the benchmark difficult to interpret as a controlled comparison.",
+    "The reported selector coefficients are hard to interpret because correlated and differently represented descriptors are included together; coefficient magnitude does not establish feature importance or mechanism.",
+    "The contribution is principally an empirical benchmark observation plus a standard logistic meta-classifier. At a top-tier conference, the novelty and breadth are modest without stronger validation or methodological development."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and scope are clear, and the distinction between calibration fidelity and abstention ordering is well presented. However, the introduction claims that conclusions are interpreted as dataset-clustered paired effects even though the results provide almost exclusively pooled means and harm rates. Replace this language with a purely descriptive claim or add the promised cluster-level inference. The contribution list should also identify the joint objective as a heuristic scalarization and distinguish the binary training surrogate from the final three-action selector.",
+    "related_work": "The calibration and selective-classification background is relevant but incomplete for the actual contribution. The paper needs a more systematic comparison with algorithm selection, learning-to-rank or cost-sensitive selection, calibration-method selection, and meta-learning across datasets. It should identify the closest prior work that predicts whether a post-hoc calibrator will improve held-out performance. The current discussion asserts comparative underexploration without enough evidence to establish novelty.",
+    "preliminaries": "The definitions of NLL, selective risk, and empirical AURC are mostly clear. The paper should specify tie handling in confidence sorting, behavior at zero retained examples, probability clipping for NLL and log-probability calibration, stratification constraints when classes are absent from calibration, and whether AURC includes the full-coverage endpoint exactly as defined. It should also distinguish calibration fraction as a fraction of the 80% non-test pool from a fraction of the full dataset consistently.",
+    "proof": "There is no theoretical result or proof, which is acceptable for an empirical paper, but the manuscript should avoid language suggesting that the selector is optimized for joint regret in a formal sense. The binary-label surrogate and thresholded action reduction are heuristics, and no consistency, regret, or alignment guarantee is provided. A useful theoretical or empirical surrogate-alignment analysis would substantially strengthen the work.",
+    "formalization": "The joint-regret formalization is the main technical concern. Per-case max normalization is discontinuous in practical importance: if all AURC actions differ only numerically, the largest tiny difference is still normalized to one. Report sensitivity to absolute tolerances, alternative global or dataset-level scales, weighted scalarizations, and Pareto or constrained formulations. The action selector should ideally be trained directly on three-action costs rather than inferred from two independent binary probabilities whose calibration and comparability across calibrators are not established.",
+    "sharpness": "The manuscript is commendably cautious, but its evidence remains narrower than the title and repeated policy language suggest. The defensible conclusion is that this particular LODO logistic heuristic reduced pooled empirical harm on a partially complete 15-task artifact benchmark. General claims about a calibration-selection policy require uncertainty estimates, missingness sensitivity, broader baselines, and external validation. The very small AURC changes should be contextualized using per-dataset effects and application-relevant risk-at-coverage results."
+  },
+  "required_changes": [
+    "Report dataset-clustered uncertainty for all principal case-level comparisons, including confidence intervals and paired per-dataset effects for mean delta NLL, mean delta AURC, harm rates, and regret.",
+    "Evaluate the sensitivity of the joint policy to the within-case normalization, including practical equivalence tolerances and alternative scalarizations that do not amplify negligible metric ranges.",
+    "Add a direct three-action selection baseline trained on case-level action costs or multiclass oracle labels, and compare it with the binary-gate reduction.",
+    "Provide a sensitivity analysis for the 23 concentrated missing MNIST cases, ideally by rerunning them or by reporting defensible bounds or exclusion analyses.",
+    "Report fixed-coverage selective risk at several coverage levels from prediction artifacts, or narrow the selective-deployment claims if these predictions cannot be recovered.",
+    "Clarify all implementation details needed to reproduce NLL, AURC, calibrator fitting, probability clipping, tie handling, preprocessing, and selector construction.",
+    "Add stronger and more directly relevant baselines, such as validation-split empirical action selection and a cost-sensitive policy optimized for realized regret.",
+    "Separate exploratory mechanism claims from confirmatory policy evaluation and avoid interpreting raw logistic coefficients as reliable feature importance."
+  ],
+  "change_requests": [
+    {
+      "request": "Add dataset-clustered confidence intervals and paired held-out-dataset summaries for every principal case-level policy comparison.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The effective independent sample size is approximately 15 datasets, and the claimed AURC improvements are too small to assess from pooled means alone.",
+      "text_only": false
+    },
+    {
+      "request": "Reevaluate the joint selector under practical-equivalence tolerances and alternative NLL/AURC scaling or weighting schemes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Current per-case max normalization can convert negligible numerical differences into unit-scale regret and may determine the central joint result.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the binary-gate reduction against a direct three-action, cost-sensitive selector and a validation-only empirical best-action baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current binary surrogate is not demonstrated to be aligned with the deployed three-action decision or joint regret.",
+      "text_only": false
+    },
+    {
+      "request": "Recover and report risk at fixed coverage, such as 50%, 70%, 80%, 90%, and 95%, from the underlying test predictions.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "AURC alone does not establish usefulness at realistic abstention budgets, which is central to the selective-classification motivation.",
+      "text_only": false
+    },
+    {
+      "request": "Rerun the 23 missing MNIST cases or quantify result bounds and complete-case sensitivity under plausible missing outcomes.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The missingness is concentrated in one large dataset and later calibration fractions, so it may systematically bias support-related and aggregate conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Document probability clipping, AURC tie handling, random seeds, software versions, preprocessing, and complete base-model settings where recoverable.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details can materially affect NLL, ordering-based metrics, and reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title and abstract to emphasize that the contribution is a descriptive 15-task benchmark study of one heuristic LODO selector rather than an established general policy.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current evidence does not establish general reliability beyond the particular incomplete artifact benchmark and two calibrators.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on calibration-method selection, algorithm selection, cost-sensitive meta-learning, and direct action-selection policies.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty claim cannot be assessed adequately from the current calibration and selective-prediction references alone.",
+      "text_only": true
+    },
+    {
+      "request": "Replace coefficient-magnitude mechanism claims with permutation importance or held-out ablation analyses, or explicitly label the coefficient discussion as unstable exploratory evidence.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Correlated predictors and encoding choices make raw logistic coefficient magnitudes unreliable evidence about mechanisms.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "confidence": "high",
+        "rationale": "The paper is clear, cautious, and studies a useful practical question, but the main joint-policy claim is not yet supported by adequate cluster-level uncertainty, robust objective construction, direct action-selection baselines, or fixed-coverage evaluation. The empirical scope and methodological novelty are also limited for a selective top-tier conference."
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "confidence": "high",
+      "rationale": "The study could become publishable after substantial quantitative repair: dataset-level inference, normalization sensitivity, direct three-action baselines, missing-case analysis, and operating-point evaluation. These additions are feasible within the same overall contribution but go well beyond textual revision."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central policy result lacks cluster-level uncertainty and robustness to the joint objective's unstable normalization, and it is not compared with a direct three-action selector."
+  }
+}

@@ -1,0 +1,359 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Deterministic Failure Taxonomy for Local-Only Replay Verification of DeFi Exploits}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-14 23:53:28 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Deterministic Failure Taxonomy for Local-Only Replay Verification of DeFi Exploits \\
+Execution project name & blockchain-replay-verification-20260514 \\
+Research question & Can local replay failures for historical DeFi exploits be partitioned into a deterministic taxonomy that better explains reproducibility outcomes and predicts the correct next research action than a coarse success/failure status alone? \\
+Tasks planned & 5 \\
+Tasks completed & 5 \\
+Tasks failed & 0 \\
+Run start & 2026-05-14T23:18:16+00:00 \\
+Run end & 2026-05-14T23:51:04+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment set evaluated whether local replay outcomes for 12 shortlisted DeFi incidents can be organized into a deterministic, repair-oriented failure taxonomy that is more informative than coarse replay labels alone. All five planned tasks completed successfully between 2026-05-14T23:18:16+00:00 and 2026-05-14T23:51:04+00:00, with no task-level execution failures recorded in the experiment controller report.
+
+The main result is that the deterministic taxonomy labeled all 12 cases exactly once and improved interpretability relative to both baselines without sacrificing coverage. The final synthesis in \path{exp/task_05/results.json} reports taxonomy coverage of 1.0, specificity of 0.7273, action-family match of 0.9167, internal consistency of 1.0, and weighted audit consistency of 0.7917. Relative to the coarse replay-status baseline, the reported deltas were +0.2879 specificity, +0.3333 actionability, and +0.3333 consistency. Relative to the blocker-field baseline, the reported deltas were +0.2727 specificity, +0.25 actionability, and +0.25 consistency.
+
+The evidence also shows that replay failure is not a single state. Among 12 cases, only 1 was replay-verified, 2 had implemented but unsuccessful replay attempts, and 9 had no implemented replay. After deterministic triage, these cases separated into 5 mutually exclusive classes: \texttt{\detokenize{verified_replay}} (1), \texttt{\detokenize{archive_state_failure}} (1), \texttt{\detokenize{post_fork_execution_revert}} (1), \texttt{\detokenize{non_evm_or_harness_out_of_scope}} (3), and \texttt{\detokenize{replay_not_implemented}} (6). This directly supports the proposal's claim that reproducibility blockers are heterogeneous and methodologically meaningful.
+
+The strongest limitations are evidence sparsity and provenance drift. Only 3 of 12 incidents had replay logs, archive-state notes matched only 2 cases, and blocker metadata was not reliably time-scoped. Euler is the clearest example: it was replay-verified, yet residual blocker provenance still carried an archive-state blocker in earlier fields. Lendf.Me is the clearest unresolved case: task-level synthesis marked it weakly supported because available evidence mixed archive-state and post-fork execution-failure signals.
+
+\section{Experiment Set Covered}
+
+The experiment plan comprised five sequential tasks, each producing explicit analysis artifacts under \path{exp/task_01} through \path{exp/task_05}.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.16\linewidth}p{0.18\linewidth}p{0.24\linewidth}p{0.34\linewidth}}
+\hline
+Task & Status & Primary outputs & Purpose \\
+\hline
+\texttt{\detokenize{task_01}} & success & \path{normalized_cases.csv}, \path{parsed_logs.json}, \path{data_quality_report.json} & Normalize incident-level evidence across CSV, Markdown, and log artifacts into a single case table with provenance. \\
+\texttt{\detokenize{task_02}} & success & \path{baseline_labels.csv}, \path{baseline_metrics.json}, \path{baseline_confusion_notes.md} & Construct the coarse replay-status baseline and blocker-field baseline, then quantify label collapse and remediation ambiguity. \\
+\texttt{\detokenize{task_03}} & success & \path{taxonomy_rules.json}, \path{taxonomy_labels.csv}, \path{taxonomy_evidence.json} & Apply an ordered deterministic rule engine to assign exactly one replay-taxonomy label per incident. \\
+\texttt{\detokenize{task_04}} & success & \path{repair_actions.csv}, \path{consistency_audit.csv}, \path{disputed_cases.json} & Map each taxonomy class to a next-step action and compare taxonomy assignments against prior local report language. \\
+\texttt{\detokenize{task_05}} & success & \path{final_metrics.json}, \path{replay_evidence_table.csv}, \path{blocker_summary_table.csv}, \path{replay_taxonomy_flow.png} & Synthesize final metrics, generate evidence tables, and compare taxonomy performance against the two baselines. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+The experiment scope was local-only and artifact-based. No external network collection was required for the reported results. The evidence base is therefore restricted to local case inventories, prior replay reports, archive validation notes, and locally captured replay logs.
+
+\section{Data and Artifact Inventory}
+
+The input corpus combined structured case metadata with narrative reports and sparse run logs. Task \texttt{\detokenize{task_01}} recorded complete row-level normalization for all 12 shortlisted incidents and complete matching across the shortlist, replay-results table, and blocker matrix. Coverage was weaker for archive-state notes and logs.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.34\linewidth}p{0.16\linewidth}p{0.40\linewidth}}
+\hline
+Artifact family & Count & Notes \\
+\hline
+Shortlisted incidents in normalized dataset & 12 & \path{exp/task_01/normalized_cases.csv} contains one normalized row per shortlisted incident. \\
+Parsed replay log files & 19 & Parsed into \path{exp/task_01/parsed_logs.json}, but these logs cover only 3 distinct cases. \\
+Cases with any replay log & 3 & Log-backed cases are a minority; 9 cases have no direct replay-log evidence. \\
+Cases without replay logs & 9 & These cases rely on CSV metadata and report language rather than run-level signatures. \\
+Replay-results matches & 12 & Full case coverage from \path{/home/biostar/work/projects/blockchain-security/data/processed/replay_results.csv}. \\
+Blocker-matrix matches & 12 & Full case coverage from \path{/home/biostar/work/projects/blockchain-security/data/processed/replay_blocker_matrix.csv}. \\
+Archive-note matches & 2 & Only two cases had direct archive-validation-note matches, limiting confidence for archive-failure generalization. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\end{table}
+
+Primary source files were:
+\begin{itemize}
+\item \path{/home/biostar/work/projects/blockchain-security/data/processed/replay_results.csv}
+\item \path{/home/biostar/work/projects/blockchain-security/data/processed/replay_blocker_matrix.csv}
+\item \path{/home/biostar/work/projects/blockchain-security/reports/27_replay_verification_results.md}
+\item \path{/home/biostar/work/projects/blockchain-security/reports/26_archive_rpc_validation_attempts.md}
+\item \path{/home/biostar/work/projects/blockchain-security/reports/28_deeper_replay_experiment_plan.md}
+\item \path{/home/biostar/work/projects/blockchain-security/reports/19_phase2_batch1_incident_shortlist.md}
+\end{itemize}
+
+The main generated artifacts used for reporting were:
+\begin{itemize}
+\item \path{exp/task_01/normalized_cases.csv}
+\item \path{exp/task_02/baseline_labels.csv}
+\item \path{exp/task_02/baseline_metrics.json}
+\item \path{exp/task_03/taxonomy_labels.csv}
+\item \path{exp/task_03/taxonomy_evidence.json}
+\item \path{exp/task_04/consistency_audit.csv}
+\item \path{exp/task_04/disputed_cases.json}
+\item \path{exp/task_05/final_metrics.json}
+\item \path{exp/task_05/replay_evidence_table.csv}
+\item \path{exp/task_05/blocker_summary_table.csv}
+\end{itemize}
+
+From a security-evidence perspective, the inventory is adequate for methodological comparison but not for strong incident-level causal claims across the full shortlist. Only 3 cases have run-level signatures, and only 1 case is replay-verified.
+
+\section{Task-by-Task Results}
+
+Task \texttt{\detokenize{task_01}} successfully normalized all 12 shortlisted incidents into a case-level dataset with stable source coverage across the shortlist, replay-results table, and blocker matrix. It also identified a strong evidence asymmetry: 19 log files were parsed, but they represented only 3 incidents. The normalized status counts were 1 \texttt{\detokenize{verified}}, 2 \texttt{\detokenize{failed}}, and 9 \texttt{\detokenize{no_test}}. Implementation-status counts were 1 \texttt{\detokenize{implemented_verified}}, 2 \texttt{\detokenize{implemented_failed}}, and 9 \texttt{\detokenize{not_implemented}}.
+
+Task \texttt{\detokenize{task_02}} showed that both coarse baselines collapse materially different states. The replay-status baseline used only 3 labels and assigned all 12 cases, but its actionability proxy was 0.0833 and its specificity proxy was 0.4394. It materially collapsed the two \texttt{\detokenize{failed}} cases into one label despite 2 different underlying remediation states, and it collapsed 9 \texttt{\detokenize{no_test}} cases spanning 5 underlying states. The blocker baseline increased distinct labels to 4 and actionability proxy to 0.1667, but it still collapsed all 9 \texttt{\detokenize{replay_test_not_implemented}} cases into one label. The same task also surfaced 7 cross-artifact identity contradictions in anchor-related fields, recorded in \path{exp/task_02/research_seeds.json}, indicating that incident identity normalization itself is a nontrivial source of analysis error.
+
+Task \texttt{\detokenize{task_03}} produced the deterministic classifier and assigned exactly one taxonomy label to every case, with no unlabeled and no multiply labeled incidents. The resulting label distribution was 1 \texttt{\detokenize{archive_state_failure}}, 3 \texttt{\detokenize{non_evm_or_harness_out_of_scope}}, 1 \texttt{\detokenize{post_fork_execution_revert}}, 6 \texttt{\detokenize{replay_not_implemented}}, and 1 \texttt{\detokenize{verified_replay}}. A notable contradiction was preserved rather than hidden: Euler remained \texttt{\detokenize{verified_replay}} while older blocker provenance still indicated \texttt{\detokenize{archive_state_unavailable}}.
+
+Task \texttt{\detokenize{task_04}} converted diagnosis into next-step guidance and audited the labels against prior report language. Across 12 incidents, 7 were marked \texttt{\detokenize{consistent}} and 5 \texttt{\detokenize{weakly_supported}}. Only one case, Lendf.Me, was elevated into \path{exp/task_04/disputed_cases.json} as a disputed assignment. This is the key methodological failure mode in the current corpus: the evidence does not cleanly separate infrastructure insufficiency from post-fork execution or assertion failure for that case.
+
+Task \texttt{\detokenize{task_05}} synthesized the final evidence products. It generated the main comparison metrics in \path{exp/task_05/final_metrics.json}, a case-level audit table in \path{exp/task_05/replay_evidence_table.csv}, a summary table in \path{exp/task_05/blocker_summary_table.csv}, a flow figure in \path{exp/task_05/replay_taxonomy_flow.png}, and exemplar summaries for Euler, BonqDAO \& AllianceBlock, and Lendf.Me in \path{exp/task_05/case_exemplars.json}.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Artifact Inventory and Normalization & completed &  \\
+task\_02 & Coarse Label Baseline Construction & completed &  \\
+task\_03 & Deterministic Taxonomy Rule Engine & completed &  \\
+task\_04 & Repair Action Mapping and Consistency Audit & completed &  \\
+task\_05 & Metric Synthesis, Tables, and Figure Generation & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection*{Data Figures}
+
+\addcontentsline{toc}{subsection}{Data Figures}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/replay_taxonomy_flow.png}}
+
+\caption{Replay Taxonomy Flow}
+
+\label{fig:analysis-report-1}
+
+\end{figure}
+
+Table~\ref{tab:evidence-layers} distinguishes raw blocker findings, coarse triaged replay status, and replay-taxonomy outputs. The raw blocker counts exceed the number of cases because blocker provenance is historical and not fully time-scoped; this is an important measurement caveat rather than a counting error.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.23\linewidth}p{0.23\linewidth}p{0.46\linewidth}}
+\hline
+Evidence layer & Counts & Interpretation \\
+\hline
+Raw blocker findings from normalized inputs & \texttt{\detokenize{archive_state_unavailable}} = 3; \texttt{\detokenize{replay_test_not_implemented}} = 9; \texttt{\detokenize{rpc_database_error}} = 1; \texttt{\detokenize{assertion_or_execution_failure_safemath_overflow}} = 1; \texttt{\detokenize{replay_assertion_or_execution_failure}} = 1 & Raw blockers are useful for provenance but are not mutually exclusive and can persist after later successful runs. \\
+Coarse replay status & \texttt{\detokenize{verified}} = 1; \texttt{\detokenize{failed}} = 2; \texttt{\detokenize{no_test}} = 9 & This layer is mutually exclusive but too coarse to identify repair strategy reliably. \\
+Deterministic taxonomy & \texttt{\detokenize{verified_replay}} = 1; \texttt{\detokenize{archive_state_failure}} = 1; \texttt{\detokenize{post_fork_execution_revert}} = 1; \texttt{\detokenize{non_evm_or_harness_out_of_scope}} = 3; \texttt{\detokenize{replay_not_implemented}} = 6 & This layer is mutually exclusive, repair-oriented, and fully assigned for all 12 cases. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\caption{Raw findings, coarse triage, and replay-verified taxonomy outputs.}
+\label{tab:evidence-layers}
+\end{table}
+
+The baseline comparison shows that the proposed taxonomy preserved full coverage while increasing specificity and next-step alignment.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.29\linewidth}p{0.18\linewidth}p{0.18\linewidth}p{0.27\linewidth}}
+\hline
+Criterion & Replay-status baseline & Blocker baseline & Deterministic taxonomy \\
+\hline
+Coverage fraction & 1.0 & 1.0 & 1.0 \\
+Distinct labels & 3 & 4 & 5 \\
+Specificity proxy / fraction & 0.4394 & improved over status baseline, but still collapsed 9 not-implemented cases & 0.7273 \\
+Actionability proxy / action-family match & 0.0833 & 0.1667 & 0.9167 \\
+Internal consistency fraction & coarse labels do not enforce evidence-trace exclusivity & coarse blocker labels inherit stale provenance & 1.0 \\
+Weighted audit consistency fraction & lower than taxonomy by reported delta of 0.3333 & lower than taxonomy by reported delta of 0.25 & 0.7917 \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\caption{Metric summary from \protect\path{exp/task_02/baseline_metrics.json} and \protect\path{exp/task_05/results.json}.}
+\end{table}
+
+The quantitative pattern is consistent with the task-level diagnostics. The replay-status baseline distinguished only 29 of 66 case pairs and materially collapsed two labels. The blocker baseline improved granularity slightly, but still grouped 9 incidents into a single \texttt{\detokenize{replay_test_not_implemented}} class despite at least three distinct remediation families already visible in the data: implement EVM replay coverage, build or scope a non-EVM harness, and design a multichain harness. The deterministic taxonomy did not solve every ambiguity, but it reduced the largest collapse into more operationally distinct classes.
+
+The audit results also matter quantitatively. Task \texttt{\detokenize{task_04}} reported 7 consistent and 5 weakly supported cases, with 1 disputed case. This means the taxonomy is operationally useful, but its evidentiary strength is uneven. The strongest evidence class is the single verified replay. The weakest evidence class is implemented-but-failed replay with mixed infrastructure and logic signals.
+
+\section{Robustness, Failures, and Caveats}
+
+The experiment controller recorded zero task-execution failures, but methodological robustness is constrained by the underlying corpus.
+
+First, the dataset is small and imbalanced. There are only 12 incidents, only 3 cases with replay logs, and only 1 replay-verified case. The reported gains should therefore be interpreted as a structured comparison on a narrow benchmark, not as a stable population estimate for DeFi replay studies in general.
+
+Second, evidence provenance is uneven across source types. Task \texttt{\detokenize{task_01}} found full matching across shortlist, replay-results, and blocker-matrix sources, but only 2 cases matched archive-validation notes. Archive-state failure claims are therefore strong only where those notes or direct log signatures support them.
+
+Third, blocker metadata is not reliably time-scoped. The Euler contradiction shows that a case can become replay-verified while older blocker fields still preserve archive-state failure history. This contaminates blocker-supervised baselines and inflates raw blocker counts. It also means that blocker labels should not be treated as a final-state oracle without run recency metadata.
+
+Fourth, some failures are mixed-signal rather than cleanly classifiable. Lendf.Me was the only formally disputed case in \path{exp/task_04/disputed_cases.json} because the available evidence mixed archive-state and post-fork execution-failure signals. The current single-axis taxonomy forces a dominant label, which is useful for exclusivity but lossy for causal explanation.
+
+Fifth, identity normalization remains a nontrivial threat to validity. Task \texttt{\detokenize{task_02}} recorded 7 cross-artifact contradictions involving protocol, family, or chain fields. These inconsistencies can corrupt downstream completeness or anchoring metrics if they are not normalized before replay analysis.
+
+Finally, the report should distinguish clearly between evidence classes. Replay-verified claims are high-confidence within the local corpus. Taxonomy labels supported only by historical blocker fields or narrative report language are lower-confidence. No unsupported claim should be elevated to exploit-mechanism ground truth merely because it appears in a normalized table.
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The immediate evidence gap is run-level coverage. Nine of the 12 shortlisted incidents have no replay logs in the current artifact set. The next experiment should prioritize converting these 9 cases from metadata-only entries into log-backed entries, even if the result is another failure, because the central research question concerns failure structure rather than success rate alone.
+
+A second priority is provenance versioning. The Euler contradiction indicates that blocker fields should be versioned by run or timestamp rather than stored as a case-level residual summary. A follow-up normalization pass should add explicit run recency and supersession fields so that older blocker states do not contaminate final replay labels.
+
+A third priority is disambiguating mixed implemented-failure cases. Lendf.Me should be rerun under a controlled matrix of archive providers and negative controls, with separate recording of environment readiness and post-fork execution validity. The current evidence suggests that a two-axis taxonomy may be necessary for implemented-but-failed replays: one axis for environment availability and one for harness or exploit-logic validity.
+
+A fourth priority is expanding the non-EVM and multichain handling logic. Three incidents were assigned \texttt{\detokenize{non_evm_or_harness_out_of_scope}}, and task \texttt{\detokenize{task_02}} also identified a distinct multichain-design remediation path within the coarse \texttt{\detokenize{no_test}} set. Those cases should not be merged with ordinary missing EVM replay implementations in future benchmark reporting.
+
+A fifth priority is auditing anchor-field contradictions before any larger-scale metric study. The 7 cross-artifact identity contradictions found in task \texttt{\detokenize{task_02}} should be resolved first, because anchor-quality errors can otherwise masquerade as replay incompleteness or taxonomy noise.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{p{0.28\linewidth}p{0.26\linewidth}p{0.36\linewidth}}
+\hline
+Follow-up experiment & Target cases & Expected value \\
+\hline
+Replay-log expansion & 9 cases without logs & Converts metadata-only labels into direct run-signature evidence and improves confidence in failure assignment. \\
+Blocker provenance versioning & all 12 cases & Prevents stale blockers from contaminating baseline and taxonomy comparisons. \\
+Two-axis failure audit & implemented failed cases, especially Lendf.Me & Tests whether environment failure and exploit-logic failure should be represented separately. \\
+Non-EVM / multichain harness study & 3 out-of-scope cases plus multichain-design cases & Determines whether current out-of-scope labels reflect genuine domain limits or only harness gaps. \\
+Anchor contradiction cleanup & 7 contradiction-affected incidents & Reduces silent normalization error in replay-anchor and completeness analyses. \\
+\hline
+\end{tabular}
+\end{adjustbox}
+\caption{Recommended next experiments based on observed evidence gaps.}
+\end{table}
+
+Overall, the present experiment set is sufficient to support a conservative internal claim: a deterministic, evidence-traceable taxonomy is more informative than coarse replay labels for this 12-case local corpus, but its strongest current value is methodological triage rather than definitive incident diagnosis.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+research\_seed.json & \path{exp/task_05/research_seed.json} \\
+results.json & \path{exp/task_05/results.json} \\
+case\_exemplars.json & \path{exp/task_05/case_exemplars.json} \\
+final\_metrics.json & \path{exp/task_05/final_metrics.json} \\
+blocker\_summary\_table.csv & \path{exp/task_05/blocker_summary_table.csv} \\
+replay\_evidence\_table.csv & \path{exp/task_05/replay_evidence_table.csv} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+consistency\_audit.csv & \path{exp/task_04/consistency_audit.csv} \\
+disputed\_cases.json & \path{exp/task_04/disputed_cases.json} \\
+repair\_actions.csv & \path{exp/task_04/repair_actions.csv} \\
+research\_seeds.json & \path{exp/task_04/research_seeds.json} \\
+results.json & \path{exp/task_04/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+research\_seed.json & \path{exp/task_03/research_seed.json} \\
+results.json & \path{exp/task_03/results.json} \\
+taxonomy\_evidence.json & \path{exp/task_03/taxonomy_evidence.json} \\
+taxonomy\_labels.csv & \path{exp/task_03/taxonomy_labels.csv} \\
+taxonomy\_rules.json & \path{exp/task_03/taxonomy_rules.json} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+baseline\_labels.csv & \path{exp/task_02/baseline_labels.csv} \\
+baseline\_metrics.json & \path{exp/task_02/baseline_metrics.json} \\
+research\_seed.json & \path{exp/task_02/research_seed.json} \\
+results.json & \path{exp/task_02/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+anchor\_field\_status.csv & \path{exp/task_02/anchor_field_status.csv} \\
+contradiction\_report.json & \path{exp/task_02/contradiction_report.json} \\
+oracle\_spec\_table.csv & \path{exp/task_02/oracle_spec_table.csv} \\
+research\_seeds.json & \path{exp/task_02/research_seeds.json} \\
+validation\_report.json & \path{exp/task_02/validation_report.json} \\
+incident\_anchor\_table.csv & \path{exp/task_02/incident_anchor_table.csv} \\
+incident\_anchor\_table.jsonl & \path{exp/task_02/incident_anchor_table.jsonl} \\
+data\_quality\_report.json & \path{exp/task_01/data_quality_report.json} \\
+results.json & \path{exp/task_01/results.json} \\
+normalized\_cases.csv & \path{exp/task_01/normalized_cases.csv} \\
+parsed\_logs.json & \path{exp/task_01/parsed_logs.json} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+research\_seed.json & \path{exp/task_01/research_seed.json} \\
+data\_inventory.csv & \path{exp/task_01/artifacts/setup/data_inventory.csv} \\
+data\_inventory.json & \path{exp/task_01/artifacts/setup/data_inventory.json} \\
+incident\_manifest.csv & \path{exp/task_01/artifacts/setup/incident_manifest.csv} \\
+incident\_manifest.jsonl & \path{exp/task_01/artifacts/setup/incident_manifest.jsonl} \\
+provenance\_manifest.csv & \path{exp/task_01/artifacts/setup/provenance_manifest.csv} \\
+provenance\_manifest.jsonl & \path{exp/task_01/artifacts/setup/provenance_manifest.jsonl} \\
+splits.csv & \path{exp/task_01/artifacts/setup/splits.csv} \\
+splits.json & \path{exp/task_01/artifacts/setup/splits.json} \\
+research\_seeds.json & \path{exp/task_01/research_seeds.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+replay\_taxonomy\_flow.png & \path{exp/task_05/replay_taxonomy_flow.png} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

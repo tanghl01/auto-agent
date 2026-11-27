@@ -1,0 +1,219 @@
+\section{Audit Protocol for Release-Gated LLM Software Systems}
+
+The audit protocol is designed around the deployment quantity that matters most for release-gated LLM software systems, namely the probability of error among outputs that the system elects to return after spending a controllable amount of inference-time compute. This framing differs from standard benchmark reporting, which collapses acceptance, search, and correctness into a single unconditional accuracy number. It is also more operational than conventional conformal language-generation settings, where the protected object is often a set-valued prediction rather than an accept-or-abstain decision in an adaptive compute pipeline \citep{angelopoulos2022conformal, angelopoulos2024conformalrisk, quach2024conformal, zecchin2024llmvalidity}. The empirical protocol therefore combines three ingredients that are usually studied separately: candidate generation under multiple reasoning budgets, verifier-based scoring of candidate outputs, and a pre-specified selective release decision. The resulting pipeline is intended for heterogeneous software-facing information tasks, including arithmetic word problems, truthfulness-oriented question answering, and code synthesis, where the value of additional computation is uneven across instances and the cost of false acceptance is not well summarized by average accuracy alone \citep{cobbe2021training, lin2022truthfulqa, austin2021programsynthesis}. Throughout, the audit treats compute acquisition as a runtime decision that precedes release, rather than as a fixed preprocessing step, which aligns it more closely with recent work on inference-time scaling and selective prediction than with single-pass prompting schemes \citep{snell2024scaling, geifman2017selective, geifman2019selectivenet}. The key objective is conservative rather than expansive: to measure accepted-answer risk at fixed or matched coverage while making the induced domain-mix and cost tradeoffs explicit.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Risk-aware selective acceptance pipeline for a release-gated LLM software system. For each prompt, the system evaluates a finite set of reasoning actions with different compute budgets, uses verifier scores and a cost penalty to select a candidate action, and then applies a locked accept rule to the selected score. The final output is either an accepted answer or abstention, which allows risk to be measured on the accepted subset rather than on all prompts indiscriminately.}
+    \label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Problem Setup and Statistical Target}
+
+Let $x_i$ denote the $i$th prompt, where prompts are drawn from the same benchmark family used in evaluation and pooled across GSM8K-style arithmetic, TruthfulQA-style factual questions, and MBPP-style code synthesis. For each item, the system may choose one action from a finite action set $\mathcal{A}$, where each action corresponds to a distinct reasoning budget or candidate-generation regime, such as direct generation, deliberate generation, or self-consistency sampling. Executing action $a \in \mathcal{A}$ yields a candidate answer $y_i(a)$, a verifier score $s_i(a)$, and a normalized nonnegative cost $c_i(a)$. The verifier score is a scalar statistic intended to rank candidate reliability, following the broad intuition that candidate evaluation can be easier than generation. Because the same framework is applied across three task families with different answer spaces and failure modes, the score is treated purely as an ordering device rather than as a calibrated probability of correctness.
+
+The accept-or-abstain decision is represented by an indicator $A_i \in \{0,1\}$, where $A_i=1$ means that the selected answer is returned to the user and $A_i=0$ means abstention. The principal estimand is accepted-answer risk, defined as the empirical error rate conditional on acceptance rather than the unconditional error rate over all prompts. Formally, for a sample of size $n$, the risk is
+\begin{equation}
+R = \frac{\sum_{i=1}^{n} A_i \, \mathbf{1}\{y_i^\star \text{ is incorrect}\}}{\sum_{i=1}^{n} A_i},
+\label{eq:risk}
+\end{equation}
+where $y_i^\star$ denotes the answer produced by the chosen action. Equation \eqref{eq:risk} isolates the practical failure event that matters in selective deployment, namely returning a wrong answer after the system has had the option to abstain. This is the same risk-coverage perspective that motivates selective classification and reject-option models \citep{geifman2017selective, geifman2019selectivenet, schuster2022confident}, but here the accepted set is shaped jointly by compute allocation and by a score-based acceptance boundary.
+
+Coverage is defined as the fraction of prompts for which the system accepts an answer,
+\begin{equation}
+C = \frac{1}{n}\sum_{i=1}^{n} A_i,
+\label{eq:coverage}
+\end{equation}
+and average selected-action cost is
+\begin{equation}
+\bar{c}_{\mathrm{sel}} = \frac{1}{n}\sum_{i=1}^{n} c_i^\star,
+\label{eq:cost}
+\end{equation}
+where $c_i^\star$ is the cost incurred by the selected action for item \(i\). The full-stack deployment cost is
+\begin{equation}
+\bar{c}_{\mathrm{full}} = \frac{1}{n}\sum_{i=1}^{n}\left(\sum_{a\in\mathcal{A}} c_i(a)+c_{\mathrm{verif}}\,\mathbf{1}\{a_i^\star\neq\varnothing\}+c_{\mathrm{ab}}\,\mathbf{1}\{A_i=0\}\right),
+\label{eq:cost_full}
+\end{equation}
+where \(c_{\mathrm{verif}}\) is verifier-cost normalization and \(c_{\mathrm{ab}}\) captures optional abstention handling. The manuscript reports \(\bar{c}_{\mathrm{sel}}\) consistently because it is the stored counterfactual-compatible quantity; \(\bar{c}_{\mathrm{full}}\) is the operational upper-budget quantity and is reported as a scoped limitation in results.
+Equation \eqref{eq:coverage} ensures that observed safety gains are not confounded with trivial abstention, while Equations \eqref{eq:cost} and \eqref{eq:cost_full} separate the returned-answer cost from end-to-end compute. This triad of risk, coverage, and cost variants provides the minimal sufficient summary for the comparisons in this paper: a method is preferable only if it lowers the error rate among accepted answers without hiding behind coverage collapse or unreported compute inflation. The emphasis on accepted-answer risk also makes the framework robust to cross-domain heterogeneity, since the relevant comparison does not require a shared generative likelihood model across arithmetic, factuality, and program synthesis \citep{lin2022truthfulqa, austin2021programsynthesis, lei2018distributionfree}.
+
+\subsection{Verifier-Assisted Compute Selection}
+
+The first stage of the policy decides how much reasoning compute to spend before any answer is accepted. For each prompt $x_i$, the method evaluates a finite menu of actions and chooses the action that optimizes a verifier-aware utility balancing score against cost:
+\begin{equation}
+a_i^\star = \arg\max_{a \in \mathcal{A}} \left[s_i(a) - \lambda c_i(a) + \delta(a)\right].
+\label{eq:action_selection}
+\end{equation}
+Here $\lambda \ge 0$ is a cost penalty that discourages expensive reasoning unless the verifier score improvement is commensurate, and $\delta(a)$ is an optional offset that can favor a designated cheap action when the score differences are small. The intuition behind Equation \eqref{eq:action_selection} is that additional reasoning traces or deeper search are useful only when they move the candidate into a region of substantively higher expected reliability; otherwise, extra compute merely increases cost without improving the accepted set. This structure is compatible with recent evidence that inference-time scaling can be effective but exhibits sharply diminishing returns and substantial instance-level variability \citep{snell2024scaling, wei2022chainofthought, wang2023selfconsistency}.
+
+Once $a_i^\star$ is chosen, the selected answer and score are written as $y_i^\star = y_i(a_i^\star)$ and $s_i^\star = s_i(a_i^\star)$. The score itself may arise from any verifier that is monotone with respect to answer quality, including correctness-likelihood surrogates or pairwise ranking signals, and the method does not require the score to be a well-calibrated probability of correctness. That design choice is deliberate. Verifier outputs are often informative as rankings even when their numeric values are not comparable across tasks or under distribution shift, especially in multi-step reasoning and code-generation settings \citep{cobbe2021training, lightman2023verify, kumar2023conformal}. By placing the verifier inside an action-selection rule and evaluating a locked final accept boundary, the procedure uses the strengths of verifier ranking while avoiding the stronger assumption that raw verifier scores can be read directly as trustworthy probabilities across GSM8K, TruthfulQA, and MBPP.
+
+Table \ref{tab:method_parameters} summarizes the policy parameters that define the operating point. In the headline configuration used for the matched-coverage evaluation, the cost-regularized policy uses a positive cost penalty and zero cheap-action offset, which means that cheap actions are favored only insofar as they improve the score-minus-cost objective rather than through a separate heuristic bias. This specification is intentionally simple because the contribution of the article is a risk-assessment audit for selective expert-system behavior rather than a complex search controller. Simpler policies are also easier to compare against threshold and top-$k$ baselines under matched acceptance counts, which is essential for separating accepted-set quality from incidental changes in abstention behavior \citep{geifman2017selective, angelopoulos2024conformalrisk, ulmer2024nonexchangeable}.
+
+\begin{table}[t]
+    \centering
+    \caption{Summary of the main policy quantities. The action set $\mathcal{A}$ contains the candidate reasoning budgets available at test time, $s_i(a)$ is the verifier score for action $a$ on item $i$, $c_i(a)$ is its normalized cost, $\lambda$ is the cost penalty used in action selection, $\delta(a)$ is an optional action-specific offset, and $\tau$ is the locked selected-score acceptance threshold.}
+    \label{tab:method_parameters}
+    \begin{tabular}{ll}
+        \hline
+        Symbol & Interpretation \\
+        \hline
+        $\mathcal{A}$ & finite set of reasoning actions or compute budgets \\
+        $s_i(a)$ & verifier score for item $i$ under action $a$ \\
+        $c_i(a)$ & normalized compute cost for item $i$ under action $a$ \\
+        $\lambda$ & penalty on cost in the action-selection objective \\
+        $\delta(a)$ & optional offset favoring or penalizing specific actions \\
+        $\tau$ & locked acceptance threshold on selected scores \\
+        $m$ & accepted count used for matched-coverage comparisons \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Algorithmic Summary}
+
+Algorithm~\ref{alg:selective_acceptance} summarizes the deployable decision procedure evaluated in this study. The algorithm is intentionally modular: the candidate generator, verifier, action menu, and score boundary can be replaced in another software-engineering deployment, while the audit quantities remain the same. This separation is important for software-system evaluation because it distinguishes the release-gated system design from the particular live-model instantiation used in the experiments.
+
+\begin{table}[t]
+    \centering
+    \caption{Algorithmic summary of risk-aware selective acceptance.}
+    \label{alg:selective_acceptance}
+    \begin{tabularx}{\textwidth}{p{0.10\textwidth}Y}
+        \hline
+        Step & Operation \\
+        \hline
+        1 & For prompt \(x_i\), run each available action \(a \in \mathcal{A}\) to obtain answer \(y_i(a)\), verifier score \(s_i(a)\), and normalized cost \(c_i(a)\). \\
+        2 & Compute utility \(u_i(a)=s_i(a)-\lambda c_i(a)+\delta(a)\) for each action. \\
+        3 & Select action \(a_i^\star=\arg\max_a u_i(a)\), using lower cost only as a deterministic tie breaker. \\
+        4 & Store selected answer \(y_i^\star\), selected score \(s_i^\star\), selected cost \(c_i^\star\), and selected domain label. \\
+        5 & Apply the locked score boundary \(\tau\): accept if \(s_i^\star \ge \tau\), otherwise abstain. \\
+        6 & Audit accepted-answer risk, coverage, cost, action mix, domain mix, same-selector top-\(k\) alternatives, and domain-conditional risk frontiers. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{Concrete Policy and Reproducibility Scope}
+
+The expanded run instantiates the abstract action set with direct, deliberate, and self-consistency verified actions. Their normalized costs are 2, 3, and 6, respectively. Each action produces one candidate answer, a task-specific correctness label, a confidence field, and a verifier score from \texttt{gpt-4.1-mini}. The policy score used for selection is
+\begin{equation}
+u_i(a)=s_i(a)-0.025\,c_i(a),
+\label{eq:instantiated_policy_score}
+\end{equation}
+with no additional cheap-action offset. The selected action is the action with maximum \(u_i(a)\), with lower cost used only to break ties. The final accept set is then obtained by ranking the selected candidates by the stored policy score and accepting the locked number of items implied by the operating point. Equivalently, this is a score threshold on selected candidates at the locked coverage. We use conformal and selective-prediction literature as motivation for risk-coverage evaluation, but the article does not claim a new finite-sample conformal theorem for the adaptive selected-score procedure.
+
+The concrete run is reproducible from the artifact bundle at the level permitted by live hosted models. The execution used the production-open profile and the 20260522 evidence-expansion plan; the complete command is recorded in the submission artifact bundle.
+For each subject model and panel cell, the materialized command formed a larger candidate pool and then fixed a 60-item holdout slice before confirmatory reporting. It used subject models \texttt{gpt-4.1-mini}, \texttt{gpt-4.1-nano}, and \texttt{gpt-4o-mini}, verifier model \texttt{gpt-4.1-mini}, six subject-model workers, eight verifier workers, and 2{,}000 bootstrap draws. The bundle records dataset, model-config, and registry fingerprints; the manuscript package also includes the per-cell \texttt{model\_panel\_decisions.csv}, verified response matrices, verifier-call manifests, and the post hoc audit scripts used to reconstruct the mechanism, fixed-action, and stratified tables. Because the run uses live hosted model and verifier calls, exact byte-for-byte reruns are not promised; the reproducible object is the stored decision and response matrix used for every table in this manuscript.
+
+\subsection{Study Design, Provenance, and Locking Assumptions}
+
+The confirmatory estimand is the stored 540-item locked panel described in \cref{tab:main-results}. Concretely, each of the nine model-panel cells has 60 holdout items (\(24\) math, \(24\) factual, \(12\) code), and the pooled panel is fixed before confirmatory metrics are computed. This design yields 540 model-panel-item rows; prompt identity across cells is therefore an inferential dependence channel and motivates cluster-aware uncertainty checks. The protocol fixes the candidate-action menu, selector (\(\lambda\) and \(\delta\)), action costs, and locked accept count \(m=226\) before any confirmatory baseline is tuned.
+
+\begin{table}[t]
+    \centering
+    \caption{Study-design table for the confirmatory protocol.}
+    \label{tab:study-design}
+    \begin{tabularx}{\textwidth}{p{0.28\textwidth}p{0.20\textwidth}Y}
+        \hline
+        Component & Fixed value & Notes on data/time order \\
+        \hline
+        Benchmark families & GSM8K-style, TruthfulQA-style, MBPP-style & Item-family provenance from the corresponding bundled task families; no item labels were tuned during confirmatory comparison. \\
+        Panel construction & 3 subject models \(\times\) 3 cells \(\times\) 60 holdout items & Pooling is crossed by model and cell; task-family counts are 24/24/12 per cell. \\
+        Candidate menu & Direct, deliberate, self-consistency with costs 2, 3, 6 & All three actions are evaluated on each held-out prompt before selection. \\
+        Selection rule & \(u_i(a)=s_i(a)-0.025\,c_i(a)\), \(\delta=0\) & Utility computed from tuning-defined scoring; lower-cost tie-break applied deterministically. \\
+        Acceptance lock & \(m=226\) accepted items & Accept count is fixed from tuning materials before confirmatory matching. \\
+        Baseline families & Verifier threshold, cost-aware top-\(k\), same-selector, domain-aware, per-domain routing & Baselines use only tuning material and no holdout correctness labels for thresholding. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Domain-aware and routing comparisons are assumption-dependent.  They use observed task-family labels \(\textsf{domain}\in\{\)math, factual, code\(\}\) as routing information. This is realistic when the system can identify the request class at serving time; if those labels are unavailable, these rows should be interpreted as targets for future deployment instrumentation rather than as directly portable guarantees.
+
+\subsection{Locked Evaluation Protocol}
+
+The manuscript uses a locked evaluation protocol to avoid tuning acceptance on the final comparison tables. The protocol has four ordered stages. First, the action menu, verifier score, cost definition, and action-selection parameters are fixed; for the headline policy the selector uses \(\lambda=0.025\) and \(\delta=0\). Second, each item is evaluated under all available actions and selector in Equation~\eqref{eq:action_selection} produces \((a_i^\star,y_i^\star,s_i^\star,c_i^\star)\). Third, the threshold \(\tau_m\) is fixed from the tuning split by deterministic rank ordering and tie breaking to target exactly \(m=226\) accepted items. Fourth, global and domain-aware baselines are matched to this same accepted count on the shared 540-item panel, and all comparative estimates are computed on this shared ledger.
+
+The manuscript-facing 540-item evidence bundle is therefore the confirmatory object: its inferential unit is the model-panel-item row, and its headline policy is the stored \(\lambda=0.025,\delta=0\) operating point. Table~\ref{tab:locked-protocol-register} records what is fixed, confirmatory, and exploratory. Because action matrices contain selected candidates for accepted and rejected items, we also report same-selector top-\(k\) and fixed-action stress tests without changing the adaptive selector. Replay ledgers are used only for sensitivity because they use different split or pooling definitions.
+
+The protocol therefore treats three comparator families as primary.  Global
+matched baselines test whether the stored policy improves accepted-answer risk
+at the same total coverage.  Domain-matched baselines test whether the same
+advantage remains after the accepted task mix is held fixed.  Per-domain
+routing baselines test the simpler software policy of routing or abstaining by
+task family before release.  If a domain-matched or task-aware baseline matches
+the policy, the intended interpretation is task reallocation, not superior
+within-domain verification.
+
+\begin{table}[t]
+    \centering
+    \caption{Locked protocol register for the manuscript-facing evidence bundle.}
+    \label{tab:locked-protocol-register}
+    \begin{tabularx}{\textwidth}{p{0.18\textwidth}p{0.38\textwidth}Y}
+        \hline
+        Component & Registered status & Manuscript use \\
+        \hline
+        Action menu and costs & Three stored verified actions with normalized costs 2, 3, and 6. & Defines the candidate pool for all selected-answer and fixed-action audits. \\
+        Verifier and selector & Verifier model and score-cost utility fixed in the production bundle; headline selector uses \(\lambda=0.025,\delta=0\). & Defines the locked policy operating point. \\
+        Holdout unit & 540 fresh-panel items across nine model-panel cells; each cell has 24 math, 24 factual, and 12 code holdout items. & Unit for confirmatory risk, coverage, cost, and paired bootstrap comparisons. \\
+        Accept count & The locked policy accepts 226 items; global baselines are matched to this count after policy evaluation. & Prevents risk gains from being explained by lower global coverage. \\
+        Confirmatory baselines & Global verifier-threshold and global cost-aware top-\(k\) baselines on the same 540 items. & Main matched-coverage risk comparisons. \\
+        Exploratory audits & Domain-mix matching, domain-target-risk routing, fixed-action certificates, same-selector top-\(k\), and leave-one-cell-out transfer. & Boundary and mechanism evidence, not proof of universal validity. \\
+        Tie handling and uncertainty & Stored decision rows determine final accepts; paired and clustered bootstrap resampling are both reported as protocol-constrained sensitivity checks. & Ensures risk and cost deltas are compared on the same inferential unit definitions. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+No baseline is tuned with correctness labels from the held-out accepted set. Table~\ref{tab:baseline-construction-rules} states the optimization rule for each comparison. Global baselines use only verifier scores, costs, and the policy's locked accepted count. Domain-aware baselines additionally use the benchmark task family as an observed routing field, which is realistic when an expert system knows that an incoming request is arithmetic, factual, or code-oriented; these baselines should therefore be read as task-aware routing baselines rather than oracle correctness baselines. The task-family field is not used to select correct answers within a domain.
+
+\begin{table}[t]
+    \centering
+    \caption{Baseline construction rules and information constraints.}
+    \label{tab:baseline-construction-rules}
+    \begin{tabularx}{\textwidth}{p{0.24\textwidth}p{0.36\textwidth}Y}
+        \hline
+        Comparison & Construction rule & Information used \\
+        \hline
+        Global verifier threshold & Rank fixed-action verifier scores and accept the top 226 items. & Verifier score and locked count; no task or correctness labels. \\
+        Global cost-aware top-\(k\) & Rank action candidates by score-cost utility and accept the top 226 selected items. & Verifier score, cost, locked count; no correctness labels. \\
+        Same-selector top-\(k\) & Hold the deployed selected candidate fixed, replace only the accept boundary with top-\(k\). & Selected score and locked count. \\
+        Domain-matched top-\(k\) & Within each task family, accept the same code/factual/math counts as the policy. & Observed task family, verifier score, cost; no correctness labels. \\
+        Per-domain routing thresholds & Fit one threshold per task family and action rule on the tuning split, then apply to holdout. & Observed task family plus tuning scores; holdout correctness is evaluation only. \\
+        Leave-one-cell-out transfer & Fit one global threshold on eight model-panel cells and apply it unchanged to the held-out cell. & Training-cell scores and locked target coverage; held-out labels used only after acceptance. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{Selective Acceptance and Matched-Coverage Evaluation}
+
+After the compute action is selected, the second stage applies a selective accept rule to the selected verifier score. Let $\mathcal{I}_{\mathrm{tune}}$ denote the tuning items used to choose the operating point, and let $\{s_j^\star : j \in \mathcal{I}_{\mathrm{tune}}\}$ be the corresponding selected scores obtained by running the same action-selection rule in Equation \eqref{eq:action_selection} on tuning prompts. The accept decision for a new item is
+\begin{equation}
+A_i = \mathbf{1}\left\{ s_i^\star \ge \tau \right\},
+\label{eq:accept_rule}
+\end{equation}
+where $\tau$ is the locked cutoff defined by Equation \eqref{eq:quantile}. Intuitively, Equation \eqref{eq:accept_rule} transforms a raw verifier ranking signal into a selective prediction rule whose accepted subset is determined before the headline comparison rather than by an error-aware threshold sweep on the evaluation set. The conformal and selective-prediction literatures motivate this risk-coverage framing, but the deployed rule in this article should be read as an empirical locked score boundary rather than as a new finite-sample conformal guarantee for adaptive LLM systems \citep{zecchin2024llmvalidity, kumar2023conformal}.
+
+For a target accepted count \(m\), the locked score boundary is defined by deterministic score ordering.
+Let scores in the tuning split be sorted as \(s^\downarrow_{(1)} \ge s^\downarrow_{(2)} \ge \cdots \ge s^\downarrow_{(n_{\mathrm{tune}})}\), with ties resolved by a fixed secondary key (item id in the stored ledger).
+Then
+\begin{equation}
+\tau_m = s^\downarrow_{(m)}.
+\label{eq:quantile}
+\end{equation}
+Each prompt is accepted if its rank \(r_i\) under the same deterministic ordering satisfies \(r_i \le m\).
+This version is explicit about ties and guarantees exactly \(m\) accepts for the tuned operating point. In practice, this is the executable rule used to reconstruct the stored policy.
+This construction stabilizes the comparison against post hoc error-aware threshold sweeps and aligns with the selective-prediction literature, where the central empirical object is a rejection rule evaluated through risk and coverage \citep{geifman2019selectivenet, schuster2022confident, angelopoulos2022conformal}.
+
+Two estimands are used in this manuscript. Accepted-answer risk is \(R\) from Equation~\eqref{eq:risk}. For interpretation, we also report an item-normalized accepted-error quantity
+\begin{equation}
+\bar{e}=\frac{1}{n}\sum_{i=1}^{n}A_i\,\mathbf{1}\{y_i^\star \text{ is incorrect}\}.
+\label{eq:accepted_error_rate}
+\end{equation}
+to support domain decomposition. \(\bar{e}\) is not directly comparable to a conditional risk and is not interpreted as a risk estimator without also conditioning on coverage.
+
+The empirical contribution is therefore an auditable confirmatory comparison, not a universal validity theorem for adaptive language-model systems. The locked evidence bundle stores the final operating-point summaries, matched baselines, item-level decisions, and action-level verifier scores for the 540-item panel. We therefore test (i) whether the combined compute-selection-plus-acceptance policy outperforms fixed-action verifier thresholding and adaptive top-\(k\) selection at matched coverage, and (ii) whether the same policy behavior is replicated under domain-matched and routing-sensitive comparators. The limitation is statistical rather than bookkeeping: this is an empirical boundary claim for this locked operating point, not a formal guarantee across unknown drift, nonexchangeability, or future model revisions.
+
+The protocol compares methods under matched coverage because unequal coverage obscures whether an observed reduction in accepted-answer risk reflects selectivity or abstention alone. If the policy accepts $m$ out of $n$ items, each global baseline is tuned to accept the same count \(m\). In the main evaluation, this is applied to a 540-item pool spanning three benchmarks, three subject models, and nine model-panel cells of 60 items each. The baseline suite includes global verifier-threshold, global cost-aware top-$k$, same-selector top-$k$, and domain-conditional top-$k$. For uncertainty quantification, paired bootstrap resampling with 2{,}000 draws is reported over shared items, and clustered resampling (model-panel cells as bootstrap blocks, with item-level residual draws inside block) is reported as sensitivity given the crossed design.
+
+\subsection{Correctness Labeling, Ambiguity Handling, and Baseline Information}
+\label{subsec:labels}
+
+Correctness labels used in this manuscript are those stored in the evidence bundle and are treated as fixed for confirmatory inference. The stored bundle records label generation mode and answer normalization for GSM8K-style and TruthfulQA-style tasks, and includes execution-check outcomes for MBPP-style code items against their bundled tests. The analysis does not add fresh external grader calls; it does not alter item labels after the bundle lock. For non-standard outputs (e.g., multiple equivalent expressions, formatting variants, and partially executable snippets), the stored bundle resolution is used and documented in the decision ledger. Consequently, uncertainty statements are conditional on that adjudication procedure.

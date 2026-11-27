@@ -1,0 +1,68 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The evaluation was organized as a deterministic evidence-normalization pipeline over the local DeFi audit corpus rather than as a predictive-learning benchmark. The starting point was a normalized scanner inventory of 691 raw alerts, composed of 381 reentrancy alerts, 256 arithmetic alerts, 41 access-control alerts, and 13 oracle-dependency alerts, together with the local audit narratives used to justify recurring false-positive boundaries. This setup is consistent with prior smart-contract analysis practice, where static analyzers are optimized to surface broad candidate sets rather than to produce publication-ready evidence counts \citep{luu2016making, nikolic2018finding, tsankov2018securify, kalra2018zeus, tikhomirov2018smartcheck, feist2019slither}. We therefore treated each alert as a provisional observation that had to pass through three additional evidence layers: deduplication into file-function locations, collapse into broader category-level root-cause families, and deterministic filtering by nine explicit boundary rules derived from local rationale spans. The resulting experiment measures how far raw scanner volume contracts under auditable predicates, not whether any retained alert is automatically a true vulnerability. Figure~\ref{fig:experiment_setup} summarizes this pipeline from corpus normalization through rule execution and downstream validation bookkeeping.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for deterministic false-positive triage. Raw scanner findings are normalized, grouped into location- and category-level evidence units, filtered by nine boundary rules derived from local audit rationales, and then compared against manually reviewed anchors and replay-side evidence ladders.}
+\label{fig:experiment_setup}
+\end{figure}
+
+The principal outcome variables were raw alert count, boundary-removed count, boundary-retained count, file-function grouped count, and category-grouped count, which together distinguish scanner volume from more meaningful review units. To keep the evaluation evidence-bound, we also audited retention against two sampled annotation layers: a claim-summary layer of 21 named findings and a manual-report layer of 72 report-level anchors. These sampled anchors are materially weaker than replay confirmation, so the experiment explicitly separates anchor matching from stronger incident-level validation. For that reason, we report replay evidence only as a downstream reference layer: the companion replay corpus joins 12 incident cases, but only 3 have implemented replay harnesses, and only 1 of those 3 reaches replay-verified status. This separation matters because empirical studies of smart-contract analysis have repeatedly shown that scanner outputs, grouped code locations, and validated incident evidence are not interchangeable quantities \citep{durieux2020empirical, ferreira2020smartbugs, rameder2022review}. The experiment is therefore designed to quantify contraction across evidence layers while preserving the distinction between deterministic filtering and stronger forms of confirmation such as replay-backed validation \citep{jiang2018contractfuzzer, nguyen2020sfuzz, torres2021confuzzius, permenev2020verx, so2020verismart}.
+
+\subsection{Main Results}
+
+The main result is that the boundary system removes 476 of 691 raw alerts and retains 215, yielding a boundary reduction rate of 0.688857. That contraction is substantial but not equivalent to simple deduplication alone: the same corpus compresses to 205 file-function groups and 26 category-level groups, so the experiment exposes at least three distinct denominators for empirical reporting. Raw alert totals remain useful for describing analyzer pressure, but the retained 215 alerts are the proper residual review set after deterministic triage, while the 205 file-function groups and 26 category-level groups better approximate distinct code locations and root-cause families than raw scanner rows. Table~\ref{tab:exp-main-results} summarizes these layers together with the downstream validation anchors. The table makes clear that the evidence ladder narrows sharply as one moves from scanner output to stronger validation: 21 claim-summary anchors yield only 2 confident alert matches and 0 confidently retained matches, whereas the broader manual-report sample contains 72 anchors, 6 confident matches, and 3 confidently retained matches. At the strongest validation layer, the replay corpus contains 12 joined incidents overall, but only 1 replay-verified incident and only 1 replay-verified case among the 3 implemented harnesses, so retained scanner candidates must not be conflated with confirmed exploit reproductions.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Key experimental results across evidence layers. Rates are computed with respect to the raw scanner denominator when applicable.}
+\label{tab:exp-main-results}
+\begin{tabular}{lrr}
+\toprule
+Evidence layer or metric & Count & Rate \\
+\midrule
+Raw scanner alerts & 691 & 1.0000 \\
+File-function groups & 205 & 0.2967 \\
+Category-level groups & 26 & 0.0376 \\
+Boundary-removed alerts & 476 & 0.688857 \\
+Boundary-retained alerts & 215 & 0.311143 \\
+Claim-summary anchors & 21 & -- \\
+Claim-summary confident matches & 2 & 0.0952 \\
+Claim-summary confidently retained matches & 0 & 0.0000 \\
+Manual-report anchors & 72 & -- \\
+Manual-report confident matches & 6 & 0.0833 \\
+Manual-report confidently retained matches & 3 & 0.5000 \\
+Joined replay incidents & 12 & -- \\
+Replay-verified incidents & 1 & 0.0833 \\
+Implemented replay cases & 3 & -- \\
+Replay-verified implemented cases & 1 & 0.3333 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These counts refine the paper’s methodological claim. If the corpus were reported only as 691 scanner alerts, it would overstate the amount of review-worthy evidence by mixing duplicate paths, declaration-only artifacts, and constant-pattern arithmetic warnings into a single undifferentiated total. If it were reported only as 205 file-function groups or 26 category families, it would instead suppress the distinction between deterministic filtering and structural deduplication. The boundary result therefore sits in a middle position: it preserves 215 residual candidates for review while documenting that 476 alerts satisfy explicit local false-positive predicates. Figure~\ref{fig:quality_by_task} visualizes this contraction and shows why raw alerts, deduplicated locations, sampled findings, and replay-validated incidents must be reported as separate layers rather than as competing estimates of the same latent quantity. In this sense, the experiment does not argue that the retained set is validated, but rather that it is the correct post-triage frontier for subsequent manual or replay-based investigation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Contraction of evidence volume across the experimental pipeline, from raw scanner alerts through grouped locations and boundary-retained findings to sampled anchors and replay-validated incident evidence.}
+\label{fig:quality_by_task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The reduction is highly concentrated in a small number of rule families, which clarifies both why the system works and where its claims should stop. Of the nine deterministic rules in the library, seven remove at least one alert and two are inactive on this corpus, with the removal ledger reconciling exactly to 476 filtered alerts. Rule R004, which suppresses interface-only or declaration-only sources, removes 245 alerts by itself and therefore accounts for 51.47\% of all removed alerts; Rule R006, which targets constant nonzero denominators, removes 117 alerts or 24.58\%; and Rule R003, which collapses duplicate callback or cross-function reentrancy expansion, removes 78 alerts or 16.39\%. Taken together, these three families explain 440 of the 476 removed alerts, or 92.44\% of the full reduction, while the remaining active rules contribute only 36 alerts. The cumulative trajectory is equally concentrated: after R003 the system has removed 88 alerts, after R004 it reaches 333 removed alerts, after R006 it reaches 450, and the final three active rules add only 26 more alerts to reach 476. This concentration indicates that the boundary system is primarily exploiting a few recurring scanner-noise mechanisms rather than dispersing small gains across many unrelated predicates.
+
+At the same time, the mechanism analysis shows that the rule library is not a direct proxy for preserved true positives. The rule-match summary reports 409 alerts matching multiple rules, so precedence matters materially and many removals are structurally overlapping rather than independent. Two rules with plausible rationale support, R005 for pure or view reentrancy contexts and R007 for explicit zero guards before division, produce zero unique removals on this corpus, which means that narrative plausibility alone is not enough to guarantee executable discriminative power. The retention audit reinforces this caution: in the claim-summary sample, 12 ambiguous mappings outnumber the 2 confident matches, and no confidently matched anchor survives into the retained set; in the larger manual-report sample, 34 ambiguous mappings dominate 6 confident matches, and only 3 confidently matched anchors remain retained. Figure~\ref{fig:mechanism_diagnostics} presents these ablations and mapping bottlenecks together, showing that the method’s strongest contribution is deterministic noise suppression, whereas its weakest point is scanner-to-report alignment at the level required for preserved-finding claims. For that reason, the experiment supports a narrow but important conclusion: deterministic boundary rules can substantially reduce scanner noise in a local DeFi corpus, yet the evidentiary transition from retained alert to validated finding still depends on downstream manual review and, in the strongest cases, replay confirmation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for the boundary system, showing per-rule ablation concentration, cumulative removal behavior, multi-rule overlap, and the gap between scanner-side retention and anchor-side confident matching.}
+\label{fig:mechanism_diagnostics}
+\end{figure}

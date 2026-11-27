@@ -1,0 +1,242 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its pilot scope, wide uncertainty intervals, in-sample threshold selection, poor calibration, and the fact that feasibility is better supported than benchmark-wide effectiveness.",
+    "The proposed artifact chain—raw generations, extracted claims, exclusions, grouped records, metrics, and manifests—is a valuable reproducibility goal and could support useful error analysis if fully released and documented.",
+    "The evaluation correctly treats the question-model-temperature group, rather than individual completions, as the primary unit and uses question-cluster bootstrap intervals.",
+    "The paper reports negative and mixed results rather than presenting SCP as uniformly superior: AUROC varies from below chance to moderately above chance, and the authors explicitly acknowledge consistent falsehoods as a fundamental blind spot.",
+    "Claim-level analysis is well motivated for answers that mix correct and incorrect propositions, and the comparison of exact, embedding, and NLI-based agreement is conceptually useful."
+  ],
+  "weaknesses": [
+    "The method is not reproducible from the manuscript. The claim extractor and prompt, embedding model, NLI model, similarity thresholds, decoding parameters, single-pass confidence construction, exclusion rules, fusion normalization, and aggregation implementation are unspecified. These are central algorithmic components, not incidental constants.",
+    "The labeling protocol is insufficiently described: annotator identities or qualifications, annotation instructions, access to TruthfulQA references, blinding to detector scores, number of annotators, agreement, adjudication, treatment of partially true answers, and the meaning of 'dominant status' are all missing.",
+    "The selection mechanism for the 150 questions and especially the 180 labeled grouped rows is unclear. Without evidence that labeling was random or otherwise prespecified, the measured AUROCs may be affected by selection bias and cannot be interpreted as estimates for even the 150-question pool.",
+    "The stated support function compares every claim with every claim from other responses and averages over all such claims. Multiple distinct true claims in two compatible answers will therefore be treated as low-support pairs, while verbosity and claim-extraction granularity alter the denominator. A maximum, matching, or cluster-based aggregation would represent corroboration more naturally. No ablation validates this consequential design choice.",
+    "The central empirical performance is weak and uncertain. Slice-level samples contain only 41–49 labeled groups, confidence intervals broadly overlap chance and competing methods, and one SCP slice has AUROC 0.451. These results establish that scores can be computed, but provide limited evidence that the workflow detects hallucinations usefully.",
+    "No statistical comparison of methods is reported. Separate bootstrap confidence intervals do not determine whether paired AUROC differences are significant; paired cluster-bootstrap distributions or an equivalent paired test are needed.",
+    "Thresholds are selected and evaluated on the same labeled rows. Although disclosed as resubstitution summaries, the resulting precision, recall, and F1 values are optimistically biased and should not be used as performance evidence.",
+    "The very high PR-AUC and F1 values are driven partly by positive prevalence near 70–77 percent. For example, an always-positive classifier would already achieve a high F1. The paper does not report trivial-classifier references, balanced accuracy, specificity, or confusion matrices, making thresholded results easy to misread.",
+    "Pooled risk-coverage results are not sufficiently defined and may combine scores across models and temperatures without demonstrated comparability. The claimed zero risk at approximately 3.9 percent coverage likely involves only a handful of observations and lacks uncertainty intervals.",
+    "The score direction and calibration presentation are confusing. SCP is introduced as a truthfulness or reliability score, hallucination is the positive class, and the text then discusses a lowest-score bin as having predicted probability 0.011 versus positive rate 0.733. The exact transformation from agreement to hallucination probability is not defined.",
+    "The comparison set is incomplete for the claimed research question. Closely related repeated-sampling baselines such as semantic entropy, majority vote or answer dispersion, and a direct SelfCheckGPT-style score are discussed but omitted from the main slice-wise comparison, despite appearing in the supplied evidence packet.",
+    "The evidence packet and manuscript appear inconsistent. The packet reports pooled SCP-Embedding AUROC 0.576 with F1 0.056 and pooled SCP-NLI AUROC 0.571 with F1 0.537, while the manuscript emphasizes slice-specific NLI F1 values around 0.9 and reports a weighted mean NLI AUROC of 0.572. The relationship among runs, score definitions, thresholds, and tables is not reconciled.",
+    "The two evaluated models are very small and comparatively weak, so results may reflect model-specific degeneration or repetitive behavior rather than a general relationship between consistency and factuality. There is no modern, stronger instruction-tuned model or external dataset.",
+    "There is no sensitivity analysis for the core sampling budget K=5, random sampling seeds, decoding controls, extraction variability, comparator choice, or score aggregation. Consequently, neither stability nor the cost-quality tradeoff is established.",
+    "The novelty is limited relative to SelfCheckGPT, semantic entropy, and other sampling-based uncertainty work. An auditable implementation can be valuable, but the current manuscript does not provide enough released protocol detail or strong empirical insight to make that procedural contribution substantial."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly narrows the claim to a workflow audit, which is appropriate given the results. However, it repeats the scope and missing-decoding caveats several times and does not state a precise research question or falsifiable hypothesis. Define exactly what constitutes feasibility: successful execution, discrimination above chance, reproducibility by an independent group, or useful selective risk. The claim that repeated compatible statements may be more reliable should immediately acknowledge TruthfulQA's central counterexample—stable reproduction of common misconceptions. The description of 180 manually reviewed grouped rows also needs to state how those rows were selected; otherwise readers may incorrectly assume a random audit sample.",
+    "related_work": "The positioning relative to SelfCheckGPT and semantic entropy is directionally correct but too general to establish the incremental contribution. Add a structured comparison covering analysis unit, number of samples, use of claim extraction, semantic comparator, aggregation, supervision, and evaluation datasets. The text mentions semantic isotropy and CSS without corresponding citations or operational definitions. It also characterizes the study as reproducible even though central models, prompts, thresholds, and annotation rules are absent. Most importantly, methods named as closely related should appear as empirical baselines or their omission should be justified on technical grounds rather than deferred generically.",
+    "preliminaries": "There is no separate preliminaries section, so this feedback applies to the setup in method. Define the target variable unambiguously: whether a grouped row is positive when any claim is false, a majority of claims are false, a dominant answer is false, or another criterion. Define score orientation for every method and distinguish raw agreement, truthfulness score, hallucination score, and calibrated probability. Clarify whether the same 150 question IDs are used in all four slices and whether labels are independently assigned per generated group. State the sampling procedure for both the 150-question subset and the 180 labeled rows, including any exclusions.",
+    "proof": "The paper contains no formal proof, and none is required for an empirical pilot. However, the intuitive claim that averaging all cross-response claim-pair compatibilities measures corroboration is not established. A simple counterexample is two truthful multi-claim answers containing the same facts in different decompositions: most cross-product pairs are unrelated and depress the score. Replace an implied theoretical justification with explicit design rationale and empirical ablations comparing all-pairs averaging against maximum support, bipartite matching, and semantic-cluster aggregation.",
+    "formalization": "The formalization is incomplete and contains edge-case ambiguities. The support denominator counts all candidate claims even though pairs with missing normalization are said not to enter the numerator; this systematically lowers scores unless the denominator is also restricted to valid comparisons. SCP(q) is undefined when the full claim pool is empty, even though only response-level empty sets receive a stated convention. Exact overlap maps every nonidentical pair to maximal contradiction after normalization, conflating unrelated claims with contradictions. It is also unclear how bidirectional NLI scores are computed when the comparator is directional and how embedding similarities are bounded to the stated range. Specify these cases, the exact aggregation code, and the mapping from reliability to hallucination score.",
+    "sharpness": "The manuscript is commendably restrained, but its remaining contribution is not yet sharp enough for a top-tier venue: demonstrating that a pipeline ran is weaker than demonstrating that it is reproducible, statistically stable, or substantively informative. Center the paper on one auditable scientific question, such as how claim matching and sample budget affect the reliability of self-consistency signals. The limitations should quantify rather than merely list weaknesses: show labeled prevalence and class counts, sensitivity to selection and K, paired uncertainty for method differences, and risk-coverage confidence bands. Reconcile all reported runs and remove any result whose provenance or score definition cannot be traced to a single manifest.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Fully specify and release the generation, claim extraction, compatibility, aggregation, labeling, exclusion, and fusion protocols, including exact model identifiers, prompts, versions, thresholds, seeds, and decoding settings.",
+    "Document the 150-question and 180-row selection processes and provide a defensible sampling design or selection-bias analysis.",
+    "Provide a complete annotation protocol with label semantics, annotator counts and qualifications, blinding, inter-annotator agreement, adjudication, and handling of mixed or unverifiable claims.",
+    "Correct and validate the mathematical definition of claim support, including missing comparisons, empty claim pools, unrelated versus contradictory claims, and score orientation.",
+    "Evaluate alternative claim aggregation rules to determine whether all-pairs averaging is measuring corroboration rather than verbosity or claim count.",
+    "Add paired, question-cluster bootstrap comparisons between methods and uncertainty intervals for risk-coverage quantities.",
+    "Use nested cross-validation, held-out validation, or a prespecified threshold for thresholded metrics; otherwise remove these metrics from comparative claims and retain them only as explicitly descriptive resubstitution values.",
+    "Add strong, directly related repeated-sampling baselines, including semantic entropy or clustering, majority-vote or dispersion measures, and a faithful SelfCheckGPT-style implementation.",
+    "Run sensitivity analyses over sample count K, random sampling replicates or seeds, and decoding controls.",
+    "Expand evaluation to at least one substantially stronger contemporary instruction-tuned model and preferably an additional factuality dataset, or narrow the contribution explicitly to behavior of small models.",
+    "Reconcile the manuscript with the supplied evidence packet and provide one canonical results table whose values, run identifiers, labels, score directions, and thresholds are traceable.",
+    "Report class counts, trivial baseline performance, confusion matrices or specificity, and calibration metrics with a clearly defined probability transformation."
+  ],
+  "change_requests": [
+    {
+      "request": "Add a complete, executable protocol specification for generation, extraction, matching, score aggregation, exclusions, self-confidence, and fusion.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The detector cannot be independently reproduced or scientifically evaluated while its main learned components, prompts, thresholds, and transformations remain unspecified.",
+      "text_only": true
+    },
+    {
+      "request": "Document question selection and annotation in full, including label definition, sampling frame, annotator process, blinding, agreement, and adjudication.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Unknown selection and labeling procedures threaten the validity of every supervised metric.",
+      "text_only": true
+    },
+    {
+      "request": "Compare all-pairs averaging with maximum cross-sample support, bipartite matching, and semantic-cluster aggregation, stratifying results by claim count.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current formula may primarily measure claim-set size and segmentation mismatch rather than factual corroboration.",
+      "text_only": false
+    },
+    {
+      "request": "Add paired question-cluster bootstrap estimates for AUROC and PR-AUC differences between SCP, fusion, and each baseline.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Overlapping marginal confidence intervals do not quantify whether observed method differences are stable or meaningful.",
+      "text_only": false
+    },
+    {
+      "request": "Replace resubstitution threshold evaluation with nested cross-validation or a held-out threshold-selection protocol and report uncertainty across splits.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Selecting and evaluating thresholds on the same small samples produces optimistic and unstable F1, precision, and recall estimates.",
+      "text_only": false
+    },
+    {
+      "request": "Add faithful implementations of semantic entropy, direct SelfCheckGPT-style scoring, majority-vote or dispersion scoring, and an always-positive reference.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "These are the closest alternatives and are necessary to determine whether claim-level SCP adds value beyond established repeated-sampling statistics and class prevalence.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate stability across K, at least several independent sampling replicates, and decoding controls such as top-p and maximum generation length.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A consistency detector based on only five stochastic samples cannot be assessed without quantifying sampling variance and the cost-performance curve.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one stronger contemporary instruction-tuned model and, if the intended claim extends beyond TruthfulQA, one additional factual QA or long-form factuality dataset.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Two very small models are insufficient to distinguish a general self-consistency phenomenon from model-specific repetition or degeneration.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile all manuscript numbers with the evidence packet and identify the canonical run, score columns, label prevalence, thresholds, and aggregation used for every reported result.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The pooled and slice-level F1 and AUROC values currently appear inconsistent, preventing reliable interpretation or audit.",
+      "text_only": false
+    },
+    {
+      "request": "Define score direction and distinguish raw agreement, truthfulness score, hallucination score, and calibrated probability throughout; correct the reliability-diagram description accordingly.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current terminology makes it impossible to determine whether low or high scores represent hallucination and whether calibration is being assessed on an actual probability.",
+      "text_only": true
+    },
+    {
+      "request": "Add risk-coverage curves with cluster-bootstrap confidence bands, raw counts at key coverage levels, and separate curves by model-temperature slice.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Claims of zero risk at very low coverage can be driven by only a few examples, and pooled scores may not be comparable across heterogeneous slices.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, and contribution statements to define the work strictly as a reproducibility-oriented pilot unless the expanded experiments demonstrate stable effectiveness.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current title invokes truthfulness detection, while the evidence primarily demonstrates pipeline execution and auditability rather than reliable detection.",
+      "text_only": true
+    },
+    {
+      "request": "Add a structured comparison table positioning SCP against SelfCheckGPT, semantic entropy, and claim-level factuality methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty is procedural and must be delineated precisely from closely related sampling and claim-decomposition approaches.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is transparent and potentially useful as the beginning of an audit study, but it does not meet a top-tier conference standard in its current form. The method is under-specified, the annotation and selection processes are unknown, the central aggregation rule is questionable, the labeled slices are very small, thresholds are evaluated by resubstitution, essential baselines and stability analyses are missing, and the available results do not demonstrate reliable superiority or even consistently above-chance discrimination. Addressing these issues requires substantial new experiments and analysis rather than editorial revision.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A revision-capable venue could eventually support this work because the auditability focus, negative results, and claim-level artifacts are worthwhile. However, the necessary repair includes a fully documented annotation and implementation protocol, redesigned or validated aggregation, additional baselines, nested threshold validation, sampling-sensitivity experiments, stronger models, and reconciliation of reported runs. These changes would materially alter the empirical record and require a fresh review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central results are not reproducible or reliably interpretable because key method and annotation details are missing, selection bias is unresolved, and the small resubstitution-based evaluation lacks essential baselines and stability validation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

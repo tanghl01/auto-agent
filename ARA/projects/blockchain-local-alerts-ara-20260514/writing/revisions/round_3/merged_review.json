@@ -1,0 +1,251 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript carefully distinguishes raw alerts, deterministic exclusions, retained alerts, and manually or replay-validated findings; it generally avoids equating retained alerts with true vulnerabilities or excluded alerts with false positives.",
+    "The provenance discrepancy between the 691-alert JSON inventory and the 651-alert summary is disclosed rather than silently reconciled, which is good reproducibility practice.",
+    "The full per-alert rule-match vector and primary-rule precedence concept are sensible ledger abstractions for diagnosing overlap.",
+    "The paper explicitly acknowledges its in-sample scope, missing baselines, sparse anchor matching, and absence of external validation.",
+    "The proposed shift from raw scanner events to review-oriented units addresses a real problem in empirical smart-contract security research."
+  ],
+  "weaknesses": [
+    "The central quantitative result, a 68.9% contraction, measures only how many alerts the authors' own corpus-derived rules remove from the same corpus. Without labels, held-out data, or a utility outcome, contraction alone provides no evidence that evidence quality or triage effectiveness improves.",
+    "Several predicates are not sufficiently operational to be reproducible. Terms such as 'recognized guard,' 'confined to the guard-protected entry pattern,' 'same normalized semantic call site,' 'resolved implementation anchor,' 'visible in the local context,' 'disconnected from protocol control flow,' and 'dominant category' require undocumented semantic judgments.",
+    "The evidence packet reveals a major validity problem that is understated in the manuscript: 409 alerts match multiple rules, R003 matches 78 alerts against 39 taxonomy candidates, and R004 matches 292 alerts despite a taxonomy candidate count of zero. This suggests substantial predicate overmatching or schema/taxonomy drift.",
+    "R004 alone receives 245 primary exclusions, accounting for 51.5% of all removals. Consequently, the headline result is largely a result about one potentially defective rule rather than robust support for a nine-rule methodology.",
+    "There are no meaningful baselines, including exact duplicate suppression, syntactic declaration filtering, analyzer-native severity or confidence thresholds, random removal at the same budget, or existing warning-ranking methods.",
+    "The external validation evidence is too sparse and ambiguous to support efficacy: only 2 of 21 claim-summary anchors and 6 of 72 manual-report anchors match confidently, while ambiguous claim mappings outnumber confidently retained claim matches.",
+    "The corpus is inadequately characterized. The manuscript omits protocol counts, analyzer identities and versions, configurations, Solidity versions, project selection criteria, alert-level missingness, and per-project or per-analyzer distributions.",
+    "The unresolved 40-alert discrepancy affects the primary denominator. Merely reporting it does not establish that the analyzed inventory is complete, unbiased, or the intended corpus version.",
+    "No per-rule contingency table, unique and overlapping match matrix, category-specific retention rates, project-level distribution, or sensitivity analysis is provided in the text, despite these being necessary to interpret rule concentration and failure modes.",
+    "The manuscript repeatedly says the predicates are executable and scripted, but the submitted material does not provide executable definitions, source code, normalized data, hashes, or enough pseudocode to independently reproduce the 476-alert result.",
+    "The related-work discussion is broad but does not substantively compare the approach with established static-analysis warning triage, alert deduplication, bug-report ranking, or alarm classification literature outside smart contracts.",
+    "Some reporting units are described inconsistently: the abstract and tables refer to file-function groups, whereas the introduction and formal key include project, file, function, and category. The meaning of the 26 'category groups' is also not intuitive because the key includes project and anchor."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is clear, and the contribution list is unusually candid about scope. However, the introduction still implies that contraction yields more stable or defensible evidence without measuring stability, accuracy, review cost, or expert utility. Reframe the current contribution as specification and descriptive corpus analysis unless validation is added. Define the corpus, scanner population, and unit of analysis earlier. Correct the inconsistent description of the 205 groups: the stated key is project-file-function-category, not merely file-function or file-function-category in an interchangeable sense.",
+    "method": "",
+    "related_work": "The section mainly catalogs smart-contract analyzers and benchmarks. It needs a focused comparison with warning triage, alarm ranking, duplicate-warning suppression, false-positive prediction, static-analysis result interchange, and human-in-the-loop review literature. A comparison table should distinguish the proposed method by inputs, rule provenance, semantic depth, supervision, deduplication behavior, validation target, and reproducibility. Claims that the field lacks an explicit auditable corpus-level layer require stronger support."
+  },
+  "required_changes": [
+    "Resolve or precisely localize the 691-versus-651 discrepancy by identifying the 40 differing records, their projects, analyzers, categories, and effect on all reported results.",
+    "Provide executable rule definitions and complete normalization specifications, including handling of missing context, semantic-site equivalence, guard recognition, category subsumption, and precedence.",
+    "Audit the severe candidate-count discrepancies and overmatching, especially R004's 292 matches against zero taxonomy candidates and R003's 78 matches against 39 candidates.",
+    "Add rule-level ablations and overlap analyses reporting total, unique, precedence-assigned, and category/project-specific exclusions.",
+    "Evaluate on held-out protocols or an independent corpus, with rule development and evaluation separated at the protocol level.",
+    "Obtain blinded expert labels on a statistically justified sample of retained and removed alerts and report precision, retention of actionable findings, inter-rater agreement, uncertainty intervals, and category-stratified results.",
+    "Compare against exact deduplication, analyzer-native filters, simple declaration/interface filtering, random or frequency-matched contraction, and at least one relevant warning-ranking or triage baseline.",
+    "Define and measure a utility outcome beyond contraction, such as review time, actionable-alert yield, recall of validated findings, or queue reduction at fixed recall.",
+    "Characterize and release, where legally possible, the corpus, scripts, configurations, normalized schema, rule ledger, and artifact hashes needed to reproduce every count.",
+    "Align all descriptions of the grouping keys and avoid presenting group counts divided by 691 as rates unless those ratios have a clear statistical interpretation."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion so that the current result is described as corpus-specific rule-induced contraction, not demonstrated improvement in evidence quality, reproducibility, or triage utility.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The only established outcome is deterministic removal under locally derived rules; no independent quality or utility target is measured.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the prose-only rule table with executable pseudocode or declarative predicates over a fully enumerated schema, including explicit behavior for missing and ambiguous fields.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current semantic terms permit subjective implementations and do not support the reproducibility claim.",
+      "text_only": false
+    },
+    {
+      "request": "Trace and reconcile the 40 records responsible for the 691-versus-651 mismatch and recompute results under both inventories.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "An unresolved corpus-version discrepancy can bias rule frequencies and the headline contraction denominator.",
+      "text_only": false
+    },
+    {
+      "request": "Investigate taxonomy-versus-predicate disagreement, particularly R004 and R003, through alert-level error analysis and revised predicates or corrected taxonomy mappings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The supplied evidence indicates material overmatching, undermining the validity of most exclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Add a held-out protocol-level evaluation or an independent cross-corpus evaluation in which no evaluation artifact contributes to rule construction.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Applying corpus-derived rules to the same alerts only establishes in-sample contraction and cannot assess stability or generalization.",
+      "text_only": false
+    },
+    {
+      "request": "Collect blinded labels from multiple qualified reviewers for stratified samples of retained and removed alerts, and report inter-rater agreement, confidence intervals, and error categories.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Ground-truth or relevance labels are necessary to determine whether removal preserves actionable findings and whether the rules are safe enough for curation.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the method with exact deduplication, analyzer confidence or severity filtering, interface/declaration-only filtering, random budget-matched filtering, and a warning-ranking baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Without baselines, it is impossible to determine whether nine custom predicates offer value beyond simple preprocessing.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-rule total matches, unique matches, precedence-assigned exclusions, pairwise overlaps, cumulative ablations, and distributions by project, analyzer, and alert category.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The headline count hides strong concentration and extensive overlap that are central to interpreting the mechanism.",
+      "text_only": false
+    },
+    {
+      "request": "Replace the current layer-contraction figure or supplement it with a readable rule-overlap and ablation figure using consistent, colorblind-safe encoding and exact counts.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The main scientific uncertainty concerns rule concentration and overlap, not merely the raw-to-retained funnel.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work to cover general static-analysis warning triage, duplicate suppression, alarm classification, ranking, and human review studies, with an explicit comparison to the proposed approach.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty claim cannot be assessed from a literature review focused primarily on smart-contract vulnerability detectors.",
+      "text_only": true
+    },
+    {
+      "request": "Correct terminology and denominators for the 205 and 26 grouping results and remove rates such as 205 divided by 691 unless a meaningful interpretation is defined.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The current labels obscure the actual composite keys and may encourage invalid comparisons between alert counts and group counts.",
+      "text_only": true
+    },
+    {
+      "request": "Add an artifact and reproducibility statement listing corpus availability, licenses, analyzer versions, configurations, schema, scripts, random seeds if any, and hashes for all input and output files.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Claimed reproducibility requires more than deterministic formulas when the data, annotations, and implementation details determine the outcome.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The manuscript identifies a legitimate measurement problem and is commendably cautious, but its only central result is an in-sample contraction produced by rules derived from the same corpus. The absence of labels, held-out evaluation, baselines, and a measured utility outcome prevents conclusions about evidence quality. More seriously, the supplied evidence shows extensive overlap and major predicate-to-taxonomy discrepancies, including a dominant rule that appears to overmatch. These are central validity defects rather than presentation issues.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A potentially useful evidence-curation study could emerge after a new evaluation cycle with executable predicates, corpus reconciliation, alert-level validation, held-out protocols, baselines, and expert adjudication. Those additions would fundamentally alter the evidentiary basis and may require redesigning the dominant rules, so ordinary revision is insufficient.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The headline contraction is unvalidated and dominated by predicates showing substantial overmatching, with no held-out evaluation, reliable labels, or baselines."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The manuscript identifies a legitimate measurement problem and is commendably cautious, but its only central result is an in-sample contraction produced by rules derived from the same corpus. The absence of labels, held-out evaluation, baselines, and a measured utility outcome prevents conclusions about evidence quality. More seriously, the supplied evidence shows extensive overlap and major predicate-to-taxonomy discrepancies, including a dominant rule that appears to overmatch. These are central validity defects rather than presentation issues.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A potentially useful evidence-curation study could emerge after a new evaluation cycle with executable predicates, corpus reconciliation, alert-level validation, held-out protocols, baselines, and expert adjudication. Those additions would fundamentally alter the evidentiary basis and may require redesigning the dominant rules, so ordinary revision is insufficient.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

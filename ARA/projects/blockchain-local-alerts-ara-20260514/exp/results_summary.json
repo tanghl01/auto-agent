@@ -1,0 +1,512 @@
+{
+  "tasks": {
+    "task_01": {
+      "task": "Corpus Inventory and Schema Normalization",
+      "status": "success",
+      "run_started_at": "2026-05-15T01:03:34.475076+00:00",
+      "task_dir": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_01",
+      "derived_projects_root": "/home/biostar/work/projects",
+      "expected_relative_inputs": [
+        "../blockchain-security/data/processed/scanner_findings_latest.json",
+        "../blockchain-security/findings/summary.md",
+        "../blockchain-security/reports/01_lido_audit.md",
+        "../blockchain-security/reports/02_aave_audit.md"
+      ],
+      "outputs": {
+        "normalized_findings": "normalized_findings.json",
+        "corpus_inventory": "corpus_inventory.json",
+        "normalization_log": "normalization_log.json"
+      },
+      "repo_root": "/home/biostar/work/projects/blockchain-security",
+      "inputs_resolved": [
+        "/home/biostar/work/projects/blockchain-security/data/processed/scanner_findings_latest.json",
+        "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md"
+      ],
+      "metrics": {
+        "findings_rows": 691,
+        "unique_non_null_alert_ids": 691,
+        "alert_id_coverage_rate": 1.0,
+        "duplicate_alert_id_count": 0,
+        "protocol_count": 6,
+        "analyzer_count": 4,
+        "summary_reported_scanner_findings": 651,
+        "summary_json_delta": 40
+      },
+      "artifacts": {
+        "normalized_findings": "normalized_findings.json",
+        "corpus_inventory": "corpus_inventory.json",
+        "normalization_log": "normalization_log.json",
+        "research_seed": "research_seed.json"
+      },
+      "success_criteria": {
+        "all_required_files_readable": true,
+        "alert_id_coverage_at_least_95_percent": true,
+        "protocol_and_analyzer_coverage_reported": true,
+        "missing_data_statistics_reported": true
+      },
+      "research_seed": {
+        "title": "Scanner findings count mismatch between raw JSON and summary report",
+        "summary": "The raw scanner JSON contains 691 findings, while the summary markdown reports 651. This suggests stale triage totals, an undocumented filtering step, or a broken corpus join.",
+        "seed_type": "corpus_contradiction",
+        "trigger": {
+          "json_findings_count": 691,
+          "summary_reported_count": 651,
+          "delta": 40
+        },
+        "follow_up_questions": [
+          "Was an undocumented deduplication or filtering pass applied after exporting scanner_findings_latest.json?",
+          "Which 40 findings are present in the JSON but absent from the published summary totals?",
+          "Does the mismatch concentrate in a specific protocol or analyzer, which could bias downstream risk comparisons?"
+        ],
+        "tags": [
+          "blockchain-security",
+          "data-quality",
+          "scanner-findings",
+          "corpus-normalization"
+        ],
+        "confidence": 0.99,
+        "evidence_paths": [
+          "normalized_findings.json",
+          "corpus_inventory.json",
+          "/home/biostar/work/projects/blockchain-security/data/processed/scanner_findings_latest.json",
+          "/home/biostar/work/projects/blockchain-security/findings/summary.md"
+        ]
+      }
+    },
+    "task_02": {
+      "status": "ok",
+      "base_dir": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_02",
+      "outputs": {
+        "research_seeds": "research_seeds.json",
+        "rule_taxonomy": "rule_taxonomy.json",
+        "audit_rationale_spans": "audit_rationale_spans.json",
+        "rule_candidate_examples": "rule_candidate_examples.json"
+      },
+      "input_resolution": {
+        "normalized_findings": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_01/normalized_findings.json",
+        "summary": "/home/biostar/work/projects/blockchain-security/findings/summary.md",
+        "lido_report": "/home/biostar/work/projects/blockchain-security/reports/01_lido_audit.md",
+        "aave_report": "/home/biostar/work/projects/blockchain-security/reports/02_aave_audit.md"
+      },
+      "metrics": {
+        "normalized_findings_count": 691,
+        "available_finding_keys": [
+          "alert_id",
+          "analyzer",
+          "category",
+          "file",
+          "function",
+          "line_end",
+          "line_start",
+          "protocol",
+          "severity",
+          "title"
+        ],
+        "finding_analyzer_counts": {
+          "access_control": 41,
+          "arithmetic": 256,
+          "reentrancy": 381,
+          "oracle_dependency": 13
+        },
+        "rationale_span_count": 65,
+        "rule_family_span_counts": {
+          "implementation_has_onlyPool_or_equivalent": 10,
+          "explicit_zero_guard_before_division": 5,
+          "duplicate_callback_or_cross_function_expansion": 7,
+          "pure_or_view_reentrancy_non_stateful": 13,
+          "trusted_architecture_assumption": 9,
+          "public_erc20_entrypoint": 12,
+          "interface_or_declaration_only_source": 7,
+          "constant_denominator": 1,
+          "fee_basis_point_denominator_pattern": 1
+        },
+        "rule_family_count": 9,
+        "families_with_evidence": 9,
+        "families_with_candidate_examples": 8,
+        "rule_candidate_match_counts": {
+          "R001_public_erc20_entrypoint": 6,
+          "R002_onlypool_or_equivalent_modifier": 3,
+          "R003_duplicate_callback_cross_function_expansion": 39,
+          "R004_interface_or_declaration_only_source": 0,
+          "R005_pure_or_view_non_stateful": 38,
+          "R006_constant_denominator": 22,
+          "R007_explicit_zero_guard_before_division": 22,
+          "R008_fee_basis_point_denominator_pattern": 33,
+          "R009_trusted_architecture_assumption": 9
+        }
+      },
+      "errors": [],
+      "research_seeds": [
+        {
+          "title": "Taxonomy families with report evidence but zero normalized alert matches",
+          "summary": "Several rule families are supported by local report text but do not match the current normalized findings schema, suggesting either upstream normalization drift or missing scanner inventories for those families.",
+          "seed_type": "schema_gap",
+          "trigger": {
+            "families": [
+              "interface_or_declaration_only_source"
+            ]
+          },
+          "follow_up_questions": [
+            "Are additional protocol findings missing from normalized_findings.json?",
+            "Did upstream normalization collapse interface-only or trust-boundary alerts into other categories?",
+            "Would matching on raw scanner output recover these families more faithfully?"
+          ],
+          "tags": [
+            "taxonomy",
+            "false-positive-boundaries",
+            "schema-drift",
+            "blockchain-security"
+          ],
+          "confidence": "medium",
+          "evidence_paths": [
+            "rule_taxonomy.json",
+            "audit_rationale_spans.json",
+            "../task_01/normalized_findings.json"
+          ]
+        }
+      ]
+    },
+    "task_03": {
+      "analyzer_count": 4,
+      "baseline_total_alerts": 691,
+      "category_count": 5,
+      "grouping_reference_available": {
+        "grouping_baselines_csv": true,
+        "pair_metrics_csv": true,
+        "summary_md": false
+      },
+      "inputs": {
+        "grouping_baselines_csv": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv",
+        "normalized_findings": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_03/../task_01/normalized_findings.json",
+        "pair_metrics_csv": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_pair_metrics.csv",
+        "summary_md": null
+      },
+      "normalized_findings_count": 691,
+      "output_dir": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_03",
+      "output_files": {
+        "baseline_metrics_json": "baseline_metrics.json",
+        "baseline_tables_csv": "baseline_tables.csv",
+        "control_reductions_json": "control_reductions.json",
+        "research_seed_json": null,
+        "results_json": "results.json"
+      },
+      "overall_control_reductions": {
+        "category_only": {
+          "alerts_removed": 665,
+          "grouped_alert_count": 26,
+          "raw_alert_count": 691,
+          "reduction_rate": 0.962373
+        },
+        "detector_label": {
+          "alerts_removed": 665,
+          "grouped_alert_count": 26,
+          "raw_alert_count": 691,
+          "reduction_rate": 0.962373
+        },
+        "file_function": {
+          "alerts_removed": 486,
+          "grouped_alert_count": 205,
+          "raw_alert_count": 691,
+          "reduction_rate": 0.703329
+        },
+        "file_line": {
+          "alerts_removed": 352,
+          "grouped_alert_count": 339,
+          "raw_alert_count": 691,
+          "reduction_rate": 0.509407
+        },
+        "scanner_native": {
+          "alerts_removed": 89,
+          "grouped_alert_count": 602,
+          "raw_alert_count": 691,
+          "reduction_rate": 0.128799
+        }
+      },
+      "protocol_count": 6,
+      "script_path": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_03/run.py",
+      "severity_count": 4,
+      "status": "ok"
+    },
+    "task_04": {
+      "distributions": {
+        "analyzer_before": {
+          "access_control": 41,
+          "arithmetic": 256,
+          "oracle_dependency": 13,
+          "reentrancy": 381
+        },
+        "analyzer_removed": {
+          "access_control": 17,
+          "arithmetic": 136,
+          "reentrancy": 323
+        },
+        "analyzer_retained": {
+          "access_control": 24,
+          "arithmetic": 120,
+          "oracle_dependency": 13,
+          "reentrancy": 58
+        },
+        "protocol_before": {
+          "aave": 96,
+          "compound": 134,
+          "curve": 172,
+          "lido": 68,
+          "morphooracleattack_t": 40,
+          "uniswap": 181
+        },
+        "protocol_removed": {
+          "aave": 71,
+          "compound": 92,
+          "curve": 120,
+          "lido": 53,
+          "morphooracleattack_t": 30,
+          "uniswap": 110
+        },
+        "protocol_retained": {
+          "aave": 25,
+          "compound": 42,
+          "curve": 52,
+          "lido": 15,
+          "morphooracleattack_t": 10,
+          "uniswap": 71
+        }
+      },
+      "input_paths": {
+        "normalized_findings": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_01/normalized_findings.json",
+        "rule_taxonomy": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_02/rule_taxonomy.json"
+      },
+      "metrics": {
+        "input_total": 691,
+        "multi_rule_overlap_alerts": 409,
+        "reconciled": true,
+        "reconciled_total": 691,
+        "removed_total": 476,
+        "retained_total": 215,
+        "rules_total": 9,
+        "rules_with_matches": 9,
+        "rules_with_removals": 7
+      },
+      "output_paths": {
+        "boundary_ledger": "boundary_ledger.jsonl",
+        "filtered_findings": "filtered_findings.json",
+        "rule_match_summary": "rule_match_summary.json"
+      },
+      "research_seeds": [
+        {
+          "confidence": "high",
+          "evidence_paths": [
+            "rule_match_summary.json",
+            "boundary_ledger.jsonl"
+          ],
+          "follow_up_questions": [
+            "Which signal families drive the largest overmatch deltas: title substrings, function substrings, or broad analyzer/category gates?",
+            "Would adding protocol, file-basename, or line-range constraints recover the intended candidate sets without reducing true positive suppression?",
+            "Are some taxonomy families encoding rationale evidence rather than discriminative predicates?"
+          ],
+          "seed_type": "broken_assumption",
+          "summary": "Several executable boundary predicates matched far more alerts than the taxonomy expected, suggesting the natural-language signals are too broad for deterministic filtering without extra structural constraints.",
+          "tags": [
+            "blockchain-security",
+            "deterministic-filtering",
+            "taxonomy-validation",
+            "false-positive-suppression"
+          ],
+          "title": "Rule predicates materially overmatch taxonomy candidate counts",
+          "trigger": {
+            "multi_rule_overlap_alerts": 409,
+            "rules": [
+              {
+                "candidate_match_count_from_taxonomy": 39,
+                "candidate_overmatch_count": 39,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 78,
+                "overlap_with_prior_rules": 0,
+                "retained_match_count_after_precedence": 78,
+                "rule_id": "R003_duplicate_callback_cross_function_expansion"
+              },
+              {
+                "candidate_match_count_from_taxonomy": 0,
+                "candidate_overmatch_count": 292,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 292,
+                "overlap_with_prior_rules": 47,
+                "retained_match_count_after_precedence": 245,
+                "rule_id": "R004_interface_or_declaration_only_source"
+              },
+              {
+                "candidate_match_count_from_taxonomy": 22,
+                "candidate_overmatch_count": 95,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 117,
+                "overlap_with_prior_rules": 0,
+                "retained_match_count_after_precedence": 117,
+                "rule_id": "R006_constant_denominator"
+              },
+              {
+                "candidate_match_count_from_taxonomy": 22,
+                "candidate_overmatch_count": 95,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 117,
+                "overlap_with_prior_rules": 117,
+                "retained_match_count_after_precedence": 0,
+                "rule_id": "R007_explicit_zero_guard_before_division"
+              },
+              {
+                "candidate_match_count_from_taxonomy": 33,
+                "candidate_overmatch_count": 103,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 136,
+                "overlap_with_prior_rules": 117,
+                "retained_match_count_after_precedence": 19,
+                "rule_id": "R008_fee_basis_point_denominator_pattern"
+              },
+              {
+                "candidate_match_count_from_taxonomy": 9,
+                "candidate_overmatch_count": 290,
+                "candidate_unmatched_count": 0,
+                "candidate_unmatched_rate": 0.0,
+                "observed_candidate_match_count": 299,
+                "overlap_with_prior_rules": 292,
+                "retained_match_count_after_precedence": 7,
+                "rule_id": "R009_trusted_architecture_assumption"
+              }
+            ]
+          }
+        }
+      ],
+      "status": "success"
+    },
+    "task_05": {
+      "ablation_headline": {
+        "input_findings": 691,
+        "removed_findings": 476,
+        "retained_findings": 215,
+        "top_rules_by_unique_removal": [
+          {
+            "family": "interface_or_declaration_only_source",
+            "marginal_share_of_all_removed": 0.5147,
+            "rule_id": "R004_interface_or_declaration_only_source",
+            "unique_removed_count": 245
+          },
+          {
+            "family": "constant_denominator",
+            "marginal_share_of_all_removed": 0.2458,
+            "rule_id": "R006_constant_denominator",
+            "unique_removed_count": 117
+          },
+          {
+            "family": "duplicate_callback_or_cross_function_expansion",
+            "marginal_share_of_all_removed": 0.1639,
+            "rule_id": "R003_duplicate_callback_cross_function_expansion",
+            "unique_removed_count": 78
+          },
+          {
+            "family": "fee_basis_point_denominator_pattern",
+            "marginal_share_of_all_removed": 0.0399,
+            "rule_id": "R008_fee_basis_point_denominator_pattern",
+            "unique_removed_count": 19
+          },
+          {
+            "family": "public_erc20_entrypoint",
+            "marginal_share_of_all_removed": 0.0168,
+            "rule_id": "R001_public_erc20_entrypoint",
+            "unique_removed_count": 8
+          }
+        ]
+      },
+      "inputs": {
+        "boundary_ledger": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_04/boundary_ledger.jsonl",
+        "filtered_findings": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_04/filtered_findings.json",
+        "normalized_findings": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_01/normalized_findings.json",
+        "rule_taxonomy": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_02/rule_taxonomy.json"
+      },
+      "outputs": {
+        "ablation_metrics": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/ablation_metrics.json",
+        "anchor_mapping_review": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/anchor_mapping_review.csv",
+        "plausible_retention": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/plausible_retention.json"
+      },
+      "research_seed": {
+        "confidence": "medium",
+        "evidence_paths": [
+          "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/ablation_metrics.json",
+          "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/plausible_retention.json",
+          "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/exp/task_05/anchor_mapping_review.csv"
+        ],
+        "follow_up_questions": [
+          "Would a richer contract/function ontology reduce claim-summary ambiguity without changing rule precision?",
+          "Are the dominant reduction families specific to this scanner mix or stable across analyzers/protocols?",
+          "Does ambiguity cluster in architecture-level findings that are poorly localized to a single file/function alert?"
+        ],
+        "seed_type": "broken_assumption",
+        "summary": "Rule R004_interface_or_declaration_only_source alone accounts for 245 of 476 removed findings (51.5%), but claim-summary retention remains underdetermined because ambiguous mappings (12) outnumber confident retained claim matches (0).",
+        "tags": [
+          "ablation",
+          "triage",
+          "retention",
+          "scanner-noise",
+          "blockchain-security"
+        ],
+        "title": "Boundary reductions are dominated by a few structural scanner-noise families while claim-level retention remains ambiguity-limited",
+        "trigger": "Ablation shows concentration of reduction in one rule family while claim-level retention is bottlenecked by weak scanner-to-report alignment."
+      },
+      "retention_headline": {
+        "anchor_count": 93,
+        "mapping_status_counts": {
+          "ambiguous": 46,
+          "exact": 2,
+          "plausible": 6,
+          "unmatched": 39
+        },
+        "retention_summary": {
+          "claim_summary": {
+            "ambiguous_match_count": 12,
+            "anchor_count": 21,
+            "confident_match_count": 2,
+            "coverage_rate_confident": 0.0952,
+            "matched_count_including_ambiguous": 14,
+            "retained_confident_count": 0,
+            "retained_possible_count_including_ambiguous": 7,
+            "retention_rate_confident": 0.0,
+            "retention_rate_possible_upper_bound": 0.5
+          },
+          "manual_report": {
+            "ambiguous_match_count": 34,
+            "anchor_count": 72,
+            "confident_match_count": 6,
+            "coverage_rate_confident": 0.0833,
+            "matched_count_including_ambiguous": 40,
+            "retained_confident_count": 3,
+            "retained_possible_count_including_ambiguous": 19,
+            "retention_rate_confident": 0.5,
+            "retention_rate_possible_upper_bound": 0.475
+          }
+        }
+      },
+      "status": "ok"
+    },
+    "task_06": {
+      "primary_result": {
+        "boundary_reduction_rate": 0.688857,
+        "boundary_removed_count": 476,
+        "boundary_retained_count": 215,
+        "category_grouped_count": 26,
+        "file_function_grouped_count": 205,
+        "raw_alert_count": 691
+      },
+      "status": "success"
+    }
+  },
+  "seed_bank": {
+    "entries_added": 13,
+    "total_entries": 10,
+    "project_seed_bank_path": "/home/biostar/work/projects/auto-research-agent/projects/blockchain-local-alerts-ara-20260514/idea/seeds/experiment_seed_bank.json",
+    "global_seed_bank_path": "/home/biostar/work/projects/auto-research-agent/research_seed_bank/blockchain-local-alerts-ara-20260514.json"
+  }
+}

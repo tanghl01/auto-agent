@@ -1,0 +1,145 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is clearly written and repeatedly attempts to bound its claims, distinguishing simulation-based hypothesis generation from direct empirical measurement.",
+    "The factorial framing of task type, prompt complexity, and temperature is easy to follow, and the paper offers a reasonably coherent conceptual taxonomy (brittle/constrained/robust) that could be useful as a scaffold for future empirical work."
+  ],
+  "weaknesses": [
+    "The central quantitative results are largely implied by hand-specified response functions rather than discovered from data, so the ANOVA statistics and effect sizes provide limited scientific evidence about real LLM behavior.",
+    "The paper contains important internal inconsistencies in the methodology: the Method section defines one set of degradation functions, while the Experiments section uses materially different equations and calibration assumptions, making it unclear what model actually generated the reported results.",
+    "The empirical grounding is too weak for the claims emphasized in the title, abstract, and main results; the reported 'small pilot subset' and 'two contemporary instruction-tuned models' are not specified with enough detail to assess calibration validity or reproducibility.",
+    "Prompt complexity is operationalized in a narrow and partly confounded way, mixing instruction length, examples, constraints, and chain-of-thought, so conclusions about 'prompt complexity moderation' are not well identified.",
+    "The proposed utility objective U = Q x D is not well justified and leads to awkward interpretations, including reporting 'optimal' settings where the combined score is 0.00 for mathematical reasoning despite calling them optima."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is readable and does a good job motivating the practical question of temperature selection. However, the framing still overreaches relative to the evidence. The title and opening paragraphs suggest a 'systematic analysis' of LLM behavior, but the actual contribution is a stylized simulation study with limited calibration. The introduction should foreground much earlier that the work does not measure model behavior directly and that its main output is a conceptual simulation framework, not validated operational guidance. The listed contributions also overstate the paper's empirical content, especially the claim of providing temperature ranges that may be useful in practice.",
+    "related_work": "The related work section is coherent but somewhat superficial as a scientific positioning section. It cites many strands of decoding and diversity work, but the paper does not clearly separate what is genuinely new from what is a repackaging of intuitive prior beliefs. It would help to contrast this work more explicitly with prior empirical temperature studies and with prior simulation/theoretical modeling papers. More importantly, if the paper relies on prior findings to calibrate the response surfaces, the related work should identify exactly which observations are imported and which are newly hypothesized.",
+    "method": "This is the weakest section. There is a serious inconsistency between the response functions in Method and those in Experiments. Method defines mathematical reasoning as clipped linear decay, creative writing as linear decay with increasing intercept by complexity, and JSON as a threshold-exponential model. Experiments instead uses a logistic for math, a linear-quadratic curve with decreasing baseline by complexity for creative tasks, and multiplicative validity/compliance logistics for structured generation. These are not minor presentational differences; they imply different generative models and opposite complexity effects for creative writing. Until this is resolved, the study is not reproducible. In addition, the complexity variable is too conflated to support strong interpretation, the heteroskedastic noise model is underspecified, and the independence assumptions behind output-level ANOVA are questionable because the data are generated from shared condition-level surfaces rather than independent empirical observations.",
+    "experiments": "The experimental section is organized clearly, but the quantitative claims are not persuasive. The ANOVA on 7,200 synthetic outputs mainly measures variance induced by the chosen simulator, so the very small p-values and large effect sizes are not informative in the way they would be for real data. The 'external sanity check' is too underspecified: the paper does not name the models, prompts, evaluation procedure, sample sizes, or results beyond a qualitative statement that the ordering matched. That is not enough to validate calibration. The utility analysis also needs work: if diversity is near zero for math, then a multiplicative score makes all temperatures effectively useless, which clashes with the presentation of an 'optimal temperature.' Finally, some reported statistics are difficult to interpret given the coarse six-point temperature grid and the fact that correlations are computed over highly structured synthetic data.",
+    "discussion": "The discussion is more careful than the experiments section and commendably acknowledges limitations. Still, it continues to derive qualitative prescriptions from a simulator whose structure already encodes those prescriptions. Statements about task-specific cliffs and temperature selection should be softened further or explicitly tied to the calibration assumptions each time. The brittle/constrained/robust taxonomy is plausible, but the paper has not shown that these are emergent regimes rather than categories built into the simulator. The discussion would benefit from a sharper separation between what was assumed, what was observed in the synthetic outputs, and what remains to be tested empirically.",
+    "conclusion": "The conclusion is appropriately cautious and is among the strongest sections in terms of calibration. It correctly states that the contribution is a transparent, testable framework rather than a validated law of LLM behavior. However, this caution creates a mismatch with the stronger framing elsewhere in the paper, especially the title, abstract, and some result statements. The conclusion should be brought into tighter alignment with the rest of the manuscript by ensuring the whole paper consistently presents the work as a conceptual simulation study with limited external validation."
+  },
+  "required_changes": [
+    "Resolve the methodological inconsistency between the equations and assumptions in Method and those in Experiments, and make the data-generating process fully reproducible.",
+    "Substantially narrow the title, abstract, and claims so they match the actual evidence, which is primarily simulation-based and only weakly empirically grounded.",
+    "Provide a real empirical validation section with named models, prompts, metrics, sample sizes, and quantitative comparisons, or otherwise remove claims that the simulator is calibrated well enough to support practical temperature recommendations.",
+    "Rework the prompt complexity construct or limit conclusions so they do not imply a broad finding about prompt complexity moderation from a conflated ordinal encoding.",
+    "Justify or replace the combined utility metric and clarify how 'optimal temperature' should be interpreted when the objective degenerates for some task families."
+  ],
+  "change_requests": [
+    {
+      "request": "Make the title and abstract explicitly describe the paper as a simulation-based or conceptual study, and remove wording that could be read as a direct systematic analysis of real LLM output behavior.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The current framing overclaims relative to the evidence. The paper mostly studies a hand-built simulator with limited validation, so the scope needs to be made accurate at first contact.",
+      "text_only": true
+    },
+    {
+      "request": "Unify the mathematical, creative, and structured-generation response functions across Method, Experiments, appendix, figures, and tables so the manuscript describes one consistent simulator.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "At present, the paper is internally inconsistent and not reproducible. Different sections define materially different data-generating equations and even opposite complexity trends.",
+      "text_only": true
+    },
+    {
+      "request": "Specify the calibration procedure in detail: which prior findings informed which parameters, what pilot data were used, what models and prompts were included, what objective or fitting criterion was used, and what was tuned manually versus estimated.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The scientific credibility of the simulator depends on calibration, but the current description is too vague to evaluate or reproduce.",
+      "text_only": true
+    },
+    {
+      "request": "Add a quantitative empirical validation using actual LLM outputs from clearly identified models and prompt sets, and compare observed quality-temperature curves against the simulator's predictions.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without real validation, the main findings remain largely consequences of modeling assumptions rather than evidence about LLMs.",
+      "text_only": false
+    },
+    {
+      "request": "Report the full details of the claimed external sanity check, including model names, prompt templates, task instances, evaluation metrics, annotators or automatic scorers, sample sizes, and quantitative error between simulated and observed curves.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current validation description is too qualitative to support the claim that the simulator matches the direction and coarse shape of real behavior.",
+      "text_only": false
+    },
+    {
+      "request": "Revisit the prompt complexity variable by separating instruction length, example count, constraint load, and chain-of-thought into distinct factors or by narrowing the claims to the specific bundled prompt template progression used here.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current ordinal complexity factor conflates multiple mechanisms, so the reported weak moderation effect is hard to interpret scientifically.",
+      "text_only": false
+    },
+    {
+      "request": "Replace or better justify the multiplicative utility metric U = Q x D, and include alternative objective formulations or Pareto-based summaries that do not produce degenerate 'optimal' settings with zero combined utility.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current utility definition is not obviously aligned with practical use and creates confusing interpretations for reasoning tasks.",
+      "text_only": false
+    },
+    {
+      "request": "Reduce emphasis on p-values from the synthetic ANOVA and instead foreground descriptive sensitivity summaries, simulator ablations, and calibration error, since inferential significance on generated samples is of limited meaning here.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present statistical presentation risks overstating certainty because the samples are Monte Carlo draws from a shared synthetic process rather than independent real-world observations.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify whether the open-source pipeline and supplementary robustness analyses actually exist and, if so, summarize the contents needed for reproducibility; otherwise remove references that imply unavailable artifacts.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "experiments",
+        "conclusion"
+      ],
+      "rationale": "The paper refers to supplementary analyses, bootstrap intervals, and an open-source pipeline, but these artifacts are not visible in the submission text and their status is unclear.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The paper's main quantitative conclusions are driven by an internally inconsistent hand-specified simulator with insufficient empirical validation, so the current evidence does not support publishable scientific claims about LLM temperature behavior."
+  }
+}

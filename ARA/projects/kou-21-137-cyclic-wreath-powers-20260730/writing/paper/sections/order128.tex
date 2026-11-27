@@ -1,0 +1,361 @@
+\section{The minimum order and the ten central lifts}
+\label{sec:order128}
+
+For a finite \(2\)-group \(G\), let \(\mathcal T(G)\) denote the conjunction
+\[
+ \exp(G)=8,\qquad
+ \Vp2G\text{ is a subgroup of }G,\qquad
+ \Vp2G\text{ contains a noncommuting pair}.
+\]
+The GAP SmallGroups library provides every isomorphism type at the
+\(2\)-power orders considered below
+\citep{bescheEickObrien2002,gap2022,smallgrp}.
+
+\begin{theorem}[Computer-assisted minimum classification]
+\label{thm:minimum-computational}
+No group of order less than \(128\) satisfies \(\mathcal T\).  At order
+\(128\), precisely
+\[
+ G_i=\SG{128}{i},\qquad 928\leq i\leq937,
+\]
+satisfy \(\mathcal T\).
+\end{theorem}
+
+The exhaustion and catalogue nonisomorphism assertions in this theorem
+are conditional on the declared SmallGrp \(1.5.3\) catalogue and GAP
+\(4.12.1\) identification semantics; \Cref{sec:reproducibility} states
+this trusted computing base explicitly.
+
+\begin{proof}
+The catalogue-assisted verifier traverses every isomorphism type at orders
+\[
+ 1,2,4,8,16,32,64,128.
+\]
+The numbers of catalogue groups are respectively
+\[
+ 1,1,2,5,14,51,267,2328,
+\]
+for a total of \(2669\).  The result by order is shown in
+\Cref{tab:minimum-scan}.  For every complete Cayley table, a table-only
+Python/NumPy route reconstructs the identity, inverses, element orders,
+exponent, square-value set, closure, and noncommutativity, and verifies
+all associativity triples.  It constructs the derived and Frattini
+subgroups only for target hits, where those data enter the reported
+profiles.  A GAP route separately evaluates the semantic group predicates.  The two
+predicate implementations share the SmallGroups catalogue and exporter,
+but not the target-predicate code.  The certificate is emitted only when
+they agree on every per-order count and on the ordered hit list.  The exact
+implementation and integrity data are recorded in
+\Cref{sec:reproducibility}.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete SmallGroups scan for the target property.  Each of the
+last three predicate columns is conditioned on \(\exp(G)=8\).  The
+noncommuting-pair column counts raw square-value sets containing such a
+pair, whether or not they are closed.}
+\label{tab:minimum-scan}
+\small
+\begin{tabular}{rrrrrr}
+\toprule
+\(|G|\)&groups&\(\exp=8\)&closed \(\Vp2G\)&
+\shortstack{contains a\\noncommuting pair}&target\\
+\midrule
+1   &1    &0    &0   &0  &0\\
+2   &1    &0    &0   &0  &0\\
+4   &2    &0    &0   &0  &0\\
+8   &5    &1    &1   &0  &0\\
+16  &14   &5    &5   &0  &0\\
+32  &51   &21   &11  &0  &0\\
+64  &267  &137  &60  &4  &0\\
+128 &2328 &1269 &493 &55 &10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ten hits have a strikingly uniform profile.
+
+\begin{proposition}\label{prop:ten-profile}
+For \(928\leq i\leq937\),
+\[
+ \Vp2{G_i}=G_i'=\Phi(G_i),\qquad
+ |\Vp2{G_i}|=16,\qquad
+ G_i/G_i'\cong C_2^3.
+\]
+Each \(G_i\) has nilpotency class \(4\), generator rank \(3\), centre of
+order \(2\), lower-central-series orders
+\[
+ 128,16,4,2,1,
+\]
+and derived-series orders
+\[
+ 128,16,2,1.
+\]
+The individual invariants are listed in \Cref{tab:ten-groups}.
+\end{proposition}
+
+\begin{table}[htbp]
+\centering
+\caption{The ten groups.  The three middle columns count elements of exact
+order \(2,4,8\), respectively.}
+\label{tab:ten-groups}
+\begin{tabular}{rrrrrl}
+\toprule
+\(i\)&\(\#|x|=2\)&\(\#|x|=4\)&\(\#|x|=8\)&
+\(|\Aut(G_i)|\)&\(G_i'\)\\
+\midrule
+928&43&68&16&512 &\(C_2\times D_8\)\\
+929&27&84&16&256 &\(C_2\times D_8\)\\
+930&27&84&16&512 &\(C_2\times D_8\)\\
+931&35&76&16&512 &\(C_2\times D_8\)\\
+932&35&76&16&256 &\(C_2\times D_8\)\\
+933&19&92&16&512 &\(C_2\times D_8\)\\
+934&35&44&48&1536&\(C_2\times Q_8\)\\
+935&19&60&48&512 &\(C_2\times Q_8\)\\
+936&27&52&48&512 &\(C_2\times Q_8\)\\
+937&11&68&48&1536&\(C_2\times Q_8\)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The endpoints are the two smallest wreath examples:
+\[
+ G_{928}\cong D_8\wr C_2,\qquad
+ G_{937}\cong Q_8\wr C_2.
+\]
+Only these two are ordinary wreath products.  Indeed, an \(A\wr C_2\) of
+order \(128\) has \(|A|=8\), and checking the five groups of order \(8\)
+gives catalogue IDs
+\[
+ 67,\ 628,\ 928,\ 937,\ 1578.
+\]
+
+\subsection{A common central quotient}\label{subsec:common-quotient}
+
+The ten entries admit a common description that does not depend on their
+catalogue labels.  We use
+\([x,y]=x^{-1}y^{-1}xy\), and omitted commutators are trivial.  Define
+\[
+\begin{aligned}
+\mathcal Q=\langle q_1,\ldots,q_6\mid\;&q_i^2=1\ (1\leq i\leq6),\\
+ &[q_2,q_1]=q_4,\quad [q_3,q_1]=q_5,\\
+ &[q_4,q_3]=q_6,\quad [q_5,q_2]=q_6\rangle .
+\end{aligned}
+\]
+The declared verifier's collection and presentation checks give
+\[
+ |\mathcal Q|=64,\quad \exp(\mathcal Q)=4,\quad
+ \class(\mathcal Q)=3,\quad
+ |Z(\mathcal Q)|=2,\quad |\mathcal Q'|=8.
+\]
+These are computer-verified invariants of the exact presented quotient,
+not an unaided hand-collection claim.  For reference,
+\(\mathcal Q\cong\SG{64}{138}\), but the presentation is the definition
+used here.
+
+\begin{theorem}[Computer-assisted common quotient]\label{thm:common-quotient}
+For a group \(G\) of order \(128\),
+\[
+\mathcal T(G)
+\quad\Longleftrightarrow\quad
+ |Z(G)|=2\ \text{ and }\ G/Z(G)\cong\mathcal Q.
+\]
+Among isomorphism types of groups \(G\) of order \(128\), exactly ten have
+\(|Z(G)|=2\) and \(G/Z(G)\cong\mathcal Q\); they are precisely the ten
+groups in \Cref{thm:minimum-computational}.  In every one,
+\[
+ Z(G)\leq G',
+\qquad
+ G/\gamma_3(G)\cong\SG{32}{27}.
+\]
+Thus they are stem central extensions of \(\mathcal Q\) by \(C_2\).
+\end{theorem}
+
+The equivalence, exhaustion, quotient IDs, and per-group structural
+assertions in this theorem are conditional on the same declared GAP
+\(4.12.1\), SmallGrp \(1.5.3\), and identification semantics stated
+after \Cref{thm:minimum-computational}.
+
+\begin{proof}
+The verifier first forms the quotient of the free group on
+\(q_1,\ldots,q_6\) by every displayed power relation, the four displayed
+nontrivial commutator relations, and the remaining trivial commutators.  It
+calls GAP's \texttt{IsomorphismPcGroup} on that finitely presented quotient.
+This interface returns an isomorphism from its source onto an isomorphic pc
+group, not an epimorphism onto an unspecified finite quotient.  The script
+explicitly asserts that the map's source is the displayed quotient and that
+the map is bijective before taking its image.  It then checks directly that
+the exact presented group's order, exponent, class, centre, and
+derived-subgroup order are \(64,4,3,2,8\), respectively.  Only after this
+presentation-level check does it call \texttt{IdGroup}, obtaining
+\([64,138]\).
+
+It then constructs two lists by traversing all
+\(\texttt{NumberSmallGroups}(128)=2328\) catalogue entries.  For the first
+list it computes
+\[
+ \exp(G),\qquad S=\{g^2:g\in G\},\qquad \langle S\rangle
+\]
+and accepts precisely when \(\exp(G)=8\),
+\(|S|=|\langle S\rangle|\), and \(\langle S\rangle\) is nonabelian.  For
+the second list it computes \(Z=Z(G)\) and accepts precisely when
+\(|Z|=2\) and \(\texttt{IdGroup}(G/Z)=[64,138]\).  The program asserts
+that both lists, independently, are exactly
+\([928,\ldots,937]\), and then asserts their equality.  Since the
+SmallGroups traversal contains one representative of every isomorphism
+type of order \(128\), equality of the two complete lists proves both
+directions and exhaustion within the declared catalogue.
+
+Finally, for every accepted entry the verifier checks
+\[
+ Z(G)\leq G',\qquad G/\gamma_3(G)\cong\SG{32}{27},
+\]
+together with all equalities in \Cref{prop:ten-profile}.  Thus the
+additional structural assertions do not follow merely from the coincidence
+of the two ID lists; they are tested on each of the ten groups.
+\end{proof}
+
+\subsection{Two lift patterns}\label{subsec:lift-patterns}
+
+The common quotient can be lifted constructively.  Let
+\(g_1,\ldots,g_7\) be presentation generators and put \(z=g_7\).  The
+relations below are ordinary relators in a free group, written in
+power--commutator order; they are not assumed a priori to be a consistent
+pc presentation.  The verifier forms the finitely presented quotient,
+converts it to a pc group, and then checks its order.  In every
+presentation below we impose \(z^2=1\) and
+\([z,g_i]=1\) for \(1\leq i\leq6\).  For
+\(1\leq i<j\leq6\), every commutator \([g_j,g_i]\) not displayed is
+imposed equal to \(1\).  Quotienting by \(\langle z\rangle\) gives
+\(\mathcal Q\).
+
+For the \(D\)-pattern, with \((a,b,c)\in\F_2^3\), impose
+\begin{align*}
+&g_1^2=g_4^2=g_5^2=g_6^2=z^2=1,\qquad
+  g_2^2=z^a,\quad g_3^2=z^b,\\
+&[g_2,g_1]=g_4,\quad [g_3,g_1]=g_5,\quad [g_6,g_1]=z,\\
+&[g_5,g_2]=g_6z,\quad [g_4,g_3]=g_6,\quad
+  [g_5,g_4]=z,\quad [g_3,g_2]=z^c.
+\end{align*}
+For the \(Q\)-pattern, impose
+\begin{align*}
+&g_1^2=g_6^2=z^2=1,\qquad
+  g_4^2=g_5^2=z,\qquad
+  g_2^2=z^a,\quad g_3^2=z^b,\\
+&[g_2,g_1]=g_4,\quad [g_3,g_1]=g_5,\\
+&[g_4,g_1]=[g_5,g_1]=[g_6,g_1]=z,\\
+&[g_4,g_2]=z,\quad [g_5,g_2]=g_6z,\quad
+  [g_4,g_3]=g_6,\\
+&[g_5,g_3]=z,\quad [g_5,g_4]=z,\quad
+  [g_3,g_2]=z^c.
+\end{align*}
+
+Within either fixed pattern, call two parameter triples
+\emph{equivalent} when their displayed presentations define abstractly
+isomorphic groups; a \emph{parameter orbit} means one equivalence class
+for this full isomorphism relation.  The normalized generator changes
+below certify the positive identifications inside each class.  Distinct
+SmallGroups identifiers of the chosen representatives supply the
+logically separate nonidentification certificate, showing that no
+additional abstract isomorphism merges two listed classes.  Thus
+``orbit'' is not defined merely as an orbit of the restricted generator
+changes.
+
+\begin{theorem}[Computer-assisted central-lift classification]
+\label{thm:lift-classification}
+All eight parameter triples give groups of order \(128\) satisfying
+\(\mathcal T\) in each pattern.  In lexicographic order
+\[
+ 000,001,010,011,100,101,110,111,
+\]
+their SmallGroups IDs are
+\[
+\begin{array}{c|cccccccc}
+D&928&931&929&932&929&932&930&933\\
+Q&934&936&935&936&935&936&935&937.
+\end{array}
+\]
+The \(D\)-pattern has six parameter orbits and the \(Q\)-pattern has four;
+together they exhaust the ten groups in
+\Cref{thm:minimum-computational}.
+\end{theorem}
+
+The order checks, catalogue identifications, orbit exhaustion, and
+nonisomorphism assertions in this theorem are conditional on the same
+declared GAP \(4.12.1\), SmallGrp \(1.5.3\), and identification
+semantics stated after \Cref{thm:minimum-computational}.
+
+\begin{proof}
+For each of the sixteen ordinary finite presentations, GAP's
+\texttt{IsomorphismPcGroup} constructs a mapping from the presented
+group to a pc group; the verifier checks \texttt{Source} and
+\texttt{IsBijective} and then checks that the image has order \(128\).
+It then computes its centre, checks that the quotient by the centre has ID
+\([64,138]\), evaluates \(\mathcal T\) directly, and records the group's
+SmallGroups ID.  These operations produce the two displayed rows.  Their sets are
+\([928,\ldots,933]\) and \([934,\ldots,937]\); together with
+\Cref{thm:common-quotient}, this proves that the two presentation families
+exhaust all ten central covers satisfying \(\mathcal T\).
+
+A separate relation-level computation supplies explicit isomorphisms
+within the repeated-parameter classes.  Starting from each parameter
+triple, it enumerates all six ordered bases of \(\F_2^2\), every
+order-two lift of \(g_1G'\), and all corrections of the candidate
+\(g_2,g_3\) by elements of \(G'\).  From such a choice it rebuilds
+\(g_4,g_5,g_6\) as the prescribed commutators.  A candidate is accepted
+only if the resulting seven-tuple generates the order-\(128\) group and
+satisfies all seven power relations and all twenty-one ordered commutator
+relations of a normalized presentation.  The accepted tuple therefore
+induces a surjection from the corresponding order-\(128\) presented group
+onto the source group, hence an isomorphism.
+
+In the \(D\)-pattern the accepted changes fix \(c\) and interchange \(a\)
+and \(b\).  Thus, for each \(c\), the weights \(0,1,2\) of \((a,b)\) give
+three orbits, for a total of six.
+
+In the \(Q\)-pattern put
+\[
+ w=(a+c,b+c)\in\F_2^2.
+\]
+Normalized generating changes realize \(\operatorname{GL}(2,2)\) on \(w\)
+while fixing \(c\).  For each \(c\), the two orbits \(w=0\) and
+\(w\neq0\) give four orbits in total.  The verifier checks every defining
+relation after each accepted change and checks generation; these
+generating changes prove the positive identifications within each stated
+orbit.  The logically separate nonidentification step uses the distinct
+SmallGroups IDs of the ten orbit representatives: different catalogue IDs
+denote nonisomorphic groups, so no additional isomorphisms can merge the
+six \(D\)-orbits or the four \(Q\)-orbits.  Thus the orbit computation is
+not inferred only from repeated catalogue IDs, while the absence of
+further abstract isomorphisms is conditional on the complete catalogue.
+\end{proof}
+
+\begin{remark}\label{rem:cohomology-boundary}
+The two patterns and their finite generating-change orbits give a
+constructive classification of the ten lifts.  We do not claim that the
+three binary parameters form a coordinate system on
+\(H^2(\mathcal Q,C_2)\), nor that the computation is a cohomological classification
+of every central extension outside the stated order and centre conditions.
+\end{remark}
+
+\subsection{The order-64 boundary}
+
+The assertions in this subsection are computer-assisted.  The complete
+sub-\(128\) loop and all profile assertions are in
+\path{supplement/validate_order128_structure.g}; its terminal transcript is
+\path{supplement/order128_structure.txt}, with both hashes recorded in
+\path{supplement_manifest.md}.
+
+The four groups
+\[
+ \SG{64}{32},\quad\SG{64}{33},\quad
+ \SG{64}{36},\quad\SG{64}{37}
+\]
+are the only groups below order \(128\) that have exponent \(8\) and
+nonabelian Frattini subgroup.  Each has \(12\) square values, generating
+its Frattini subgroup of order \(16\), but the raw value set is not closed.
+The first pair has Frattini subgroup \(C_2\times D_8\), and the second pair
+has \(C_2\times Q_8\).  They are therefore exact near misses: the
+nonabelian subgroup generated by the squares already exists at order
+\(64\), while raw-value closure first appears at order \(128\).

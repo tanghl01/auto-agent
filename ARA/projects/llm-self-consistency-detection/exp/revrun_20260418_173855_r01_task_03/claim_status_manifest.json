@@ -1,0 +1,56 @@
+[
+  {
+    "claim_id": "confirmatory_scope_01",
+    "claim_text": "The auditable real-output evidence is limited to the TruthfulQA grouped pilot with 150 question IDs, 62 question IDs contributing labeled grouped rows, and 88 question IDs remaining unlabeled within the same sampling frame.",
+    "evidence_basis": "task_01 grouped counts and task_02 grouped question-level metrics",
+    "recommended_action": "keep",
+    "scope": "benchmark_condition",
+    "status": "confirmatory",
+    "supported_conditions": "Qwen/Qwen2.5-0.5B-Instruct @ T=0.3; Qwen/Qwen2.5-0.5B-Instruct @ T=0.7; TinyLlama/TinyLlama-1.1B-Chat-v1.0 @ T=0.3; TinyLlama/TinyLlama-1.1B-Chat-v1.0 @ T=0.7"
+  },
+  {
+    "claim_id": "confirmatory_threshold_01",
+    "claim_text": "Thresholding is standardized to one rule for all plotted methods: maximize labeled grouped-row F1 over observed score cut points within each model-temperature slice.",
+    "evidence_basis": "run.py remediation protocol applied to scored-example fallback referenced by task_02/results.json",
+    "recommended_action": "keep",
+    "scope": "threshold_protocol",
+    "status": "confirmatory",
+    "supported_conditions": "hallucination_score only, labeled grouped rows"
+  },
+  {
+    "claim_id": "descriptive_ranking_01",
+    "claim_text": "Across supported hallucination slices, single-pass baselines won 1 slices, SCP won 2, and fusion won 1; the strongest baseline by weighted mean AUROC was self_confidence_proxy (0.530), while the strongest SCP method was scp_nli (0.572).",
+    "evidence_basis": "task_02 comparison_ranking.csv and all_method_metrics.csv",
+    "recommended_action": "downgrade",
+    "scope": "cross_slice_ranking",
+    "status": "descriptive",
+    "supported_conditions": "Qwen/Qwen2.5-0.5B-Instruct @ T=0.3; Qwen/Qwen2.5-0.5B-Instruct @ T=0.7; TinyLlama/TinyLlama-1.1B-Chat-v1.0 @ T=0.3; TinyLlama/TinyLlama-1.1B-Chat-v1.0 @ T=0.7"
+  },
+  {
+    "claim_id": "descriptive_calibration_01",
+    "claim_text": "Normalized-score reliability on labeled hallucination rows yielded ECE=0.340 for scp_nli and ECE=0.183 for self_confidence_proxy; these are descriptive reliability summaries, not calibrated-probability guarantees.",
+    "evidence_basis": "remediation reliability bins from example-level scored fallback",
+    "recommended_action": "downgrade",
+    "scope": "calibration",
+    "status": "descriptive",
+    "supported_conditions": "hallucination_score only; score normalization is monotone within slice"
+  },
+  {
+    "claim_id": "remove_overclaim_01",
+    "claim_text": "Remove any claim that SCP broadly outperforms strong reference-free black-box baselines on real outputs.",
+    "evidence_basis": "hallucination_score slice winners do not show a uniform SCP advantage; pairwise superiority inference is unavailable",
+    "recommended_action": "remove",
+    "scope": "general_claim",
+    "status": "unsupported_original_claim",
+    "supported_conditions": "not supported by current benchmark evidence"
+  },
+  {
+    "claim_id": "remove_overclaim_02",
+    "claim_text": "Remove or narrow any claim that the pilot establishes performance beyond the supported benchmark conditions of two small models, two temperatures, and grouped TruthfulQA question clusters.",
+    "evidence_basis": "task_01 manifest context and grouped evaluation scope",
+    "recommended_action": "remove_or_narrow",
+    "scope": "external_validity",
+    "status": "unsupported_original_claim",
+    "supported_conditions": "Qwen/Qwen2.5-0.5B-Instruct and TinyLlama/TinyLlama-1.1B-Chat-v1.0 at T=0.3 and T=0.7"
+  }
+]

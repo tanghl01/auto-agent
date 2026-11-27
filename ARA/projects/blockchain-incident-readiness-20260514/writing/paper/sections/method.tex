@@ -1,0 +1,193 @@
+\section{Method}
+
+This study treats DeFi incident reproduction as a provenance-sensitive measurement problem rather than as a binary replay-success task. The core premise is that a failed replay can arise from at least two substantively different conditions: the artifact record may be too incomplete to instantiate the incident logic, or the local execution environment may be unable to validate an otherwise plausible implementation. That distinction matters in DeFi because exploit realization often depends on tightly coupled contract interactions, oracle histories, transaction ordering, liquidation timing, and archival state recovery \citet{daian2020flashboys, qin2021flashloans, werner2021defisok, xu2023ammsok}. The method therefore separates three evidential layers that are often conflated in benchmark-oriented security evaluations: a 25-row provenance-repair audit that establishes what can be linked and operationalized at all, a stricter 12-case joined benchmark on which a case-level readiness map can be computed from staged local features, and descriptive score comparisons defined only for rows whose repaired labels can be operationalized. No weights, thresholds, or score orientations were fit to outcomes. Every scoring rule reported here is deterministic, fixed before score comparison, and auditable from the underlying case tables. The two-axis map is used as an auditable failure-locus summary rather than as a validated predictor, and the repaired-audit proxy introduced later is deliberately coarser than the joined-case scorer rather than an estimate of it.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overview of the replay-readiness pipeline. Incident records are first reconciled through provenance repair and evidence normalization, then either mapped onto a joined-case two-axis audit of implementation completeness and environment executability or, when only repair-stage evidence is available, summarized through coarser descriptive completeness scores with explicit uncertainty reporting.}
+    \label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Benchmark Repair and Evidence Normalization}
+
+Let $\mathcal{C}=\{c_1,\dots,c_N\}$ denote the audited case universe, with $N=25$ rows in the provenance-repair audit. For each case $c_i$ we construct a binary evidence-observation vector
+\begin{equation}
+\mathbf{e}_i = (e_{i1}, e_{i2}, \dots, e_{iK}), \qquad e_{ik} \in \{0,1\},
+\end{equation}
+where $e_{ik}=1$ indicates that evidence component $k$ is recoverable after reconciliation and $e_{ik}=0$ indicates that it is missing from the auditable local record. In the implemented repair audit, $K=13$. Ten components are treated as artifact-bearing fields: \texttt{replay\_cases\_source}, \texttt{core\_metrics\_source}, \texttt{verification\_markdown\_source}, \texttt{baseline\_label\_source}, \texttt{replay\_evidence\_table\_source}, \texttt{repair\_action\_source}, \texttt{readiness\_appendix\_source}, \texttt{test\_path}, \texttt{fork\_block}, and \texttt{blocker\_detail}. Three components are treated as provenance-bearing fields: \texttt{normalized\_case\_source}, \texttt{repaired\_taxonomy\_source}, and \texttt{provenance\_json}. The per-case missingness count is therefore
+\begin{equation}
+M_i = \sum_{k=1}^{13} (1-e_{ik}).
+\end{equation}
+This explicit inventory makes the repair stage reproducible and avoids treating narrative case descriptions as interchangeable with executable or linkable evidence \citet{chaliasos2024securitytools, wu2024defiranger, zhou2023defiattacks}.
+
+Repair is performed as a deterministic reconciliation protocol over structured local artifacts rather than as open-ended free-text annotation. Each raw row $r$ is first assigned a stable case identifier
+\begin{equation}
+u(r)=\big(\nu_{\mathrm{prot}}(r),\nu_{\mathrm{chain}}(r),\nu_{\mathrm{ep}}(r)\big),
+\end{equation}
+where $\nu_{\mathrm{prot}}$ lowercases protocol names, removes punctuation and spacing variation, and harmonizes documented aliases; $\nu_{\mathrm{chain}}$ canonicalizes chain names to one label per execution environment; and $\nu_{\mathrm{ep}}$ distinguishes repeated incidents on the same protocol-chain pair when timestamps, exploit descriptions, or source identifiers indicate different episodes. Rows are collapsed only when all three components agree after normalization. By construction, differences in protocol identity, chain, or incident episode are not collapsed. If a row lacks enough information to determine $\nu_{\mathrm{ep}}$ uniquely, or if multiple candidate matches remain after normalization, the row is marked ambiguous and is not merged by narrative preference.
+
+Incident rows, replay rows, readiness rows, and counterfactual summaries are then joined on the stable key. A join failure is recorded when normalization does not yield exactly one usable linked row in each required table. Missing matches, duplicated matches, rows whose normalized identifiers still resolve to a different incident episode, and ambiguous candidates that cannot be uniquely disambiguated all count as join failures. Formally, with $n_i^{\mathrm{replay}}$ and $n_i^{\mathrm{ready}}$ denoting the number of usable post-normalization matches in the replay and readiness tables, respectively,
+\begin{equation}
+j_i =
+\begin{cases}
+1, & \text{if } n_i^{\mathrm{replay}} \neq 1 \ \vee \ n_i^{\mathrm{ready}} \neq 1,\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Join failure therefore concerns linkage sufficiency rather than substantive disagreement.
+
+A concise worked example fixes the protocol. Suppose an incident row is recorded as \texttt{Euler Finance} on Ethereum, the replay table records \texttt{euler-finance}, and the readiness table records \texttt{Euler}. After lowercasing, punctuation stripping, alias harmonization, and chain canonicalization, all three resolve to one protocol-chain key; if timestamps and exploit descriptors also identify the same episode, they share one stable identifier $u(r)$. If exactly one replay row and one readiness row remain, and those rows preserve one usable \texttt{test\_path} and \texttt{fork\_block}, then $j_i=0$. If the matched sources support \texttt{verified\_replay}, the case enters the repaired binary endpoint as a positive, the joined features can be scored, and the case still remains descriptive-only in the present corpus because no case has case-level usable counterfactual evidence. By contrast, if the same normalized key leaves two replay rows with incompatible fork blocks, or if the row can only be narrowed to one of two episodes on the same protocol and chain, the case is treated as ambiguous, $j_i=1$, and it is excluded from the joined benchmark rather than forced into a preferred linkage.
+
+Contradiction is narrower than join failure and is assessed only after a usable join exists. Deterministic recoding may yield either a singleton detailed repaired label $z_i^\star$ or a residual admissible set $\mathcal{Z}_i^\star$ when matched structured sources still support more than one incompatible mechanism-level interpretation. We set
+\begin{equation}
+\kappa_i =
+\begin{cases}
+1, & \text{if } |\mathcal{Z}_i^\star| > 1,\\
+0, & \text{otherwise},
+\end{cases}
+\end{equation}
+with the convention that $\mathcal{Z}_i^\star=\{z_i^\star\}$ when reconciliation resolves to one repaired taxonomy label. A material contradiction therefore means that the remaining structured evidence cannot be reduced to one mechanism-level label without overriding a surviving source conflict. For example, \texttt{verified\_replay} versus \texttt{no\_test} is a contradiction because one source asserts completed execution and another asserts complete absence of a test. By contrast, \texttt{archive\_state\_failure} versus \texttt{post\_fork\_execution\_revert} does not by itself induce $\kappa_i=1$ when both sources still support the same broader family of failed attempted replay. Because the repaired labels are produced by rule-based reconciliation of structured fields, no inter-annotator agreement statistic is applicable here. Ambiguity is handled conservatively by withholding unresolved cases from stronger inferential use rather than forcing a mechanism label.
+
+The repaired outcome is retained in two forms. First, the detailed taxonomy is represented by either the singleton label $z_i^\star$ or the admissible set $\mathcal{Z}_i^\star$, whose elements are drawn from \texttt{verified}, \texttt{verified\_replay}, \texttt{attempted\_but\_unreplayable}, \texttt{archive\_state\_failure}, \texttt{post\_fork\_execution\_revert}, \texttt{replay\_not\_implemented}, \texttt{not\_implemented\_backlog}, \texttt{non\_evm\_or\_harness\_out\_of\_scope}, and \texttt{no\_test}. Second, for descriptive ranking we collapse the detailed taxonomy into a binary evaluation label
+\begin{equation}
+y_i^\star =
+\begin{cases}
+1, & \text{if every } z \in \mathcal{Z}_i^\star \text{ lies in } \{\texttt{verified},\texttt{verified\_replay}\},\\
+0, & \text{if every } z \in \mathcal{Z}_i^\star \text{ lies in } \{\texttt{no\_test},\texttt{not\_implemented\_backlog},\\
+&\qquad \texttt{replay\_not\_implemented},\texttt{non\_evm\_or\_harness\_out\_of\_scope},\\
+&\qquad \texttt{attempted\_but\_unreplayable},\texttt{archive\_state\_failure},\\
+&\qquad \texttt{post\_fork\_execution\_revert}\},\\
+\varnothing, & \text{otherwise}.
+\end{cases}
+\end{equation}
+This collapse is methodologically consequential because it compresses several distinct failure mechanisms into one negative class. We adopt it only for a narrow endpoint: whether a case achieved verified local replay under the repaired evidence rules. The richer taxonomy remains the primary representation for mechanism-level interpretation, and the binary label is used solely for descriptive ranking against that stringent endpoint. It should not be read as asserting that unreplayable, unimplemented, and out-of-scope cases are substantively equivalent. The downstream accounting is therefore explicit. All 25 audit rows contribute to evidence missingness, label-change, and join-quality summaries. The joined readiness map uses only cases with $j_i=0$. Confirmatory eligibility additionally requires $\kappa_i=0$. Descriptive ranking uses every auditable row with a defined $y_i^\star$, including a contradiction row only when the surviving ambiguity does not cross the verified-versus-rest boundary. In the present audit, 24 of 25 inherited labels changed after reconciliation, 15 of 25 rows still exhibited join failures, 1 of 25 remained contradictory at the detailed-taxonomy level, and the mean evidence deficit was 6.28 of 13 components. Those counts motivate a provenance-first methodology: the dominant uncertainty lies upstream of any scoring rule.
+
+The stricter joined benchmark used for case-level readiness mapping is
+\begin{equation}
+\mathcal{B}_{\mathrm{join}} = \{c_i \in \mathcal{C} \mid j_i=0 \ \wedge \ y_i^\star \neq \varnothing\},
+\end{equation}
+which yields 12 joined cases. A case qualifies as confirmatory only if it satisfies the joined-benchmark requirement and also has no unresolved contradiction, no missing staged readiness inputs, and case-level counterfactual evidence that can be linked by stable identifier:
+\begin{equation}
+q_i =
+\begin{cases}
+1, & \text{if } c_i \in \mathcal{B}_{\mathrm{join}},\ \kappa_i=0,\ m_i^{\mathrm{stage}}=0,\ a_i^{\mathrm{cf}}=1,\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+Here $m_i^{\mathrm{stage}}$ is the count of missing staged readiness inputs and $a_i^{\mathrm{cf}}$ indicates whether the counterfactual artifact is case-level usable rather than aggregate-only. We treat a counterfactual artifact as case-usable only if it reports a per-case intervention outcome keyed by the same stable identifier used in the repaired join, so that the counterfactual can be traced back to a specific audited case. An aggregate statement such as threshold coverage over the corpus is not sufficient because it cannot show which particular case would move between readiness states or evaluation categories. In the present data, the available counterfactual summary provides only aggregate threshold coverage without case-level join keys, so $a_i^{\mathrm{cf}}=0$ for every joined case. Consequently, no repaired case is confirmatory, and all score comparisons are reported as descriptive-only.
+
+\subsection{Two-Axis Replay-Readiness Model}
+
+The case-level readiness map separates implementation completeness from environment executability. It is applied only to the joined 12-case benchmark and is used as a structured audit of where local replay support breaks down, not as a fitted predictive model. The local implementation axis $I_i$ is computed from five binary features fixed in advance: \texttt{metadata\_passed}, \texttt{replay\_test\_presence}, \texttt{harness\_scaffold\_logic\_evidence}, \texttt{chain\_support}, and \texttt{l2\_to\_l3\_downgrade\_evidence}. The local executability axis $X_i$ is computed from five binary features fixed in advance: \texttt{archive\_availability}, \texttt{fork\_block\_availability}, \texttt{replay\_test\_presence}, \texttt{chain\_support}, and \texttt{blocker\_class\_clear}. All ten feature weights are set to $0.2$ before any outcome comparison, and no feature selection or weight tuning is performed on the labels.
+
+Two features appear on both axes intentionally. \texttt{replay\_test\_presence} contributes to $I_i$ because a concrete replay test is direct evidence that exploit logic was instantiated locally, and it contributes to $X_i$ because the same artifact provides the executable entry point needed to determine whether the local environment can run that logic. Likewise, \texttt{chain\_support} contributes to $I_i$ because unsupported chains limit faithful scaffold construction, and it contributes to $X_i$ because the same limitation also blocks execution even when the attack logic is otherwise understood. The duplicated features therefore mark shared prerequisites across two failure loci rather than attempt to estimate statistically independent latent dimensions. In a local replay corpus, buildability and runnability are coupled by design; the method makes that coupling explicit instead of hiding it behind one undifferentiated completeness score.
+
+Let $\mathcal{K}_I$ and $\mathcal{K}_X$ denote those two five-feature sets. The implemented local scorer uses equal-weight averages with hard necessity gates:
+\begin{equation}
+I_i =
+\begin{cases}
+\frac{1}{5}\sum_{k \in \mathcal{K}_I} e_{ik}^{(I)}, & \text{if } \texttt{metadata\_passed}_i = 1,\\
+0, & \text{otherwise},
+\end{cases}
+\qquad
+X_i =
+\begin{cases}
+\frac{1}{5}\sum_{k \in \mathcal{K}_X} e_{ik}^{(X)}, & \text{if } \texttt{archive\_availability}_i = 1,\\
+0, & \text{otherwise}.
+\end{cases}
+\end{equation}
+This implemented scorer does not estimate an additional penalty parameter from data; in the notation of a more general penalty model, $\lambda$ is fixed implicitly at $0$ and the only nonlinearity comes from the two hard gates above. The gates serve a construct-validity purpose. If replay metadata fail validation, the local record cannot be linked confidently enough to award implementation credit for scattered scaffold fragments. If archival state is unavailable, executability cannot be audited because the minimal environment precondition for replay is unobserved. The gates are therefore conservative bookkeeping rules for necessary preconditions rather than learned penalties or claims that the gated features dominate all other evidence. They can mechanically compress sparse cases toward low readiness, so the resulting axes should be read as auditable views of failure location rather than as calibrated latent measurements.
+
+The two axes are combined into a scalar readiness score only for descriptive ordering within the joined benchmark:
+\begin{equation}
+R_i = I_iX_i.
+\end{equation}
+The multiplicative coupling is intentionally conservative: high readiness requires both a materially instantiated exploit path and a locally executable environment. For interpretability, the continuous axes are mapped to a four-cell readiness grid using a fixed threshold $\tau=0.5$ chosen a priori rather than tuned to maximize separation:
+\begin{equation}
+\mathrm{cell}(c_i) =
+\begin{cases}
+\text{LL}, & I_i < 0.5,\ X_i < 0.5,\\
+\text{LH}, & I_i < 0.5,\ X_i \ge 0.5,\\
+\text{HL}, & I_i \ge 0.5,\ X_i < 0.5,\\
+\text{HH}, & I_i \ge 0.5,\ X_i \ge 0.5.
+\end{cases}
+\end{equation}
+With five equally weighted binary features per axis, $\tau=0.5$ corresponds to a majority-rule partition: after satisfying the gate, a case must satisfy at least three of five features to enter the high half of an axis. The threshold is therefore an interpretability device, not an empirical cut point. In the repaired joined benchmark, all 12 cases occupy the LL cell. Given the conservative gates and the missing counterfactual layer, that pattern is interpreted here as evidence of failure-locus concentration in this local corpus rather than as proof that the two-axis construct would remain degenerate under a broader benchmark. The readiness map is therefore useful in this study primarily as a structured audit of where replay support breaks down, not as evidence of general replay capability.
+
+\subsection{Descriptive Evaluation and Uncertainty Quantification}
+
+The descriptive ranking analysis uses the repaired audit table rather than the richer joined-case scorer because the 25-row audit preserves linkage and missingness information for every row, whereas the staged features needed to compute $I_i$ and $X_i$ are only available after successful joins. We therefore report a second, deliberately coarser operationalization directly from the 13-component repair matrix. Artifact completeness is the complement of missingness over the ten artifact-bearing components,
+\begin{equation}
+A_i = 1 - \frac{1}{10}\sum_{k \in \mathcal{K}_{\mathrm{art}}}(1-e_{ik}),
+\end{equation}
+and provenance completeness is the complement of missingness over the three provenance-bearing components,
+\begin{equation}
+P_i = 1 - \frac{1}{3}\sum_{k \in \mathcal{K}_{\mathrm{prov}}}(1-e_{ik}).
+\end{equation}
+The scalar baseline is the complement of total missingness across all 13 components, with the fixed join-failure indicator $j_i\in\{0,1\}$ and penalty weight $0.05$:
+\begin{equation}
+S_i = \max\!\left\{0,\ 1 - \frac{M_i}{13} - 0.05j_i\right\}.
+\end{equation}
+The repaired-audit proxy for two-axis readiness is then defined as the geometric mean
+\begin{equation}
+R_i^{\mathrm{proxy}} = \sqrt{A_iP_i}.
+\end{equation}
+These four scores are deterministic functions of the audited missingness matrix. They are not learned models and were not tuned against the repaired labels. Crucially, $R_i^{\mathrm{proxy}}$ is not a back-filled estimate of $R_i$. It omits the joined-case gates, the mechanism-specific staged features, and the duplicated cross-axis prerequisites that define the local readiness map. It is instead a coarse audit-stage summary that preserves only the directional intuition that replay support depends on both artifact-bearing and provenance-bearing evidence.
+
+Let $\hat{s}_i$ denote one of the descriptive scores $\{S_i, R_i^{\mathrm{proxy}}, A_i, P_i\}$. We quantify ordering quality using the usual AUC interpretation as the probability that a randomly drawn positive case outranks a randomly drawn negative case, with ties receiving half credit:
+\begin{equation}
+\mathrm{AUC}(\hat{s}) = \Pr\big(\hat{s}_{i^+} > \hat{s}_{i^-}\big) + \frac{1}{2}\Pr\big(\hat{s}_{i^+} = \hat{s}_{i^-}\big).
+\end{equation}
+Because some fixed score definitions could in principle be oriented in the wrong direction, we report an effective AUC defined as
+\begin{equation}
+\mathrm{AUC}_{\mathrm{eff}}(\hat{s}) = \max\{\mathrm{AUC}(\hat{s}),\mathrm{AUC}(-\hat{s})\},
+\end{equation}
+and we record the implied orientation as \texttt{higher\_is\_better} or \texttt{lower\_is\_better}. In this setting, effective AUC is only a sign-correction device for predetermined deterministic scores; it is not model selection over a flexible class of predictors. In the results reported here, the effective and raw AUC values coincide because every retained score was oriented as \texttt{higher\_is\_better}. Under repaired labels, the binary ranking sample comprises 25 auditable rows with 2 positives and 23 negatives; under historical labels, it comprises 24 auditable rows with 2 positives and 22 negatives. These counts are reported explicitly because the binary collapse yields a stringent but highly imbalanced endpoint, and because the repaired ranking sample can include a row with $\kappa_i=1$ only when the surviving contradiction does not alter the verified-versus-rest classification.
+
+Uncertainty is estimated by nonparametric bootstrap over cases with $B_0=2000$ requested resamples. For each bootstrap replicate, cases are resampled with replacement, class-degenerate replicates are discarded, and the AUC is recomputed on the retained sample. Let $B^\star \leq B_0$ denote the number of valid replicates after discarding single-class draws. The reported percentile interval is
+\begin{equation}
+\mathcal{I}_{0.95}(\hat{s}) =
+\mathrm{Quantile}_{0.025,\,0.975}
+\left(
+\widehat{\mathrm{AUC}}^{(1)}, \dots, \widehat{\mathrm{AUC}}^{(B^\star)}
+\right).
+\end{equation}
+With only two repaired positives, these intervals are used to display instability rather than to support hypothesis testing or model selection. In the repaired setting, artifact completeness achieved the strongest descriptive ordering with $\mathrm{AUC}_{\mathrm{eff}}=0.8043$, whereas the repaired-audit proxy $R_i^{\mathrm{proxy}}$ achieved $\mathrm{AUC}_{\mathrm{eff}}=0.6957$; both values remained descriptive because every available row was still classified as descriptive-only and no confirmatory candidate existed. These comparisons therefore support only a narrow conclusion: provenance repair changes benchmark ordering, but the repaired local corpus does not support confirmatory claims about replay prediction quality or independent validation of the two-axis construct.
+
+Table~\ref{tab:method_parameters} summarizes the principal variables and fixed operational choices used throughout the analysis.
+
+\begin{table}[t]
+    \centering
+    \caption{Principal variables and fixed operational choices in the repaired-audit and local-joined scoring pipeline.}
+    \label{tab:method_parameters}
+    \begin{tabular}{p{0.21\linewidth}p{0.71\linewidth}}
+        \hline
+        Symbol or term & Meaning \\
+        \hline
+        $\mathcal{C}$ & Audited provenance-repair universe with $|\mathcal{C}|=25$ rows. \\
+        $\mathbf{e}_i$ & Thirteen-component binary evidence vector for case $c_i$. \\
+        $M_i$ & Total missing evidence count for case $c_i$, computed over all 13 repair-stage components. \\
+        $u(r)$ & Stable case identifier composed of normalized protocol, chain, and incident-episode components. \\
+        $j_i$ & Join-failure indicator; equals 1 when the normalized key does not yield exactly one usable replay row and one usable readiness row. \\
+        $\mathcal{Z}_i^\star$ & Admissible repaired taxonomy set after deterministic reconciliation; singleton when contradiction is fully resolved. \\
+        $z_i^\star$ & Singleton detailed repaired taxonomy label when $\kappa_i=0$. \\
+        $y_i^\star$ & Binary evaluation label obtained by collapsing every admissible repaired label in $\mathcal{Z}_i^\star$ to the verified-versus-rest endpoint; unresolved cross-endpoint contradictions map to $\varnothing$. \\
+        $\kappa_i$ & Material contradiction indicator after deterministic reconciliation. \\
+        $\mathcal{B}_{\mathrm{join}}$ & Joined local benchmark requiring a defined repaired label and successful normalized joins to replay and readiness artifacts; $|\mathcal{B}_{\mathrm{join}}|=12$. \\
+        $m_i^{\mathrm{stage}}$ & Count of missing staged readiness inputs needed for case-level readiness scoring. \\
+        $a_i^{\mathrm{cf}}$ & Case-level counterfactual-usability indicator; equals 1 only when counterfactual evidence is keyed to the repaired case identifier. \\
+        $q_i$ & Confirmatory-eligibility indicator requiring a successful join, no unresolved contradiction, no missing staged inputs, and case-level usable counterfactual evidence. \\
+        $I_i$ & Local implementation-completeness axis on the joined benchmark; equal-weight average over five fixed features with a \texttt{metadata\_passed} gate. \\
+        $X_i$ & Local environment-executability axis on the joined benchmark; equal-weight average over five fixed features with an \texttt{archive\_availability} gate. \\
+        $R_i$ & Conservative local joined-benchmark readiness score defined as $I_iX_i$. \\
+        $A_i$ & Artifact completeness, computed from the ten artifact-bearing repair components. \\
+        $P_i$ & Provenance completeness, computed from the three provenance-bearing repair components. \\
+        $S_i$ & Scalar repaired-audit baseline, equal to the complement of total missingness minus a fixed $0.05$ join-failure penalty, clipped to $[0,1]$. \\
+        $R_i^{\mathrm{proxy}}$ & Repaired-audit completeness proxy defined as $\sqrt{A_iP_i}$; a coarser audit-stage summary, not a numerical substitute for $R_i$. \\
+        $\lambda$ & No fitted penalty term is used in the implemented local scorer; equivalently, $\lambda=0$ after encoding blockers through hard gates and binary features. \\
+        $\tau$ & Fixed readiness-cell threshold, set a priori to $0.5$ as a majority-rule partition on each five-feature axis. \\
+        $B_0$ & Requested number of bootstrap resamples for percentile intervals; $B_0=2000$, with class-degenerate replicates discarded. \\
+        \hline
+    \end{tabular}
+\end{table}

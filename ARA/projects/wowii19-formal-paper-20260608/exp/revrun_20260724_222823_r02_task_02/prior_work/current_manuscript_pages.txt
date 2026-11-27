@@ -1,0 +1,628 @@
+=== PDF PAGE INDEX 1 (1-based) ===
+A Lean-Verified Proof of the WOWII Average-Eccentricity Bound
+                for Induced Bipartite Subgraphs
+                       Zhipeng Chen* , Qisheng Wang, and Yan Feng*
+                         Shanghai Dianji University, Shanghai, China
+       chenzhipeng@sdju.edu.cn; 25600003160322@st.sdju.edu.cn; fengyan@sdju.edu.cn
+        *
+            Correspondence: chenzhipeng@sdju.edu.cn (Z.C.); fengyan@sdju.edu.cn (Y.F.)
+
+                                            July 25, 2026
+
+
+                                               Abstract
+         We prove the average-eccentricity inequality listed as Conjecture 19 in Written on the Wall
+     II and as Conjecture 30 in the published history of Graffiti, for finite nontrivial connected
+     simple graphs. For such a graph G, let b(G) denote the maximum order of an induced
+     bipartite subgraph, let ecc(v) denote the eccentricity of a vertex v, and let λ(G) denote the
+     largest independence number of an open neighborhood. We show that b(G) is at least the
+     floor of the sum of λ(G) and the real-valued average vertex eccentricity. The strict-average
+     case invokes the diameter–local-independence inequality proved by DeLaViña and Waller in
+     2004, which appears as WOWII 13 and as Conjecture 24 in the history article; we include
+     a self-contained fixed-vertex formulation and a Lean formalization, but make no novelty
+     claim for that ingredient. Relative to the 2004 result, the additional mathematical step is
+     an equality-case witness that combines a diametral geodesic with a maximum independent
+     neighborhood and supplies the one extra vertex needed when every vertex is diametral. A
+     supplementary artifact contains the two proof-source files, an axiom-audit driver, and a
+     successful target-module build in a pinned AMRA/Lean/mathlib environment. Because no
+     output of the transitive axiom audit is recorded, the formal-verification claim is explicitly
+     relative to the pinned imports.
+
+
+1    Introduction
+Written on the Wall II (WOWII) is a collection of graph-theoretic conjectures generated and
+curated by DeLaViña’s Graffiti-style conjecturing program [5, 4]. The inequality studied
+here relates three classical graph parameters: vertex eccentricity, local independence, and the
+maximum size of an induced bipartite subgraph. The WOWII open list records it as Conjecture 19
+in the form                        j                                k
+                            b(G) ≥ averagev∈V (G) ecc(v) + max l(v) ,
+                                                                  v
+
+where l(v) is the independence number of the neighborhood of v [6]. The published account
+Some History of the Development of Graffiti gives the same inequality as Conjecture 30 and
+gives its diameter-based auxiliary inequality as Conjecture 24 [4]. On the WOWII pages the
+latter is numbered 13. DeLaViña and Waller proved that auxiliary inequality in 2004 [8]; it is
+therefore a prior theorem, not a new result of the present paper. The corresponding WOWII
+resolved list does not list Conjecture 19 as resolved [7].
+
+                                                   1
+
+=== PDF PAGE INDEX 2 (1-based) ===
+    The mathematical content of Conjecture 19 lies in an exact one-vertex gap. If d = diam(G),
+then the average eccentricity satisfies ē(G) ≤ d. When the inequality is strict, the floor reduces
+the target to the known DeLaViña–Waller bound d + λ(G) − 1. When equality holds, every
+vertex has eccentricity d, so the graph is self-centered and the floor no longer supplies that
+saving. The missing vertex is recovered by deleting the first neighbor from a diametral geodesic
+and adjoining a maximum independent set in the initial vertex’s neighborhood. Thus the proof
+identifies precisely where the average-eccentricity statement contains information beyond the
+2004 diameter inequality. In the equivalent odd-cycle-transversal formulation developed below,
+it also gives an explicit upper bound on the number of vertices that must be deleted to make
+the graph bipartite.
+    This paper proves the conjecture for finite nontrivial connected simple graphs, in the form
+recorded in the cited WOWII sources, and supplies a Lean formalization. Relative to DeLaViña
+and Waller [8], the mathematical contribution claimed here is the equality-case witness and its
+use to derive the average-eccentricity inequality; the self-contained proof of the diameter bound
+is included to expose the fixed-vertex construction used by the formal development, not as a
+priority claim. The cited open and resolved lists support the source-status statement, while
+the recorded kernel-checked build supports formal verification relative to pinned dependencies.
+Neither establishes global priority for the average-eccentricity inequality, and no such exhaustive
+priority claim is made. In the notation used below, the theorem is
+
+                                     ⌊ē(G) + λ(G)⌋ ≤ b(G),
+
+where ē(G) is the average eccentricity and λ(G) = maxv∈V (G) α(G[N (v)]). The proof itself
+is elementary in outline, but the Lean development is useful because it makes the boundary
+conventions precise: floors are taken after coercion to R, neighborhood maxima are identified
+with finite suprema, and the induced-subgraph witness in the equality branch is checked against
+the formal graph definitions. The exact formal identifiers and build recipe are collected in
+Section 7.
+
+
+2    Related Work and Provenance
+Eccentricity and diameter are standard metric parameters of finite connected graphs [9, 1].
+The remaining quantities admit several equivalent descriptions that matter for bibliographic
+comparison. The local term
+                                 λ(G) = max α(G[N (v)])
+                                            v∈V (G)
+
+is the maximum neighborhood independence number. Meanwhile, b(G), the maximum order of
+an induced bipartite subgraph, equals |V (G)| − τodd (G), where τodd (G) is the minimum order of
+an odd-cycle transversal. Consequently, the main theorem is equivalently the upper bound
+
+                              τodd (G) ≤ |V (G)| − ⌊ē(G) + λ(G)⌋ .
+
+This equivalence places the statement within work on odd-cycle transversal and maximum
+induced bipartite subgraphs, including complexity, approximation, and polyhedral formulations
+[11, 12, 2]. Work on local and global independence numbers provides context for the neighborhood
+term [10], but the cited paper does not supply either inequality proved here.
+
+
+
+                                                2
+
+=== PDF PAGE INDEX 3 (1-based) ===
+Proposition 1 (DeLaViña–Waller diameter–local-independence bound). For every finite non-
+trivial connected simple graph G,
+                                  diam(G) + λ(G) − 1 ≤ b(G).
+    This proposition was proved by DeLaViña and Waller in Some Conjectures of Graffiti.pc on
+the Maximum Order of Induced Subgraphs [8]. It is the inequality printed as Conjecture 24 in the
+published history article and listed as WOWII 13 on the web collection [4, 7]. The strict-average
+branch uses it because ē(G) < diam(G) makes the floor at most diam(G) + λ(G) − 1.
+    The 2004 paper treats this maximized inequality in a broader study of lower bounds for the
+orders of induced paths, trees, forests, and bipartite subgraphs. For self-containedness and to
+match the formal construction, Section 5 isolates the bipartite bound and organizes its proof
+around an arbitrary prescribed vertex. In particular, the presentation below establishes
+                       diam(G) + α(G[N (v)]) − 1 ≤ b(G)         (v ∈ V (G)),
+and obtains Proposition 1 by choosing v with maximum neighborhood independence. This
+fixed-vertex quantifier makes the witness convenient to formalize, but the paper does not claim
+that the formulation or its underlying construction is new relative to the earlier proof. The
+new ingredient used for the average-eccentricity theorem is instead the equality-case witness
+of Lemma 1, which supplies d + λ(G) vertices rather than d + λ(G) − 1 when every vertex has
+eccentricity d.
+    The provenance evidence is correspondingly specific. The WOWII open list contains Conjec-
+ture 19, whereas the cited resolved list does not list it as resolved [5, 6, 7]; the history article
+records the same statement as Conjecture 30 [4]. These sources establish the status of the
+statement within that collection, not the absence of an equivalent result elsewhere. An adequate
+global priority search for the main theorem would also have to cover its odd-cycle-transversal
+reformulation and terminology such as “maximum induced bipartite subgraph,” “bipartite
+induced subgraph number,” “odd-cycle transversal,” and “neighborhood independence number.”
+The sources assembled here do establish that Proposition 1 was published by DeLaViña and
+Waller in 2004, but do not document an exhaustive search for the average-eccentricity inequality.
+Accordingly, this paper claims a proof of the WOWII-listed average-eccentricity statement and a
+formal verification; it does not claim global priority for the theorem or novelty for the auxiliary
+diameter bound.
+    The formal development uses Lean 4 and mathlib [3, 13]. Its relation to the paper theorem,
+build environment, and trust boundary are described once in Section 7.
+
+
+3    Statement
+Let G be a finite nontrivial connected simple graph, where nontrivial means |V (G)| ≥ 2. For
+vertices u, w, the distance dist(u, w) is the minimum number of edges in a u–w path. A u–w
+geodesic is a path of length dist(u, w); in particular, its vertices are distinct, and each of its
+subpaths is itself geodesic. The eccentricity of v is
+                                    ecc(v) = max dist(v, w),
+                                             w∈V (G)
+
+and the diameter is
+                         diam(G) =     max       dist(u, w) = max ecc(v).
+                                     u,w∈V (G)              v∈V (G)
+
+
+                                                   3
+
+=== PDF PAGE INDEX 4 (1-based) ===
+ Case                    Needed lower bound for b(G)    Witness or input
+ ē(G) < d               d + λ(G) − 1                   DeLaViña–Waller bound, reproved in Sec-
+                                                        tion 5
+ ē(G) = d               d + λ(G)                       Diametral geodesic plus maximum indepen-
+                                                        dent neighborhood
+
+                       Table 1: The two proof branches for Theorem 1.
+
+
+Write N (v) for the open neighborhood of v. If H is a graph, let α(H) denote its independence
+number. Thus α(G[N (v)]) is the maximum size of an independent set contained in the induced
+subgraph on N (v). Define
+                                                          1      X
+             λ(G) = max α(G[N (v)]),         ē(G) =                   ecc(v) ∈ Q ⊂ R.
+                     v∈V (G)                           |V (G)| v∈V (G)
+
+Let
+                        b(G) = max{|S| : S ⊆ V (G), G[S] is bipartite}.
+Thus b(G) is the maximum order, i.e. the maximum number of vertices, of an induced bipartite
+subgraph of G.
+    Because G is finite, both extrema above are genuine maxima: the set {α(G[N (v)]) : v ∈ V (G)}
+is a finite nonempty subset of N, and the set of orders of induced bipartite subgraphs of G is
+likewise finite and nonempty. Since G is connected, all distances and eccentricities appearing
+below are finite.
+
+Theorem 1 (WOWII Conjecture 19). For every finite nontrivial connected simple graph G,
+
+                                    ⌊ē(G) + λ(G)⌋ ≤ b(G).
+
+    In the displayed inequality, ē(G) and the integer λ(G) are regarded as real numbers and
+⌊·⌋ : R → Z is the real floor. Thus the rational average is embedded in R before the floor is
+applied.
+    The Lean declaration checked against the FormalConjectures statement has exactly this
+mathematical content; the notation bridge and artifact details are given in Section 7.
+
+
+4     Proof Strategy
+Put d = diam(G). Since every eccentricity is at most d, one has ē(G) ≤ d. The proof separates
+the strict and equality cases; the details are deferred to the two proofs below.
+    In the strict case the floor loses one and the 2004 DeLaViña–Waller theorem, stated as
+Proposition 1, supplies the required bound. In the equality case every vertex has eccentricity d;
+deleting the first neighbor from a diametral geodesic and adjoining a maximum independent set
+from the initial vertex’s neighborhood produces the larger witness. This second construction is
+the component that extends the known diameter inequality to the average-eccentricity statement.
+Section 7 records the formal correspondence without repeating the proof.
+
+
+
+
+                                               4
+
+=== PDF PAGE INDEX 5 (1-based) ===
+5    A Self-Contained Proof of the DeLaViña–Waller Bound
+DeLaViña and Waller proved Proposition 1 in 2004 [8]. We include a self-contained presentation
+because this is the only nontrivial input used in the strict-average branch and because the
+explicit witness is the one mirrored in Lean. Whereas the published theorem is stated using
+the maximum λ(G), the formulation below first fixes an arbitrary vertex v and proves the
+corresponding bound with α(G[N (v)]). It is an explicit diameter-path deletion construction; no
+novelty is claimed for the auxiliary inequality or for this reformulation.
+
+Proof of Proposition 1. It is enough to prove the following vertexwise strengthening: for every
+vertex v,
+                               diam(G) + α(G[N (v)]) − 1 ≤ b(G).
+Taking v to maximize α(G[N (v)]) then gives Proposition 1. Put D = diam(G), and let A ⊆ N (v)
+be an independent set of size α(G[N (v)]).
+   If D ≤ 2, then {v} ∪ A induces a bipartite star of order |A| + 1, so
+
+                                   D + |A| − 1 ≤ |A| + 1 ≤ b(G).
+
+Assume from now on that D ≥ 3. Choose a diametral geodesic
+
+                                          P : x0 , x1 , . . . , xD .
+
+For indices on this geodesic, the distance identity
+
+                                        dist(xi , xj ) = |i − j|
+
+holds; otherwise a shorter route between xi and xj could be spliced into P , contradicting that
+P has length D.
+   Let
+                             Q = {i ∈ {0, . . . , D} : dist(v, xi ) ≤ 2}.
+The set Q has at most five elements. Indeed, if i ≤ j are in Q, then
+
+                        j − i = dist(xi , xj ) ≤ dist(xi , v) + dist(v, xj ) ≤ 4.
+
+Similarly, the subset
+                                   R = {i ∈ Q : dist(v, xi ) ≤ 1}
+has at most three elements, since two indices in R differ by at most two.
+   We next choose a small add-back set T ⊆ Q with three properties:
+
+                 |T | + 3 ≥ |Q|,      |T | ≤ 2,           dist(v, xi ) = 2 for every i ∈ T,
+
+and all indices in T have the same parity. If |Q| ≤ 3, take T = ∅. If |Q| = 4, then Q \ R
+is nonempty because |R| ≤ 3, so one may choose any single index of Q \ R. If |Q| = 5,
+let m and M be the minimum and maximum elements of Q. The preceding bound forces
+M − m = 4. Both endpoints have distance exactly two from v; for example, if dist(v, xm ) ≤ 1,
+then dist(xm , xM ) ≤ 1 + 2 = 3, contradicting dist(xm , xM ) = 4. Thus T = {m, M } works, and
+its two indices have the same parity.
+
+
+                                                      5
+
+=== PDF PAGE INDEX 6 (1-based) ===
+    Define the retained index set
+
+                                    I = ({0, . . . , D} \ Q) ∪ T
+
+and let PI = {xi : i ∈ I}. Since the vertices on P are distinct,
+
+                                |PI | = D + 1 − |Q| + |T | ≥ D − 2.
+
+Moreover, A is disjoint from PI : every vertex of A is adjacent to v, while a retained path vertex
+either lies outside Q, hence has distance greater than two from v, or belongs to T , hence has
+distance exactly two from v. The vertex v itself is also outside A ∪ PI . Therefore
+
+                         |{v} ∪ A ∪ PI | = 1 + |A| + |PI | ≥ D + |A| − 1.
+
+   It remains to check bipartiteness. Let c be the common parity of the indices in T , taking
+c = 0 when T = ∅, and let d = 1 − c. Put
+
+           P0 = {xi : i ∈ I, i ≡ c (mod 2)},            P1 = {xi : i ∈ I, i ≡ d (mod 2)}.
+
+Consider the partition
+                                 L = A ∪ P1 ,          R = {v} ∪ P0
+of S = {v} ∪ A ∪ PI . Vertices of the same parity on the geodesic are nonadjacent, because
+any edge between two nonconsecutive geodesic vertices would shorten P . Hence P0 and P1 are
+independent. The set A is independent by construction. No vertex of A is adjacent to a vertex of
+P1 : if xi ∈ P1 lies outside Q, adjacency through a vertex of A ⊆ N (v) would give dist(v, xi ) ≤ 2,
+while if xi ∈ T , then i has parity c, not d. Finally, v is not adjacent to any vertex of P0 , since
+retained indices outside Q have distance greater than two from v, and retained indices in T
+have distance exactly two. Thus both L and R are independent, so G[S] is bipartite. The order
+bound above gives an induced bipartite subgraph of order at least D + |A| − 1, proving the
+vertexwise strengthening and hence the proposition.
+
+
+6    Proof of the Main Theorem
+Lemma 1 (Equality-case witness). Let G be a finite simple graph and let
+
+                                      v = x0 , x1 , . . . , xd = y
+
+be a geodesic of length d ≥ 1. Let A ⊆ N (v) be an independent set. Put
+
+                                 S = A ∪ {xi : 0 ≤ i ≤ d, i ̸= 1}.
+
+Then |S| = |A| + d, and the induced subgraph G[S] is bipartite.
+
+Proof. We first record three elementary consequences of the geodesic condition.
+   Claim 1: A is disjoint from the retained geodesic vertices. Suppose a ∈ A and a = xi for
+some i ̸= 1. Since A ⊆ N (v), the vertices v and xi are adjacent. If i = 0, this is impossible
+because G is simple. If i ≥ 2, then
+
+                                        v, xi , xi+1 , . . . , xd
+
+                                                   6
+
+=== PDF PAGE INDEX 7 (1-based) ===
+is a v–y walk of length 1 + (d − i) < d, contradicting that the displayed v–y walk is geodesic.
+Hence A ∩ {xi : 0 ≤ i ≤ d, i ̸= 1} = ∅. Since the geodesic vertices are distinct, this gives
+
+                          |S| = |A| + {xi : 0 ≤ i ≤ d, i ̸= 1} = |A| + d.
+
+The point x1 is intentionally not excluded from A. If x1 ∈ A, then it is counted as an A-vertex
+rather than as a retained geodesic vertex, because x1 was deleted from the geodesic part of S.
+   Claim 2: the retained geodesic vertices have no nonconsecutive chord. If xi were adjacent to
+xj with 0 ≤ i < j ≤ d and j ≥ i + 2, then replacing the subwalk
+
+                                           xi , xi+1 , . . . , xj
+
+by the single edge xi xj would produce a v–y walk of length
+
+                               i + 1 + (d − j) = d − (j − i) + 1 < d,
+
+again contradicting geodesicity. Thus the retained geodesic vertices induce the path fragment
+x2 x3 · · · xd , together with the isolated vertex x0 = v.
+    Claim 3: vertices of A have no retained geodesic neighbors past x2 . If a ∈ A were adjacent
+to xi for some i ≥ 3, then
+                                           v, a, xi , xi+1 , . . . , xd
+would be a v–y walk of length 2 + (d − i) < d, impossible. Claim 1 ensures that a is not one of
+the retained vertices xi , . . . , xd , so the displayed concatenation is a walk of the asserted length.
+Hence no vertex of A is adjacent to any xi with i ≥ 3. The only possible edge from A to the
+retained geodesic, apart from the edges to x0 , is therefore an edge to x2 . When d = 1, this
+statement is vacuous and the construction reduces to S = A ∪ {x0 }.
+    Now define
+
+           X = {x0 } ∪ {xi : 2 ≤ i ≤ d, i even},            Y = A ∪ {xi : 3 ≤ i ≤ d, i odd}.
+
+Then S = X ∪ Y , and X ∩ Y = ∅. For d = 1, these classes are X = {x0 } and Y = A; for d = 2,
+they are X = {x0 , x2 } and Y = A. Thus the definition includes both boundary cases. Claim 2
+shows that X contains no edge: x0 is isolated from the other retained geodesic vertices, and the
+remaining vertices of X have the same parity along the path fragment. Claim 2 also shows that
+the odd retained geodesic vertices in Y are pairwise nonadjacent. Claim 3 shows that no vertex
+of A is adjacent to an odd retained geodesic vertex, and A is independent by hypothesis. Thus
+Y is independent.
+    It remains only to note why this covers every edge of the induced subgraph G[S]. Edges
+among retained geodesic vertices are either consecutive path edges, hence join opposite parities,
+or do not exist by Claim 2. Edges from A to the retained geodesic vertices either go to x0 ,
+possibly go to x2 , or do not exist by Claim 3; the existing possibilities both cross from Y to X.
+If x1 ∈ A, it lies in Y with the rest of A, so its edges to x0 and possibly to x2 are also crossing
+edges. Edges inside A do not exist. Therefore every edge of G[S] crosses the partition X ∪ Y ,
+and G[S] is bipartite.
+
+Proof of Theorem 1. Let d = diam(G) and let λ = λ(G). For every vertex u, we have ecc(u) ≤ d,
+so ē(G) ≤ d.
+
+
+
+                                                     7
+
+=== PDF PAGE INDEX 8 (1-based) ===
+    Assume first that ē(G) < d. Since λ is an integer,
+
+                                      ⌊ē(G) + λ⌋ ≤ d + λ − 1.
+
+By the DeLaViña–Waller bound in Proposition 1, applied to the present graph,
+
+                                          d + λ − 1 ≤ b(G).
+
+Therefore ⌊ē(G) + λ⌋ ≤ b(G).
+   It remains to consider ē(G) = d. Since every eccentricity is at most d and their average is d,
+every vertex has eccentricity d. Choose v such that α(G[N (v)]) = λ, and let A ⊆ N (v) be an
+independent set of size λ. Choose y with dist(v, y) = d, and fix a geodesic
+
+                                       v = x0 , x1 , . . . , xd = y.
+
+By Lemma 1, the set
+                                  S = A ∪ {xi : 0 ≤ i ≤ d, i ̸= 1}
+induces a bipartite subgraph of order |S| = d + λ. Hence b(G) ≥ d + λ. Since ē(G) = d, we
+obtain
+                                ⌊ē(G) + λ⌋ = d + λ ≤ b(G).
+The two cases complete the proof.
+
+
+7    Formal Verification
+The Lean certificate is used here to fix the exact formal statement and to verify the auxiliary
+constructions that connect the two proof branches to that statement. For a finite nontrivial
+connected simple graph G, the maxima defining both
+
+                           λ(G) = max α(G[N (v)])                and   b(G)
+                                    v∈V (G)
+
+exist because V (G) is finite. Here α(G[N (v)]) denotes the independence number of the subgraph
+induced by the open neighborhood N (v). In the formal development this local parameter is
+represented by the function indepNeighborsG, and the informal maximum λ(G) is written as
+the finite supremum sSup(Set.range(indepNeighborsG)); the equivalence with the maximum-
+cardinality formulation is proved by sSup_range_indepNeighborsReal_eq_maxIndepNeighbo
+rsCard.
+    The notation bridge used by the formal theorem is as follows:
+      b(G) corresponds to bG; λ(G) corresponds to both maxIndepNeighborsCardG and sSup(Set.rang
+      e(indepNeighborsG)); ē(G) corresponds to the real-valued average of (eccentricityGv).toNat;
+      the Lean theorem corresponding to the WOWII 13 bound in Proposition 1 is SimpleGraph.conjec
+      ture13.
+
+    The main normalized theorem in the file is wowii19_normalized_distEcc_maxCard, which
+establishes the floor inequality using the maximum local-independence cardinality directly. Its
+strict-average branch invokes the Lean-formalized diameter-local independence bound SimpleGr
+aph.conjecture13. Its equality branch passes through the witness theorem
+      exists_diam_add_indepNeighborsCard_bipartite_witness_of_diam_geodesic_from.
+
+
+                                                    8
+
+=== PDF PAGE INDEX 9 (1-based) ===
+Starting from a vertex v with maximum local independence, exists_indepNeighborsC
+ard_neighbor_indepSet extracts an independent set A ⊆ N (v) of cardinality λ(G), and
+diam_geodesic_neighbor_path_witness_bipartite proves that adjoining A to a diametral
+geodesic after deleting the first path neighbor yields an induced bipartite witness of order at least
+diam(G) + λ(G). The terminal declaration wowii19_formal_conjectures_original_shape
+then rewrites this normalized result into the FormalConjectures presentation by combining
+wowii19_distEcc_sSup_indepNeighborsReal, eccentricity_toNat_eq_vertexEccentrici
+tyNat, and the supremum-to-maximum bridge above. This fully qualified declaration name is
+root-level.
+   The checked declaration is recorded in the target module
+      AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_conjecture19.lean
+
+whose supplementary copy has the same path relative to the artifact root. The verified top-level
+theorem is wowii19_formal_conjectures_original_shape, asserting
+                      P
+                           v ecc(v)
+                                                                    
+                                      + sup{α(G[N (v)]) : v ∈ V (G)} ≤ b(G).
+                         |V (G)|
+
+The certificate was checked in the following environment:
+      Lean 4.26.0, commit d8204c9fd894f91bbb2cdfec5912ec8196fd8562
+      mathlib revision 2df2f0150c275ad53cb3c90f7c98ec15a56a1a67
+      AMRA formal repository commit e4e339e5b380375cf1c7838251966d0fc3c06929
+
+The commit-pinned GitHub locations of the two Lean files are:
+      https://github.com/chainstart/amra/blob/e4e339e5b380375cf1c7838251966d0fc3c06929/amr
+      a_library/formal/AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_c
+      onjecture19.lean
+      https://github.com/chainstart/amra/blob/e4e339e5b380375cf1c7838251966d0fc3c06929/amr
+      a_library/formal/AmraLibrary/Combinatorics/SimpleGraph/GraphConjectures/WowiiConject
+      ure13.lean
+
+The recorded build command is
+      timeout600sprlimit--as=22000000000--envLEAN_NUM_THREADS=1OMP_NUM_THREADS=1lakeenvle
+      anAmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_conjecture19.lea
+      n
+
+and the build report records a successful target-module build. Direct scans of the bundled target
+file and bundled WOWII 13 file found no sorry, admit, axiom, or placeholder markers. The
+memory and thread limits in the command are part of the reproducibility envelope rather than
+mathematical assumptions.
+     The trust boundary is explicit. The recorded Lean build elaborates and kernel-checks the
+WOWII 19 target module relative to its imports, including the declaration SimpleGraph.conj
+ecture13, whose mathematical statement is the DeLaViña–Waller theorem proved on paper
+in Section 5. A successful build shows that the target proof term is accepted relative to those
+imported declarations; it does not by itself show that every declaration in their transitive
+dependency closures is free of sorryAx or other additional axioms. The no-placeholder assertion
+is limited to the two directly scanned proof-source files.
+     The supplement includes AxiomAudit.lean, which imports the target module and contains
+
+
+                                                  9
+
+=== PDF PAGE INDEX 10 (1-based) ===
+     #printaxiomswowii19_formal_conjectures_original_shape
+     #printaxiomsSimpleGraph.conjecture13.
+
+No output from these commands is recorded in the supplied project evidence. Accordingly, this
+manuscript does not assert an axiom-free transitive closure. Its formal claim is the narrower
+one supported by the evidence: the target module builds in the pinned Lean/mathlib/AMRA
+environment, and the two submitted proof-source files contain none of the scanned placeholder
+markers.
+   For submission, the Lean material is supplied as a supplementary artifact under
+     supplement/lean_artifact/.
+
+That artifact includes:
+     AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/05_wowii_conjecture19.lean
+     AmraLibrary/Combinatorics/SimpleGraph/GraphConjectures/WowiiConjecture13.lean
+     AxiomAudit.lean
+     README.md
+     build_reports/BUILD_RESULT.md.
+
+The README gives SHA256 checksums for the two proof-source files, dependency revisions, the
+target-module reproduction command, and the separate command for running AxiomAudit.lean.
+Starting from the supplement root, the reviewer copies the bundled AmraLibrary/... files and
+the audit driver into a checkout of the AMRA formal workspace at the recorded commit. Thus the
+formal theorem, the Lean proof of the DeLaViña–Waller bound, the unaudited transitive-axiom
+query, and the build recipe are all present in the submission bundle.
+
+
+8    Examples and Sharpness
+The bound is sharp on standard graph families. For the complete graph Kn with n ≥ 2, every
+vertex has eccentricity 1, every open neighborhood is a clique, and hence λ(Kn ) = 1. The largest
+induced bipartite subgraph has order 2, so
+
+                             b(Kn ) = 2 = ⌊1 + 1⌋ = ⌊ē(Kn ) + λ(Kn )⌋ .
+
+Here ē(Kn ) = diam(Kn ), so this equality is witnessed by the equality branch of the proof.
+    Stars give a second equality family in which the strict-average branch of the proof can be
+active. Let G = K1,r with r ≥ 2. The whole graph is bipartite, so b(G) = r + 1. The center has
+neighborhood independence r, while each leaf has neighborhood independence 1; thus λ(G) = r.
+The center has eccentricity 1 and the r leaves have eccentricity 2, so
+                                              1 + 2r      1
+                                    ē(G) =          =2−     ,
+                                               r+1       r+1
+and therefore
+                                                    1
+                                                         
+                          ⌊ē(G) + λ(G)⌋ = r + 2 −     = r + 1 = b(G).
+                                                   r+1
+These stars have ē(G) < diam(G), so the sharpness family shows that the reduction through the
+strict-average branch can itself be tight. At the excluded endpoint, K1,1 = K2 : both vertices
+have eccentricity 1, and hence ē(K2 ) = 1, λ(K2 ) = 1, and b(K2 ) = 2. Equality still holds, but
+
+
+                                                 10
+
+=== PDF PAGE INDEX 11 (1-based) ===
+it is covered by the complete-graph calculation and by the equality branch rather than by the
+displayed star formula.
+     The theorem is not intended as a characterization of b(G). On every path and every even
+cycle, the whole graph is bipartite, so b(G) = |V (G)|, while the lower bound usually gives a
+much smaller value. For an odd cycle C2m+1 with m ≥ 2, one has ē(C2m+1 ) = m, λ(C2m+1 ) = 2,
+and b(C2m+1 ) = 2m. The theorem gives m + 2 ≤ 2m, with equality only when m = 2. These
+examples show both that the inequality can be exact and that it remains a lower bound rather
+than a full formula for the induced bipartite subgraph number.
+
+
+9    Scope and Limitations
+The theorem is stated for finite nontrivial connected simple graphs. The nontriviality assumption
+is present in the FormalConjectures-compatible Lean statement and avoids degenerate behavior
+in graph metric conventions. Connectedness is used to keep distances and eccentricities finite;
+disconnected graphs would require either componentwise conventions or extended-distance
+conventions and are outside the statement proved here.
+    The manuscript does not claim a new general theory of induced bipartite subgraph number.
+It proves the specific WOWII 19 inequality by combining the DeLaViña–Waller diameter–local-
+independence theorem [8], presented self-containedly in Section 5, with the equality-case witness
+in Lemma 1. The 2004 paper establishes prior publication of the auxiliary bound, and the history
+article records it as Conjecture 24 while recording the main average-eccentricity inequality as
+Conjecture 30 [4]. Relative to that predecessor, the mathematical component isolated here is
+the equality-case construction and the resulting passage from diameter to average eccentricity;
+the accompanying Lean development is also new to this presentation. The sources establish that
+WOWII presents Conjecture 19 as open, but they do not constitute an exhaustive search for the
+exact inequality or its odd-cycle-transversal reformulation. The manuscript therefore makes no
+global first-proof claim.
+
+
+10     Conclusion
+We have established the inequality listed as WOWII Conjecture 19 and as Conjecture 30 in the
+published history article for finite nontrivial connected simple graphs. The argument turns on
+the comparison between average eccentricity and diameter. When ē(G) < diam(G), the floor
+term drops by at least one and the theorem invokes the diameter–local-independence bound
+proved by DeLaViña and Waller in 2004; the self-contained fixed-vertex proof above records the
+exact version used formally. When ē(G) = diam(G), every vertex is diametral, and a maximum
+independent set in an open neighborhood can be combined with a diametral geodesic to produce
+an induced bipartite subgraph of order diam(G) + λ(G). This equality-case witness, and its
+role in closing the one-vertex gap left by the earlier theorem, is the mathematical contribution
+claimed relative to the 2004 literature.
+    Complete graphs, stars K1,r with r ≥ 2, and the separately handled graph K2 = K1,1 show
+that the resulting inequality is sharp, while paths and cycles show that it should be read as a
+lower bound rather than a formula for b(G). The formal development confirms the statement in
+Lean relative to the pinned imports, with the paper proof and the checked theorem matched
+through the corresponding definitions of b(G), λ(G), and the floor inequality. Because the
+
+
+
+                                               11
+
+=== PDF PAGE INDEX 12 (1-based) ===
+supplied axiom-audit driver has no recorded output, this verification statement does not assert
+an axiom-free transitive dependency closure.
+
+
+References
+ [1] J. A. Bondy and U. S. R. Murty. Graph Theory. Springer, 2008.
+
+ [2] Denis Cornaz and A. Ridha Mahjoub. The maximum induced bipartite subgraph problem
+     with edge weights. SIAM Journal on Discrete Mathematics, 21(3):662–675, 2007. doi:
+     10.1137/060650015.
+
+ [3] Leonardo de Moura and Sebastian Ullrich. The lean 4 theorem prover and programming
+     language. In Automated Deduction – CADE 28, pages 625–635. Springer, 2021.
+
+ [4] Ermelinda DeLaViña. Some history of the development of graffiti. In Siemion Fajtlowicz,
+     Patrick W. Fowler, Pierre Hansen, Melvin F. Janowitz, and Fred S. Roberts, editors, Graphs
+     and Discovery, volume 69 of DIMACS Series in Discrete Mathematics and Theoretical
+     Computer Science, pages 81–118. American Mathematical Society, Providence, RI, 2005.
+     doi: 10.1090/dimacs/069/06.
+
+ [5] Ermelinda DeLaViña. Written on the wall ii. http://cms.dt.uh.edu/faculty/delavina
+     e/research/wowII/, n.d.. Accessed 2026-06-08.
+
+ [6] Ermelinda DeLaViña. Written on the wall ii: Open conjectures. http://cms.dt.uh.edu/
+     faculty/delavinae/research/wowII/open.html, n.d.. Accessed 2026-06-08.
+
+ [7] Ermelinda DeLaViña. Written on the wall ii: Resolved conjectures. http://cms.dt.uh.ed
+     u/faculty/delavinae/research/wowII/resolved.htm, n.d.. Accessed 2026-06-08.
+
+ [8] Ermelinda DeLaViña and Bill Waller. Some conjectures of graffiti.pc on the maximum
+     order of induced subgraphs. Congressus Numerantium, 166:11–32, 2004. Proceedings of the
+     Thirty-Fifth Southeastern International Conference on Combinatorics, Graph Theory and
+     Computing.
+
+ [9] Reinhard Diestel. Graph Theory. Springer, 5 edition, 2017.
+
+[10] Ralph J. Faudree, Zdeněk Ryjáček, and Richard H. Schelp. On local and global independence
+     numbers of a graph. Discrete Applied Mathematics, 132(1–3):79–84, 2003. doi: 10.1016/S0
+     166-218X(03)00391-3.
+
+[11] John M. Lewis and Mihalis Yannakakis. The node-deletion problem for hereditary properties
+     is np-complete. Journal of Computer and System Sciences, 20(2):219–230, 1980. doi:
+     10.1016/0022-0000(80)90060-4.
+
+[12] Bruce Reed, Kaleigh Smith, and Adrian Vetta. Finding odd cycle transversals. Operations
+     Research Letters, 32(4):299–301, 2004. doi: 10.1016/j.orl.2003.10.009.
+
+[13] The mathlib Community. The lean mathematical library, 2020.
+
+
+
+
+                                              12

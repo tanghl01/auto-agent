@@ -1,0 +1,151 @@
+\section{方法}
+\label{sec:method}
+
+\subsection{问题设定与基准构建}
+
+我们研究监督分类中的部署后不确定性控制：用于构建保形预测器的校准数据来自源域，但推断需要在一个不同的目标域上进行，该目标域可能在采集年份、调查制度、地理区域或患者构成上不同。令 $(X,Y)\in\mathcal{X}\times\mathcal{Y}$ 表示协变量与标签；在本文二元糖尿病和再入院任务中，$\mathcal{Y}=\{0,1\}$。令 $P_S$ 和 $P_T$ 分别表示源域和目标域联合分布。经典分割式保形预测在可交换性下保证有限样本边际覆盖 \citep{vovk2005algorithmic, shafer2008tutorial, papadopoulos2002inductive, angelopoulos2021gentle, barber2023conformal}，但当校准样本来自 $P_S$ 而测试样本来自 $P_T$ 时，这一保证不能原样延伸。因此，本文基准被组织为一个公共、任务特异的校准迁移压力测试，而不是关于所有可能偏移部署的一般声明。
+
+该基准使用三个公共表格健康数据集：2011--2023 年 Behavioral Risk Factor Surveillance System (BRFSS) 调查记录 \citep{remington2020brfss, pierannunzi2013methodologic}、2011--2018 年 National Health and Nutrition Examination Survey (NHANES) 多周期记录 \citep{johnson2014nhanes}，以及 UCI 糖尿病再入院队列 \citep{strack2014readmission}。经过数据集特异的清洗和任务定义后，基准共包含 528{,}458 条记录：420{,}000 条 BRFSS 自报确诊糖尿病记录，36{,}943 条 NHANES 自报糖尿病记录，以及 71{,}515 条 UCI 患者首个住院接触记录用于 30 天再入院预测。对于 UCI，记录先按接触标识排序，并按患者标识去重，在定义 30 天再入院结局前保留每位患者的首次接触。BRFSS 分析表包含 4 个数值预测变量和 48 个分类预测变量，平均特征缺失率为 0.0051；NHANES 包含 6 个数值预测变量和 12 个分类预测变量，平均特征缺失率为 0.0252；UCI 再入院表包含 9 个数值预测变量和 36 个分类预测变量，在发布的分析文件中没有剩余缺失值。基于这三个来源，我们从观察到的域边界而非合成扰动定义 12 个非伪部署偏移；每个偏移在五个随机种子上评估，得到 60 个非伪偏移--运行对。全文目标名义边际覆盖设为 $1-\alpha=0.9$，因为 90\% 集合值预测在保形文献中很常见，并为公共卫生筛查和风险分层流程提供了清晰运行点 \citep{romano2020classification, sesia2021classification, tibshirani2019conformal}。
+
+\input{tables/cohort_definitions}
+\FloatBarrier
+
+12 个部署偏移列于表~\ref{tab:shift-audit}。它们覆盖时间、地理、人口统计和临床场景变化。在每个数据集内部，预测始终在由偏移两侧均可获得的变量定义的协调特征空间中进行：BRFSS 使用多年共有问卷变量，NHANES 使用多周期共有的人口统计和检查变量，UCI 再入院队列使用公开的共享接触层面协变量。因此，基准不评估不兼容特征集之间的跨数据集迁移；它评估的是在固定任务特异特征表示内，跨真实域边界的校准迁移。
+
+这些源--目标划分最适合理解为混合型部署式分布偏移，而不是干净的协变量偏移实验。如偏移审计所示，若干偏移同时改变协变量构成和经验结局患病率；研究目标是考察源域保形阈值能否跨这些观察到的公共数据边界迁移。该区分对于解释加权对照很重要：仅源域协变量重加权是一个相关基线，但并不预期能完全修复标签患病率或分数分布变化，尤其是这些变化不能仅由协变量密度校正捕捉时。
+
+每个实验运行使用相同的样本核算逻辑。对给定非伪偏移，源域被一次性划分为包含 70\% 源样本的 proper training 切分和包含其余 30\% 的源校准切分。目标域首先按标签分层切分为固定 30\% 目标池和固定 70\% 目标测试集。对目标预算比例 $f$，重校准样本大小定义为 $n_f=\min\{\lvert\mathcal{D}_{\mathrm{pool}}\rvert,\max(100,\mathrm{round}(f\lvert\mathcal{D}_{T}\rvert))\}$，其中 $\mathcal{D}_{T}$ 表示池/测试切分前的完整目标域。随后，基准使用确定性种子 $\mathrm{seed}+\lfloor 100000 f\rfloor$ 从目标池中抽取大小为 $n_f$ 的分层子集；不同预算子集独立抽样，而不是嵌套抽样。在给定偏移、种子和预算下，普通分割式目标重校准和 Mondrian 重校准使用相同目标校准子集，所有目标指标均在不变且不相交的目标测试集上计算。底层预测模型只在 proper training 切分上拟合一次，同一偏移--运行对内比较的所有保形变体复用同一个拟合概率预测 $\hat{\pi}(x)$ 和同一训练/校准/测试划分。因此，源域分割式保形、重要性加权分割式保形、目标重校准分割式保形和 Mondrian 目标重校准之间的差异来自保形阈值估计方式，而不是重新训练预测模型。由于基准旨在隔离校准迁移而非骨干选择，本文所有实质结论均以这一固定预测流水线为条件，而不是关于预测模型类别的穷尽比较。
+
+预测流水线固定且由脚本指定，而不是按数据集分别调参。数值变量用中位数填补并标准化。分类变量用众数填补并独热编码，测试时忽略未见水平，且最小类别频率为 20 的稀有类别会被合并。这些预处理操作都包含在 scikit-learn 流水线中，并在每次运行的源训练切分上拟合；目标校准行和目标测试行只通过该已拟合流水线转换。概率骨干为弹性网 logistic 分类器，采用 \texttt{SGDClassifier(loss="log\_loss", penalty="elasticnet", l1\_ratio=0.10, alpha=1e-4, max\_iter=1000, tol=1e-3, class\_weight="balanced")} 实现，并把随机种子传入优化器。不进行验证集超参数搜索；BRFSS、NHANES 和 UCI 使用相同设置，使基准变化集中于校准域而非模型选择。用于重要性加权保形基线的域分类器组件是另一个 logistic \texttt{SGDClassifier(loss="log\_loss", penalty="l2", alpha=1e-4, max\_iter=500, tol=1e-3, class\_weight="balanced")}，用于区分源校准行和无标签目标行；域拟合每侧最多使用 30{,}000 行。源校准权重被计算为域后验 odds 乘以域拟合中使用的源/目标采样先验校正，并在形成加权保形分位数前截断到 $[0.05,20]$。分析使用 scikit-learn 1.8.0、pandas 2.3.3、NumPy 2.3.4 和 SciPy 1.16.3 运行。
+
+为检验主模式是否特异于弹性网正则化，我们还使用 L2 正则化 logistic SGD 分类器进行骨干敏感性分析，即 \texttt{SGDClassifier(loss="log\_loss", penalty="l2", alpha=1e-4, max\_iter=1000, tol=1e-3, class\_weight="balanced")}。该敏感性分析保持相同预处理、源/目标切分、非一致性分数、源域分割式保形协议和 10\% 目标重校准协议。它不是完整模型族扫描，但检查源域低覆盖和目标重校准模式是否在概率分数分布的适度改变后仍然存在。
+
+该 benchmark release 被组织为独立论文附属材料，而不只是分散的 ARA 实验输出。在本文中，benchmark 指的是可复用评测套件，包括公共数据来源说明、源域--目标域划分定义、运行层面输出、指标、表格和图。面向 GitHub 的本地包位于 \path{benchmark_release/public_health_shift_conformal_benchmark_v3}；它镜像了 v3 执行脚本、支持性保形工具、数据集和偏移审计 CSV 文件、所有种子的运行层面保形结果、亚组覆盖文件、目标预算汇总、配对统计检验、去除偏移定义特征的消融汇总、分数阈值诊断汇总、L2 骨干敏感性结果，以及生成的论文表格和图。已完成运行使用的 ARA 本地执行入口为 \path{exp/tasks/v3_benchmark/code/run_public_shift_benchmark_v3.py}，ARA 审阅可见证据包镜像在 \path{exp/v3_benchmark/}。已执行命令对应种子 \(0,\ldots,4\)、目标比例 \(\{0.005,0.01,0.02,0.03,0.05,0.10,0.15,0.20\}\)，以及 BRFSS 每个纳入年份最多 60{,}000 行的上限。主要运行层面文件包括 \path{public_benchmark_v3_conformal_results.csv}、\path{public_benchmark_v3_subgroup_coverage.csv}、\path{public_benchmark_v3_summary.csv}、\path{public_benchmark_v3_statistical_tests.csv}、\path{public_benchmark_v3_ablation_summary.csv}、\path{public_benchmark_v3_mechanism_score_diagnostics.csv} 和 \path{public_benchmark_v3_l2_backbone_sensitivity.csv}。因此，本文报告的分析可以通过公共数据来源说明、确定性切分标识、运行层面输出和生成表格进行审计。GitHub 发布时若要实现完整原始数据重跑，应补齐 v3 运行器所依赖且在 release notes 中记录的公共数据准备辅助模块；因此当前稿件中的声明限定为可审计 benchmark 工件，而不是声称论文目录已经自包含所有原始下载预处理依赖。工件并不保存每个中间拟合模型对象或所有逐样本分数向量，但保存了审计机制主张所需的分数阈值汇总：源域保形阈值、诊断性目标 oracle 分数分位数、目标重校准阈值、源域短缺及相关运行标识。
+
+发布的基准工件记录了分析中使用的运行层面切分计数、保形输出和加权汇总，但不应被解读为模型选择或调查加权估计的单独研究。特别是，BRFSS 和 NHANES 在本文中被当作观察性预测表格，而非基于调查设计的总体估计器：抽样权重、分层和主抽样单元变量没有纳入保形评估，报告的患病率因此是分析表内部的经验样本患病率，而非全国加权患病率估计。这一选择使源--目标迁移问题聚焦于拟合预测器实际看到的特征--标签分布，但也意味着基准应解释为对公共调查衍生队列之间校准迁移的评估，而不是基于调查设计的推断练习。
+
+为区分真实部署失效与普通有限样本变异，我们还在每个数据集内部构造伪随机可交换对照。对于这些对照，我们先汇集与非伪偏移相同分析表中的记录，然后通过随机划分分配合成伪域标签，产生样本量和类别患病率近似相同的伪源域和伪目标域子集。给定数据集的伪对照使用与该数据集非伪运行相同的名义覆盖目标、随机种子、模型族和训练流水线，以及相同切分结构进行评估。因此，匹配发生在数据集、任务、种子、保形工作流和近似源/目标样本量层面；变化的只有源--目标边界是真实部署边界还是可交换随机切分。该设计使源域偏移与伪对照的对比可以审计：如果源域校准保形预测器在伪对照中表现良好而在匹配非伪运行中表现不佳，则退化可归因于域不匹配，而非任意任务难度或训练--测试噪声。
+
+图~\ref{fig:method-pipeline} 总结了所得工作流，从源域模型拟合到目标重校准和留出评估。该设计遵循保形预测研究中标准的样本切分纪律 \citep{lei2013efficient, barber2021jackknife}，但将其应用于公共卫生部署场景，在这些场景中校准队列与评估人群不同。
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{实验流水线概览。预测模型在源域样本上拟合，非一致性阈值首先从源校准数据估计，随后将所得保形预测器置于目标域部署偏移下评估。可选地引入小规模有标签目标域校准集，用于全局目标重校准或 Mondrian 类别条件重校准，然后在不相交目标测试数据上进行最终评估。}
+    \label{fig:method-pipeline}
+\end{figure}
+
+\begin{table*}[!tbp]
+    \centering
+    \caption{12 个非伪部署偏移的审计。样本计数指每次运行特异的目标重校准和目标测试划分之前的源域与目标域规模。}
+    \label{tab:shift-audit}
+    \scriptsize
+    \setlength{\tabcolsep}{2.5pt}
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabularx}{\textwidth}{@{}L{1.5cm}L{1.7cm}L{2.55cm}YrrYL{1.8cm}@{}}
+        \hline
+        数据集 & 任务 & 偏移名称 & 源域 $\rightarrow$ 目标域 & 源域 $n$ & 目标域 $n$ & 协调特征空间 & 偏移类型 \\
+        \hline
+        BRFSS & 糖尿病 & time\_future & 2011\slash 2013\slash 2015 $\rightarrow$ 2017\slash 2019\slash 2021\slash 2023 & 180{,}000 & 240{,}000 & BRFSS 多年共有问卷协变量 & 时间 \\
+        BRFSS & 糖尿病 & region\_south & 东北\slash 中西部\slash 西部 $\rightarrow$ 南部 & 291{,}104 & 122{,}000 & BRFSS 多年共有问卷协变量 & 地理 \\
+        BRFSS & 糖尿病 & age\_65plus & 18--64 岁 $\rightarrow$ 65 岁及以上 & 268{,}769 & 145{,}343 & BRFSS 多年共有问卷协变量 & 人口统计 \\
+        BRFSS & 糖尿病 & obesity & 非肥胖 $\rightarrow$ 肥胖 & 302{,}189 & 117{,}811 & BRFSS 多年共有问卷协变量 & 人口统计 / 风险画像 \\
+        BRFSS & 糖尿病 & race\_black\_vs\_white & 白人 $\rightarrow$ 黑人 & 270{,}282 & 27{,}421 & BRFSS 多年共有问卷协变量 & 人口统计 \\
+        NHANES & 糖尿病 & time\_future & 2011\slash 2013 $\rightarrow$ 2015\slash 2017 & 18{,}810 & 18{,}133 & NHANES 多周期共有的人口统计和检查变量 & 时间 \\
+        NHANES & 糖尿病 & age\_65plus & 18--64 岁 $\rightarrow$ 65 岁及以上 & 31{,}734 & 5{,}209 & NHANES 多周期共有的人口统计和检查变量 & 人口统计 \\
+        NHANES & 糖尿病 & obesity & 非肥胖 $\rightarrow$ 肥胖 & 28{,}021 & 8{,}922 & NHANES 多周期共有的人口统计和检查变量 & 人口统计 / 风险画像 \\
+        NHANES & 糖尿病 & race\_black\_vs\_white & 白人 $\rightarrow$ 黑人 & 12{,}112 & 8{,}698 & NHANES 多周期共有的人口统计和检查变量 & 人口统计 \\
+        UCI readmission & 再入院 & age\_older70 & 70 岁以下 $\rightarrow$ 70 岁及以上 & 39{,}818 & 31{,}697 & 共享接触层面再入院协变量 & 人口统计 \\
+        UCI readmission & 再入院 & race\_african\_american & 白人 $\rightarrow$ 非裔美国人 & 53{,}491 & 12{,}887 & 共享接触层面再入院协变量 & 人口统计 \\
+        UCI readmission & 再入院 & emergency\_admission & 非急诊 $\rightarrow$ 急诊室入院 & 33{,}227 & 38{,}288 & 共享接触层面再入院协变量 & 临床场景 \\
+        \hline
+    \end{tabularx}
+\end{table*}
+\FloatBarrier
+
+\subsection{保形预测与目标域重校准}
+
+对训练好的概率分类器 $\hat{\pi}(x)\in[0,1]^2$，我们把样本 $(x,y)$ 的非一致性分数定义为赋给真实标签的预测概率的补数：
+\begin{equation}
+s(x,y)=1-\hat{\pi}_y(x).
+\end{equation}
+当分类器强烈支持真实类别时，该分数较小；当样本在拟合模型下显得异常时，该分数较大，因此它是集合值分类的自然符合性替代量 \citep{romano2020classification, sesia2021classification, cauchois2020knowing}。给定校准样本 $\{(X_i,Y_i)\}_{i=1}^m$，分割式保形预测使用标准有限样本校正，在经验 $(1-\alpha)$ 分位处形成阈值：
+\begin{equation}
+\hat{q}_{1-\alpha}=\operatorname{Quantile}_{\lceil (m+1)(1-\alpha)\rceil/m}\bigl(\{s(X_i,Y_i)\}_{i=1}^m\bigr).
+\end{equation}
+新协变量向量 $x$ 的对应预测集合为
+\begin{equation}
+\hat{C}(x)=\{y\in\mathcal{Y}: s(x,y)\leq \hat{q}_{1-\alpha}\}.
+\end{equation}
+当校准样本与测试样本可交换时，该构造在有限样本中达到至少 $1-\alpha$ 的边际覆盖 \citep{vovk2005algorithmic, shafer2008tutorial, angelopoulos2021gentle, barber2023conformal}；但在部署偏移下，$\hat{q}_{1-\alpha}$ 可能低估目标域分数尾部行为，从而产生系统性低覆盖。
+
+为检验少量目标监督能否恢复有效性，我们用从大小为 $m_T$ 的有标签目标域校准集计算得到的阈值替换源域阈值。记这些目标分数为 $\{s_T(X_i,Y_i)\}_{i=1}^{m_T}$，重校准阈值为
+\begin{equation}
+\hat{q}^{\,T}_{1-\alpha}=\operatorname{Quantile}_{\lceil (m_T+1)(1-\alpha)\rceil/m_T}\bigl(\{s_T(X_i,Y_i)\}_{i=1}^{m_T}\bigr),
+\end{equation}
+它保持底层预测模型不变，只改变标签的接受区域。直观地说，该程序让目标人群决定什么样的分数算作异常大，而不是从较早的源队列继承这一概念。由于类别不平衡和域偏移会在标签之间诱发不对称错误，我们还研究一个具有类别条件阈值的 Mondrian 变体 \citep{tibshirani2019conformal, toccaceli2019combination}。对每个类别 $y\in\{0,1\}$，计算
+\begin{equation}
+\hat{q}^{\,T}_{1-\alpha}(y)=\operatorname{Quantile}_{\lceil (m_{T,y}+1)(1-\alpha)\rceil/m_{T,y}}\bigl(\{s_T(X_i,Y_i):Y_i=y\}\bigr),
+\end{equation}
+并定义 $\hat{C}_{\mathrm{Mond}}(x)=\{y:s(x,y)\leq \hat{q}^{\,T}_{1-\alpha}(y)\}$。该修改牺牲了单一全局截断的简单性，但当某个类别比另一个类别偏移更严重时，它可以减少类别特异覆盖差异 \citep{romano2020classification, sesia2021classification}。
+
+我们把目标重校准与一个受协变量偏移校正启发的仅源域重要性加权替代方案进行比较 \citep{gibbs2021adaptive, gibbs2023conformal}。基准通过一个辅助的源域对目标域分类步骤实现该对照；该步骤在与预测相同的协调协变量上拟合，不使用目标标签。域分类器在源校准协变量和无标签目标协变量上训练，后者由目标校准池和留出目标测试协变量拼接得到；这使加权基线能够访问目标协变量分布，但不能访问目标结局。为了使大型 BRFSS 偏移中的辅助拟合有界，域分类器训练每侧最多抽取 30{,}000 个源行和 30{,}000 个目标行。对每个源校准样本，所得目标域后验分数被转换为 odds \(p(D=T\mid x)/(1-p(D=T\mid x))\)，乘以域拟合中使用的源/目标样本量先验校正，然后在形成加权保形分位数前截断到 $[0.05,20]$。运行日志记录域分离 AUC、实际权重分布和有效样本量（ESS）；在基准层面，平均 ESS 为 13{,}997。将稳定化权重记为 $\hat{w}(x)$，加权源域阈值定义为满足下式的最小 $q$：
+\begin{equation}
+\frac{\sum_{i=1}^{m_S}\hat{w}(X_i)\mathbf{1}\{s(X_i,Y_i)\le q\}}{\sum_{i=1}^{m_S}\hat{w}(X_i)} \ge 1-\alpha.
+\end{equation}
+其直觉很直接：当估计与部署相关的分数分位数时，更像目标人群的源校准点应贡献更大权重。加权对照应在该基准和实现方式下解释。若干基准偏移在辅助域任务中几乎完全可分，而本研究没有单独针对密度比估计进行架构或超参数扫描。因此，重要性加权程序在本文中是一个合理稳定化的仅源域基线，而不是对所有超出可交换性的加权策略的穷尽检验。表~\ref{tab:method-settings} 总结主要协议设置。
+
+\begin{table}[!tbp]
+    \centering
+    \caption{主要方法设置汇总。目标重校准预算表示专门用于重校准的有标签目标域数据比例，所有性能指标均在不相交的目标测试切分上计算。}
+    \label{tab:method-settings}
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \renewcommand{\arraystretch}{1.08}
+    \begin{tabularx}{\columnwidth}{@{}L{2.6cm}Y@{}}
+        \hline
+        组件 & 设置 \\
+        \hline
+        名义边际覆盖 & $1-\alpha = 0.90$ \\
+        非伪部署偏移数量 & 12 \\
+        每个偏移的随机种子 & 5 \\
+        非伪偏移--运行对总数 & 60 \\
+        数据集 & BRFSS 2011--2023, NHANES 2011--2018, UCI readmission \\
+        总记录数 & 528{,}458 \\
+        每次运行的源域切分 & 70\% proper training, 30\% source calibration \\
+        每次运行的固定目标测试切分 & 目标域的 70\% \\
+        目标校准池 & 与测试集不相交的目标域 30\%；按标签分层抽取预算样本 \\
+        目标重校准预算 & 0.5\%, 1\%, 2\%, 3\%, 5\%, 10\%, 15\%, 20\% \\
+        比较的保形变体 & source split, target split, Mondrian target, weighted source \\
+        预测器预处理 & 数值变量中位数填补/标准化；分类变量众数填补/独热编码 \\
+        源域预测器 & 弹性网 logistic SGD，类别平衡，不做超参数搜索 \\
+        骨干敏感性 & 同一 60 个非伪偏移--运行对上的 L2 logistic SGD \\
+        域加权模型 & logistic SGD 域分类器；odds 权重截断到 $[0.05,20]$ \\
+        加权源域稳定化 & $[0.05,20]$ 内截断 odds 权重 \\
+        运行内共享预测器 & 相同拟合 $\hat{\pi}(x)$ 在各变体间复用 \\
+        主分数 & $s(x,y)=1-\hat{\pi}_y(x)$ \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\subsection{评估指标与统计比较}
+
+我们在不相交的目标域测试数据上评估每个保形预测器，指标包括经验边际覆盖、预测集合大小和类别特异覆盖。对目标测试样本 $\{(X_j,Y_j)\}_{j=1}^{n_T}$，边际覆盖为
+\begin{equation}
+\widehat{\mathrm{Cov}}=\frac{1}{n_T}\sum_{j=1}^{n_T}\mathbf{1}\{Y_j\in \hat{C}(X_j)\},
+\end{equation}
+相对于 90\% 目标的覆盖短缺定义为
+\begin{equation}
+\widehat{\Delta}_{\mathrm{short}}=\max\{0,\,0.90-\widehat{\mathrm{Cov}}\}.
+\end{equation}
+第一个量衡量程序是否达到预期总体层面可靠性；第二个量隔离低于名义保证的失效，因此直接编码运行风险。我们报告 60 个非伪重复切分偏移--运行对上的描述性基准汇总，但在对每个偏移取种子平均后，使用 12 个部署偏移作为主要推断单位。这些偏移设置也与匹配的伪随机对照比较，后者按设计应满足可交换性。为刻画效率，我们还计算平均集合大小：
+\begin{equation}
+\widehat{\mathrm{Size}}=\frac{1}{n_T}\sum_{j=1}^{n_T}|\hat{C}(X_j)|,
+\end{equation}
+该指标可区分真正恢复有效性与通过普遍巨大集合实现的平凡过保守 \citep{angelopoulos2021gentle, sadinle2019least}。
+
+由于公共卫生中的部署关注常由亚组或标签不对称驱动，而不仅仅是总体均值，我们还报告 $y\in\{0,1\}$ 的类别条件覆盖：
+\begin{equation}
+\widehat{\mathrm{Cov}}_y=\frac{\sum_{j=1}^{n_T}\mathbf{1}\{Y_j=y,\ y\in\hat{C}(X_j)\}}{\sum_{j=1}^{n_T}\mathbf{1}\{Y_j=y\}},
+\end{equation}
+并用绝对类别覆盖差距 $|\widehat{\mathrm{Cov}}_1-\widehat{\mathrm{Cov}}_0|$ 汇总不平衡。该指标对 Mondrian 重校准分析尤其相关，因为类别条件阈值的设计目标就是减少标签之间不均等的错误分配 \citep{romano2020classification, toccaceli2019combination}。统计比较在匹配偏移--运行对层面进行，比较部署偏移设置与其伪随机对照，并在每个预算下对比仅源域校准与目标域重校准。由于每个非伪运行与相同数据集和种子的对照配对，且每个保形变体在同一运行内基于同一个底层拟合预测器评估，主要配对汇总使用偏移--运行对而不是单个患者记录作为单位。一个偏移内的五个种子不应被解读为五个独立部署设置，因此我们还报告跨 12 个部署偏移的偏移层面聚合作为更保守的稳健性检查。遵循不确定性评估的最佳实践，我们强调配对差异、偏移层面检查和分布汇总，而非孤立的最佳案例结果 \citep{barber2023conformal, gibbs2023conformal}。因此，该基准应被理解为回答一个有条件的经验问题：在这些特定公共卫生部署偏移下，相对于已实现的源域分割和截断加权基线，少量有标签目标域校准样本能否恢复接近名义覆盖。

@@ -1,0 +1,177 @@
+project_name: ara-demo
+research_domain: ai_ml
+llm:
+  backend: codex-cli
+  disable_api_backends: false
+  openai:
+    api_key: ''
+    model: gpt-5.4
+    base_url: https://api.openai.com/v1
+    max_tokens: 8192
+  codex_cli:
+    model: gpt-5.4
+    binary_path: codex
+    timeout: 300
+    timeout_retries: 2
+    transient_error_retries: 2
+    transient_error_backoff_seconds: 5
+    timeout_schedule_seconds:
+    - 300
+    - 300
+    - 420
+    timeout_retry_model: gpt-5.4
+    model_reasoning_effort: medium
+    large_prompt_reasoning_effort: low
+    model_verbosity: low
+    prompt_shrink_threshold_chars: 6000
+    heartbeat_interval_seconds: 60
+    sandbox: workspace-write
+    workdir: .
+  claude_code:
+    model: sonnet
+    max_turns: 10
+    timeout: 600
+  anthropic:
+    api_key: ''
+    model: claude-sonnet-4-5-20250929
+  ollama:
+    base_url: http://localhost:11434
+    model: qwen2.5:14b
+literature:
+  arxiv:
+    max_results: 20
+    sort_by: relevance
+  semantic_scholar:
+    max_results: 20
+    fields:
+    - title
+    - abstract
+    - year
+    - citationCount
+    - url
+    - externalIds
+reference_validation:
+  enabled: true
+  live_lookup: true
+  require_live_verification: true
+  backends:
+  - crossref
+  - openalex
+  - dblp
+  - arxiv_semantic_scholar
+  - curated
+  max_search_per_ref: 5
+  title_match_threshold: 0.75
+  verified_title_match_threshold: 0.9
+  request_timeout_seconds: 25
+project_skills:
+  enabled: true
+  base_dir: third_party/scientific-agent-skills/skills
+  max_chars_per_skill: 900
+  max_total_chars_per_stage: 4200
+  stage_skills:
+    ideation:
+    - paper-lookup
+    - database-lookup
+    planning:
+    - paper-lookup
+    - database-lookup
+    - statistical-analysis
+    - scikit-learn
+    experiment:
+    - statistical-analysis
+    - exploratory-data-analysis
+    - scikit-learn
+    - matplotlib
+    - seaborn
+    drafting:
+    - scientific-visualization
+    - statistical-analysis
+    - matplotlib
+    analysis_report:
+    - statistical-analysis
+    - exploratory-data-analysis
+    - scientific-visualization
+    - scikit-learn
+external_repositories:
+  abra:
+    path: ../abra
+    allowed_command_prefixes:
+    - python3 tools/
+    - python3 scanner.py
+    - python3 tools/scanner.py
+    - forge test --match-path test/replay/
+    - forge test --match-contract
+    artifact_globs:
+    - data/processed/*.csv
+    - reports/*.md
+    - reports/events/*.md
+    - findings/*.md
+    - paper/*/exp/results/*.csv
+    - paper/*/pipeline_results.json
+    artifact_max_file_bytes: 5000000
+    artifact_max_total_bytes: 25000000
+ideation:
+  funnel:
+    enabled: true
+    candidate_count: 8
+    shortlist_size: 4
+    portfolio_size: 3
+    seed_context_limit: 8
+execution:
+  timeout: 1800
+  max_retries: 3
+  python_path: /usr/bin/python3
+analysis_report:
+  enabled: true
+  output_format: latex_pdf
+  output_dir: analysis_reports
+  table_font_size: footnotesize
+  max_task_details_chars: 12000
+  max_artifact_inventory_chars: 6000
+  max_results_summary_chars: 8000
+drafting:
+  reasoning_effort_override: medium
+  timeout_schedule_override:
+  - 300
+  - 420
+  chinese_translation:
+    enabled: true
+    latex_compiler: xelatex
+  max_proposal_chars: 6000
+  max_results_chars: 10000
+  max_task_details_chars: 12000
+  max_artifact_inventory_chars: 8000
+diagrams:
+  enabled: true
+  backend: paperbanana
+  paperbanana_path: ../../external/PaperBanana
+  paperbanana_main_model_name: ''
+  paperbanana_image_model_name: ''
+  openai_api_key: ''
+  google_api_key: ''
+  number_of_images: 1
+  aspect_ratio: '16:9'
+  paperbanana_timeout_seconds: 30
+orchestrator:
+  pause_between_agents: false
+  log_level: INFO
+parallel_runtime:
+  enabled: true
+  lock_dir: .ara_stage_locks
+  poll_seconds: 5
+  stage_limits:
+    experiment: 1
+resources:
+  max_cpu_cores: 3
+  max_memory_gb: 12
+  max_gpu_memory_gb: 9.6
+  gpu:
+    available: true
+    name: RTX 5070
+    memory_gb: 12
+    max_memory_fraction: 0.8
+    max_utilization_percent: 80
+    max_training_minutes: 30
+output:
+  projects_dir: projects

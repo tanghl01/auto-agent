@@ -1,0 +1,88 @@
+{
+  "project_title": "Targeted Revision Remediation for Repeated Local Review Stability",
+  "research_question": "How unstable are single-shot local paper reviews in ARA, and do repeated reviews with stronger reference protocols and simple aggregation materially improve decision stability under thresholded acceptance decisions?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Corpus audit and protocol lock-in",
+      "type": "setup",
+      "description": "Harvest the existing local review artifacts, align reviews to project/version groups, and build an auditable tidy corpus with exact score fields, threshold decisions, sample sizes, and bootstrap/seeding metadata. Also record which projects are boundary cases and whether any leave-one-group-out reference is feasible.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA review JSON/CSV artifacts under the local repository",
+        "Existing project/version manifests and prior review outputs"
+      ],
+      "outputs": [
+        "review_corpus.csv",
+        "project_version_manifest.csv",
+        "protocol_manifest.json"
+      ],
+      "success_criteria": "The script produces a non-empty corpus, documents the exact grouping and thresholding protocol, and flags repeated-review subsets plus boundary-project coverage for later analysis.",
+      "estimated_compute": "low",
+      "code_hint": "Parse local JSON/CSV only; standardize scores and decision thresholds; write a manifest that records seeds, grouping keys, and inclusion/exclusion rules so the evaluation is auditable."
+    },
+    {
+      "id": "task_02",
+      "name": "Robustness baseline and control evaluation",
+      "type": "baseline",
+      "description": "Recompute the main instability results under a stronger evaluation protocol: leave-one-review-out or leave-one-group-out consensus, plus exact small-n flip calculations where k=3 is available. Compare single-shot decisions against median, majority vote, trimmed mean, and a simple sequential stopping control based on score uncertainty bands.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "review_corpus.csv",
+        "project_version_manifest.csv",
+        "protocol_manifest.json"
+      ],
+      "outputs": [
+        "robustness_results.csv",
+        "baseline_comparison.csv",
+        "flip_rate_by_project.csv",
+        "sequential_control_summary.csv"
+      ],
+      "success_criteria": "The script reports paired flip-rate estimates with confidence intervals under the alternative reference protocol and shows whether aggregation or sequential stopping reduces instability relative to single-shot review.",
+      "estimated_compute": "low",
+      "code_hint": "Use bootstrap and exact enumeration where sample sizes are tiny; implement leave-one-out or leave-one-group-out consensus, k=3 exact vote probabilities, and a lightweight CI-based stopping rule without any model training."
+    },
+    {
+      "id": "task_03",
+      "name": "Final synthesis tables and figures",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final paper-ready tables and figures, separating confirmatory results from descriptive ones and highlighting project-level uncertainty, boundary concentration, and the revised claims supported by the robustness baseline.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "robustness_results.csv",
+        "baseline_comparison.csv",
+        "flip_rate_by_project.csv",
+        "sequential_control_summary.csv"
+      ],
+      "outputs": [
+        "final_summary.csv",
+        "final_summary.tex",
+        "figure_flip_rates.png",
+        "figure_project_uncertainty.png",
+        "figure_policy_tradeoff.png",
+        "claim_summary.json"
+      ],
+      "success_criteria": "The script writes publication-ready summary tables and figures and produces a concise claim summary that downgrades any unsupported broad stability claims to the narrower benchmark-conditional conclusion.",
+      "estimated_compute": "low",
+      "code_hint": "Generate compact tables for per-project sample size, medians, variance, flip rates, and CI bounds; plot baseline-vs-control comparisons and boundary-project uncertainty; serialize a final claim summary for the paper text."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Local ARA review artifacts and prior experiment outputs already present in the repository"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 25
+  }
+}

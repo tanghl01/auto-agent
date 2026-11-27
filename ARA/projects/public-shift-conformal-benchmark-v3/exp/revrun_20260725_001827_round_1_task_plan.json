@@ -1,0 +1,135 @@
+{
+  "project_title": "Targeted Revision Remediation for Target-Domain Conformal Recalibration",
+  "research_question": "On the existing public-data benchmark, does target-domain recalibration restore 90% coverage without making prediction sets uninformative, and how does it compare with source Mondrian and assumption-matched covariate- or label-shift conformal baselines under dependence-aware, benchmark-conditional analysis?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Dependence-aware utility and calibration-budget audit",
+      "type": "experiment",
+      "description": "Use saved prediction scores, row identifiers, split manifests, labels, and subgroup fields without refitting outcome models. Validate disjoint source-calibration, target-calibration-pool, and target-test partitions for all 12 non-pseudo shifts and five model seeds. Recompute source split and target-recalibrated marginal and Mondrian sets at alpha=0.10. For target budgets 0.5%, 1%, 2%, 5%, 10%, and 20%, perform 100 deterministic simple-random calibration subsamples per shift-seed, recording absolute calibration and minority-class counts. Compute coverage, shortfall, mean set size, empty/singleton/full-set rates, class-wise coverage, class gap, subgroup gaps, AUROC, AUPRC, prevalence, and target-test size. Treat seeds and calibration draws as algorithmic variability rather than independent deployments: report every shift separately, dataset-specific summaries, equal-dataset descriptive aggregates, and leave-one-dataset-out estimates, with no pooled shift-level Wilcoxon p-values. Replace the circular mechanism analysis with calibration-only threshold mismatch evaluated against source coverage on disjoint target-test rows. Define the public-health estimand consistently as coverage over capped, unweighted analytic benchmark rows.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local prediction-level CSV, JSON, NPY, or parquet artifacts containing fixed class probabilities or candidate-label nonconformity scores",
+        "Existing split manifests with stable row IDs, dataset, shift, model seed, source-calibration, target-calibration-pool, and target-test roles",
+        "Existing labels, subgroup columns, shift registry, and artifact-declared nonconformity-score definition",
+        "Existing pseudo-random control summaries, if available, retained only as a descriptive exchangeability reference"
+      ],
+      "outputs": [
+        "artifacts/remediation/task_01/artifact_audit.json with resolved input paths, schemas, row counts, hashes, leakage checks, and the locked estimand",
+        "artifacts/remediation/task_01/per_shift_replicate_metrics.csv with method, dataset, shift, seed, budget, calibration replicate, and all utility metrics",
+        "artifacts/remediation/task_01/calibration_count_audit.csv with exact total and class-specific calibration counts for every budget replicate",
+        "artifacts/remediation/task_01/per_shift_summary.csv with point estimates and 5th-95th percentile algorithmic-variability intervals",
+        "artifacts/remediation/task_01/dataset_and_lodo_summary.csv with dataset-stratified and leave-one-dataset-out effects",
+        "artifacts/remediation/task_01/disjoint_threshold_diagnostic.csv with calibration-only threshold mismatch and held-out source-coverage error",
+        "artifacts/remediation/task_01/analysis_protocol.json documenting aggregation order, finite-sample quantiles, tie handling, subgroup thresholds, and non-inferential interpretation"
+      ],
+      "success_criteria": "The script verifies exactly 12 non-pseudo shifts and 60 shift-seed pairs, detects zero row-ID overlap between target calibration and test data, produces all requested metrics for every available method and budget, completes 100 calibration draws per shift-seed-budget, and generates dataset-specific and leave-one-dataset-out summaries without treating overlapping shifts or repeated draws as independent inferential units.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one script named remediation_inference_utility.py. Discover artifacts through repository manifests and narrowly scoped artifact globs, normalize documented column aliases, and fail with a machine-readable missing-field report rather than guessing roles. Use deterministic seeds derived from dataset, shift, model seed, budget, and replicate. Draw calibration rows without stratification so minority-class failures remain observable. Use the artifact-declared score and finite-sample conformal rank k=ceil((n+1)*(1-alpha)); assign an infinite threshold when k exceeds n, and include score ties with <=. For Mondrian sets, compute this rank independently for each true-label calibration stratum. Define calibration failure probabilities as the fractions of replicates with target-test coverage below 0.90 and below 0.85. For binary sets, report size-zero, size-one, and size-two rates. Compute subgroup metrics only for groups with at least 50 target-test rows and report both maximum absolute deviation from 0.90 and maximum-minus-minimum coverage. Average calibration replicates within seed, then seeds within shift; never use the resulting 60 pairs as independent observations. For the independent diagnostic, average the target-calibration estimate of q_target-q_source within shift-seed and relate it descriptively, separately by dataset and without p-values, to source shortfall on disjoint target-test rows.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/task_01/*.json",
+          "artifacts/remediation/task_01/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Assumption-matched source adaptation baselines",
+      "type": "baseline",
+      "description": "Using the fixed outcome-model scores and audited partitions from task_01, add source Mondrian conformal and a correctly implemented covariate-shift conformal baseline. Estimate density ratios with a lightweight cross-fitted CPU logistic domain classifier using source-calibration covariates and unlabeled target-calibration-pool covariates only; do not refit the health outcome model. Construct a separate test-point-aware weighted conformal threshold for each target-test point by including its density-ratio weight as mass at positive infinity. Do not use substantive weight clipping. Report effective sample size, maximum normalized weight, domain-classifier AUROC, propensity support, and a preregistered overlap-eligibility flag. Restrict the primary weighting comparison to eligible shifts and retain ineligible results only as explicitly exploratory diagnostics. For shifts already marked as prevalence-dominated in the shift registry, additionally run a BBSE label-shift weighted conformal sensitivity analysis; do not choose label-shift candidates using observed coverage results.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "task_01 artifact audit and analysis protocol",
+        "Audited source-calibration and target-test fixed candidate-label scores and labels",
+        "Audited source and unlabeled target-calibration-pool covariates",
+        "Existing shift-registry mechanism labels for identifying prevalence-dominated sensitivity conditions"
+      ],
+      "outputs": [
+        "artifacts/remediation/task_02/baseline_predictions.csv with source Mondrian, covariate-shift weighted, and applicable label-shift prediction-set results",
+        "artifacts/remediation/task_02/baseline_metrics.csv with per-shift-seed coverage and efficiency metrics",
+        "artifacts/remediation/task_02/overlap_diagnostics.csv with ESS, ESS fraction, maximum normalized weight, support fraction, domain AUROC, and eligibility",
+        "artifacts/remediation/task_02/label_shift_diagnostics.csv with BBSE prevalence estimates, conditioning diagnostics, applicability, and results",
+        "artifacts/remediation/task_02/implementation_checks.json documenting equal-weight equivalence, monotonicity in test-point weight, finite-sample ranks, and tie handling"
+      ],
+      "success_criteria": "Source Mondrian metrics are produced for all 60 non-pseudo shift-seed pairs; every covariate-weighted result uses a test-point-aware threshold and has explicit overlap diagnostics; the primary weighted comparison includes only shifts satisfying the prespecified overlap gate; equal weights reproduce ordinary split conformal thresholds within numerical tolerance; and no health outcome model is trained or refit.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one script named remediation_shift_baselines.py. Use a three-fold cross-fitted scikit-learn logistic domain classifier with numeric median imputation and standardization plus categorical most-frequent imputation and one-hot encoding. Weight domain-classifier samples so source and target each contribute half of the fitting mass, making posterior odds an estimated density ratio. Obtain out-of-fold source weights and average fold-model log odds for target-test points. Apart from machine-epsilon protection when converting probabilities to odds, apply no clipping. For source scores sorted by score, compute the smallest finite score whose cumulative source weight reaches 0.90*(sum_source_weights+w_test); return infinity if finite source mass is insufficient. Prespecify overlap eligibility as ESS at least max(100, 0.10*n_source_cal), maximum normalized source weight at most 0.05, and at least 90% of target-pool propensities within the source 1st-99th percentile interval; report all components so sensitivity to the gate is auditable. For registry-marked prevalence shifts, estimate target class prevalence by constrained BBSE from the source confusion matrix and unlabeled target predicted-label frequencies, then use candidate-label-specific importance weights and infinity mass; mark ill-conditioned solutions exploratory. Parallelize across at most three shift-seed jobs and stream outputs to remain within memory limits.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/task_02/*.json",
+          "artifacts/remediation/task_02/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-ready reconciliation and claim audit",
+      "type": "analysis",
+      "description": "Merge the repaired utility, uncertainty, diagnostic, and baseline results into paper-ready tables and figures. Produce a paired per-shift figure comparing source split, source Mondrian, overlap-eligible covariate-weighted source conformal, 10% target marginal, and 10% target Mondrian coverage and mean set size with clearly labeled algorithmic-variability intervals. Produce a calibration-budget figure showing coverage, set size, failure probability, absolute label counts, and minority counts. Create dataset-specific and leave-one-dataset-out tables, an overlap-diagnostic table, and a disjoint-threshold diagnostic figure. Generate a structured claim audit that removes pooled dependence-invalid p-values, distinguishes descriptive results from benchmark-level conclusions, limits weighting conclusions to overlap-eligible shifts, and states that BRFSS and NHANES estimates target capped unweighted analytic rows rather than survey populations.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All CSV and JSON outputs from task_01",
+        "All CSV and JSON outputs from task_02",
+        "Existing method labels and manuscript table or figure naming conventions, if present"
+      ],
+      "outputs": [
+        "artifacts/remediation/task_03/table_per_shift_utility.csv and table_per_shift_utility.tex",
+        "artifacts/remediation/task_03/table_dataset_lodo.csv and table_dataset_lodo.tex",
+        "artifacts/remediation/task_03/table_budget_stability.csv and table_budget_stability.tex",
+        "artifacts/remediation/task_03/table_overlap_baselines.csv and table_overlap_baselines.tex",
+        "artifacts/remediation/task_03/figure_per_shift_paired.png and figure_per_shift_paired.pdf",
+        "artifacts/remediation/task_03/figure_budget_stability.png and figure_budget_stability.pdf",
+        "artifacts/remediation/task_03/figure_disjoint_diagnostic.png and figure_disjoint_diagnostic.pdf",
+        "artifacts/remediation/task_03/claims_audit.json with confirmatory, descriptive, unsupported, and required-scope-language fields",
+        "artifacts/remediation/task_03/reviewer_gap_traceability.json mapping every identified gap to quantitative artifacts"
+      ],
+      "success_criteria": "All reported values reconcile to the task_01 and task_02 machine-readable outputs; every non-pseudo shift appears in the paired figure; ineligible weighting conditions are visibly marked rather than pooled with eligible conditions; coverage is displayed beside set-size utility; calibration counts and small-budget failure probabilities are reported; and the claim audit contains no population-level, clinical-utility, or dependence-invalid inferential claim.",
+      "estimated_compute": "low",
+      "code_hint": "Implement one script named remediation_paper_outputs.py using pandas and matplotlib. Validate merge keys and denominators before plotting. Use 5th-95th percentile ranges across seeds and calibration subsamples as explicitly labeled algorithmic-variability intervals, never as population confidence intervals. Order shifts by dataset and source shortfall while preserving paired methods. Show corrected weighted results only where overlap_eligible=true and use a distinct unavailable or exploratory marker elsewhere. Include a 0.90 reference line and align coverage and mean-set-size panels by shift. Generate the claim audit from deterministic rules: dataset consistency and leave-one-dataset-out stability may support benchmark-conditional statements; pooled shift tests are descriptive or removed; weighting claims are scoped to eligible conditions; mixed utility results must be reported rather than converted into a positive headline.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/task_03/*.json",
+          "artifacts/remediation/task_03/*.csv",
+          "artifacts/remediation/task_03/*.tex",
+          "artifacts/remediation/task_03/*.png",
+          "artifacts/remediation/task_03/*.pdf"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "pyarrow"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts derived from the public BRFSS 2011-2023, NHANES 2011-2018, and UCI diabetes readmission benchmarks",
+      "Existing local split manifests, fixed outcome-model scores, covariates, labels, subgroup fields, and shift registry; no new dataset download"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 105
+  }
+}

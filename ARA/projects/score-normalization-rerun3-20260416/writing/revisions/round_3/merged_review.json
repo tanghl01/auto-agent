@@ -1,0 +1,242 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript adopts a commendably restrained interpretation of class-conditional normalization as a post-hoc operating-point heuristic rather than claiming that it is a universally superior uncertainty score.",
+    "The distinction between within-predicted-class ranking and cross-class score comparability is intuitive and potentially useful for multiclass selective classification.",
+    "The evaluation considers several relevant score baselines, multiple target coverages and target risks, and both ranking-oriented and operating-point-oriented metrics.",
+    "The paper openly reports that classwise normalization substantially worsens AURC and often worsens selective risk, rather than obscuring this unfavorable result.",
+    "The discussion identifies relevant limitations, including small classwise validation samples, distribution shift, uncertainty quantification, and the need to measure per-class acceptance dispersion."
+  ],
+  "weaknesses": [
+    "The central coverage-alignment claim is not supported by the most appropriate reported metric. The evidence packet gives mean absolute coverage errors of 0.01614 for classwise quantile and 0.01602 for classwise z-score, versus 0.01579 for temperature scaling and 0.01589 for raw maximum probability. Thus, the proposed methods are not best on aggregate absolute coverage error.",
+    "The paper repeatedly treats a positive difference in realized coverage as an improvement in target attainment. Higher realized coverage is not necessarily closer to the target: it may simply be greater overshoot. Alignment must be evaluated using signed deviation together with absolute deviation, squared deviation, tolerance-violation rates, or an equivalent distance-to-target metric.",
+    "The target-coverage threshold definition in Equation (10) appears mathematically incorrect. Taking an infimum over thresholds for which empirical coverage is at most kappa will generally select a boundary unrelated to the intended empirical quantile; the stated equation is also inconsistent with the preceding claim that the threshold is the empirical (1-kappa)-quantile.",
+    "The target-risk rule in Equation (11) is underspecified and potentially incorrect. The denominator can be zero, empirical selective risk is not necessarily monotone in the threshold under ties, and choosing the smallest feasible threshold does not clearly implement maximal coverage subject to a risk constraint. No finite-sample risk guarantee is provided.",
+    "There are serious accounting inconsistencies. The paper states 30 successful model runs, while multiple results and paired tests use 45 dataset-model pairs and the evidence reports three model types over 15 datasets. The manuscript also says that multiple model families are used without clearly identifying the exact two or three models, their hyperparameters, preprocessing, splits, or random seeds.",
+    "The reported significance tests appear to treat 45 dataset-model pairs as independent, although three model results from the same dataset are correlated. Inference should be clustered at the dataset level or aggregate within datasets; otherwise p-values may be anti-conservative.",
+    "Only one split or seed appears to be used per dataset-model pair. Because the proposed method estimates empirical classwise CDFs from validation data, split variability is central rather than incidental. The current experiment cannot establish stability.",
+    "The paper gives no complete dataset table containing dataset identifiers, sample sizes, feature types, class counts, imbalance statistics, split sizes, and per-class validation counts. This prevents assessment of benchmark breadth and of whether classwise CDF estimation is reliable.",
+    "The method's mechanism is not directly demonstrated. The paper claims improved cross-class comparability but does not report class-conditional correctness curves, per-class coverage deviation, acceptance dispersion with uncertainty, or changes in the accepted-class mixture.",
+    "The classwise quantile transform approximately equalizes score ranks across predicted classes, but it does not align correctness probabilities across classes. A percentile of confidence is not a reliability estimate. The motivation and terminology currently blur score-distribution alignment, acceptance allocation, calibration, and coverage control.",
+    "The proposed method performs markedly worse at strict target risks: Cov@0.01 falls from about 0.716 for baselines to 0.560 for quantile normalization and 0.541 for z-scoring. This substantially limits the claimed relevance to high-stakes applications.",
+    "The novelty is modest: the core operation is a predicted-class empirical CDF/rank transform followed by ordinary thresholding. Stronger positioning against class-conditional calibration, groupwise thresholding, Mondrian conformal methods, risk-controlling prediction, and fairness-oriented group thresholding is needed.",
+    "The manuscript is repetitive. The same ranking-versus-alignment interpretation, accuracy summary, and tabular-model citations recur across the introduction, experiments, discussion, and conclusion, while essential implementation details remain absent."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is understandable, but it needs a sharper statement of the estimand. The proposed transform equalizes the marginal distribution of ranks within predicted classes; it does not establish that equal normalized scores imply equal correctness probabilities. The introduction should distinguish score-distribution alignment, per-class acceptance balance, aggregate coverage transfer from validation to test, and conditional calibration. The claim that normalization provides more consistent attainment of target coverage is currently contradicted by aggregate mean absolute coverage error, on which temperature scaling and raw maximum probability are slightly better. The contribution should therefore be narrowed unless a corrected analysis supports it. The long inventory of tabular architectures is not matched by the actual experimental models and should be shortened or connected explicitly to evaluated systems.",
+    "method": "",
+    "related_work": "The discussion of classical abstention and probability calibration is adequate but incomplete for the claimed contribution. The paper should compare more directly with class-conditional or groupwise calibration, class-specific thresholding, Mondrian conformal prediction, selective-risk control, and group-fair selective classification. It should explain whether the method is substantively different from assigning approximately equal acceptance fractions to each predicted class. The current related-work section overemphasizes generic tabular architectures and underdevelops the closest methodological literature."
+  },
+  "required_changes": [
+    "Correct the mathematical definitions of coverage-target and risk-target threshold selection, including ties, empty acceptance sets, feasibility, and the actual empirical algorithm.",
+    "Reevaluate the central claim using absolute coverage deviation, signed deviation, RMSE, and tolerance-violation rates at every target. Do not label higher realized coverage as better alignment without showing that it is closer to the target.",
+    "Reconcile the contradiction between the claimed coverage advantage and the reported mean absolute coverage errors, where temperature scaling and raw maximum probability outperform both classwise variants.",
+    "Resolve all run-count and model-count inconsistencies, especially 30 successful runs versus 45 matched dataset-model pairs, and report results at the correct unit of analysis.",
+    "Repeat the evaluation over multiple train-validation-test splits or seeds, since classwise ECDF estimation is intrinsically sensitive to validation composition.",
+    "Use dataset-level clustered, hierarchical, or within-dataset aggregated inference rather than treating correlated model runs from the same dataset as independent observations.",
+    "Provide a complete reproducibility table covering all datasets, model identities, preprocessing, hyperparameters, split proportions, seeds, class counts, imbalance, validation counts per predicted class, fallback frequency, and failed or excluded cases.",
+    "Add direct mechanism analyses showing per-class acceptance rates, per-class coverage deviations, accepted-class composition, and conditional correctness as a function of normalized score, with uncertainty.",
+    "Evaluate the effect of using the same validation data for fitting normalization and selecting thresholds, preferably through cross-fitting or a separate calibration/threshold split.",
+    "Add or justify omission of closer baselines, particularly direct class-specific thresholds, classwise calibration, a groupwise or Mondrian conformal approach, and a risk-control baseline.",
+    "Narrow the title, abstract, introduction, and conclusion unless the revised analysis actually demonstrates superior target adherence."
+  ],
+  "change_requests": [
+    {
+      "request": "Replace the current positive-coverage-gain analysis with distance-to-target analyses at every operating point, including mean absolute deviation, signed deviation, RMSE, and the fraction of runs exceeding prespecified tolerances; report dataset-level uncertainty.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The central conclusion currently confuses higher realized coverage with better coverage alignment, while the available absolute-error summary does not favor the proposed method.",
+      "text_only": false
+    },
+    {
+      "request": "Correct Equations (10) and (11) and give executable pseudocode for target-coverage and target-risk threshold selection, including tie handling, zero accepted examples, infeasible risks, and threshold orientation.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The stated threshold definitions are not a valid or complete specification of the claimed procedure.",
+      "text_only": true
+    },
+    {
+      "request": "Repeat experiments over multiple independent data splits or seeds and report dataset-clustered confidence intervals or hierarchical tests.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single split cannot establish stability for a method whose classwise empirical CDFs depend directly on validation composition, and the existing 45-pair tests ignore within-dataset dependence.",
+      "text_only": false
+    },
+    {
+      "request": "Compare against direct class-specific thresholds, a classwise calibration method, and an appropriate groupwise/Mondrian conformal or risk-control baseline.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "These methods are closer to the stated goal than generic temperature or vector scaling and are necessary to establish whether the ECDF transform contributes beyond classwise acceptance allocation.",
+      "text_only": false
+    },
+    {
+      "request": "Add per-class analyses of acceptance, target deviation, correctness, and accepted-class mixture before and after normalization, stratified by class size and model family.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed cross-class mechanism is currently inferred from aggregate metrics rather than directly measured.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate normalization and threshold fitting with cross-fitting or separate calibration and threshold-selection subsets, and compare this with the current shared-validation protocol.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Using the same observations to estimate ECDFs and tune operating thresholds may overfit validation-specific ranks and ties.",
+      "text_only": false
+    },
+    {
+      "request": "Add a comprehensive benchmark and implementation table listing OpenML IDs, dataset sizes, class counts, feature types, imbalance, split sizes, exact models, preprocessing, hyperparameters, seeds, per-predicted-class validation counts, and fallback usage.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current description is insufficient to reproduce the study or assess whether classwise estimates are statistically reliable.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile 30 successful model runs with analyses containing 45 dataset-model pairs and consistently state which model families are included in each table and test.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current sample-accounting inconsistency undermines interpretation of every aggregate and significance test.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title and abstract to state that the evidence is mixed and that aggregate absolute coverage error is not improved over the best baseline, unless corrected analyses establish otherwise.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current framing presents coverage alignment as the method's positive result despite conflicting aggregate evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work around class-conditional calibration, group-specific thresholding, Mondrian conformal prediction, selective-risk guarantees, and fairness-aware abstention while reducing the generic tabular-architecture survey.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The closest conceptual and methodological alternatives are not adequately positioned.",
+      "text_only": true
+    },
+    {
+      "request": "Add a compact figure showing target minus realized coverage for every method and target, with uncertainty intervals and separate panels by dataset or imbalance regime.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A deviation plot would expose overshoot versus undershoot and make the central operating-point claim directly inspectable.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The submission has a clear heuristic and candidly reports its ranking penalty, but the main positive claim is not established by the appropriate metric and is contradicted by the supplied aggregate absolute coverage errors. Incorrect or incomplete threshold equations, inconsistent run accounting, single-split evaluation, dependency-ignorant significance tests, and missing close baselines are substantive scientific issues that cannot be repaired through exposition alone.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The underlying question is potentially publishable as a careful empirical study of class-aware acceptance allocation, but substantial scientific repair is required. A revision must correct the method specification, redefine and reanalyze coverage alignment, repeat experiments across splits, use dataset-aware inference, add close baselines, and directly validate the proposed mechanism.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central coverage-alignment conclusion is not supported by a valid distance-to-target analysis and is compounded by incorrect threshold formalization, inconsistent experimental accounting, and insufficient stability and statistical evaluation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 3,
+      "novelty": 4,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The submission has a clear heuristic and candidly reports its ranking penalty, but the main positive claim is not established by the appropriate metric and is contradicted by the supplied aggregate absolute coverage errors. Incorrect or incomplete threshold equations, inconsistent run accounting, single-split evaluation, dependency-ignorant significance tests, and missing close baselines are substantive scientific issues that cannot be repaired through exposition alone.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "high",
+        "rationale": "The underlying question is potentially publishable as a careful empirical study of class-aware acceptance allocation, but substantial scientific repair is required. A revision must correct the method specification, redefine and reanalyze coverage alignment, repeat experiments across splits, use dataset-aware inference, add close baselines, and directly validate the proposed mechanism.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

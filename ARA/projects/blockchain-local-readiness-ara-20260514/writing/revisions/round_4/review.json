@@ -1,0 +1,200 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 6,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper identifies a useful and underexplored distinction between incident documentation, artifact availability, executable replay attempts, and successful historical reproduction.",
+    "The manuscript is unusually candid about its small, availability-constrained pilot, heuristic linkage, threshold sensitivity, and dependence on a single verified case.",
+    "The staged linkage procedure, duplicate-candidate flags, manual-review flags, and feature-provenance table are valuable steps toward an auditable workflow.",
+    "The distinction between replay readiness and replay success is conceptually sound and is communicated consistently through most of the introduction, experiments, and discussion.",
+    "The inclusion of simple artifact, metadata, and test-availability baselines correctly reveals that the weighted score has not yet demonstrated material predictive value."
+  ],
+  "weaknesses": [
+    "The central empirical evaluation contains only 12 availability-selected incidents, nine of which have no replay test and only one of which is verified. This supports a case study of benchmark coverage but not validation of a general readiness rubric.",
+    "The full score includes archive-state and replay-logic fields derived partly from replay preparation or post-execution diagnosis. Consequently, comparisons between readiness and replay outcomes are circular or outcome-proximal. A seven-feature pre-execution score is defined but its per-case values and evaluation results are not reported.",
+    "The proposed score does not outperform the simple baselines in macro-F1 or balanced accuracy. Its ordinal-concordance advantage is tiny and matched by the penalty-heavy alternative, leaving the necessity weights and scalar formulation empirically unsupported.",
+    "The selection process is strongly confounded: the pilot is the exhaustive set of already realized replay rows rather than a sample chosen independently of artifact availability. The result that replay-side cases with tests score higher than cases without tests is therefore close to a restatement of cohort construction and feature definitions.",
+    "Several metrics are insufficiently specified or inappropriate for the evidence volume. It is unclear how attack-family purity is made comparable to readiness-bucket purity, how class predictions are derived from the reported thresholds, and why leave-one-out accuracy and MCC are meaningful when no model is trained and one class has a single example.",
+    "The manuscript reports strict monotonicity after excluding score ties. This can materially inflate the statistic in a dataset with many repeated scores; the promised Kendall tau-b value and pair counts are not actually reported.",
+    "The paper defines a two-level high/low operating rule at 70, but later discusses three-class predictions and normalized lower/upper thresholds of 0.50/0.85 and 0.55/0.90. The relationship among these protocols and the outcome labels is not clear.",
+    "The linkage evidence is too weak for confident case-level conclusions: ten of twelve matches are heuristic, all executed cases are heuristic, and four cases encounter duplicate candidates. No independent adjudication, agreement measurement, or case-level matching evidence is provided.",
+    "There is a direct factual contradiction: the abstract and experiments report two exact and ten heuristic links, while the conclusion states that all 12 incidents were linked only through heuristic recovery.",
+    "Reproducibility is asserted more strongly than demonstrated. The paper names CSV files and fields but does not provide a self-contained artifact manifest, hashes or versions, complete recoding implementation, replay commands and environments, logs, or enough case-level feature data to recompute the results."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and distinction between descriptive incident catalogs and executable evidence are clear. However, the contribution list still gives the rubric more status than the evidence supports. The paper has demonstrated an audit schema on one benchmark-derived cohort, not yet a validated readiness measure. State explicit research questions and separate three objectives: corpus-linkage auditing, availability auditing, and prediction of replay success. The third objective is currently unanswered. The claim that the 12 cases provide evidence that scoring helps triage is also partly tautological because scaffold availability is both a score feature and the main division in the outcomes.",
+    "related_work": "The section provides broad coverage of smart-contract analysis, reproducibility, and dataset documentation, but it remains generic where the closest comparison is needed. The paper should systematically compare its data fields and protocol against concrete incident databases, exploit-reproduction repositories, and fork-based replay benchmarks. Explain what existing resources preserve in terms of transaction hashes, fork blocks, contracts, tests, expected assertions, and environment versions. Without that comparison, the novelty of the proposed rubric and corpus workflow is difficult to assess. Bibliographic metadata should also be checked carefully; for example, the entry keyed as zhou2018sok does not appear to match the cited authors or title.",
+    "preliminaries": "There is no dedicated preliminaries section; the relevant setup is split between method and experiments. The paper needs a concise terminology table distinguishing incident, corpus row, replay row, artifact package, scaffold, attempted replay, failed replay, verified replay, blocker, and readiness. It should also explain why no-test, failed, and verified form the asserted ordinal relation. In particular, a missing test measures implementation availability, whereas a failed test may reflect historical infrastructure or an invalid reconstruction; these are not automatically levels of one latent construct.",
+    "proof": "No theorem or main proof is claimed, so formal proof feedback is not applicable. The empirical analogue of a proof obligation is nevertheless unmet: the manuscript does not establish that the score measures more than test and metadata availability, nor that it predicts replay success independently of outcome-derived blocker fields. These claims require a leakage-free evaluation and a larger independently selected sample.",
+    "formalization": "The formulas are readable, but important definitions remain incomplete. Specify the exact preprocessing functions for names, slugs, loss values, dates, and tokenization; missing-value handling; candidate-stage behavior when an earlier stage is ambiguous and a later stage is singleton; and the computation of macro purity. Report the complete contingency tables and all pair counts for monotonicity and Kendall tau-b. The pre-execution score notation should use a vector or index set consistently, and its denominator should be stated numerically. Most importantly, publish the per-case binary feature matrix so every score can be independently reconstructed.",
+    "sharpness": "The discussion is appropriately cautious, but the paper still oscillates between proposing a metric and documenting benchmark artifact coverage. The defensible present contribution is a benchmark audit showing that nine of twelve locally represented cases lack replay tests and that canonical identifiers were not preserved. Claims about cleaner partitions, ordering, predictive utility, and score superiority should be removed or treated solely as hypotheses until supported by an independently sampled and leakage-free study. Correct the all-heuristic-link contradiction and avoid describing the 2,036-row corpus as empirical support for readiness when almost all reported readiness analyses concern only 12 rows.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Report the seven-feature pre-execution score as the primary analysis, including the full per-case feature matrix, scores, contingency tables, tie-aware ordinal statistics, and comparisons with simple baselines. Treat blocker-informed scores only as post hoc audit summaries.",
+    "Expand the replay evaluation using a prespecified incident-selection protocol that is independent of existing replay-row availability, or narrow the paper explicitly to a descriptive case study of the current benchmark with no metric-validation claims.",
+    "Clarify and unify the evaluation protocol: define the target task, class mapping, thresholds, purity variants, ordinal metrics, tie handling, and leave-one-out procedure. Remove metrics that are not meaningful for a fixed twelve-case audit.",
+    "Provide case-level linkage evidence and a sensitivity analysis over linkage uncertainty, including exact-only results, exclusion of manual-review and duplicate-candidate cases, and independent adjudication of heuristic links.",
+    "Justify the feature set and necessity weights without relying on the observed outcomes, and test whether the scalar score adds value beyond binary replay-test availability and artifact count.",
+    "Supply a reproducibility package or complete artifact appendix containing schemas, immutable identifiers, feature-extraction code, environment versions, exact replay commands, fork anchors, expected assertions, execution logs, and checksums.",
+    "Correct internal factual inconsistencies, especially the conclusion's claim that all 12 links were heuristic, and reconcile the two-level 70-point rule with the three-class normalized-threshold analyses.",
+    "Reframe the title, abstract, contributions, and conclusion so that the demonstrated result is benchmark-conditioned artifact and linkage attrition rather than validation of replay readiness as a general predictive score."
+  ],
+  "change_requests": [
+    {
+      "request": "Make the leakage-free seven-feature pre-execution rubric the primary quantitative analysis and report its complete case-level results against all baselines.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The currently emphasized score contains outcome-proximal blocker fields, so its association with replay outcomes cannot validate an ex ante readiness measure.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate a larger, prespecified sample selected independently from the 1,378 DeFi incidents, including deliberate attempts to implement or execute missing harnesses under a fixed budget.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "An availability-selected sample with one verified case cannot establish external validity, calibration, or discrimination among attempted replays.",
+      "text_only": false
+    },
+    {
+      "request": "Add exact-only, heuristic-only, duplicate-excluded, and manual-review-excluded sensitivity analyses, with a case-level linkage table showing candidate sets and accepted evidence.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "All executed cases depend on heuristic linkage, so the principal findings are inseparable from uncertain entity resolution.",
+      "text_only": false
+    },
+    {
+      "request": "Unify the definitions of the 70-point binary bucket rule and the normalized three-class threshold protocol, and provide confusion matrices and exact metric formulas for every reported result.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current mixture of binary buckets, ternary outcomes, and two-threshold classification makes macro-F1, balanced accuracy, and sensitivity results difficult to reproduce or interpret.",
+      "text_only": true
+    },
+    {
+      "request": "Report Kendall tau-b, concordant and discordant pair counts, score ties, outcome ties, and uncertainty intervals generated by an appropriate small-sample procedure.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Strict monotonicity excludes ties and can look perfect despite the highly discrete score distribution.",
+      "text_only": false
+    },
+    {
+      "request": "Add ablations for each feature and compare the score with transparent prerequisite rules such as scaffold-plus-anchor, scaffold-only, and a lexicographic staged-readiness model.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Existing results show no classification improvement over simple heuristics, so the value of weighting and scalar aggregation remains unestablished.",
+      "text_only": false
+    },
+    {
+      "request": "Recast the manuscript's central claim as a descriptive audit of benchmark artifact coverage unless the expanded, leakage-free evaluation is supplied.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence supports the observation that local harness availability is sparse, but not validation of a general readiness metric or its predictive utility.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the conclusion to state that two links were exact and ten heuristic, and audit all counts and terminology for consistency.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "conclusion"
+      ],
+      "rationale": "The current conclusion directly contradicts the abstract, method, and experimental tables.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a reproducibility appendix or artifact with the complete feature matrix, normalized tables, linkage outputs, scripts, versions, commands, logs, and immutable identifiers.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Named local files and prose coding rules are insufficient to verify the reported scores, links, executions, and statistical summaries.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the closest-related-work comparison to concrete DeFi incident catalogs and exploit-replay repositories, and verify all bibliography entries.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The paper's novelty depends on how its audit differs from existing transaction-reproduction and incident-curation resources, which is currently described only at a high level.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The problem is worthwhile and the paper is commendably transparent, but a top-tier conference requires stronger scientific validation. The present cohort is availability-selected, contains only one verified replay, relies mostly on heuristic linkage, and evaluates a score containing outcome-proximal fields. The proposed score also fails to improve the main classification metrics over simple baselines. These are central design and evidence limitations rather than presentation issues.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The audit framework could become publishable, but it needs a new review cycle after substantial empirical reconstruction: independent sampling, more attempted and verified cases, leakage-free scoring, adjudicated linkage, unified metrics, and a complete reproducibility package. A major revision limited to prose and the existing twelve cases would not resolve the central validity problem.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The twelve-case, availability-selected evaluation with one verified replay and outcome-proximal score features cannot validate the proposed readiness rubric."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "project_title": "Targeted Revision Remediation: Auditable Calibration-Skip Evaluation",
+  "research_question": "After controlling cross-fit calibrator size, infeasibility, structured missingness, label changes, and dataset-family dependence, do calibration-skip policies improve NLL and selective-classification performance over raw, always-calibrate, same-split, and direct cross-fitted selectors on the existing benchmark?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Build paired artifact and feasibility ledger",
+      "type": "data",
+      "description": "Audit existing ARA CSV, JSON, NPY, logs, manifests, and per-example prediction artifacts without downloading data or fitting models. Build a canonical ledger keyed by dataset family, dataset, model, repetition, verified outer partition, calibration fraction, action, and example ID. Record class count, calibration samples per class, cross-fit feasibility, fallback action, failure reason, and prediction availability. Reconcile the reported 360 infeasible rows, the 630-cell common grid, the rectangular 14-dataset grid, and the 23 MNIST omissions. Hash train, calibration, and test IDs to determine whether any cached runs constitute genuinely distinct outer partitions; do not treat repeated evaluation on one test set as independent.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local ARA experiment manifests, configurations, logs, metric tables, and prediction arrays",
+        "Existing dataset-family mapping or a frozen mapping embedded in the script, including related mfeat datasets",
+        "Saved split IDs or row identifiers needed to verify train/calibration/test membership"
+      ],
+      "outputs": [
+        "artifacts/remediation/canonical_cell_ledger.csv",
+        "artifacts/remediation/crossfit_feasibility.csv",
+        "artifacts/remediation/fallback_rules.json",
+        "artifacts/remediation/missingness_audit.csv",
+        "artifacts/remediation/outer_partition_audit.json"
+      ],
+      "success_criteria": "Every analyzed cell has an explicit feasibility and fallback status; all headline counts are reproducible or have a row-level discrepancy report; the 14-dataset grid and 23 MNIST omissions are identified exactly; and each alleged outer partition is classified as verified independent, shared-test, overlapping, or unverifiable from recorded IDs.",
+      "estimated_compute": "low",
+      "code_hint": "Implement one script, remediation_01_audit.py, using pathlib, json, hashlib, NumPy, and pandas. Discover only known artifact extensions, normalize schemas, validate action pairing, derive reason-coded feasibility tables, hash sorted split IDs, and fail on duplicate keys or undocumented fallbacks.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/canonical_cell_ledger.csv",
+          "artifacts/remediation/crossfit_feasibility.csv",
+          "artifacts/remediation/fallback_rules.json",
+          "artifacts/remediation/missingness_audit.csv",
+          "artifacts/remediation/outer_partition_audit.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Validate diagnostics and selector baselines",
+      "type": "baseline",
+      "description": "Using cached per-example raw probabilities and labels, refit only the existing lightweight post-hoc calibrators. For each feasible cell, use deterministic stratified resampling to give apparent, cross-fitted OOF, and independent-test calibrators the same fitting sample count; also match evaluation-set size when estimating diagnostic optimism. Compare each diagnostic directly with independent-test gain rather than using CF-minus-in-sample alone. Explicitly evaluate raw, each always-calibrate action, the same-split selector, the direct cross-fitted validation selector, and the existing skip policy, reporting action frequencies and independently checking the reported all-raw selection on 630 common-grid cases. Repeat policy comparisons under complete-case, missing-indicator plus fold-median imputation, and conservative raw-default treatments of infeasible cross-fit features. Compute NLL, top-1 error, AURC, accuracy-normalized excess AURC, error-detection AUROC, a frozen-label ranking diagnostic, and selective risk at coverages 0.50, 0.70, 0.80, 0.90, and 0.95. If Task 1 verifies cached independently fitted outer partitions with disjoint evaluation IDs, analyze at least three paired partitions per eligible dataset; otherwise mark outer robustness as not estimable and prohibit that claim.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Canonical ledger and audits from task_01",
+        "Cached per-example probabilities, labels, split IDs, and stored policy features",
+        "Existing repository implementations and frozen hyperparameters for each calibration action"
+      ],
+      "outputs": [
+        "artifacts/remediation/matched_diagnostic_validity.csv",
+        "artifacts/remediation/policy_action_frequencies.csv",
+        "artifacts/remediation/policy_metrics_long.csv",
+        "artifacts/remediation/missing_feature_sensitivity.csv",
+        "artifacts/remediation/outer_partition_results.csv",
+        "artifacts/remediation/outer_evidence_status.json"
+      ],
+      "success_criteria": "Apparent, OOF, and independent-test estimates are paired with identical calibrator fitting counts; selector frequencies reconcile to all eligible cells, including an explicit 630-case result or discrepancy; every action and policy has all prespecified accuracy, ranking, AURC, and fixed-coverage metrics; at least three missing-feature treatments are compared; and no shared-test repetition is mislabeled as independent outer evidence.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement one script, remediation_02_diagnostics_and_baselines.py. Reuse repository calibrator classes, run 20 fixed stratified resamples in at most three CPU workers, clip probabilities at 1e-6 for NLL, preserve paired seeds across actions, use a documented raw-first tie rule at tolerance 1e-12, and never fit a base classifier or download data.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/matched_diagnostic_validity.csv",
+          "artifacts/remediation/policy_action_frequencies.csv",
+          "artifacts/remediation/policy_metrics_long.csv",
+          "artifacts/remediation/missing_feature_sensitivity.csv",
+          "artifacts/remediation/outer_partition_results.csv",
+          "artifacts/remediation/outer_evidence_status.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Produce family-clustered revision evidence",
+      "type": "analysis",
+      "description": "Aggregate the paired remediation outputs with dataset family as the primary inferential cluster. Compute equal-family macro effects, dataset-macro sensitivity, 10000 family-cluster bootstrap confidence intervals, family-level paired sign-flip tests, and Holm-adjusted p-values for prespecified policy contrasts. Report diagonal-versus-raw effects on the complete 14-dataset grid and quantify the 23 MNIST omissions with clipped-loss best/worst bounds plus pattern-mixture tipping-point sensitivity. Re-evaluate normalized regret over NLL weights 0, 0.25, 0.5, 0.75, and 1 using training-fold-only SD, IQR, and MAD scales; report Pareto dominance and fixed-coverage objectives. Generate paper-ready tables and figures separating label-error changes from confidence-ranking changes. Mark findings confirmatory only when family-clustered intervals and multiplicity-adjusted tests support them; otherwise label them descriptive. If genuine outer partitions were unavailable, explicitly withdraw outer-partition robustness and broad transfer claims.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "All remediation ledgers and metric tables from tasks 01 and 02",
+        "Prespecified primary policy contrasts and dataset-family definitions",
+        "Verified outer-evidence status from task_02"
+      ],
+      "outputs": [
+        "artifacts/remediation/tables/family_clustered_primary.csv",
+        "artifacts/remediation/tables/dataset_macro_sensitivity.csv",
+        "artifacts/remediation/tables/rectangular_grid_and_mnist_bounds.csv",
+        "artifacts/remediation/tables/objective_and_pareto_sensitivity.csv",
+        "artifacts/remediation/figures/diagnostic_optimism.pdf",
+        "artifacts/remediation/figures/policy_metric_decomposition.pdf",
+        "artifacts/remediation/figures/weight_pareto_sensitivity.pdf",
+        "artifacts/remediation/reviewer_gap_matrix.csv",
+        "artifacts/remediation/revision_results.md",
+        "artifacts/remediation/claim_status.json"
+      ],
+      "success_criteria": "The final bundle reports family-macro and dataset-macro estimates, family-clustered intervals and Holm-adjusted tests, the 14-dataset diagonal comparison, MNIST missingness bounds, all prespecified weights, scale estimators, Pareto and coverage results, and action frequencies. Every reviewer gap maps to a table, figure, resolved limitation, or withdrawn claim, with confirmatory and descriptive conclusions explicitly separated.",
+      "estimated_compute": "low",
+      "code_hint": "Implement one script, remediation_03_synthesis.py. Aggregate paired contrasts within dataset before family averaging, resample whole families, implement Holm adjustment directly, generate deterministic CSV/JSON/Markdown summaries and Matplotlib PDFs, and include sample counts and estimand definitions in every output.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/tables/*.csv",
+          "artifacts/remediation/figures/*.pdf",
+          "artifacts/remediation/reviewer_gap_matrix.csv",
+          "artifacts/remediation/revision_results.md",
+          "artifacts/remediation/claim_status.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts derived from the public OpenML tasks",
+      "Existing cached per-example predictions, labels, split manifests, and task metadata; no new downloads"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 90
+  }
+}

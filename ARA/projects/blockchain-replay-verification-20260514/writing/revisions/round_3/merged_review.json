@@ -1,0 +1,232 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually explicit about its narrow scope: it consistently describes the study as a repository-specific fixed-snapshot audit rather than a population estimate of DeFi replayability.",
+    "Separating scope exclusions, missing implementations, archive-state failures, execution failures, and verified replays is more informative than reporting a single binary replay rate.",
+    "The distinction between latest-run status and historical blocker provenance addresses a real benchmark-maintenance problem, illustrated concretely by Euler Finance and Lendf.Me.",
+    "The paper reports both full-corpus and EVM-only denominators and correctly warns that several full-corpus categories overlap.",
+    "The definition of verification appropriately requires execution-path and semantic post-condition checks rather than treating a zero process exit code as sufficient.",
+    "The limitations concerning sample size, shared-evidence labeling, lack of blinded adjudication, and harness-specific scope are clearly acknowledged."
+  ],
+  "weaknesses": [
+    "The central empirical evidence is too thin for a top-tier research contribution: only three incidents have implemented replay logic, only one is verified, and most conclusions follow directly from manually assigned bookkeeping categories.",
+    "The benchmark construction is not reproducible. The paper provides no original search protocol, crawl date, complete candidate pool, exclusion ledger, or principled rationale for selecting exactly these 12 incidents.",
+    "The claimed reproducibility protocol is not demonstrated through a self-contained artifact. The manuscript does not expose concrete run identifiers, timestamps, commands, dependency commits, fork blocks, transaction anchors, backend profiles, logs, or case-specific verification predicates.",
+    "The next-action comparison is circular: reference actions and taxonomy predictions are reconstructed from the same evidence and precedence rules. The four disagreements with the coarse baseline are therefore deterministic consequences of the taxonomy design, not empirical evidence of utility.",
+    "The coarse baseline is weak and arguably misnamed. It routes every failed or absent replay toward harness repair, so the reported difference is guaranteed once scope and archive-state categories are introduced.",
+    "No robustness analysis tests whether labels change under alternative precedence rules, ambiguous timestamps, backend changes, or separation of current status from historical blocker history.",
+    "The archive-state category is under-specified. A failure on one configured backend does not establish that historical state is unavailable, and the paper provides neither endpoint-neutral diagnostics nor replicated attempts across backend classes.",
+    "The execution-failure category combines reverts, assertion failures, and incorrect post-conditions, which can have substantially different causes and remediation paths.",
+    "There is a formal notation error: the EVM subset is defined using s_i=1 even though s_i was defined as a categorical run outcome; it should use the scope indicator x_i=1.",
+    "The admission-rule description is internally confusing. It first defines three inclusion conditions, later introduces a four-item checklist, then states that only nine satisfy the EVM-harness condition while all twelve still enter taxonomy accounting as explicit scope exclusions.",
+    "Exact binomial confidence intervals are of limited interpretive value for a deliberately fixed, non-random shortlist. They quantify hypothetical repeated Bernoulli sampling that the benchmark construction does not justify.",
+    "The manuscript's action terminology is inconsistent with the supplied evidence packet: for example, Euler's evidence uses exploit_anchor_recheck, whereas the manuscript uses post_verification_recording. This undermines the claimed reconciled provenance.",
+    "The related-work section discusses vulnerability discovery extensively but does not adequately cover benchmark versioning, computational reproducibility, artifact evaluation, provenance systems, or prior exploit-replay datasets and frameworks.",
+    "The contribution is currently closer to an artifact audit or experience report than a NeurIPS, ICML, or ACL research paper, and the manuscript does not establish why this venue is the appropriate audience."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction clearly states the narrow scope and gives the important denominator split early. However, the contribution list overstates the empirical status of next-action routing: the routing is a deterministic restatement of the same labels, not an independently evaluated decision-support result. Clarify the intended research question and audience, explain why these 12 cases constitute a meaningful case study, and distinguish contribution claims about a proposed schema from claims demonstrated by the current audit. The introduction should also state that only three incidents provide executable evidence and that six of nine EVM cases have not tested replayability at all.",
+    "method": "",
+    "related_work": "The current section is too short and only partially aligned with the main contribution. The vulnerability-analysis citations establish that DeFi exploits matter but do not contextualize provenance-aware replay accounting. Add focused comparison with existing smart-contract exploit-reproduction datasets, historical-fork test suites, benchmark curation practices, artifact-evaluation standards, experiment tracking, dataset versioning, and provenance models. A comparison table should explain which prior systems record run identity, environment versions, historical-state dependencies, semantic verification predicates, failed attempts, and label evolution. Without this, the novelty of the taxonomy cannot be assessed."
+  },
+  "required_changes": [
+    "Provide a self-contained, auditable artifact containing the full 12-case manifest, all run records, immutable code and dependency versions, exact commands, fork blocks and transaction anchors, backend profiles, terminal logs, and incident-specific semantic verification predicates.",
+    "Repair the formal model by separating scope, implementation existence, run existence, backend-conditioned outcome, current status, and historical blocker provenance; correct the erroneous EVM-subset definition.",
+    "Document benchmark construction with a source snapshot date, candidate discovery procedure, complete candidate pool, exclusion ledger, and case-level inclusion rationale, or explicitly redefine the work as an audit of a pre-existing repository list without broader benchmark claims.",
+    "Replace the circular next-action comparison with independently annotated actions and a meaningful baseline, or remove all language suggesting evaluated routing utility.",
+    "Reconcile inconsistencies between the manuscript and evidence packet, including Euler's next-action terminology, and publish one versioned source of truth from which every table and figure is generated.",
+    "Add robustness analysis for alternative run-precedence policies, missing or tied timestamps, backend changes, and stale blocker metadata.",
+    "Substantially expand related work on exploit replay benchmarks, computational reproducibility, artifact evaluation, provenance, and dataset versioning.",
+    "Justify the use of binomial confidence intervals for this non-random fixed shortlist or remove them and report descriptive fixed-corpus counts only.",
+    "Refine execution failure into operationally meaningful subcategories and substantiate archive-state failure using concrete request and backend diagnostics.",
+    "Align the paper's contribution and venue framing with the limited evidence, preferably as a reproducibility artifact study unless the empirical evaluation is expanded."
+  ],
+  "change_requests": [
+    {
+      "request": "Release a versioned evidence bundle with machine-readable manifests, complete attempt histories, exact replay commands, code commits, dependency lockfiles, fork anchors, backend profiles, logs, and semantic verification checks.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The main contribution concerns auditable provenance, but the manuscript currently reports provenance fields without exposing enough concrete data to reproduce or independently verify the labels.",
+      "text_only": false
+    },
+    {
+      "request": "Separate implementation existence from run existence and correct the EVM-subset notation, including explicit policies for missing timestamps, tied timestamps, changed code revisions, and incomparable run configurations.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current formalization infers absent implementation from no recorded run and uses a categorical outcome variable as a binary scope indicator, making the taxonomy formally unsound.",
+      "text_only": true
+    },
+    {
+      "request": "Add a complete candidate-discovery and exclusion audit, including snapshot date, sources searched, all considered incidents, and reasons for inclusion or exclusion.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without a candidate universe or exclusion ledger, selection bias cannot be assessed and the 12-case benchmark cannot be reconstructed.",
+      "text_only": false
+    },
+    {
+      "request": "Obtain independent, preferably blinded, action annotations from multiple analysts and compare the taxonomy against stronger baselines using a predeclared rubric and inter-annotator agreement.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current action evaluation is circular because labels, predictions, and reference actions share the same evidence and deterministic precedence rules.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate sensitivity to alternative precedence policies, such as latest successful run, latest run within a fixed code revision, historical union, and backend-specific latest run.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Temporal precedence is central to the paper, yet only one policy is evaluated and the Euler and Lendf.Me examples demonstrate that conclusions can change across policies.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile all table entries and action names with a single versioned source of truth, especially the discrepancy between post_verification_recording and exploit_anchor_recheck for Euler.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Cross-artifact inconsistency directly contradicts the manuscript's claim of reconciled, provenance-aware accounting.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the title, abstract, and contribution statements as a small artifact audit unless the corpus and validation are substantially expanded.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present evidence supports a useful case-study schema but not a broadly validated replay taxonomy or decision-support method.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or justify Clopper-Pearson intervals for the purposively selected fixed corpus and clearly distinguish descriptive corpus proportions from sampling uncertainty.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Exact binomial intervals do not repair selection bias and may misleadingly suggest inference to a larger incident population.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work with direct comparisons to exploit-replay corpora, benchmark versioning, computational provenance, and artifact-evaluation practices.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current citations emphasize vulnerability discovery and do not establish novelty relative to the literature most closely connected to the proposed contribution.",
+      "text_only": true
+    },
+    {
+      "request": "Split execution failures into at least environment/configuration errors, EVM reverts, assertion mismatches, and semantically incorrect post-conditions, with evidence for each observed assignment.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current execution-failure class is too heterogeneous to support the claimed intervention-oriented routing.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is clearly written and appropriately cautious, but the scientific contribution is insufficiently validated for a selective top-tier conference. The corpus is purposively selected and unreconstructable, only three cases have executable evidence, the routing comparison is circular, and the central provenance claims are not backed by a self-contained reproducible artifact. These are substantive empirical-design gaps rather than presentation issues.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A provenance-aware replay audit could become a useful artifact or empirical-software-engineering contribution, but it requires a new review cycle after substantial expansion: a reconstructable corpus, complete run-level artifacts, corrected formalization, independent annotations or removal of utility claims, stronger baselines, and robustness analysis of temporal precedence.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central taxonomy and routing claims rest on a tiny, selected corpus, incomplete reproducibility evidence, circular labels and baselines, and an internally inconsistent formalization."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 4,
+      "significance": 3,
+      "novelty": 3,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper is clearly written and appropriately cautious, but the scientific contribution is insufficiently validated for a selective top-tier conference. The corpus is purposively selected and unreconstructable, only three cases have executable evidence, the routing comparison is circular, and the central provenance claims are not backed by a self-contained reproducible artifact. These are substantive empirical-design gaps rather than presentation issues.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A provenance-aware replay audit could become a useful artifact or empirical-software-engineering contribution, but it requires a new review cycle after substantial expansion: a reconstructable corpus, complete run-level artifacts, corrected formalization, independent annotations or removal of utility claims, stronger baselines, and robustness analysis of temporal precedence.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

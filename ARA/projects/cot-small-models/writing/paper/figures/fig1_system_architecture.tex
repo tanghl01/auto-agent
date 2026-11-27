@@ -1,0 +1,186 @@
+\documentclass[border=8pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, backgrounds, calc}
+\usepackage{xcolor}
+\usepackage{amssymb}
+
+% Colors
+\definecolor{inputblue}{HTML}{DBEAFE}
+\definecolor{inputborder}{HTML}{3B82F6}
+\definecolor{directgray}{HTML}{F3F4F6}
+\definecolor{directborder}{HTML}{9CA3AF}
+\definecolor{verbosegreen}{HTML}{D1FAE5}
+\definecolor{verboseborder}{HTML}{10B981}
+\definecolor{compressedorange}{HTML}{FED7AA}
+\definecolor{compressedborder}{HTML}{F97316}
+\definecolor{symbolicpurple}{HTML}{E9D5FF}
+\definecolor{symbolicborder}{HTML}{8B5CF6}
+\definecolor{templateteal}{HTML}{CCFBF1}
+\definecolor{templateborder}{HTML}{14B8A6}
+\definecolor{ultrared}{HTML}{FECACA}
+\definecolor{ultraborder}{HTML}{EF4444}
+\definecolor{modelfill}{HTML}{EFF6FF}
+\definecolor{modelborder}{HTML}{6B7280}
+\definecolor{evalfill}{HTML}{FCE7F3}
+\definecolor{evalborder}{HTML}{EC4899}
+\definecolor{novelborder}{HTML}{EAB308}
+\definecolor{findingfill}{HTML}{FEF2F2}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=2.5mm]},
+    promptbox/.style 2 args={draw=#1, fill=#2, rounded corners=2pt, 
+        minimum height=1.6cm, text width=3.0cm, align=left, 
+        font=\fontsize{6.5}{8}\selectfont, inner sep=4pt},
+    modelbox/.style={draw=modelborder, fill=modelfill, rounded corners=3pt,
+        minimum height=0.65cm, text width=2.4cm, align=center, font=\footnotesize},
+    header/.style={font=\footnotesize\bfseries, text=gray!60!black},
+    arrow/.style={->, thick, gray!50},
+]
+
+% ============ INPUT (left) ============
+\node[draw=inputborder, fill=inputblue, rounded corners=3pt, 
+      text width=3.2cm, minimum height=2.8cm, align=left, 
+      font=\fontsize{7}{9}\selectfont, inner sep=5pt] (input) {
+    \textbf{\normalsize Input Problem}\\[4pt]
+    \textit{Q: James has 5 apples.}\\
+    \textit{He buys 3 more, then}\\
+    \textit{gives away half. How}\\
+    \textit{many does he have?}\\[4pt]
+    \textbf{Expected: 4}
+};
+
+% ============ SIX PROMPT FORMATS (center) ============
+% Row 1 - 3 boxes
+\node[promptbox={directborder}{directgray}, right=2.8cm of input.north east, anchor=north west, yshift=0.3cm] (direct) {
+    \textbf{Direct Prompting}\\[2pt]
+    Q: James has 5 apples...\\
+    A: \underline{\hspace{0.8cm}}
+};
+
+\node[promptbox={verboseborder}{verbosegreen}, right=0.4cm of direct] (verbose) {
+    \textbf{Verbose CoT}\\[2pt]
+    Let's think step by step.\\
+    1. Start with 5 apples.\\
+    2. Buy 3 more: 5+3=8.\\
+    3. Give away half: 8/2=4.\\
+    A: 4
+};
+
+\node[promptbox={compressedborder}{compressedorange}, right=0.4cm of verbose] (compressed) {
+    \textbf{Compressed CoT}\\[2pt]
+    starts 5, buys 3 more\\
+    $\rightarrow$ 8, half $\rightarrow$ 4.\\
+    A: 4
+};
+
+% Row 2 - 3 boxes
+\node[promptbox={symbolicborder}{symbolicpurple}, below=0.4cm of direct] (symbolic) {
+    \textbf{Symbolic CoT}\\[2pt]
+    x=5; x+3=8;\\
+    8/2=4; ans=4
+};
+
+\node[promptbox={templateborder}{templateteal}, right=0.4cm of symbolic] (template) {
+    \textbf{Template CoT}\\[2pt]
+    {[}OP1: 5+3=8{]}\\
+    $\rightarrow${[}OP2: 8/2=4{]}\\
+    $\rightarrow${[}ANS: 4{]}
+};
+
+\node[promptbox={ultraborder}{ultrared}, right=0.4cm of template] (ultra) {
+    \textbf{Ultra-Compressed}\\[2pt]
+    5+3=8;8/2=4
+};
+
+% Dashed novel contribution border
+\node[draw=novelborder, dashed, line width=1pt, rounded corners=5pt, inner sep=8pt, 
+      fit=(direct)(verbose)(compressed)(symbolic)(template)(ultra)] (fmtbox) {};
+
+% Header for formats (above the dashed border)
+\node[header, font=\normalsize\bfseries, fill=white, inner sep=2pt] at (fmtbox.north) {Six Prompt Format Variants};
+
+% ============ MODELS (right) ============
+\node[modelbox, right=2.8cm of compressed.east, yshift=-0.8cm] (gpt2) {\textbf{GPT-2} (124M)};
+\node[modelbox, below=0.3cm of gpt2] (pythia160) {\textbf{Pythia} (160M)};
+\node[modelbox, below=0.3cm of pythia160] (pythia410) {\textbf{Pythia} (410M)};
+
+% Header for models  
+\node[header, above=0.3cm of gpt2] {Model Inference};
+
+% Subtitle
+\node[font=\fontsize{6}{7}\selectfont, text=gray, below=0.1cm of pythia410] {Sub-1B parameters};
+
+% ============ EVALUATION (far right) ============
+\node[draw=evalborder, fill=evalfill, rounded corners=3pt, 
+      text width=3.2cm, minimum height=2.2cm, align=left, 
+      font=\fontsize{7}{9}\selectfont, inner sep=5pt,
+      right=2cm of pythia160] (eval) {
+    \textbf{\footnotesize Evaluation}\\[4pt]
+    $\bullet$ Exact Match Accuracy\\
+    $\bullet$ Token Efficiency\\
+    $\bullet$ Reasoning Quality\\
+    $\bullet$ Statistical Testing\\
+    \hspace{0.3cm}\textit{(p $<$ 0.05)}
+};
+
+% ============ KEY FINDING ============
+\node[draw=ultraborder, fill=findingfill, rounded corners=3pt, 
+      text width=9cm, align=center, font=\fontsize{7}{9}\selectfont,
+      inner sep=6pt,
+      below=0.7cm of fmtbox.south, xshift=1cm] (finding) {
+    \textbf{Key Finding:} All models achieved \textbf{0--6.7\% accuracy} across ALL CoT formats.
+    No consistent benefit from compression ($p > 0.05$).
+    Verbose CoT occasionally reached \textbf{13.3\%} on commonsense tasks.
+};
+
+% ============ ARROWS ============
+% Input to formats
+\draw[arrow] (input.east) -- (fmtbox.west);
+
+% Formats to models
+\draw[arrow] (fmtbox.east) -- ++(0.6,0) |- (gpt2.west);
+\draw[arrow] (fmtbox.east) -- ++(0.6,0) |- (pythia160.west);
+\draw[arrow] (fmtbox.east) -- ++(0.6,0) |- (pythia410.west);
+
+% Models to eval
+\draw[arrow] (gpt2.east) -- ++(0.5,0) |- (eval.west);
+\draw[arrow] (pythia160.east) -- (eval.west);
+\draw[arrow] (pythia410.east) -- ++(0.5,0) |- (eval.west);
+
+% Finding arrow
+\draw[arrow, ultraborder!60, dashed] (fmtbox.south) -- (finding.north);
+
+% ============ COMPRESSION FORMULA ============
+\node[font=\fontsize{6.5}{8}\selectfont, text=gray!70!black, 
+      below=0.15cm of finding] (formula) {
+    Compression ratio: $r_{\text{compress}} = 1 - \frac{|T_{\text{compressed}}|}{|T_{\text{verbose}}|}$, 
+    \quad $r \in [0.3, 0.9]$ across formats
+};
+
+% ============ LEGEND ============
+\node[font=\scriptsize\bfseries, below=0.5cm of formula.south west, anchor=north west] (legtitle) {Legend:};
+
+\fill[directgray, draw=directborder] ($(legtitle.east)+(0.3,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont, right=0.65cm of legtitle.east, anchor=west] {Direct};
+
+\fill[verbosegreen, draw=verboseborder] ($(legtitle.east)+(2.0,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(2.95,0.15)$) {Verbose};
+
+\fill[compressedorange, draw=compressedborder] ($(legtitle.east)+(3.8,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(5.05,0.15)$) {Compressed};
+
+\fill[symbolicpurple, draw=symbolicborder] ($(legtitle.east)+(5.9,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(6.9,0.15)$) {Symbolic};
+
+\fill[templateteal, draw=templateborder] ($(legtitle.east)+(7.7,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(8.7,0.15)$) {Template};
+
+\fill[ultrared, draw=ultraborder] ($(legtitle.east)+(9.5,0.05)$) rectangle ++(0.25,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(11.0,0.15)$) {Ultra-Compressed};
+
+\draw[dashed, thick, novelborder] ($(legtitle.east)+(12.0,0.05)$) rectangle ++(0.35,0.2);
+\node[font=\fontsize{5.5}{7}\selectfont] at ($(legtitle.east)+(13.5,0.15)$) {Novel contribution};
+
+\end{tikzpicture}
+\end{document}

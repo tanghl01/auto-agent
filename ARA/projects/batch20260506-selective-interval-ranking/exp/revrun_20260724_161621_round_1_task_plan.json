@@ -1,0 +1,123 @@
+{
+  "project_title": "Targeted Revision Remediation: Validity and Adaptive Control for Small-Sample Selective Risk Bounds",
+  "research_question": "For population accepted-set error risk, which one-sided bounds have valid fixed-threshold coverage in small and boundary samples, and how do uncorrected methods compare with valid split-sample and simultaneous controls after adaptive threshold selection?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Exact fixed-risk coverage and implementation audit",
+      "type": "experiment",
+      "description": "Canonicalize every method as an upper confidence bound U_alpha(k,n) for population accepted-set error risk, with the reported lower accuracy bound equal to 1-U_alpha. Recompute full fixed-p coverage curves for Wilson, Jeffreys, Clopper-Pearson, ordinary percentile bootstrap, ordinary basic bootstrap, BCa, and a precisely defined smoothed-percentile comparator. Use exact Binomial(n,k/n) quantiles for ordinary percentile and basic endpoints. Define smoothed-percentile as a plug-in parametric bootstrap with p_s=(k+0.5)/(n+1) and K-star distributed as Binomial(n,p_s); it is neither a beta posterior quantile nor a beta-binomial posterior-predictive mixture and has no asserted finite-sample frequentist guarantee. Use exact quantiles for its primary endpoint while reproducing finite-B versions for sensitivity. For BCa, use B=50000 for the reference endpoint and a conservative U=1 operational fallback when the jackknife acceleration or bias correction is undefined, while separately reporting raw undefined rates. Audit legacy smoothed labels and exclude unverifiable legacy rows. Evaluate every alpha found in existing manifests, with 0.10, 0.05, and 0.01 required, over p={0,0.0005,...,1}; include every reported n plus n={5,8,12,20,30,50,100,101,150,200,250}. For each method, n, alpha, and p, compute coverage P_p[U_alpha(K,n)>=p], miscoverage, expected endpoint E_p[U_alpha(K,n)], expected lower-accuracy endpoint, and expected slack. Report maximum excess miscoverage above alpha, its p location, and uniform-grid average coverage. Verify the ordinary-bootstrap boundary result P_p(noncoverage)>=P_p(K=0)=(1-p)^n and excess miscoverage lower bound max(0,(1-p)^n-alpha). Run BCa and finite-B smoothed sensitivity at B={400,2000,10000,50000}, seeds 0-19, and stress cells spanning k=0, k=1, low error rates, interior proportions, and k=n.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA result manifests, interval configuration files, and locally stored method outputs, if present",
+        "Existing source or metadata describing the legacy smoothed and BCa implementations",
+        "Synthetic binomial parameter grid generated inside the script; no downloaded data"
+      ],
+      "outputs": [
+        "remediation_outputs/task_01/endpoint_lookup.npz containing canonical endpoints and method flags",
+        "remediation_outputs/task_01/coverage_curves.csv.gz with fixed-p coverage and expected endpoints",
+        "remediation_outputs/task_01/coverage_summary.csv with worst-case excess miscoverage, average coverage, and worst-case p",
+        "remediation_outputs/task_01/bootstrap_sensitivity.csv with endpoint variation, rank changes, and undefined/fallback rates by B and seed",
+        "remediation_outputs/task_01/method_specification.json documenting estimands, formulas, boundary behavior, and legacy-label mappings"
+      ],
+      "success_criteria": "All required methods, alphas, and n values have complete fixed-p curves; exact percentile and basic results are seed-independent; the numerical ordinary-bootstrap k=0 miscoverage is never below its analytic lower bound by more than 1e-10; BCa undefined and fallback events are explicitly counted; and every legacy smoothed result is either mapped to a verified definition or marked unusable.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement remediation/task_01_fixed_risk_audit.py with argparse, scipy.stats binomial/beta/normal functions, vectorized summation over K, deterministic SeedSequence streams, and three-process parallelism over (n, alpha). Construct bootstrap endpoints from sufficient statistics rather than materializing resampled Bernoulli vectors. Write atomic CSV/NPZ/JSON outputs and validate probability sums and monotonic endpoint ranges before exit.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation_outputs/task_01/*"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Paired adaptive-control baseline benchmark",
+      "type": "baseline",
+      "description": "Recompute adaptive validity using population selective risk rather than empirical test exceedance. Reuse compatible synthetic scenario manifests when available; otherwise generate three compact discrete score-error mechanisms with exactly known score masses and conditional error probabilities: a smooth monotone-risk mechanism, a heavily tied mechanism, and a low-risk mechanism designed to populate the n=101-250 and k=0-1 slice. Use calibration sizes 50 and 250, 5000 paired repetitions per mechanism and size, a fixed predeclared 21-threshold score grid, accept-on-score-greater-than-or-equal tie handling, risk targets 0.01, 0.05, and 0.10, and alpha values 0.05 and 0.01. Apply every original pointwise method from task_01 to identical calibration draws. Add two valid adaptive controls: (1) split-sample certification, using one half to select the largest-coverage candidate and the independent half to certify it with a one-sided Clopper-Pearson bound; and (2) simultaneous Bonferroni-Clopper-Pearson bounds at alpha/M over the M fixed thresholds, followed by largest-coverage selection. Use U=1 for zero accepted examples and global abstention when no threshold is certified. Record fixed-threshold paired endpoints on identical (scenario, repetition, threshold, n, k) configurations and adaptive results separately. Adaptive metrics must include unconditional target failure P(deploy and true risk exceeds target), conditional target failure, selected-bound failure, deployment probability, true retained coverage conditional on deployment, and deployment-weighted retained coverage. Reanalyze compatible local OpenML or SST-2 score artifacts without new inference: raw test exceedance is labeled only as a noisy proxy, while one-sided Clopper-Pearson evaluation intervals classify confirmed exceedance, confirmed safety, or indeterminate status. Every discovered artifact must be analyzed or listed with a concrete exclusion reason.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "remediation_outputs/task_01/endpoint_lookup.npz and method_specification.json",
+        "Existing local calibration/test score-label arrays and split manifests in CSV, JSON, NPY, NPZ, or parquet form",
+        "Three deterministic synthetic score-error probability tables generated by the script"
+      ],
+      "outputs": [
+        "remediation_outputs/task_02/paired_fixed_threshold.npz with matched method evaluations",
+        "remediation_outputs/task_02/adaptive_replicates.npz with paired replicate-level baseline outcomes",
+        "remediation_outputs/task_02/adaptive_summary.csv with method-level validity and utility metrics",
+        "remediation_outputs/task_02/regime_cell_manifest.csv disclosing every n and k stratum, including n=101-250 with k=0-1",
+        "remediation_outputs/task_02/real_data_proxy.csv with uncertainty-corrected real-artifact labels",
+        "remediation_outputs/task_02/artifact_audit.json and protocol.json"
+      ],
+      "success_criteria": "All methods are evaluated on the same random draws and fixed-threshold configurations; both adaptive controls produce results for every synthetic scenario, target, alpha, and calibration size; true risk is computed analytically from the generating score table; at least 500 matched observations populate the n=101-250, k=0-1 diagnostic slice; deployment and failure metrics are emitted with explicit denominators; and no real-data test exceedance is labeled as population-bound noncoverage.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement remediation/task_02_adaptive_baselines.py. Represent each synthetic population as fixed score-bin masses and error probabilities so threshold coverage and risk are exact weighted sums. Draw multinomial bin counts and binomial error counts with common random numbers across methods, then use task_01 endpoint lookups. Preallocate numeric arrays, parallelize only over scenario-size cells with at most three workers, and save compressed NPZ plus compact CSV summaries. Discover local artifacts read-only and produce an audit row even when a file lacks enough metadata for confirmatory analysis.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation_outputs/task_02/*"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Clustered synthesis, figures, and claim-scope gate",
+      "type": "analysis",
+      "description": "Aggregate the fixed-risk and adaptive results into paper-ready method-level evidence without family-only averaging. Produce paired endpoint and validity comparisons at matched accepted-set configurations, full fixed-p coverage figures with nominal lines and worst-case markers, bootstrap B/seed sensitivity diagnostics, and adaptive risk-coverage frontiers showing deployment probability and both conditional and deployment-weighted retained coverage. Compute 95% cluster-bootstrap intervals with 2000 resamples, clustering synthetic results by scenario cell and real results by dataset/model; retain within-cluster pairing when calculating method differences. Publish every regime cell, including empty cells and the n=101-250, k=0-1 slice, rather than suppressing sparse strata. Separate confirmatory results based on exact fixed-p calculations or known synthetic population risk from descriptive BCa Monte Carlo diagnostics, overdispersed artifacts, and real-data test proxies. Generate a methods appendix containing pseudocode for all bounds, exact tie handling, split certification, simultaneous correction, inferential targets, and the smoothed-method distinction. Generate a claim-scope file that restricts conclusions to the audited synthetic mechanisms, available tabular artifacts, and the single existing SST-2 configuration unless the artifact audit proves broader repeated-split coverage. If a claimed efficiency advantage lacks a paired interval excluding zero or a valid baseline fails its nominal guarantee beyond Monte Carlo uncertainty, mark it mixed or descriptive rather than retaining it as a headline claim.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All task_01 fixed-risk, endpoint, and sensitivity artifacts",
+        "All task_02 paired synthetic, adaptive, real-proxy, and audit artifacts",
+        "Existing manuscript method names and claim identifiers when available"
+      ],
+      "outputs": [
+        "remediation_outputs/task_03/table_fixed_validity.csv and table_fixed_validity.tex",
+        "remediation_outputs/task_03/table_adaptive_control.csv and table_adaptive_control.tex",
+        "remediation_outputs/task_03/table_all_regime_cells.csv",
+        "remediation_outputs/task_03/figure_fixed_p_coverage.pdf and figure_fixed_p_coverage.png",
+        "remediation_outputs/task_03/figure_adaptive_frontier.pdf and figure_adaptive_frontier.png",
+        "remediation_outputs/task_03/figure_bootstrap_sensitivity.pdf and figure_bootstrap_sensitivity.png",
+        "remediation_outputs/task_03/methods_appendix.md",
+        "remediation_outputs/task_03/claim_scope.md and blocker_evidence_matrix.json"
+      ],
+      "success_criteria": "Every high-priority reviewer gap maps to at least one quantitative table, figure, protocol entry, or explicit scope restriction; all reported differences are method-level and paired where pairing exists; all primary estimates have clustered 95% intervals; worst-case rather than average coverage determines validity language; the required n=101-250, k=0-1 slice appears explicitly; and confirmatory, descriptive, indeterminate, and unsupported claims are distinguishable in the generated evidence matrix.",
+      "estimated_compute": "low",
+      "code_hint": "Implement remediation/task_03_synthesize_revision.py using pandas group operations, deterministic cluster-bootstrap resampling, and matplotlib. Validate joins using scenario/repetition/threshold keys, emit zero-count rows from a complete Cartesian regime index, generate CSV before TeX and figures, and fail if any required method, alpha, target, regime slice, uncertainty interval, or reviewer-gap mapping is missing.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation_outputs/task_03/*"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Synthetic binomial grids and discrete score-error populations generated locally with known population selective risk",
+      "Existing local ARA artifacts derived from public OpenML datasets and the existing SST-2 configuration; no new downloads or model inference"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 105
+  }
+}

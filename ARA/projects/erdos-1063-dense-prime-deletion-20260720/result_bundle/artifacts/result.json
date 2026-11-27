@@ -1,0 +1,164 @@
+{
+  "schema_version": "amra.erdos_campaign_20260720_round4.result.v1",
+  "problem_id": 1063,
+  "official_status": "OPEN",
+  "status": "candidate_theorem_passed_internal_QA",
+  "full_solution_claim": "none",
+  "headline_candidate": {
+    "statement": "For all sufficiently large k, n_k <= L_k exp(-k/32000), where L_k=lcm(1,...,k-1).",
+    "corollary": "For all sufficiently large k, n_k <= L_k^(1-1/64000).",
+    "classification": "candidate_all_k_proof_passed_internal_QA",
+    "comparison": "Strictly stronger, if validated, than round 3: L_k exp(-c k^(19/40) log k).",
+    "closure_claim": false
+  },
+  "core_lemma": {
+    "name": "high_order_Bonferroni_CRT_avoidance",
+    "statement": "For distinct primes p and nonempty forbidden sets Omega_p of size c_p with delta_p=c_p/p<=1/2, alpha=sum delta_p, C=sum c_p, and ell the least odd integer at least 8(alpha+1), if ell<=R then some 1<=t<=ceil(4 exp(2 alpha) ell C^ell) avoids all Omega_p.",
+    "finite_space": "{1,...,T}",
+    "intersection_count": "|N_S(T)-T product_{p in S}(c_p/p)| <= product_{p in S} c_p",
+    "crt_duplicate_handling": "Each Cartesian residue assignment gives a distinct class modulo the product; reduction modulo each p recovers the assignment.",
+    "error_warning": "There is no extra P/d_S factor; each of the c_S progressions contributes endpoint error at most 1.",
+    "bonferroni_direction": "Odd truncation is a lower bound for the count avoiding all events.",
+    "main_term": "The odd density truncation is at least (1/2) exp(-2 alpha).",
+    "log_multiplier_bound": "log T <= log 8 + 2 alpha + log ell + ell log C.",
+    "edge_cases": {
+      "C_zero": "All events empty, take t=1.",
+      "zero_size_events": "Discard before defining R and ell.",
+      "positive_application": "In the proportional prime band every c_p=2p-k is at least 1."
+    }
+  },
+  "application": {
+    "eta": "1/1000",
+    "x": "k/2",
+    "selected_prime_band": "(x,(1+eta)x]",
+    "selected_count": "R=floor(eta x/(4 log x))",
+    "prime_input": "Prime number theorem: pi((1+eta)x)-pi(x) >= eta x/(2 log x) for sufficiently large x.",
+    "base": "A=k L_k/P",
+    "forbidden_set": "Omega_p={t mod p: tA mod p >= k-p}",
+    "forbidden_size": "c_p=2p-k",
+    "forbidden_density": "c_p/p<=2 eta",
+    "bounds": {
+      "R_lower": "eta x/(8 log x)",
+      "alpha_upper": "eta^2 x/(2 log x)",
+      "C_upper": "eta^2 x^2/(2 log x)<x^2",
+      "ell_upper": "4 eta^2 x/log x+10",
+      "ell_over_R_upper": "32 eta+o(1)=4/125+o(1)<1",
+      "log_t_upper": "10 eta^2 x",
+      "log_P_lower": "eta x/8",
+      "log_k_upper": "eta x/32",
+      "log_L_over_P_lower": "(1-eta/2)x for sufficiently large x"
+    },
+    "existence_and_range": "The lemma gives a positive integer t in the explicit interval [1,T]; P divides L_k and L_k/P>2, so n=tkL_k/P is an integer at least 2k.",
+    "sign_check": "log(n/L_k)<=10 eta^2 x+eta x/32-eta x/8<=-eta x/16=-k/32000."
+  },
+  "divisibility_certificate": {
+    "selected_primes": "The condition n mod p<k-p gives exactly two p-divisible numerator terms; after subtracting v_p(k!)=1, v_p(binomial(n,k)) equals the maximum numerator-term p-valuation.",
+    "unselected_q_not_dividing_k": "Every q^j<=k gives one net numerator multiple, and higher target layers are unique, so every n-i is covered.",
+    "q_dividing_k": "v_q(binomial(n,k))=v_q(n)-v_q(k); it covers every i>=1 but is strictly less than v_q(n), so i=0 fails.",
+    "q_greater_than_k": "The denominator has no q-factor.",
+    "failure_set": "[0]"
+  },
+  "round3_short_multiplier": {
+    "literal_polynomial_bound_proved": false,
+    "new_bound": "For R asymptotic to x^(19/40) log x in the BHP window, log t=O((log x)^2).",
+    "payoff": "This suffices for n_k<=L_k exp(-c k^(19/40)(log k)^2), but the proportional-band candidate is stronger."
+  },
+  "strict_structure_result": {
+    "name": "one_copy_deletion_at_arbitrary_p_adic_depth",
+    "statement": "For p<k, p not dividing k, p^e<=k-1<p^(e+1), r=k mod p^e, and a=ceil(r/p^(e-1)), deleting one p-factor is safe whenever tU mod p<a; exactly p-a residue classes are forbidden.",
+    "valuation_result": "The selected-prime valuation of binomial(n,k) equals the maximum p-valuation in its numerator block."
+  },
+  "conservative_multidepth_design_rule": {
+    "scope": "One BHP window at fixed p-adic depth plus first-order union-bound budgeting.",
+    "assigned_envelope_cost_ratio": "If every prime is conservatively charged at the upper envelope c/p << e m y^(theta-1), the bookkeeping gain per assigned charge is k^((1-theta)/e) m^(-1-(1-theta)/e) log(k/m)/e^2.",
+    "conclusion": "The first layer is best only under this worst-envelope charging rule.",
+    "critical_direction_warning": "Because the estimate for c/p is an upper bound, it does not upper-bound gain divided by actual cost. Some higher-depth primes have c=0.",
+    "strict_barrier_claim": false,
+    "excludes_high_depth_improvement": false
+  },
+  "numeric_falsification": {
+    "classification": "finite_check_only",
+    "bonferroni": {
+      "moduli": 12,
+      "ell": 9,
+      "theoretical_T": 225378379190,
+      "bonferroni_lower_bound": 204526205770,
+      "exact_good_count": 204526205770,
+      "result": "PASS"
+    },
+    "padic_one_copy": {
+      "k_range": [
+        40,
+        260
+      ],
+      "constructed": 219,
+      "using_depth_at_least_2": 118,
+      "selected_prime_checks": 610,
+      "full_prime_branch_checks": 109,
+      "direct_binomial_checks": 49,
+      "max_depth": 7,
+      "result": "PASS"
+    },
+    "constant_arithmetic": {
+      "net_saving_per_x": "67/800000",
+      "claimed_saving_per_x": "1/16000",
+      "result": "PASS"
+    }
+  },
+  "external_inputs": [
+    {
+      "name": "Prime number theorem",
+      "uses": [
+        "fixed proportional interval prime count",
+        "log L_k=psi(k-1) asymptotic"
+      ],
+      "status": "standard published theorem"
+    },
+    {
+      "name": "Baker-Harman-Pintz 2001 quantitative short interval count",
+      "uses": [
+        "round-3 logarithmic-factor corollary only"
+      ],
+      "used_in_headline_candidate": false,
+      "pdf_sha256": "d3b6011255c49e52b002e08faebb7d252ca1027e545b72fa097176e6285443a2"
+    }
+  ],
+  "does_not_prove": [
+    "closure of Erdos #1063",
+    "the correct asymptotic order of n_k",
+    "optimality of the constant 1/32000",
+    "the literal polynomial short-multiplier lemma",
+    "any strict multi-depth barrier or impossibility of improvement from higher p-adic depth",
+    "priority, publishability, or peer-review acceptance",
+    "any unconditional result using Runbo Li's theta=0.52 preprint"
+  ],
+  "resource_use": {
+    "budget_seconds": 14400,
+    "budget_exhausted": false,
+    "execution": "core 0, nice 10, one process, one thread, 4 GiB virtual-memory limit",
+    "load_gate": "load1<=3.2 before computation"
+  },
+  "artifacts": [
+    {
+      "path": "artifacts/erdos_campaign_20260720_round4/results/1063.md",
+      "sha256_after_method_QA_fix": "0781caa4fed40e49182968077f46ed4ac856b0332a8ae1a4e3430a49d8242822"
+    },
+    {
+      "path": "artifacts/erdos_campaign_20260720_round4/work/1063/audit_bonferroni_and_padic_deletion.py",
+      "sha256": "b89f1053a076036d8bc7264836074f387d120a8baab275c135750f97029275a4"
+    },
+    {
+      "path": "artifacts/erdos_campaign_20260720_round4/work/1063/bonferroni_padic_audit.json",
+      "sha256": "4eb928111c85b33c97c4b468f3c6345a5307362fae3545d55c7a2cf8cfa89acd"
+    },
+    {
+      "path": "artifacts/erdos_campaign_20260720_round4/work/1063/verify_asymptotic_constants.py",
+      "sha256": "3a99703cd0b2785ec7f2979370be23f93c8de7e2ce64021751343d3b2c898749"
+    },
+    {
+      "path": "artifacts/erdos_campaign_20260720_round4/work/1063/asymptotic_constants.json",
+      "sha256": "f89ebf7eb2a0640b1709540c95d8882a3755e6de29f8aca8e1c9cd501b25978b"
+    }
+  ],
+  "required_next_step": "Independent adversarial line-by-line QA before changing candidate status."
+}

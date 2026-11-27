@@ -1,0 +1,136 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually transparent about scope, attrition, heuristic labeling, and the mismatch between earlier simulation-heavy claims and the auditable pilot artifact.",
+    "The paper makes a constructive methodological point that agreement operators are not interchangeable, and it separates ranking metrics from thresholded classification behavior in a way that is useful for future work."
+  ],
+  "weaknesses": [
+    "The empirical basis is too weak for a conference paper: only 180 automatically labeled rows are evaluated out of 600 scored rows, labels are heuristic rather than manual, and the positive class is heavily skewed, which makes the reported detector results fragile and difficult to trust.",
+    "The paper still leans on simulation-derived structure and effect-size language despite explicitly acknowledging structural circularity; as written, the scientific contribution is closer to an artifact audit or pilot report than a validated study.",
+    "Key methodological details are underspecified for reproducibility and interpretation, including the exact aggregation rules for each SCP variant, the automatic labeling procedure, threshold selection, bootstrap protocol, and whether confidence intervals or comparisons account for dependence across rows/models/temperatures.",
+    "The baseline story is incomplete for a top-tier venue: the paper names several baselines, but the connection to established prior work is thin, and there is no convincing comparison against stronger factuality-verification approaches or claim-level methods on the same evaluated subset.",
+    "The manuscript lacks the kind of robustness evidence expected at this level, such as manual validation of labels, repeated runs/seeds, per-stratum uncertainty on the real pilot, error analysis of failure modes, and clearer accounting for why PR-AUC is high while AUROC is near chance."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately cautious, which is a strength. However, it still presents three 'contributions' in a way that overstates what is essentially a pilot artifact analysis. The third contribution is really a limitation statement, not a scientific contribution. The introduction should more directly explain what is genuinely new relative to SelfCheckGPT-style prior work and make explicit that the paper's main output is an audited pilot and methodological cautionary note rather than a validated detector study.",
+    "related_work": "The related work is broad and generally accurate, but it is somewhat rhetorical and not tightly connected to the actual empirical evaluation. The discussion of SelfCheckGPT, semantic entropy, calibration, and retrieval-based verification should be tied more concretely to what is and is not compared in the experiments. As written, the paper invokes richer literatures than it actually engages experimentally, which makes the evaluation look underpowered relative to the stated context.",
+    "method": "The method section is the main scientific weakness. The abstraction SCP(R; m) is too high level for reproducibility: readers need the exact comparison functions, aggregation rules, normalization choices, and how the final per-row score is computed. The automatic labeling pipeline is also insufficiently specified; the paper says labels come from benchmark answers and alias heuristics, but does not provide enough detail to assess label validity or likely error modes. Because only 180/600 rows are labeled, the method section should also analyze missingness: why those rows are labeled, whether missingness is correlated with model, temperature, or question type, and what bias this induces.",
+    "experiments": "The experiments are honest but scientifically thin. The core result is AUROC around 0.57 on 180 labeled rows, which is weak evidence and not clearly better than chance once uncertainty and multiple comparisons are considered. The tables are useful, but the paper needs stronger analysis of confidence intervals, threshold selection, class imbalance, and why F1 values differ so dramatically across methods. The simulation-versus-pilot comparison is important, but it currently functions more as a post hoc disclaimer than as a rigorous validation study. For a top-tier submission, the paper needs either stronger real-data evaluation or a substantially reframed empirical goal.",
+    "discussion": "The discussion is thoughtful and appropriately cautious, but it is too long relative to the amount of validated evidence. Several paragraphs extrapolate operational guidance, task sensitivity, and deployment implications beyond what the pilot can support. The discussion should be tightened and more explicitly partitioned into evidence-backed observations versus hypotheses. In particular, statements about question-type sensitivity, cost tradeoffs, and thresholding policy need to be framed as speculative unless they are directly supported by the audited pilot rather than the simulator.",
+    "conclusion": "The conclusion is appropriately modest and is one of the strongest parts of the paper. It correctly states that the work is a pilot methodology report rather than a validated detector paper. However, this conclusion also highlights the core publishability issue: if this is the right interpretation, the current submission is likely below the empirical bar for NeurIPS/ICML/ACL unless it is repositioned as a workshop-style artifact or accompanied by stronger validation."
+  },
+  "required_changes": [
+    "Provide a fully specified and auditable description of the SCP scoring pipeline, automatic labeling pipeline, thresholding protocol, and bootstrap/statistical procedures.",
+    "Strengthen the empirical validation on real outputs, ideally with manual annotation or substantially validated labels, and analyze the impact of the 420 unlabeled rows on selection bias and generalizability.",
+    "Reframe or reduce any residual claims that imply detector effectiveness, operational recommendations, or broad question-type conclusions not directly supported by the released pilot."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and contribution framing so the paper is presented strictly as a pilot artifact study and methodological caution, not as a hallucination detection paper with validated performance implications.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The paper's current framing is more cautious than typical overclaiming papers, but it still reads at points like an evaluation of a detector. The evidence does not support that interpretation.",
+      "text_only": true
+    },
+    {
+      "request": "Add exact definitions for SCP-Exact, SCP-Embed, and SCP-NLI, including pairwise comparison functions, aggregation operators, score ranges, any calibration or normalization, and how per-question or per-row scores are converted into detector outputs.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current method description is too abstract for reproducibility or scientific interpretation.",
+      "text_only": true
+    },
+    {
+      "request": "Describe the automatic labeling pipeline in full detail, including alias matching logic, benchmark fields used, handling of partial correctness, known failure modes, and examples of labeled versus unlabeled cases.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The validity of the entire evaluation depends on the labeling heuristic, yet it is currently underdescribed.",
+      "text_only": true
+    },
+    {
+      "request": "Analyze missingness and data attrition quantitatively: explain why 420 of 600 scored rows are unlabeled, whether unlabeled cases differ by model, temperature, or stratum, and how this may bias AUROC and F1 estimates.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Selection bias from partial labeling is a central threat to validity and must be characterized, not only acknowledged.",
+      "text_only": false
+    },
+    {
+      "request": "Add manual validation of a meaningful subset of the automatically labeled and unlabeled rows, and report agreement between heuristic labels and human judgments.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without manual or otherwise validated labels, the reported detector metrics are too fragile for strong scientific conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Report uncertainty and robustness more carefully on the real pilot, including repeated runs or seed sensitivity where applicable, and clarify whether confidence intervals account for dependence across rows generated from the same questions/models.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "With such a small labeled set, robustness and statistical dependence matter materially for interpreting apparent differences between methods.",
+      "text_only": false
+    },
+    {
+      "request": "Add stronger and more directly comparable baselines on the evaluated pilot subset, especially prior self-checking and factuality-verification methods that operate without privileged access, or clearly justify why such baselines cannot be included.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The current baseline set is limited and does not convincingly establish whether SCP provides value beyond existing methods.",
+      "text_only": false
+    },
+    {
+      "request": "Include a concise error analysis of real-output failure cases, especially self-consistent hallucinations, semantically diverse but correct answers, and cases where embedding/NLI/exact-match disagree.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The paper's main claim is about differing agreement behavior across operators; qualitative failure analysis would directly support or refine that claim.",
+      "text_only": false
+    },
+    {
+      "request": "Tighten the discussion to clearly separate observations supported by the audited pilot from simulator-derived hypotheses, and remove or soften deployment-oriented guidance that is not directly evidenced.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "discussion"
+      ],
+      "rationale": "The discussion currently contains several reasonable but weakly supported extrapolations that make the contribution appear broader than the evidence warrants.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The real-data evaluation is too small, partially labeled, and weakly validated to support a top-tier conference paper's scientific claims."
+  }
+}

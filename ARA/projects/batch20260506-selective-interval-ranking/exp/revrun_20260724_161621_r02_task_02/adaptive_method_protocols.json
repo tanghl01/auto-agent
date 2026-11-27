@@ -1,0 +1,390 @@
+{
+  "common_conventions": {
+    "abstention_failure_indicator": 0,
+    "abstention_utility": 0.0,
+    "candidate_tie_break": "Candidates are ordered by increasing threshold. Select the first eligible threshold, which maximizes accepted coverage; the first position also deterministically resolves equal coverage.",
+    "empty_binomial_upper_endpoint": 1.0,
+    "empty_certification_subset": "abstain",
+    "fixed_threshold_family": true,
+    "inclusive_acceptance_tie_rule": "accept score >= threshold",
+    "no_certified_threshold": "abstain",
+    "score_direction": "larger score means more confident"
+  },
+  "configuration": {
+    "additional_draw_stream_components": [
+      20260725,
+      4201,
+      "scenario_index",
+      "calibration_size_index",
+      "calibration_size",
+      "additional_trial_count"
+    ],
+    "alphas": [
+      0.05,
+      0.01
+    ],
+    "calibration_sizes": [
+      50,
+      250
+    ],
+    "master_seed": 20260725,
+    "reporting_cell_count": 36,
+    "risk_targets": [
+      0.01,
+      0.05,
+      0.1
+    ],
+    "scenario_names": [
+      "smooth_monotone_risk",
+      "heavily_tied_scores",
+      "low_risk_boundary_slice"
+    ],
+    "threshold_count": 21,
+    "thresholds": [
+      0.0,
+      0.05,
+      0.1,
+      0.15000000000000002,
+      0.2,
+      0.25,
+      0.30000000000000004,
+      0.35000000000000003,
+      0.4,
+      0.45,
+      0.5,
+      0.55,
+      0.6000000000000001,
+      0.65,
+      0.7000000000000001,
+      0.75,
+      0.8,
+      0.8500000000000001,
+      0.9,
+      0.9500000000000001,
+      1.0
+    ],
+    "trials_per_reporting_cell": 50000,
+    "unique_base_calibration_draws": 300000
+  },
+  "generated_at": "2026-07-24T20:35:50.000634+00:00",
+  "independence_assumptions": {
+    "calibration_observations": "iid within each simulator cell",
+    "predeclared_fixed_threshold": "fixed from immutable simulator truth before calibration sampling",
+    "scores_and_threshold_family": "fixed independently of all calibration error labels",
+    "split_single_candidate": "measurable only with respect to the search half and independent of validation outcomes",
+    "split_single_final_certificate": "one nominal Clopper-Pearson certificate on the independent validation accepted subset"
+  },
+  "inferential_target": {
+    "certificate_noncoverage_event": "a threshold is deployed and its population accepted-set error risk exceeds its reported upper endpoint",
+    "risk": "Population error risk conditional on accepting score >= threshold",
+    "risk_control_failure_event": "a threshold is deployed and its population accepted-set error risk exceeds the cell target",
+    "utility": "population accepted coverage for the deployed threshold, with abstention contributing zero"
+  },
+  "lineage_reconciliation": {
+    "comparison_policy": "Both definitions are kept under distinct names rather than silently treating their outputs as interchangeable.",
+    "manuscript_split_rule": "The manuscript equation nominated with a nominal search-half Clopper-Pearson rule and then applied a nominal validation-half certificate; this behavior is retained here as split_double_certificate_clopper_pearson.",
+    "prior_executable_split_rule": "The prior executable nominated with search-half empirical risk and used one validation Clopper-Pearson certificate; this behavior is retained here as split_search_single_certificate_clopper_pearson."
+  },
+  "methods": {
+    "bonferroni_clopper_pearson": {
+      "adaptive_guarantee_asserted": true,
+      "certificate_level": "alpha/M with M=21",
+      "certification_data": "same full calibration sample",
+      "independence_requirement": "The threshold family and score direction are fixed before labels; no independence among nested threshold statistics is required.",
+      "method_family": "simultaneous_bonferroni",
+      "number_of_family_certificates": 21,
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect the fixed family using Clopper-Pearson at alpha/M and nominate the lowest certified threshold."
+    },
+    "bootstrap_basic": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "exact-conditional basic bootstrap endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "bootstrap_bca": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "seeded BCa endpoint with conservative U=1 degeneracy fallback",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "bootstrap_percentile": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "exact-conditional percentile bootstrap endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "clopper_pearson": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "one-sided exact Clopper-Pearson upper endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "jeffreys": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "modified one-sided Jeffreys upper endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "predeclared_fixed_threshold_clopper_pearson": {
+      "adaptive_guarantee_asserted": true,
+      "certificate_level": "one nominal Clopper-Pearson certificate at alpha",
+      "certification_data": "full calibration sample at one predeclared threshold",
+      "fixed_threshold_uses_calibration_labels": false,
+      "method_family": "predeclared_fixed",
+      "number_of_certificates_per_trial": 1,
+      "predeclared_threshold_indices_by_scenario_and_target": {
+        "heavily_tied_scores": {
+          "0.01": 17,
+          "0.05": 1,
+          "0.1": 0
+        },
+        "low_risk_boundary_slice": {
+          "0.01": 0,
+          "0.05": 0,
+          "0.1": 0
+        },
+        "smooth_monotone_risk": {
+          "0.01": 14,
+          "0.05": 5,
+          "0.1": 0
+        }
+      },
+      "search_data": "none",
+      "threshold_construction": "Before calibration sampling, use immutable simulator truth to predeclare the lowest threshold with maximum population accepted coverage among thresholds whose known risk is at most the target. This is an oracle fixed-threshold reference and never reads calibration labels for nomination."
+    },
+    "smoothed_percentile": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "Jeffreys-regularized plug-in parametric-binomial percentile endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    },
+    "split_double_certificate_clopper_pearson": {
+      "adaptive_guarantee_asserted": true,
+      "certificate_level": "nominal alpha on search and nominal alpha on validation",
+      "certification_data": "independent second half",
+      "method_family": "split_double_certificate",
+      "number_of_validation_certificates_per_nomination": 1,
+      "role": "retained manuscript double-certificate baseline",
+      "search_data": "first deterministic half of each iid calibration draw",
+      "threshold_construction": "Search-half nominal Clopper-Pearson certificates nominate the lowest certified threshold; one independent validation-half nominal certificate is then applied to that candidate."
+    },
+    "split_search_single_certificate_clopper_pearson": {
+      "adaptive_guarantee_asserted": true,
+      "certificate_level": "one nominal Clopper-Pearson certificate at alpha",
+      "certification_data": "independent second half at only the nominated threshold",
+      "method_family": "split_single_certificate",
+      "number_of_validation_certificates_per_nomination": 1,
+      "search_data": "first deterministic half of each iid calibration draw",
+      "search_stage_certificate_count": 0,
+      "threshold_construction": "The search half alone nominates the lowest threshold, hence maximum empirical accepted coverage, among nonempty thresholds with empirical search error rate at most the target. The validation half is not examined during nomination."
+    },
+    "wilson": {
+      "adaptive_guarantee_asserted": false,
+      "certificate_level": "nominal alpha at each inspected threshold",
+      "certification_data": "same full calibration sample",
+      "endpoint": "one-sided Wilson score upper endpoint",
+      "method_family": "uncorrected_pointwise_search",
+      "reason": "Pointwise endpoints are reused after label-dependent search.",
+      "search_data": "full calibration sample",
+      "threshold_construction": "Inspect all fixed thresholds on the full calibration labels and nominate the lowest threshold, hence maximum empirical accepted coverage, whose nominal upper endpoint is at most the risk target."
+    }
+  },
+  "paired_randomness": {
+    "common_random_numbers_across_all_methods": true,
+    "common_random_numbers_across_targets_and_alphas": true,
+    "model_inference_rerun": false,
+    "new_trials_per_base_cell": 45000,
+    "reused_saved_trials_per_base_cell": 5000,
+    "split_assignment": "first floor(n/2) generated observations are search; remaining observations are validation",
+    "split_halves_independent_under_iid_sampling": true
+  },
+  "runtime": {
+    "api_signatures": {
+      "numpy.packbits": "signature unavailable for installed build",
+      "numpy.random.Generator.multinomial": "(self, n, pvals, size=None)",
+      "numpy.savez_compressed": "(file, *args, allow_pickle=True, **kwds)",
+      "numpy.unique": "(ar, return_index=False, return_inverse=False, return_counts=False, axis=None, *, equal_nan=True, sorted=True)",
+      "pandas.read_parquet": "(path: 'FilePath | ReadBuffer[bytes]', engine: 'str' = 'auto', columns: 'list[str] | None' = None, storage_options: 'StorageOptions | None' = None, use_nullable_dtypes: 'bool | lib.NoDefault' = <no_default>, dtype_backend: 'DtypeBackend | lib.NoDefault' = <no_default>, filesystem: 'Any' = None, filters: 'list[tuple] | list[list[tuple]] | None' = None, **kwargs) -> 'DataFrame'"
+    },
+    "packages": {
+      "numpy": {
+        "installed": true,
+        "version": "2.3.4"
+      },
+      "pandas": {
+        "installed": true,
+        "version": "2.3.3"
+      }
+    },
+    "python_executable": "/usr/bin/python3",
+    "python_version": "3.12.3 (main, Jun 19 2026, 12:46:00) [GCC 13.3.0]"
+  },
+  "schema_version": "ara.adaptive_controls.paired.v2.0.0",
+  "simulation_checks": {
+    "empty_subset_deployment_violations": 0,
+    "fixed_threshold_indices": [
+      [
+        14,
+        5,
+        0
+      ],
+      [
+        17,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "fixed_threshold_uses_calibration_labels": false,
+    "maximum_new_trials_per_base_cell": 45000,
+    "maximum_reused_trials_per_base_cell": 5000,
+    "minimum_new_trials_per_base_cell": 45000,
+    "minimum_reused_trials_per_base_cell": 5000,
+    "split_single_candidates": 1788772,
+    "split_single_exactly_one_validation_certificate_per_candidate": true,
+    "split_single_validation_certificates": 1788772
+  },
+  "source_artifacts": {
+    "canonical_endpoint_cache": {
+      "path": "exp/revrun_20260724_161621_r02_task_01/fixed_risk_endpoint_cache.npz",
+      "sha256": "6cd90a9f0c9724dfc66aeb91c09a0a585b64679d9c46c3a3e7d362b28c1d94b5"
+    },
+    "canonical_spec": {
+      "path": "exp/revrun_20260724_161621_r02_task_01/canonical_method_spec.json",
+      "sha256": "a297de45d7ddc5dd287312c8257e451443db8dea217fcf180f6a2fcb7992e1a3"
+    },
+    "manuscript_method": {
+      "path": "writing/paper/sections/method.tex",
+      "sha256": "85fb775abfeb2d293f65c51d986da7fc2c6319bb693251d1685f7f99a3adaa0d"
+    },
+    "prior_adaptive_summary": {
+      "path": "exp/revrun_20260724_161621_r01_task_02/adaptive_summary.csv",
+      "sha256": "db1e765f3f88f42224c58a0c6c49a668346f9a9150844a686586f75f49bcdb53"
+    },
+    "prior_paired_trials": {
+      "path": "exp/revrun_20260724_161621_r01_task_02/paired_fixed_threshold.npz",
+      "sha256": "044a4f223d1a0af7f69e48047bbc51be8e46a800e59d854c1bd7f6bba93aba6a"
+    },
+    "prior_protocol": {
+      "path": "exp/revrun_20260724_161621_r01_task_02/protocol.json",
+      "sha256": "448a28d267298be29a3fdc6a0b53386a362e3afec61871061eb8ea8eabf5150a"
+    },
+    "prior_real_proxy": {
+      "path": "exp/revrun_20260724_161621_r01_task_02/real_data_proxy.csv",
+      "sha256": "5a91a299d0471d044c335169dc4d42313a333f456676ab210bd900dd534ec833"
+    },
+    "scenario_table": {
+      "path": "exp/revrun_20260724_161621_r01_task_02/synthetic_probability_tables.csv",
+      "sha256": "5789d7d10fbab74c207b4a7d05281f4d0ef2d7fba75350a776fd38d83514246f"
+    }
+  },
+  "source_conformance": {
+    "canonical_cp_max_abs_difference": 9.614531393253856e-14,
+    "canonical_endpoint_cache_keys": [
+      "alphas",
+      "bca_acceleration",
+      "bca_adjusted_probability",
+      "bca_degenerate",
+      "bca_less_count",
+      "bca_reason_code",
+      "bca_unique_values",
+      "bca_z0",
+      "method_names",
+      "pair_k",
+      "pair_n",
+      "raw_upper",
+      "schema_version",
+      "spec_fingerprint",
+      "upper"
+    ],
+    "prior_draw_audit": {
+      "base_cell_count": 6,
+      "maximum_reused_trials_per_base_cell": 5000,
+      "minimum_reused_trials_per_base_cell": 5000,
+      "npz_keys": [
+        "accepted_n",
+        "alphas",
+        "calibration_size",
+        "certification_half_accepted_n",
+        "certification_half_errors_k",
+        "errors_k",
+        "method_asserted_fixed_threshold_guarantee_flags",
+        "method_exact_endpoint_flags",
+        "method_names",
+        "population_coverage",
+        "population_true_risk",
+        "repetition",
+        "scenario_index",
+        "scenario_names",
+        "schema_version",
+        "selected_bound_failure",
+        "selection_half_accepted_n",
+        "selection_half_errors_k",
+        "thresholds",
+        "tie_rule",
+        "upper_bound"
+      ]
+    },
+    "scenario_table_audit": {
+      "columns": [
+        "scenario",
+        "mechanism_type",
+        "score_bin_index",
+        "score",
+        "mass_numerator",
+        "mass_denominator",
+        "score_mass",
+        "error_probability_numerator",
+        "error_probability_denominator",
+        "conditional_error_probability",
+        "source"
+      ],
+      "discovered_metric_families": {
+        "coverage_": [],
+        "delta_": [],
+        "risk_at_cov_": [],
+        "threshold_": []
+      },
+      "population_coverage_max_abs_difference_vs_prior": 7.771561172376096e-16,
+      "population_risk_max_abs_difference_vs_prior": 1.3877787807814457e-17,
+      "row_count": 63,
+      "scenario_count": 3
+    }
+  },
+  "uncertainty": {
+    "accepted_coverage_means": "pointwise and 36-cell simultaneous bounded-mean Hoeffding intervals",
+    "cellwise_probabilities": "two-sided 95% Clopper-Pearson intervals",
+    "global_upper_probability_limits": "one-sided Clopper-Pearson limits with error 0.05/36",
+    "paired_utility_effects": "2000 empirical-pattern nonparametric paired-trial bootstrap replicates; centered max-|t| critical values simultaneous across 36 cells for each method-reference pair",
+    "simultaneous_probabilities": "two-sided Clopper-Pearson intervals with 0.05/36 family error within each method and probability estimand"
+  }
+}

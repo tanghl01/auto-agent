@@ -1,0 +1,363 @@
+\documentclass[UTF8,a4paper]{ctexart}
+
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing,positioning}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{xurl}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\usepackage[nameinlink,capitalize,noabbrev]{cleveref}
+\usepackage{microtype}
+\usepackage[longnamesfirst,sort]{natbib}
+\bibpunct[, ]{(}{)}{;}{a}{,}{,}
+
+\DeclareMathOperator{\diam}{diam}
+\newcommand{\bip}{b}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+
+\raggedbottom
+
+\title{关于诱导二部子图的两个已解决 WOWII 直径下界之固定顶点见证及其 Lean 形式化}
+\author{陈志鹏\\
+上海电机学院人工智能与数据科学学院、电子信息学院，Agent Lab，中国上海 201306\\
+\texttt{chenzhipeng@sdju.edu.cn}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+本文对两个已解决的 Written on the Wall II（WOWII）中关于有限连通简单图之最大诱导二部子图阶数的下界给出证明与形式化说明。对于 WOWII 13，我们分离出固定顶点的“直径/局部邻域见证”，其取顶点最大化后即可恢复文献记录中的“对所有顶点取最大值”的下界。对于 WOWII 17，WOWII 记录将其归于 Benny John 与 David Schindl 的相互独立证明，本文给出该“直径/全局独立数”下界的一个紧凑测地路径证明。本文贡献刻意保持克制：统一给出两个结果的证明叙述，为第一个下界提供透明的固定顶点见证构造，并附上一个 Lean 配套包，对文中引用的有限图定理陈述与见证引理进行类型检查。
+\end{abstract}
+
+\noindent\textbf{关键词：} 诱导二部子图；直径；独立数；图论；形式化验证
+
+\medskip
+\noindent\textbf{AMS 主题分类：} Primary 05C69; Secondary 05C12, 05C38
+
+\section{引言}
+具有受限结构的大诱导子图衡量的是：在排除某种局部障碍后，图中还保留了多少“有序性”。本文关注的目标结构是二部性。全文中，环境图始终是假定为有限、连通、非平凡的简单图，其中“非平凡”指 \(G\) 至少有两个顶点；记号 \(G[S]\)、\(N(v)\) 与 \(\alpha(H)\) 的约定见预备知识部分。我们记 \(\bip(G)\) 为最大诱导二部子图的阶，记 \(\diam(G)\) 为图的直径。
+
+本文讨论的两个不等式出现在 DeLaVina 编纂的 Graffiti.pc 猜想列表 Written on the Wall II 中 \citep{DeLaVinaWOWII}；该背景下自动猜想的更多情况可参见 \citep{DeLaVinaGraffitiPC,LarsonVanCleemput2016}。它们不应被表述为当前仍未解决的问题。WOWII 记录已将相关的二部数下界列入“已解决”条目：与猜想 13 对应的条目记录了下述不等式，并附注 “DeLaVina and Waller 2004”；同时，DeLaVina 的历史性综述指出，同一局部独立性直径下界由 Waller 与作者证明 \citep{DeLaVinaWOWII,DeLaVinaHistory}。在本文记号下，第一个下界断言
+\[
+  \bip(G)\ge \diam(G)+\max_{v\in V(G)} \alpha(G[N(v)])-1.
+\]
+我们的第一个定理给出该不等式的一条自足的固定顶点证明路径。对于每个预先指定的顶点 \(v\)，它构造出一个阶至少为
+\[
+  \diam(G)+\alpha(G[N(v)])-1
+\]
+的诱导二部子图。由此，全局直径项与局部邻域项能够在一个以所选顶点为指标的见证构造中结合起来。由于上面显示的“对 \(v\) 取最大值”的不等式立即推出固定 \(v\) 的数值不等式，因此这不应被理解为逻辑上更强的定理。其意义在于分离出一种构造性证明：从一个预先指定的局部邻域见证出发，再通过对 \(v\) 取最大值恢复 WOWII 13 的已记录下界。这也是本文叙述的主要数学价值：它将一个已解决的“对所有顶点取最大值”的不等式，转化为按每个所选根顶点显式给出的见证族，从而展示局部星形结构与直径测地路径是如何相容地拼接起来的。
+
+第二个结果给出 WOWII 17 的一个紧凑证明：
+\[
+  \bip(G)\ge \alpha(G)+\left\lceil\frac{\diam(G)}{3}\right\rceil .
+\]
+WOWII 关于该不等式的条目明确说明，它由 Benny John 于 2005 年 12 月以及 David Schindl 于 2006 年 1 月分别独立证明 \citep{DeLaVinaWOWII}。我们之所以将其纳入，是因为它与第一个下界共享同一种测地路径机制，并且足够简洁，便于干净地形式化：固定一个最大独立集，再结合从一条直径测地路径中按规则间隔选取的顶点。对于位置 \((3j,3j+1)\) 的每一对相邻顶点，至少有一个端点不在所选独立集中；而从不同配对中选出的顶点，在测地路径上彼此相距足够远，因此仍然互不相邻。
+
+将这两个论证并列呈现，是因为它们使用了同一个基础结构来源：直径测地路径是无弦的。在猜想 13 中，若直接把一条直径路径与 \(N(v)\) 的一个大独立子集并起来，可能会失败，因为靠近附着点的顶点会制造同侧冲突。真正有用的结构事实是，所有这类冲突都被限制在测地路径上一个距离为 2 的窗口中，因此损失可以被统一控制。在猜想 17 中，同样的无弦测地路径原理被更稀疏地使用：每隔三步路径取一个顶点，从而使新加入的顶点彼此之间、以及与固定独立集见证之间都保持独立。
+
+这两个定理应结合定义中已隐含的最接近的一般下界来理解。单凭一条直径测地路径，就有 \(\bip(G)\ge \diam(G)+1\)。对于任意顶点 \(v\)，若 \(A\subseteq N(v)\) 独立，则在 \(\{v\}\cup A\) 上的诱导星给出 \(\bip(G)\ge \alpha(G[N(v)])+1\)。一个最大独立集则给出 \(\bip(G)\ge \alpha(G)\)。第一个定理表明，测地路径见证与局部星见证可以只损失一个顶点就合并起来；第二个定理则表明，一个最大独立集可以通过从同一测地路径来源中抽取一个由直径控制的增量而得到扩充。简单例子说明，这两个下界在不同参数区间中各有信息性：路径使直径项占主导，星图突出局部邻域项，而独立集较大但直径适中的图则更有利于猜想 17 的估计。
+
+本文还记录了与上述定理陈述对应的 Lean 配套工件。更准确地说，下文所引的公开包在相同的有限、连通、非平凡简单图假设下，对 WOWII 13 不等式、其证明中所用的固定顶点见证形式、WOWII 17 的路径配对选择引理以及最终 WOWII 17 不等式进行了类型检查。该形式化被用作这些精确陈述的可复现支撑证据，而不是书面证明的替代，也不是对 WOWII 中所记录之早期人工证明优先性的证据。
+
+\section{与既有工作的关系}
+诱导路径、诱导树、诱导森林以及诱导二部子图都是有限图论中的经典对象；可参见 \citep{diestel2017graph,bondy2008graph,west2001introduction,harary1969graph}。在本文语境中，真正相关的动机来源并不是某个一般教材命题，而是 DeLaVina 编纂的 Graffiti.pc 猜想列表 Written on the Wall II \citep{DeLaVinaWOWII}；在该列表中，猜想 13 与 17 询问的是：最大诱导二部子图的阶，能否用直径以及分别配合局部邻域独立性、全局独立数来给出下界。这些条目在源记录中的状态已经解决：WOWII 将局部独立性直径下界归于 DeLaVina 与 Waller，DeLaVina 的历史综述则称同一下界由 Waller 与作者证明，而 WOWII 将猜想 17 归于 John 与 Schindl 的独立证明 \citep{DeLaVinaWOWII,DeLaVinaHistory}。下文所引的公开 Lean 支撑包，以本文所用记号形式化了这些目标陈述 \citep{chainstartFormalProof}。因此，本文关于新意的主张是刻意受限的：它提供一个紧凑统一的叙述，记录第一个下界的显式固定顶点见证构造，并为文中所用的精确陈述与见证引理配备一个机器可检验的配套工件。我们并不声称这些不等式本身是新的，标题和摘要也应当在“已解决条目”的意义下理解。
+
+最接近的一般下界，是直接来自这两个猜想中所出现参数的初等见证。首先，若 \(P\) 是一条直径测地路径，则 \(P\) 是诱导的，从而也是二部的，因此得到
+\[
+  \bip(G)\ge \diam(G)+1.
+\]
+其次，对每个顶点 \(v\)，若 \(A\subseteq N(v)\) 独立且 \(|A|=\alpha(G[N(v)])\)，则 \(\{v\}\cup A\) 上的诱导星给出
+\[
+  \bip(G)\ge \alpha(G[N(v)])+1.
+\]
+第三，任意独立集本身就是一个诱导二部子图，因此
+\[
+  \bip(G)\ge \alpha(G).
+\]
+这些下界分别提取了两个 WOWII 猜想中出现的三个成分，但每次都只涉及一个参数。
+
+仅凭这些基线论证，无法立刻得到如下见证层面的加法结合：
+\[
+  \diam(G)+\alpha(G[N(v)])-1
+\]
+或
+\[
+  \alpha(G)+\left\lceil \frac{\diam(G)}{3}\right\rceil .
+\]
+一条直径测地路径未必能与一个大的独立邻域良性相互作用：所选邻域中的顶点可能向靠近附着点的路径顶点发边，因此两个见证的朴素并集未必仍是诱导的或二部的。同样，一个最大独立集可能占据某条固定测地路径上的许多顶点，因此不能简单地把整条路径附加到一个 \(\alpha(G)\)-见证上。本文说明，这些障碍都可以通过很小的局部选择加以控制：对于 WOWII 13，测地路径与预先指定独立邻域之间的所有冲突都被限制在一个有界的距离 2 窗口内；对于 WOWII 17，则可以在固定最大独立集之外，从路径上按规则间隔选取顶点。从这个意义上说，这些结果是标准见证的组合原理，而不是其中任何单独一个见证的直接推论。这也解释了为什么固定顶点形式是有用的，即便它在数值上已被“对所有顶点取最大值”的下界所蕴含：它为每个指定根顶点都指出了实现该组合估计的实际诱导二部顶点集。
+
+本文也遵循了近来将简洁组合论论证与机器检验 Lean 工件配对的做法 \citep{deMoura2021lean,mathlib2020}。在这里，形式化的作用是固定与 WOWII 下界对应的精确有限图定义和定理陈述；它补充数学证明叙述，而不取而代之。
+
+相应地，本文的新意主张是克制且可核查的。本文不引入新的不变量，不声称在一般情形下优化 \(\bip(G)\)，也不把 WOWII 13 或 17 当作未解问题。其贡献在于通过显式测地路径构造，重新组织这两个已解决的加法型下界，并为第一个下界提供一条固定顶点的证明路径。这样一来，它们就特别适于形式化：假设是有限、连通、非平凡的简单图，而见证子图则直接由一条直径测地路径与一个独立集构造而成。
+
+这一范围也限定了本文应如何被评价。若读者期待新的极值型下界，应将本文视为对已解决 WOWII 条目的参考性阐述。可供审阅的数学内容，在于固定顶点见证构造的透明性、第二个下界测地路径证明的紧凑性，以及论文陈述与公开 Lean 工件在声明层面的对应一致性。
+
+\section{预备知识}
+\noindent
+本文所有图均为有限、简单、连通且非平凡的图，其中“非平凡”指至少有两个顶点。对图 \(G\)，记 \(V(G)\) 为其顶点集，记 \(G[S]\) 为由顶点集 \(S\subseteq V(G)\) 诱导的子图，记 \(N(v)\) 为顶点 \(v\) 的开邻域。我们用 \(\alpha(H)\) 表示图 \(H\) 的独立数，即张成诱导无边子图的顶点集所能达到的最大基数。直径 \(\diam(G)\) 定义为任意两顶点间距离的最大值。测地路径是指长度等于其两个端点间距离的一条简单路径；在简单图中，每条测地路径都是诱导的，因为任何弦都会缩短其端点之间的路径。
+
+\begin{definition}
+对于图 \(G\)，令 \(\bip(G)\) 表示满足 \(G[S]\) 为二部图的顶点集 \(S\subseteq V(G)\) 的最大基数。对于顶点 \(v\in V(G)\)，令 \(\ell(v)=\alpha(G[N(v)])\)。
+\end{definition}
+
+\begin{theorem}[WOWII 13，顶点指标见证形式]\label{thm:conj13}
+若 \(G\) 是有限、连通、非平凡的简单图，则
+\[
+  \bip(G)\ge \diam(G)+\max_{v\in V(G)}\ell(v)-1.
+\]
+等价地，对每个顶点 \(v\)，都有
+\[
+  \bip(G)\ge \diam(G)+\ell(v)-1.
+\]
+\end{theorem}
+
+\begin{theorem}[WOWII 17]\label{thm:conj17}
+若 \(G\) 是有限、连通、非平凡的简单图，则
+\[
+  \bip(G)\ge \alpha(G)+\left\lceil\frac{\diam(G)}{3}\right\rceil .
+\]
+\end{theorem}
+
+\section{直径--邻域下界的证明}
+\begin{proof}
+固定顶点 \(v\)，取独立集 \(A\subseteq N(v)\) 满足 \(|A|=\ell(v)\)。令
+\(P=p_0,\ldots,p_D\) 为一条直径测地路径，其中 \(D=\diam(G)\)。由于 \(P\)
+是测地路径，它就是诱导的：若 \(p_i p_j\in E(G)\) 且 \(i+1<j\)，则
+子路径 \(p_i,p_{i+1},\ldots,p_j\) 可以被缩短，这与测地性矛盾。
+
+定义
+\[
+  Q=\{p_i:\dist(v,p_i)\le 2\}.
+\]
+\Cref{fig:diameter-window} 以示意方式展示了这一构造。直径测地路径
+\(P=p_0,\ldots,p_D\) 是水平路径。粉色与红色顶点标记短窗口 \(Q\)，两个红色端点是
+\(T\subseteq Q\) 中的补偿顶点，绿色顶点是 \(Q\) 外保留的路径顶点。蓝色顶点是独立邻居集
+\(A\subseteq N(v)\)，黄色顶点则是 \(v\)。因此，该图恰好可视化了下文所用的集合
+\[
+  S=(V(P)\setminus Q)\cup A\cup\{v\}\cup T.
+\]
+分离出 \(Q\) 的关键在于：它是直径路径中唯一可能与 \(v\) 或 \(A\) 发生相互作用的部分；在该窗口之外，路径顶点可以被保留而不产生冲突。
+
+证明分三步。首先，距离 2 的窗口 \(Q\) 至多包含五个路径顶点，并且包含了 \(A\) 与路径之间所有可能的相互作用。其次，补偿集 \(T\subseteq Q\) 的大小为
+\(\max(0,|Q|-3)\)，且仅由与 \(v\) 距离恰为 2 的顶点组成。第三，删去 \(Q\setminus T\) 之后，剩余路径部分可与 \(A\cup\{v\}\) 一起染色，从而给出一个诱导二部见证。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/diameter_window_construction.tikz.tex}}
+  \caption{见证集合
+  \(S=(V(P)\setminus Q)\cup A\cup\{v\}\cup T\) 的示意图。路径
+  \(P=p_0,\ldots,p_D\) 是一条直径测地路径，因此 \(D=\diam(G)\)。粉色与红色
+  顶点构成距离 2 的窗口 \(Q\)，红色端点是 \(T\) 中的补偿顶点，绿色顶点是窗口
+  \(Q\) 外保留的路径顶点，蓝色顶点构成独立集
+  \(A\subseteq N(v)\)。}
+  \label{fig:diameter-window}
+\end{figure}
+
+若 \(p_i,p_j\in Q\)，则
+\[
+  |i-j|=\dist(p_i,p_j)\le \dist(p_i,v)+\dist(v,p_j)\le 4,
+\]
+因为 \(P\) 中从 \(p_i\) 到 \(p_j\) 的子路径仍是测地的。故 \(Q\) 中所对应的下标集合跨度至多为 4，于是 \(|Q|\le 5\)。
+我们并不需要 \(Q\) 本身在路径上连续。此外，若 \(a\in A\) 且
+\(a p_i\in E(G)\)，则经由步行 \(v-a-p_i\) 有 \(\dist(v,p_i)\le 2\)，故
+\(p_i\in Q\)。因此，所有与 \(A\) 中某顶点相邻的路径顶点都落在
+\(Q\) 中。
+
+下面定义 \(T\subseteq Q\)。\(T\) 的作用仅在于补偿删去窗口 \(Q\) 所造成的损失。其顶点被选为与 \(v\) 距离恰为 2 的点，因此它们可以与 \(v\) 染在同一侧而不会与 \(v\) 形成边。
+
+若 \(|Q|\le 3\)，则令 \(T=\varnothing\)。在这种情况下，窗口已经足够小，不需要补偿。
+
+若 \(|Q|=4\)，则取 \(T=\{x\}\)，其中 \(x\in Q\) 满足 \(\dist(v,x)=2\)。
+这样的顶点必然存在。事实上，若 \(Q\) 中每个顶点到 \(v\) 的距离都至多为
+1，则每个顶点都落在 \(N(v)\cup\{v\}\) 中。设 \(p_i,p_j\in Q\) 分别具有最小与最大下标。由于 \(Q\) 包含四个互异的路径顶点，故 \(j-i\ge 3\)，从而
+沿测地路径 \(P\) 有 \(\dist(p_i,p_j)=j-i\ge 3\)。另一方面，
+\(\dist(p_i,p_j)\le 2\)：若两端都不是 \(v\)，则二者同属
+\(N(v)\)，且 \(p_i-v-p_j\) 是一条长度为 2 的路径；若其中一个端点是 \(v\)，距离则为 1；若二者都为 \(v\)，则它们不可能互异。该矛盾表明，\(Q\) 中必有某顶点到 \(v\) 的距离恰为 2。
+
+若 \(|Q|=5\)，则跨度界说明这五个下标恰是五个连续整数，记为
+\(r,r+1,r+2,r+3,r+4\)。令
+\(T=\{p_r,p_{r+4}\}\)。所选两个顶点到 \(v\) 的距离都恰为 2。它们属于
+\(Q\)，故到 \(v\) 的距离都至多为 2。若 \(\dist(v,p_r)\le 1\)，则
+\[
+  \dist(p_r,p_{r+4})\le \dist(p_r,v)+\dist(v,p_{r+4})\le 1+2=3,
+\]
+这与沿测地路径 \(P\) 有 \(\dist(p_r,p_{r+4})=4\) 矛盾。因此
+\(\dist(v,p_r)=2\)。对称地，若 \(\dist(v,p_{r+4})\le 1\)，则
+\[
+  \dist(p_r,p_{r+4})\le \dist(p_r,v)+\dist(v,p_{r+4})\le 2+1=3,
+\]
+再次产生矛盾。因此
+\(\dist(v,p_r)=\dist(v,p_{r+4})=2\)。
+
+在所有情形下，都有
+\[
+  |T|=\max(0,|Q|-3),
+\]
+并且 \(T\) 中每个顶点到 \(v\) 的距离都恰为 2。设
+\[
+  S=(V(P)\setminus Q)\cup A\cup\{v\}\cup T.
+\]
+则
+\[
+  |S|=(D+1-|Q|)+|A|+1+|T|\ge D+|A|-1.
+\]
+在计数所需的关键位置上，这些集合两两不交：\(A\cap (V(P)\setminus Q)=\varnothing\)，因为若某个 \(a\in A\) 同时位于 \(P\) 上，则由 \(a\in N(v)\) 得 \(\dist(v,a)=1\)，故该路径顶点属于 \(Q\)。又有
+\(T\cap (A\cup\{v\})=\varnothing\)，因为 \(T\) 中每个顶点到 \(v\) 的距离都恰为 2，而
+\(A\) 中顶点到 \(v\) 的距离都是 1。
+
+还需证明 \(G[S]\) 是二部图。给 \(v\) 与 \(T\) 中每个顶点染色 0，给
+\(A\) 中每个顶点染色 1。考虑由 \((V(P)\setminus Q)\cup T\) 在 \(P\) 中诱导的子图。由于 \(P\) 是一条诱导路径，\(V(P)\) 内顶点之间唯一的边就是路径上的相邻边。因此，\((V(P)\setminus Q)\cup T\) 上的子图没有隐藏弦或偏离路径的边；它是若干路径分量的不交并。它的每个连通分量至多包含 \(T\) 中一个顶点。当 \(|T|\le 1\) 时这是显然的。当 \(|T|=2\) 时，我们处于 \(|Q|=5\) 的情形，且
+\(T=\{p_r,p_{r+4}\}\)，而 \(p_{r+1},p_{r+2},p_{r+3}\in Q\setminus T\)。
+因此所选顶点 \(p_r\) 与 \(p_{r+4}\) 在路径 \(P\) 上被三个被删顶点隔开，所以没有路径分量能同时包含它们二者。
+
+现在，对每个保留下来的路径分量沿路径交替染色；若该分量含有 \(T\) 中的唯一顶点，则从该顶点开始赋予颜色 0；若不含 \(T\) 顶点，则任选该分量的一个二分染色。这样，在所选路径子图内部，每条边都连接颜色相反的两个端点。
+
+其余边也都不会产生同色端点。\(A\) 内没有边，因为 \(A\) 是独立集。\(v\) 与
+\(A\) 之间的每条边都连接颜色 0 与颜色 1。根据 \(Q\) 的定义，\(v\) 在
+\(V(P)\setminus Q\) 中没有邻点；而且它在 \(T\) 中也没有邻点，因为 \(T\) 中每个顶点到
+\(v\) 的距离都恰为 2。\(A\) 中任何顶点都不与 \(V(P)\setminus Q\) 中顶点相邻，因为若有这样的邻点，它就应落在 \(Q\) 中。\(A\) 到 \(T\) 的任何边也都连接颜色 1 与颜色 0。这些情形穷尽了 \(G[S]\) 中所有可能的边：两个端点要么都在 \(A\cup\{v\}\) 中，要么都在所选路径顶点中，要么分别位于两部分。因此 \(G[S]\)
+是二部图，从而它是一个阶至少为
+\(D+|A|-1=D+\ell(v)-1\) 的诱导二部子图，命题得证。由于 \(v\) 任意，对
+\(v\) 取最大值即可恢复前述 WOWII 13 不等式。
+\end{proof}
+
+\section{独立数--直径下界的证明}
+
+我们现在给出 \Cref{thm:conj17} 的一个紧凑证明。该论证只用到最短路径的无弦性质。
+
+\begin{lemma}\label{lem:no-chord}
+设 \(P=v_0v_1\cdots v_D\) 是图 \(G\) 中的一条测地路径。若 \(0\le i<j\le D\) 且 \(i+1<j\)，则 \(v_i\) 不与 \(v_j\) 相邻。
+\end{lemma}
+
+\begin{proof}
+若 \(v_i v_j\) 是一条边，则把子路径 \(v_i v_{i+1}\cdots v_j\) 用单边 \(v_i v_j\) 替换，就得到一条从 \(v_0\) 到 \(v_D\) 比 \(P\) 更短的步行。删去该步行中的重复顶点后，可得到一条比 \(P\) 更短的路径，这与 \(P\) 是测地路径矛盾。
+\end{proof}
+
+\begin{lemma}\label{lem:selection}
+设 \(I\) 是 \(G\) 的一个独立集，且 \(P=v_0v_1\cdots v_D\) 是一条测地路径。令
+\[
+  k=\left\lceil\frac{D}{3}\right\rceil .
+\]
+则存在独立集 \(S\subseteq V(P)\setminus I\)，满足 \(|S|=k\)。
+\end{lemma}
+
+\begin{proof}
+若 \(D=0\)，则 \(k=0\)，取 \(S=\varnothing\) 即可。以下设 \(D>0\)。首先验证下文所用的相邻配对均有定义。若 \(D=3q\)，则 \(k=q\)，故每个 \(j<k\) 都满足 \(j\le q-1\)，从而 \(3j+1\le 3q-2<D\)。若 \(D=3q+1\)，则 \(k=q+1\)，故 \(j\le q\)，于是 \(3j+1\le 3q+1=D\)。若 \(D=3q+2\)，则 \(k=q+1\)，故 \(j\le q\)，于是 \(3j+1\le 3q+1<D\)。因此，对每个满足 \(0\le j<k\) 的整数 \(j\)，路径上位置 \(3j\) 与 \(3j+1\) 都存在。
+
+顶点 \(v_{3j}\) 与 \(v_{3j+1}\) 相邻，所以独立集 \(I\) 不可能同时包含二者。于是从这两个端点中选取一个不属于 \(I\) 的顶点，记为 \(s_j\)。
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\linewidth}{!}{\input{figures/diameter_pair_selection.tikz.tex}}
+  \caption{对于猜想 17，在每一对相邻顶点 \((v_{3j},v_{3j+1})\) 中，选取一个不属于固定独立集的顶点。不同选择之间至少隔着一个未使用的路径顶点，因此由测地路径的无弦性质可知它们两两不相邻。}
+  \label{fig:diameter-pair-selection}
+\end{figure}
+
+令 \(S=\{s_j:0\le j<k\}\)。这些选择互不相同，因为它们位于互不相交的路径位置块中。若 \(i<j\)，则来自第 \(i\) 对的选择下标至多为 \(3i+1\)，而来自第 \(j\) 对的选择下标至少为 \(3j\)。后一个下标至少比前一个大 2，因此由 \Cref{lem:no-chord} 可知这两个所选顶点不相邻。故 \(S\) 是独立集，与 \(I\) 不交，且基数为 \(k\)。该构造也解释了因子 \(1/3\)：在每三个连续路径位置组成的块中使用一对相邻顶点，而未使用的位置将相邻块中的选择彼此隔开。
+\end{proof}
+
+\begin{proof}[\Cref{thm:conj17} 的证明]
+设 \(I\) 是 \(G\) 的一个最大独立集，于是 \(|I|=\alpha(G)\)。取顶点 \(x,y\) 满足
+\(\dist(x,y)=\diam(G)\)，并令
+\[
+  P=v_0v_1\cdots v_D
+\]
+为一条从 \(x\) 到 \(y\) 的测地路径。于是 \(D=\diam(G)\)。由 \Cref{lem:selection}，存在独立集 \(S\subseteq V(P)\setminus I\) 使得
+\[
+  |S|=\left\lceil\frac{D}{3}\right\rceil
+  =\left\lceil\frac{\diam(G)}{3}\right\rceil .
+\]
+集合 \(I\) 与 \(S\) 不交，且二者均为独立集。因此 \(G[I\cup S]\) 是二部图，其二分为 \((I,S)\)。从而
+\[
+  \bip(G)\ge |I\cup S|
+  =\alpha(G)+\left\lceil\frac{\diam(G)}{3}\right\rceil ,
+\]
+结论成立。
+\end{proof}
+
+\section{Lean 形式化}
+本文中的定理均是通常的确定性图论证明；并未使用任何经验实验作为数学证据。配套的 Lean 包被引用为补充性验证证据，用以表明相应的形式化声明在一个固定版本的 Lean 环境中能够成功展开。它并不是对 WOWII 来源中所记录之较早证明的优先性主张。
+
+该支撑包托管于如下 commit 固定路径：
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/4697238/wowii_induced_bipartite_13_17}
+\end{quote}
+并记录了 Lean 工具链 \path{leanprover/lean4:v4.26.0}、形式化证明仓库提交 \path{4697238}，以及固定 mathlib 的 Lake manifest。在该记录环境中，命令
+\begin{quote}\footnotesize
+\path{lake build}
+\end{quote}
+成功完成。本文在此主张的形式化证据即是这一构建：它在固定环境中对具名声明及其依赖进行了 kernel-check。
+
+对于 WOWII~13，文稿与 Lean 的对应关系如下。
+\begin{center}
+\begin{tabular}{p{0.43\linewidth}p{0.48\linewidth}}
+\hline
+文稿陈述 & Lean 声明 \\
+\hline
+证明中使用的固定顶点见证存在性 & \path{SimpleGraph.exists_diam_add_indepNeighborsCard_sub_one_bipartite_witness} \\
+固定顶点数值下界
+\(\diam(G)+\ell(v)-1\le \bip(G)\) & \path{SimpleGraph.diam_add_indepNeighborsCard_sub_one_le_largestInducedBipartiteSubgraphSize} \\
+对所有顶点取最大值的 WOWII~13 下界 & \path{SimpleGraph.conjecture13} \\
+\hline
+\end{tabular}
+\end{center}
+在形式化陈述中，\path{indepNeighborsCard G v} 对应于 \(\ell(v)=\alpha(G[N(v)])\)，\path{G.diam} 是图的直径，而 \path{largestInducedBipartiteSubgraphSize G} 或 \path{b G} 对应于 \(\bip(G)\)。形式化证明遵循与文稿相同的结构：先对每个固定顶点构造一个二部见证，再对顶点上的局部项取最大值。
+
+对于 WOWII~17，声明层面的对应关系如下：
+\begin{center}
+\begin{tabular}{p{0.43\linewidth}p{0.48\linewidth}}
+\hline
+文稿陈述 & Lean 声明 \\
+\hline
+固定独立集之外的路径配对选择引理 & \path{SimpleGraph.exists_diameter_pair_selection} \\
+自然数形式
+\(\alpha(G)+\lceil \diam(G)/3\rceil\le\bip(G)\) & \path{SimpleGraph.conjecture17_nat_bound} \\
+文稿中使用的实数上取整形式 & \path{SimpleGraph.conjecture17_real_bound} and \path{SimpleGraph.conjecture17} \\
+\hline
+\end{tabular}
+\end{center}
+这里，\path{G.indepNum} 形式化了 \(\alpha(G)\)，而将 \((G.diam+2)/3\) 转换为实数上取整表达式的 Lean 恒等式则单独封装在 \path{SimpleGraph.int_ceil_div_three_cast} 中。这与书面证明相呼应：先从每一对相邻顶点 \((v_{3j},v_{3j+1})\) 中选取一个不在独立集内的路径顶点，再与一个最大独立集取并，从而得到一个诱导二部子图。
+
+在展开约定之后，图的范围与文稿完全一致：有限、连通、非平凡的简单图。Lean 文件并未对非连通图作出任何主张，没有使用不同的直径约定，也没有形式化 WOWII 将这些条目标记为已解决这一历史断言。后者是由文稿来源提供的文献背景，而不是 Lean 定理。
+
+对仓库中 \texttt{sorry}、\texttt{admit}、\texttt{axiom}、\texttt{constant} 与 \texttt{opaque} 等记号的扫描，以及在 WOWII~13 构造开发过程中使用的有限图回归计算，都只是附带的卫生性检查；它们不是独立的证明证据。本文关于数学形式化的主张，仅限于在记录环境中成功展开上面列出的那些声明。
+
+\section{范围与局限性}
+这两个结果应被理解为针对初等见证的组合原理，而不是对极值图的分类。它们并不确定 \(\bip(G)\) 的精确值，不刻画何时取等，也不声称在每个参数区间中都达到最佳。它们的局限也正是其优势所在：由于只使用测地路径、一个独立邻域以及一个最大独立集，证明保持了稳健且易于形式化，但它们忽略了可能产生远大于此的诱导二部子图的其他全局结构。
+
+一些基本图族展示了这些下界的适用范围与局限。这些只是校准性例子，并不意味着每一种表述中的常数在全局上都是最优的。对路径而言，\(\Cref{thm:conj13}\) 是精确的：若 \(G=P_n\)，则 \(\diam(G)=n-1\) 且 \(\max_v \ell(v)=2\)，因此该定理给出 \(\bip(G)\ge n\)，这正好取等，因为 \(P_n\) 本身已是二部图。对于星图 \(K_{1,m}\)，同一定理也同样精确，因为 \(\diam(G)=2\)，中心顶点满足 \(\ell(v)=m\)，从而得到 \(\bip(G)\ge m+1=|V(G)|\)。相比之下，在如 \(K_{m,m}\) 这样的稠密二部图上，这两个定理都只给出 \(m+1\)，而 \(\bip(G)=2m\)；此处问题并不在于所选见证之间存在局部不相容性，而在于这些见证只捕捉到了一个本来就整体二部的图中的很小一部分。
+
+因此，这两个定理在不同的参数区间中各有信息性。\(\Cref{thm:conj13}\) 在长测地路径与大独立邻域同时出现时最强，因为它以只损失一个顶点的代价合并了路径见证与星见证。\(\Cref{thm:conj17}\) 则更适用于 \(\alpha(G)\) 这一参数更稳定、同时仍能从直径测地路径中抽取按规则间隔顶点的图。完全图说明了这种对比：对 \(K_n\)，\(\Cref{thm:conj17}\) 给出 \(\bip(G)\ge 2\)，且这是精确的；而 \(\Cref{thm:conj13}\) 只给出平凡下界 \(1\)。反之，在类路径图或类星图上，\(\Cref{thm:conj13}\) 几乎达到整个图，而 \(\Cref{thm:conj17}\) 通常较弱。
+
+与基线估计的比较，进一步澄清了本文贡献的有限性。仅使用路径的证明不会给出 \(\ell(v)\) 项，仅使用星的证明则不会给出直径项。\(\Cref{thm:conj13}\) 表明，这两个见证在只付出一个顶点代价后可以合并，而且这一构造可从每个预先指定的顶点出发，然后才对 \(v\) 取最终最大值。对于 \(\Cref{thm:conj17}\)，基线 \(\bip(G)\ge\alpha(G)\) 通过从一条直径测地路径中抽取额外顶点而得到加强，同时又不扰动固定独立集；这只是对 WOWII 中已记载为已证下界的一种更精炼的叙述。在这两种情形下，概念上的关键都在于局部测地障碍：对于 WOWII 13，冲突被困在一个有界路径窗口中；对于 WOWII 17，间隔开的配对选择天然互相独立。这也解释了为什么不能仅凭本文论证期待一个普遍的等号分类：这些证明的设计目标，是认证一个显式的诱导二部见证，而不是对所有可能的全局拼接方式进行优化。
+
+主要的可复现性问题在于代码可用性：Lean 源码、manifest、工具链以及自然语言证明提纲均归档于公开支撑仓库 \citep{chainstartFormalProof}。本文有意引用该公开工件，而非私有构建路径。
+
+\section*{利益冲突声明}
+作者声明不存在需要披露的竞争性利益。
+
+\section*{基金资助}
+本研究未获得任何来自公共、商业或非营利部门资助机构的专项基金支持。
+
+\section*{数据与代码可得性声明}
+本文是一篇确定性的图论证明札记，不使用经验数据。配套的 Lean 支撑包，包括 Lake 项目文件、Lean 源文件、复现实验说明以及工件清单，均作为补充材料提供，其目标是在精确意义上对文稿所引用的形式化陈述进行类型检查。该公开的、以 commit 固定的支撑包已在形式化部分中引用；在最终出版阶段，可以附加带 DOI 的归档版本，而无需改动任何定理陈述。
+
+\section*{生成式 AI 与 AI 辅助技术声明}
+在 Lean 配套代码的准备过程中，使用了 OpenAI GPT-5.5 来辅助起草 Lean 声明、修改证明脚本以及诊断编译错误。之所以使用该工具，是因为本文包含一个可由机器检验的 Lean 支撑工件。本文中的数学论证、定理陈述、文稿文本以及最终 Lean 文件，均由作者审阅、编辑并批准；作者对文章内容及配套工件承担全部责任。
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

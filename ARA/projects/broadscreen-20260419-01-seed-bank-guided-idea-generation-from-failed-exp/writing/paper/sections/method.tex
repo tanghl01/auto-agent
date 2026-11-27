@@ -1,0 +1,111 @@
+\section{Method}
+
+This section specifies the audited reconstruction, retrieval, and scoring protocol used in the study. The goal is deliberately narrow: to test whether archived failures become a more usable retrieval substrate when they are represented as structured evidence and filtered by a heuristic notion of mechanistic compatibility rather than by topical similarity alone. The method therefore treats negative evidence as a first-class object of evaluation and emphasizes lifecycle auditing of the retrieval-and-generation pipeline, rather than only reporting endpoint scores. This framing connects retrieval-augmented reasoning and generation \citep{weston2014memory, sukhbaatar2015endtoend, guu2020realm, karpukhin2020dense, lewis2020rag, borgeaud2022retro} with the meta-scientific view that null or failed outcomes contain information systematically underexposed by publication practices \citep{ioannidis2005published, fanelli2012negative, franco2014publication, nosek2015open, munafo2017manifesto}. Because retrieval-augmented generators are sensitive to the composition of their context window \citep{guu2020realm, lewis2020rag, borgeaud2022retro}, retrieval selection is the primary experimental variable; the generator template, retrieved-item budget, and scoring interface are held fixed across conditions.
+
+\subsection{Problem Split and Dataset Reconstruction}
+
+The source record contains 128 candidate research problems assembled before downstream generation. A manifest assigns 41 problems to a held-out test split and 87 to non-test partitions, so all inferential comparisons are anchored in problems that were not available during prompt writing or retrieval-rule design. The associated failure archive contains 68 raw failure candidates. These counts describe the available record, not the final analytic sample. The scored record used for reconstruction contains 738 rows in total, comprising 615 rows from a later scoring stage and 123 from a baseline rerun. These rows do not map one-to-one onto distinct test problems because the pipeline logs multiple conditions, reruns, and scoring passes. Reconstruction is therefore required before any paired comparison can be interpreted.
+
+The unit of analysis is a \emph{problem-condition observation}: one held-out problem evaluated under one retrieval condition after deduplication across stages. Let $\mathcal{P}=\{p_i\}_{i=1}^{41}$ denote the held-out problem set, let $\mathcal{C}=\{L,B,M\}$ denote the three generation conditions (literature-only, non-mechanistic failure retrieval, and mechanism-filtered failure retrieval), and let $\mathcal{R}$ denote the merged scored table obtained from the 615 later-stage rows and 123 baseline-rerun rows. Each raw row $r\in\mathcal{R}$ is mapped, when possible, to a tuple $(p_i,c,s)$ consisting of a held-out problem identifier, a condition label, and a final normalized score. A row is retained only if it satisfies three checks:
+\begin{enumerate}
+\item it belongs to the 41-problem held-out split;
+\item it has recoverable provenance to a unique problem identifier and generation context;
+\item after merging duplicate or rerun entries, it contributes at most one score to a given problem-condition cell.
+\end{enumerate}
+We write the corresponding validity indicator as
+\begin{equation}
+v(r)=\mathbb{I}\!\left[\mathrm{heldout}(r)=1 \land \mathrm{traceable}(r)=1 \land \mathrm{dedup}(r)=1\right].
+\end{equation}
+The reconstructed analysis table is then
+\begin{equation}
+\mathcal{R}^{*}=\{(p_i,c,s): r\in\mathcal{R},\ v(r)=1\}.
+\end{equation}
+Here $p_i$ is a held-out problem, $c\in\mathcal{C}$ is the retrieval condition, $s$ is the final normalized score, $r$ is a raw row from $\mathcal{R}$, and $v(r)$ is the validity indicator defined above.
+A paired comparison between two conditions $c_a$ and $c_b$ is formed only on the subset
+\begin{equation}
+\mathcal{P}_{ab}=\{p_i\in\mathcal{P}:\exists (p_i,c_a,s_a)\in\mathcal{R}^{*}\ \text{and}\ \exists (p_i,c_b,s_b)\in\mathcal{R}^{*}\}.
+\end{equation}
+The final reported paired analysis uses $|\mathcal{P}_{MB}|=20$ held-out problems for which both the mechanism-filtered and non-mechanistic failure conditions are available after reconstruction. Stating the sample this way resolves the ambiguity between raw score rows and inferential units: $N=20$ refers to paired \emph{problems}, not to 20 arbitrary logged rows. This distinction matters because the benchmark is affected by incomplete coverage, reruns, and upstream failures; without explicit reconstruction, the apparent sample size would overstate the amount of like-for-like evidence \citep{ioannidis2005published, fanelli2012negative, franco2014publication, nosek2015open}. Table~\ref{tab:method-parameters} summarizes the main corpus counts and analysis units.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the reconstructed dataset and method parameters. Counts are reported after manifest-based split assignment and before final pairwise filtering unless otherwise noted.}
+\label{tab:method-parameters}
+\begin{tabular}{lr}
+\hline
+Quantity & Value \\
+\hline
+Candidate problems in source record & 128 \\
+Held-out test problems & 41 \\
+Problems excluded by split manifest & 87 \\
+Raw failure candidates & 68 \\
+Total scored rows aggregated & 738 \\
+Rows from later scoring stage & 615 \\
+Rows from baseline rerun & 123 \\
+Paired held-out problems for $M$ vs.\ $B$ inference & 20 \\
+Top retrieved failures per problem ($K_f$) & 3 \\
+Top retrieved papers per problem ($K_l$) & 3 \\
+Mechanism-weighting coefficient ($\lambda$) & 0.6 \\
+Mechanism annotation source & Heuristic / rule-based \\
+Learned mechanism-label pipeline used in main retrieval & No \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Mechanism-Filtered Failure Retrieval}
+
+The central methodological choice is to rank failures by a composite score that combines surface semantic similarity with a structured, heuristic estimate of mechanistic compatibility. In this study, mechanism annotations are not manually curated and not produced by a trained mechanism-label model. The main retrieval pipeline uses heuristic, rule-based mechanism assignments because the supervised mechanism-label pipeline failed upstream and could not serve as a stable component of the audited comparison. In the shared 41-problem set, the available summaries did not show a detectable advantage for the unavailable learned-label variant over the heuristic rule-based variant on failure-avoidance or mechanism-alignment, so the paper treats the heuristic representation as the operative method and does not claim that richer mechanism supervision has been validated.
+
+The mechanism score is computed from three structured fields extracted for both the target problem and each archived failure. For each held-out problem $p$, the retrieval index stores: (i) the research objective, which states the intended scientific or engineering outcome; (ii) the proposed mechanism, which summarizes the causal pathway or intervention logic hypothesized to achieve that outcome; and (iii) the critical constraint or anticipated failure mode, which states the condition under which the attempt would break down. For each archived failure $f$, the same schema is constructed as: (i) attempted intervention, (ii) inferred operating mechanism, and (iii) observed breakdown signature. These fields are produced by deterministic prompt-guided extraction followed by light canonicalization. Concretely, the pipeline:
+\begin{enumerate}
+\item extracts short phrases for each field from the source text;
+\item normalizes lexical variants by lowercasing, trimming punctuation, collapsing whitespace, and mapping obvious synonyms or intervention aliases to a shared form;
+\item computes field-wise overlap scores between the problem and failure records;
+\item averages the field-wise scores into a single mechanism score.
+\end{enumerate}
+Mechanism compatibility is therefore computed from structured representations rather than from the raw documents alone. Let $o(p,f)$, $a(p,f)$, and $b(p,f)$ denote heuristic field-level match scores in $[0,1]$ for objective/intervention relatedness, mechanism-pathway relatedness, and failure-mode or breakdown relatedness, respectively. The mechanism score is
+\begin{equation}
+m(p,f)=\frac{1}{3}\Bigl(o(p,f)+a(p,f)+b(p,f)\Bigr),
+\end{equation}
+where each component is obtained by normalized overlap between the corresponding extracted field texts after the canonicalization steps above. Intuitively, a failure receives a high mechanism score only when it is not merely about a nearby topic but also instantiates a similar causal bet and breaks down in a way that is relevant to the new problem. This definition remains heuristic: it makes the retrieval rule explicit and reproducible, but it does not validate a full causal ontology. It also leaves mechanistic compatibility under-specified, because lexical overlap may track topical relatedness and coarse causal role equivalence better than deeper entailment or cross-terminology alignment. That limitation is material and motivates future comparisons against learned mechanism labels, entailment-style pairwise models, or small gold-standard annotations once the supervised pipeline is repaired.
+
+Let $\phi(p)$ and $\phi(f)$ denote dense semantic representations of the problem and failure texts. The overall retrieval score is
+\begin{equation}
+s_{\mathrm{fail}}(p,f)=\lambda\, m(p,f) + (1-\lambda)\, \cos\!\bigl(\phi(p),\phi(f)\bigr),
+\label{eq:failure_score}
+\end{equation}
+where $\lambda\in[0,1]$ controls the tradeoff between structured mechanism matching and general semantic proximity. In the audited runs, $\lambda$ is fixed at $0.6$. This value was chosen as a conservative design setting rather than as the result of a formal hyperparameter search on the held-out evaluation set: it assigns majority weight to the mechanism term, while preserving a substantial semantic component so that retrieval does not collapse onto brittle rule matches. The study therefore treats $\lambda=0.6$ as a fixed protocol parameter, not as an empirically optimized quantity. For comparison, the literature-only condition retrieves published successful work using semantic similarity over the literature pool, while the context-matched non-mechanistic failure baseline uses the same failure archive, the same retrieval budget, and the same downstream template but omits the mechanism term:
+\begin{equation}
+s_{\mathrm{base}}(p,f)=\cos\!\bigl(\phi(p),\phi(f)\bigr).
+\end{equation}
+This baseline isolates the effect of adding heuristic mechanism structure beyond topic matching alone, although it does not eliminate the broader influence of context quality. Because the random-failure control lacks fully structured artifacts in the supporting record, the present method does not interpret improvements over degraded controls as uniquely attributable to mechanism filtering.
+
+After ranking, the top $K_f=3$ failure traces are retained. Each retained failure is compressed into a fixed-format evidence record with four elements: the attempted approach, the inferred causal hypothesis, the observed failure mode, and a short implication sentence stating what should be avoided, stress-tested, or modified in the new setting. Compression follows the same template for all retrieved failures so that the conditioning context differs by content rather than by rhetorical format or token budget. The literature context is built analogously from the top $K_l=3$ retrieved papers, but each literature record summarizes the reported approach, the claimed mechanism or design rationale, the empirical scope, and the successful design choice that appears most reusable for the target problem \citep{swanson1986fish, king2009automation, lu2024aiscientist, si2024novelideas}. The final prompt presented to the generator concatenates the problem statement with one of three evidence blocks: literature-only evidence, non-mechanistic failure evidence, or mechanism-filtered failure evidence. The instruction that follows this context is held fixed across conditions and asks for a feasible, nonredundant research idea grounded in the provided evidence. Figure~\ref{fig:method-pipeline} summarizes the pipeline from split-controlled problem selection through structured retrieval, evidence compression, and paired evaluation.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overview of the mechanism-filtered failure retrieval pipeline. Held-out problems are first reconstructed from the split manifest, then matched against an archive of failed experimental traces and a literature pool. Failure candidates are ranked by a composite score that combines heuristic mechanism compatibility with semantic similarity, summarized into compact evidence records, and supplied as conditioning context for idea generation. Final evaluation is performed on paired held-out problems that survive provenance, deduplication, and coverage checks.}
+\label{fig:method-pipeline}
+\end{figure}
+
+The method is intentionally framed as an audited retrieval protocol rather than as a definitive causal labeling system. The evidence available here supports the claim that rule-based mechanism indexing can be implemented and compared transparently to topic-matched retrieval; it does not support stronger claims that heuristic mechanism labels are optimal, that learned mechanism annotations are unnecessary in general, or that all negative traces transfer cleanly across domains. Those broader questions remain open. In particular, the upstream learned-label path failed in the mechanism-label tasks, which is why the audited comparison relies on the heuristic variant. A repaired version of that pipeline should compare heuristic, learned, and hybrid scoring, for example by applying learned textual entailment over the heuristic fields and then evaluating alignment against a gold-standard annotation subset with precision, recall, and F1. The present section therefore specifies the operative protocol only.
+
+\subsection{Generation Conditions and Paired Evaluation}
+
+Each held-out problem is evaluated under three conditions: literature-only retrieval ($L$), context-matched non-mechanistic failure retrieval ($B$), and mechanism-filtered failure retrieval ($M$). All three conditions use the same problem statement format, the same number of retrieved items, the same evidence-compression template, the same generation prompt, and the same scoring interface; only the retrieval pool and ranking rule differ. This choice follows the logic of controlled retrieval ablations in memory-augmented generation, where the most interpretable attribution comes from holding the generator and judge fixed while varying the retrieved context \citep{guu2020realm, lewis2020rag, borgeaud2022retro}. Because the reconstructed record contains duplicated stages and reruns, raw outputs are deduplicated at the problem-condition level before scoring comparisons are formed, ensuring that each held-out problem contributes at most one final score to any one condition in any paired analysis.
+
+For a held-out problem $p_i$, let $y_i^{(M)}$, $y_i^{(B)}$, and $y_i^{(L)}$ denote the final normalized scores under mechanism-filtered failure retrieval, non-mechanistic failure retrieval, and literature-only retrieval, respectively. The principal estimand is the paired mean difference between the proposed method and the non-mechanistic failure baseline on the subset $\mathcal{P}_{MB}$ of held-out problems observed under both conditions:
+\begin{equation}
+\Delta_{M-B}=\frac{1}{|\mathcal{P}_{MB}|}\sum_{p_i\in\mathcal{P}_{MB}}\left(y_i^{(M)}-y_i^{(B)}\right),
+\label{eq:paired_diff}
+\end{equation}
+with $|\mathcal{P}_{MB}|=20$ in the reconstructed audited sample. A secondary contrast compares the proposed method to literature-only prompting on the analogous overlap subset $\mathcal{P}_{ML}$,
+\begin{equation}
+\Delta_{M-L}=\frac{1}{|\mathcal{P}_{ML}|}\sum_{p_i\in\mathcal{P}_{ML}}\left(y_i^{(M)}-y_i^{(L)}\right).
+\end{equation}
+Stating the estimands in terms of explicit overlap sets is important because the available sample differs by comparison once missing generations, scoring gaps, and upstream failures are taken into account. The inferential question is therefore: for the same held-out problem, how much does changing the retrieval context shift the final judged score? This paired formulation reduces between-problem variance and makes the effect estimate interpretable despite modest coverage.
+
+The normalization and aggregation procedure is likewise defined at the problem-condition level. When multiple scored rows correspond to the same held-out problem and condition because of reruns or duplicated downstream stages, they are merged under a stable identifier and reduced to one final normalized score before any paired difference is computed. Problems without a valid score in both conditions required for a given comparison are excluded from that comparison but remain part of the coverage accounting. The paper therefore distinguishes among the 128 candidate problems in the source record, the 41 held-out test problems defined by the manifest, the 68 raw failure candidates in the archive, the 738 scored rows observed across stages, and the final paired overlap sets used for inference. This denominator accounting is part of the method, not auxiliary bookkeeping, because selective visibility of successful or fully processed runs can distort both scientific inference and system evaluation \citep{ioannidis2005published, fanelli2012negative, franco2014publication, nosek2015open}.
+
+The resulting evaluation is intentionally conservative. The available evidence supports descriptive comparisons on the audited paired subsets and allows the paper to ask whether mechanism-indexed failure retrieval is a plausible retrieval substrate under a fixed generation-and-judging interface. It does not justify broad claims about average improvement across all held-out problems, about robustness to missingness, or about the sufficiency of heuristic mechanism labels. For that reason, results are interpreted primarily in terms of effect direction, overlap size, and transparent coverage limits rather than as a definitive validation of failure-aware idea generation. A fully robust assessment would also report the complete three-arm paired table on the strict 20-problem subset, confidence intervals, non-parametric paired tests, per-problem deltas, and judge reliability; the present section only specifies the reconstruction and pairing protocol needed for such reporting.

@@ -1,0 +1,150 @@
+{
+  "project_title": "Targeted Remediation: Exact Reader-Visible Retention and Leakage-Free Risk Validation",
+  "research_question": "After measuring context from the exact jointly tokenized reader input, does reader-visible retention predict held-out QA regression better than nominal compression, basic length controls, and compressor-native scores, and do the conclusions survive realistic compression, matched-budget controls, calibration, and context-cap changes?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Exact final-input and template audit",
+      "type": "experiment",
+      "description": "Implement remediate_exact_visibility.py to discover the existing ARA result manifests and compressed-context artifacts, reconstruct each prompt with its recorded template and tokenizer revision, and jointly tokenize and truncate the complete reader input. Attribute surviving tokens to instruction, question, context label, context, and Answer cue using tokenizer offset mappings, with explicit segment construction as a validation check. Record requested context tokens, pre-wrap tokens, exact final input tokens, exact visible context tokens and share, cap saturation, every fixed-field survival flag, and the error of the paper's component-wise estimate. Map gold evidence spans through the final offsets so evidence recall counts only evidence accessible after truncation. Generate context-only-truncated prompts by reserving all fixed fields and finding the largest context prefix whose jointly tokenized prompt fits the cap. Assign example-grouped train, calibration, and test partitions using a recorded SHA-256 rule before outcome analysis.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA CSV, JSON, JSONL, or parquet manifests containing example IDs, dataset names, questions, answers, retrieved contexts, compressed contexts, requested budgets, methods, and existing QA scores",
+        "The exact prompt template, reader context cap, tokenizer name and revision recorded by the original experiment",
+        "Locally cached reader tokenizer loaded with local_files_only=True",
+        "Gold answer and supporting-evidence annotations already cached for the benchmark examples"
+      ],
+      "outputs": [
+        "remediation/exact_visibility.csv.gz with one row per example, method, budget, and cap",
+        "remediation/template_survival_audit.json containing field-survival rates at every budget and method",
+        "remediation/accounting_discrepancies.csv with component-estimate error quantiles, maxima, and affected IDs",
+        "remediation/context_reserved_prompts.jsonl containing exact input IDs, segment spans, fixed-field flags, and SHA-256 hashes",
+        "remediation/split_manifest.json with deterministic grouped train, calibration, and test assignments",
+        "remediation/provenance.json recording source artifacts, tokenizer revision, cap, template, and validation results"
+      ],
+      "success_criteria": "Every analyzable existing condition has exact final input length, exact visible context tokens, all fixed-field flags, and final-visible evidence recall. All corrected prompts are at or below their cap and retain the complete instruction, question, context label, and Answer cue. Offset attribution and explicit segment validation have no unexplained disagreement; any unreconstructable legacy record is enumerated rather than silently retained. The discrepancy report includes median, 90th, 95th, 99th percentiles and maxima by dataset, method, and budget.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script, remediate_exact_visibility.py. Scan only configured artifact roots; normalize recognized schemas into a long table; load the fast tokenizer offline; retain exact character spans while rendering the prompt; call the tokenizer once on the full string with truncation and offsets; classify tokens by span overlap; validate boundary cases by explicitly rendering marked segments; binary-search the retained context prefix for context-only truncation; hash final input IDs; and write atomic CSV.GZ, JSON, and JSONL outputs.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/exact_visibility.csv.gz",
+          "remediation/template_survival_audit.json",
+          "remediation/accounting_discrepancies.csv",
+          "remediation/context_reserved_prompts.jsonl",
+          "remediation/split_manifest.json",
+          "remediation/provenance.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Compact realistic-compressor control panel",
+      "type": "baseline",
+      "description": "Implement run_compact_controls.py to evaluate a fixed held-out panel from the existing single-hop and multi-hop datasets using uncompressed context, head truncation, BM25 sentence selection, five independently seeded random-sentence selections, and the established learned LLMLingua compressor. Reuse matching cached outputs first; otherwise use only the repository's existing vendored wrapper, locally cached LLMLingua scorer, and locally cached FLAN-T5-base reader without downloads or training. Use 96 test examples per dataset selected solely from task_01's hash split. Evaluate the original 512-token cap plus 384- and 768-token caps. On a disjoint calibration subset, select one requested ratio from 0.25, 0.50, and 0.75 per cap by maximum requested-versus-pre-wrap-versus-final-visible divergence, without inspecting QA outcomes, then freeze those settings. Feed the reader only task_01's context-reserved prompts, preserve the original decoding configuration, and record per-example EM, token F1, exact budgets, final-visible evidence recall, predictions, and random-seed dispersion. Do not produce a latency comparison; mark the earlier uncontrolled latency result for removal from substantive claims.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "task_01 exact visibility, corrected prompt, provenance, and split artifacts",
+        "Existing cached Natural Questions or TriviaQA single-hop examples and HotpotQA or 2WikiMultihopQA multi-hop examples, using the two datasets already present in the paper",
+        "Existing BM25 statistics or retrieved-context artifacts",
+        "Existing LLMLingua outputs when available, otherwise the vendored LLMLingua wrapper and locally cached scorer",
+        "Locally cached FLAN-T5-base reader and tokenizer; network access disabled"
+      ],
+      "outputs": [
+        "remediation/control_panel_scores.csv.gz with predictions and per-example QA metrics",
+        "remediation/control_panel_accounting.csv.gz with requested, pre-wrap, and final-visible budgets",
+        "remediation/random_seed_summary.csv with five-seed means and dispersion",
+        "remediation/divergent_condition_manifest.json documenting outcome-blind condition selection and divergence thresholds",
+        "remediation/inference_manifest.json recording model revisions, decoding settings, seeds, hardware, reuse decisions, and completeness"
+      ],
+      "success_criteria": "The panel contains both benchmark types, all five controls, five random seeds, and the 384-, 512-, and 768-token caps for the frozen held-out examples. At least two cap-ratio cells show genuine divergence: at least 25% of examples differ across requested, pre-wrap, and final-visible budgets and the median absolute discrepancy is at least four reader tokens. Every scored prompt retains all required template fields, all prediction rows have exact visible-token accounting, and no model training or network download occurs. Missing local LLMLingua or reader assets cause an explicit failure rather than substitution with a weaker baseline.",
+      "estimated_compute": "medium",
+      "code_hint": "Write one script, run_compact_controls.py. Load task_01 manifests; choose calibration and test IDs before outcomes; select divergent cells using accounting only; implement head, BM25, and seeded random sentence selectors; call the vendored LLMLingua API offline; process compressor and reader models sequentially so combined VRAM stays below 9.6GB; use torch.inference_mode and mixed precision; checkpoint rows for restartability; reuse exact cached predictions; compute EM, token F1, and visible-only evidence recall; and write provenance-complete outputs.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/control_panel_scores.csv.gz",
+          "remediation/control_panel_accounting.csv.gz",
+          "remediation/random_seed_summary.csv",
+          "remediation/divergent_condition_manifest.json",
+          "remediation/inference_manifest.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Held-out inference, calibration, and paper figures",
+      "type": "analysis",
+      "description": "Implement analyze_remediation.py to reconcile legacy scores with the corrected accounting and compact control panel. Report per-dataset held-out EM and F1, BM25-minus-head and BM25-minus-random paired effects, exact visible tokens, budget-error quantiles and maxima, final-visible evidence recall, and random-seed dispersion. Obtain 95% confidence intervals from 2000 paired bootstraps that resample example IDs within datasets while carrying all conditions and seeds together. Refit regression-risk models with example-grouped splits, fold-local imputation and standardization, and no test-fold preprocessing. Define the primary event as a token-F1 loss greater than 0.05 relative to the cap-matched uncompressed reader result; repeat for thresholds 0 and 0.10 and for the original-512 uncompressed reference. Compare nominal ratio, exact visible tokens or retention, native saliency on its common supported subset, context length, question length, visible share, cap saturation, condition-only models, and condition-plus-exact-retention models. Use unweighted logistic probabilities as primary; fit Platt or isotonic calibration only on calibration folds and evaluate only on test folds. Report per-dataset AUROC, average precision, Brier score, and log loss against training-prevalence and smoothed condition-frequency baselines. Add leave-one-dataset-out sensitivity and repeated grouped-split robustness using existing artifact-complete conditions. Apply Holm correction to the predeclared predictor and compressor comparisons. Generate publication-ready tables and figures plus a claim ledger that labels mixed or non-significant effects descriptive and removes the uncontrolled latency claim.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All task_01 exact-accounting, template-audit, split, and provenance outputs",
+        "All task_02 control-panel, seed, divergence, and inference outputs",
+        "Existing uncompressed and compressed per-example QA scores from the original study",
+        "Compressor-native saliency scores where they were recorded"
+      ],
+      "outputs": [
+        "remediation/tables/table_exact_accounting.csv",
+        "remediation/tables/table_bm25_paired_effects.csv",
+        "remediation/tables/table_heldout_qa.csv",
+        "remediation/tables/table_risk_prediction.csv",
+        "remediation/tables/table_calibration.csv",
+        "remediation/tables/table_sensitivity.csv",
+        "remediation/figures/visible_vs_nominal_regression.pdf",
+        "remediation/figures/paired_method_effects.pdf",
+        "remediation/figures/calibration_by_dataset.pdf",
+        "remediation/figures/budget_error_distribution.pdf",
+        "remediation/statistical_protocol.json",
+        "remediation/claim_ledger.json",
+        "remediation/reviewer_blocker_matrix.csv"
+      ],
+      "success_criteria": "All reported estimates use held-out examples or explicitly labeled repeated-split sensitivity results, with example IDs as the inferential unit. Every primary contrast has a paired 95% interval, multiplicity-adjusted result, per-dataset estimate, and pooled descriptive estimate. Calibration is fit without test leakage and is compared with both trivial baselines using Brier score and log loss. The BM25 table includes paired effects, exact visible tokens, visible-only evidence recall, and budget-error median, 90th, 95th, 99th percentile, and maximum. The blocker matrix maps every reviewer item to quantitative output or to the explicit removal or narrowing of an unsupported claim; the claim ledger prevents weak or inconsistent findings from becoming headline conclusions.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script, analyze_remediation.py. Join strictly on dataset, example ID, method, budget, cap, and seed; reject duplicates; use sklearn Pipelines so transformations are fit inside each fold; group all conditions for an example; reserve separate train, calibration, and test IDs; implement unweighted logistic regression, calibration, constant-prevalence and condition-frequency predictors; bootstrap paired differences at the example level with a fixed RNG seed; calculate Holm-adjusted p-values; render compact matplotlib figures; and export machine-readable statistical and claim manifests alongside paper tables.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/tables/*.csv",
+          "remediation/figures/*.pdf",
+          "remediation/statistical_protocol.json",
+          "remediation/claim_ledger.json",
+          "remediation/reviewer_blocker_matrix.csv"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "torch",
+      "transformers"
+    ],
+    "data_sources": [
+      "Existing ARA experiment artifacts, manifests, logs, prompt templates, and per-example predictions",
+      "Already cached public benchmark subsets from Natural Questions or TriviaQA and HotpotQA or 2WikiMultihopQA",
+      "Already cached retrieval results and gold supporting-evidence annotations",
+      "Vendored LLMLingua implementation or existing LLMLingua outputs, plus locally cached compressor and FLAN-T5-base assets; no new downloads"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 110
+  }
+}

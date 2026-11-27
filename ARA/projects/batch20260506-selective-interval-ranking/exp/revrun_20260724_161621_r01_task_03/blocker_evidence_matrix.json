@@ -1,0 +1,300 @@
+{
+  "allowed_claim_statuses": [
+    "confirmatory",
+    "descriptive",
+    "mixed",
+    "indeterminate",
+    "unsupported"
+  ],
+  "claims": [
+    {
+      "claim_id": "CLM-FIXED-CP-NOMINAL",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "figure_fixed_p_coverage.pdf"
+      ],
+      "gate_reason": "Worst-case exact coverage, not average coverage, determines this status.",
+      "scope": "Exact fixed-p binomial audit only.",
+      "statement": "Clopper-Pearson meets one-sided nominal coverage at every audited n, p-grid point, and alpha.",
+      "status": "confirmatory"
+    },
+    {
+      "claim_id": "CLM-ORDINARY-BOOTSTRAP-BOUNDARY",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "figure_fixed_p_coverage.pdf"
+      ],
+      "gate_reason": "Maximum excess miscoverage by method: {'bootstrap_basic': 0.9875024987503124, 'bootstrap_percentile': 0.9875024987503124}.",
+      "scope": "The two named ordinary nonparametric bootstrap methods; not BCa or smoothing.",
+      "statement": "Exact conditional ordinary percentile and basic bootstrap endpoints have severe worst-case undercoverage on the audited fixed-p grid.",
+      "status": "confirmatory"
+    },
+    {
+      "claim_id": "CLM-ADAPTIVE-VALID-CONTROLS",
+      "evidence_paths": [
+        "table_adaptive_control.csv",
+        "figure_adaptive_frontier.pdf"
+      ],
+      "gate_reason": "Gate uses the lower Wilson limit for the worst selected-bound-failure cell.",
+      "scope": "Three known-risk synthetic mechanisms, two calibration sizes, declared targets and alphas.",
+      "statement": "Split-sample and Bonferroni Clopper-Pearson controls show no scenario-cell failure beyond Monte Carlo uncertainty.",
+      "status": "confirmatory"
+    },
+    {
+      "claim_id": "CLM-METHOD-UTILITY",
+      "evidence_paths": [
+        "table_adaptive_control.csv",
+        "figure_adaptive_frontier.pdf"
+      ],
+      "gate_reason": "0 valid-control rows have a paired advantage CI excluding zero; 18 rows include zero. Uncorrected methods remain descriptive even when their utility difference excludes zero.",
+      "scope": "Deployment-weighted retained coverage versus Bonferroni CP in audited synthetic cells.",
+      "statement": "Efficiency conclusions are row-specific paired comparisons; no family-wide efficiency ordering is supported.",
+      "status": "mixed"
+    },
+    {
+      "claim_id": "CLM-BCA-STABILITY",
+      "evidence_paths": [
+        "table_bootstrap_sensitivity.csv",
+        "figure_bootstrap_sensitivity.pdf"
+      ],
+      "gate_reason": "The BCa reference endpoint is seeded at B=50,000 rather than exact given k,n.",
+      "scope": "Documented B grid and seeds only; U=1 operational fallbacks are retained.",
+      "statement": "BCa endpoint and ranking sensitivity is descriptive Monte Carlo evidence.",
+      "status": "descriptive"
+    },
+    {
+      "claim_id": "CLM-REAL-POPULATION-VALIDITY",
+      "evidence_paths": [
+        "table_real_proxy.csv",
+        "claim_scope.md"
+      ],
+      "gate_reason": "Only 1 dataset/model cluster is available; test error is a noisy proxy.",
+      "scope": "Single SST-2 artifact pair with three score constructions.",
+      "statement": "Population-bound validity is not identified by the available real test proxy.",
+      "status": "indeterminate"
+    },
+    {
+      "claim_id": "CLM-CROSS-DATASET-GENERALITY",
+      "evidence_paths": [
+        "claim_scope.md",
+        "blocker_evidence_matrix.json"
+      ],
+      "gate_reason": "No broader repeated-split dataset/model evidence was found.",
+      "scope": "No extrapolation beyond audited synthetic mechanisms and the available SST-2 configuration.",
+      "statement": "Generalization across modern selective-prediction datasets or models is unsupported.",
+      "status": "unsupported"
+    },
+    {
+      "claim_id": "CLM-FAMILY-DOMINANCE",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "table_adaptive_control.csv"
+      ],
+      "gate_reason": "The synthesis does not average method families and preserves heterogeneous method behavior.",
+      "scope": "Methods must be named individually.",
+      "statement": "A blanket classical-versus-bootstrap dominance claim is unsupported.",
+      "status": "unsupported"
+    },
+    {
+      "claim_id": "CLM-UNEVALUATED-MANUSCRIPT-METHODS",
+      "evidence_paths": [
+        "claim_scope.md",
+        "table_fixed_validity.csv"
+      ],
+      "gate_reason": "Methods detected but absent from current audit: ['agresti_coull'].",
+      "scope": "Current revision evidence only.",
+      "statement": "Current-remediation conclusions cannot include manuscript methods that were not evaluated in task_01/task_02.",
+      "status": "unsupported"
+    }
+  ],
+  "generated_at": "2026-07-24T17:57:54.135371+00:00",
+  "reviewer_gaps": [
+    {
+      "category": "new_analysis",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "table_adaptive_control.csv",
+        "table_real_proxy.csv",
+        "claim_scope.md"
+      ],
+      "gap_id": "REV-HIGH-01",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "The present primary outcome does not measure the coverage property that the central claims concern.",
+      "request": "Recompute the main validity analysis using population selective risk where it is known. For real-data experiments, either use sufficiently replicated or large evaluation samples with uncertainty correction, or explicitly report empirical test exceedance as a noisy proxy and avoid interpreting it as confidence-bound noncoverage.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ]
+    },
+    {
+      "category": "missing_baseline",
+      "evidence_paths": [
+        "table_adaptive_control.csv",
+        "figure_adaptive_frontier.pdf",
+        "methods_appendix.md"
+      ],
+      "gap_id": "REV-HIGH-02",
+      "priority": "high",
+      "protocol_entries": [
+        "adaptive_controls",
+        "adaptive_metric_denominators"
+      ],
+      "rationale": "Showing that uncorrected pointwise intervals fail adaptively does not establish how selective risk should actually be controlled or permit a fair utility comparison.",
+      "request": "Add adaptive baselines that provide valid control after threshold search, including at least one split-sample certification method and one simultaneous or fixed-sequence testing method, and report target failure, selected-bound failure, deployment probability, and retained coverage.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_analysis",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "figure_fixed_p_coverage.pdf"
+      ],
+      "gap_id": "REV-HIGH-03",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "Averages over 25 grid cells can hide the worst cases that determine whether a confidence procedure is valid.",
+      "request": "Produce full fixed-p coverage curves over a dense p grid for every method and alpha, reporting maximum excess miscoverage, average coverage, and expected endpoint. Include the analytic k=0 lower bound on undercoverage for ordinary bootstrap.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_analysis",
+      "evidence_paths": [
+        "table_bootstrap_sensitivity.csv",
+        "figure_bootstrap_sensitivity.pdf",
+        "methods_appendix.md"
+      ],
+      "gap_id": "REV-HIGH-04",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "B=400 is too coarse for reliable 0.99 quantiles, and avoidable Monte Carlo error may affect the reported rankings.",
+      "request": "Replace Monte Carlo percentile and basic endpoints with exact quantiles of Binomial(n,k/n), and perform a bootstrap-replicate and random-seed sensitivity study for BCa and the smoothed construction.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments"
+      ]
+    },
+    {
+      "category": "new_analysis",
+      "evidence_paths": [
+        "table_fixed_validity.csv",
+        "table_adaptive_control.csv",
+        "table_all_regime_cells.csv",
+        "figure_adaptive_frontier.pdf"
+      ],
+      "gap_id": "REV-HIGH-05",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "Family averages and widths at different selected thresholds obscure heterogeneity, dependence, and deployment-coverage confounding.",
+      "request": "Report method-level, paired validity-efficiency results at matched accepted-set configurations and adaptive risk-coverage frontiers. Include uncertainty intervals clustered by dataset or simulation scenario and disclose all regime cells, including the n=101-250, k=0-1 slice highlighted in the evidence packet.",
+      "status": "addressed",
+      "targets": [
+        "experiments",
+        "discussion"
+      ]
+    },
+    {
+      "category": "method_clarification",
+      "evidence_paths": [
+        "methods_appendix.md",
+        "claim_scope.md"
+      ],
+      "gap_id": "REV-HIGH-06",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "The current description may duplicate the Jeffreys bound or define a different posterior-predictive object, making the family comparison uninterpretable.",
+      "request": "Specify whether the smoothed procedure takes a beta posterior quantile, a beta-binomial posterior-predictive quantile, or a genuinely smoothed bootstrap quantile. Give pseudocode, its inferential target, and any frequentist coverage rationale, then revise affected labels and results if necessary.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments"
+      ]
+    },
+    {
+      "category": "method_clarification",
+      "evidence_paths": [
+        "methods_appendix.md",
+        "table_all_regime_cells.csv"
+      ],
+      "gap_id": "REV-HIGH-07",
+      "priority": "high",
+      "protocol_entries": [
+        "configuration",
+        "paired_randomness",
+        "real_data_proxy"
+      ],
+      "rationale": "The reported row counts cannot be independently interpreted or reproduced from the manuscript.",
+      "request": "Document the complete reproducibility protocol: names and versions of all included datasets, model and score construction, preprocessing, train/calibration/test splits, trial counts, random seeds, target risks, threshold grid and tie handling, quantile conventions, endpoint clipping, BCa fallback behavior, no-feasible-threshold behavior, empty-test-set handling, aggregation weights, and provenance of both synthetic record collections.",
+      "status": "addressed",
+      "targets": [
+        "method",
+        "experiments"
+      ]
+    },
+    {
+      "category": "title_abstract_scope",
+      "evidence_paths": [
+        "claim_scope.md",
+        "blocker_evidence_matrix.json"
+      ],
+      "gap_id": "REV-HIGH-08",
+      "priority": "high",
+      "protocol_entries": [],
+      "rationale": "Smoothed bootstrap performs strongly in several reported analyses, and the present evidence does not support a blanket family-level recommendation.",
+      "request": "Revise the framing so that the principal conclusion concerns ordinary nonparametric bootstrap at discrete boundaries and uncorrected adaptive search. Remove the term confirmatory unless supported, and avoid treating all classical or all bootstrap procedures as homogeneous families.",
+      "status": "scope_restricted",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ]
+    },
+    {
+      "category": "related_work",
+      "evidence_paths": [
+        "methods_appendix.md",
+        "claim_scope.md"
+      ],
+      "gap_id": "REV-MEDIUM-09",
+      "priority": "medium",
+      "protocol_entries": [],
+      "rationale": "These areas are directly necessary for establishing novelty and for interpreting the adaptive experiment.",
+      "request": "Expand the related-work discussion of simultaneous adaptive risk control, multiple testing over thresholds, split certification, confidence sequences, and the distinction between Bayesian smoothing and bootstrap confidence intervals.",
+      "status": "scope_restricted",
+      "targets": [
+        "related_work"
+      ]
+    },
+    {
+      "category": "new_data_or_model",
+      "evidence_paths": [
+        "claim_scope.md",
+        "blocker_evidence_matrix.json"
+      ],
+      "gap_id": "REV-MEDIUM-10",
+      "priority": "medium",
+      "protocol_entries": [],
+      "rationale": "One incompletely specified SST-2 configuration does not establish generality across modern selective NLP or deep-learning systems.",
+      "request": "If the paper retains broad claims about modern selective prediction, add multiple contemporary models and datasets with repeated independent splits; otherwise explicitly restrict the empirical claim to the supplied tabular artifacts, synthetic mechanisms, and single SST-2 configuration.",
+      "status": "scope_restricted",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ]
+    }
+  ],
+  "schema_version": "task03_blocker_evidence_matrix_v1"
+}

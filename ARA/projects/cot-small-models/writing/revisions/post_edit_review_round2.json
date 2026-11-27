@@ -1,0 +1,135 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is clearly written and, unlike many negative-result submissions, repeatedly attempts to bound its claims to the specific models, prompts, tasks, and decoding setup actually evaluated.",
+    "The manuscript usefully foregrounds internal consistency and reproducibility concerns, especially by reconciling earlier draft claims with the released artifact and by refusing to treat unsupported side analyses as core evidence."
+  ],
+  "weaknesses": [
+    "The central empirical claim is under-supported because the evaluation remains too small, near-floor in many conditions, and missing key matched baselines and inferential statistics needed to distinguish 'no effect' from 'underpowered measurement.'",
+    "There are unresolved inconsistencies between the paper narrative and the artifact summary (e.g., task counts, prompt-family naming, baseline coverage, and sample sizes), which materially weaken confidence in the experimental specification and conclusions."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is one of the stronger parts of the paper. It frames the contribution conservatively and explicitly distinguishes a bounded empirical negative result from a mechanistic theory of reasoning failure. That restraint is appropriate. However, the contribution statement still oversells the evidential base slightly by presenting a 'controlled comparison' and 'error-analysis perspective' before the paper has established that the comparison is sufficiently complete or that the error analysis is quantitatively grounded. I recommend tightening the claims further: state up front that the study is best viewed as a partial audit of a released artifact plus a limited re-interpretation of its supported comparisons, rather than a definitive benchmark study of compressed CoT in small models.",
+    "related_work": "The related work section is broad and generally well positioned, especially in separating inference-time prompting from training-time supervision. The main issue is that it reads more polished than the empirical core warrants. Several claims about comparison against 'few-shot baselines' or matched alternatives are stronger than what is actually shown in the experiments. The section would benefit from a sharper distinction between prior work on prompt compression, structured rationales, and small-model prompt sensitivity, versus what this paper directly tests. It should also more explicitly acknowledge prior negative-result and replication-style reasoning papers, since the contribution here is closer to careful scoping and artifact reconciliation than to proposing a new method.",
+    "method": "The method section is thoughtful in trying to define an 'authoritative specification,' but it exposes rather than resolves several scientific issues. The paper says it normalizes token budget fairly, holds demonstrations fixed within seeds, and varies only surface realization, yet the actual prompt families and counts appear inconsistent with the artifact excerpt, which lists formats such as compressed_cot, hybrid_cot, and ultra_compressed_cot rather than the six reported families. Similarly, the benchmark sizes in the artifact summary differ from the headline evaluation sizes. These discrepancies need to be fully resolved, not merely acknowledged. More importantly, the method does not justify why three seeds, greedy decoding only, and small sample sizes are adequate for drawing a negative conclusion. The scoring protocol is described reasonably clearly, but the paper needs fuller prompt templates, parser details, normalization rules, and a precise mapping from artifact fields to manuscript tables.",
+    "experiments": "This is the paper's weakest section scientifically. The tables show very low absolute performance and small differences, but the manuscript interprets this as a meaningful narrow negative result without enough evidence that the study is powered to detect realistic effects. The absence of confidence intervals or significance testing is a problem, especially with only three seeds and tiny benchmark subsets. The claimed baselines are also incomplete or ambiguous: the artifact excerpt suggests missing or zero-sample direct baselines, partial task coverage, and alternative prompt families that do not align cleanly with the main table. The manual error analysis is qualitatively plausible but not quantitative; as written, it does not allow the reader to assess how much of the failure comes from reasoning versus formatting versus parsing. The token-efficiency discussion is interesting, but no concrete token statistics are reported in the main results. Overall, the experiments are better framed than in many overclaiming papers, but still not strong enough to substantiate the paper's central message.",
+    "discussion": "The discussion is admirably cautious and, in isolation, largely correct. It repeatedly warns against over-interpreting near-floor results and avoids grand claims about working memory or architecture. That said, the discussion is somewhat too effective rhetorically: it uses careful language to make a weak empirical core sound more mature than it is. Many of the caveats raised here are not just limitations; they are active threats to validity that should move from discussion into the core evaluation design. In particular, the paper cannot simultaneously argue that prompt mismatch, decoding brittleness, task difficulty, and parser artifacts are all plausible explanations and still treat the observed pattern as a stable negative result without stronger controls.",
+    "conclusion": "The conclusion is appropriately restrained and is aligned with the strongest defensible interpretation of the current evidence. It clearly states that the paper does not establish a general theory of small-model reasoning limits. This is good. However, the conclusion also effectively concedes the main scientific limitation: stronger inference would require the very baselines, robustness checks, and analyses currently missing. That makes the present submission read more like a well-scoped workshop or reproducibility note than a conference-ready empirical paper. I would keep the modest framing but make the closing paragraph more explicit that the current evidence is preliminary and insufficient for publication at a top-tier venue without additional experiments."
+  },
+  "required_changes": [
+    "Resolve all manuscript-artifact inconsistencies about tasks, prompt families, baseline coverage, sample counts, and seeds, and provide a single auditable mapping from released files to every number reported in the paper.",
+    "Add matched baselines that are currently claimed or implied but not convincingly established, especially direct prompting and standard verbose CoT under exactly the same instance sets, demonstration counts, decoding settings, and answer extraction.",
+    "Strengthen the quantitative analysis with confidence intervals or statistical tests, larger evaluation sets or more seeds, and a quantitative breakdown of failure modes rather than only qualitative error-analysis descriptions.",
+    "Include the full prompt templates, token-budget normalization procedure, parser rules, and truncation/extraction statistics in the main paper or appendix so the comparison can be independently assessed.",
+    "Further narrow the title/abstract/contribution framing unless the empirical support is expanded, because the current study is closer to a limited artifact-supported negative result than a definitive statement about compressed CoT for small models."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and contribution framing to make explicit that the paper is a limited artifact-supported reanalysis of specific prompt families and not a general evaluation of compressed CoT for small decoder-only models.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "Even with the current cautious prose, the title and abstract still risk being read as broader than the actual evidence base, especially given missing baselines and unresolved artifact inconsistencies.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a fully explicit reconciliation table or appendix mapping every reported prompt family, task subset, seed, and result table entry to concrete files in the released artifact, and explain discrepancies with the artifact summary excerpt.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current manuscript acknowledges inconsistency but does not resolve it sufficiently for a reader to verify the experimental setup or trust the reported main table.",
+      "text_only": true
+    },
+    {
+      "request": "Add matched direct-prompting and verbose-CoT baselines on the exact same task instances and seeds used for the six-family comparison, with no ambiguity about missing rows or zero-sample runs.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The central claim is comparative, but the current evidence for baseline coverage appears incomplete and partly inconsistent with the artifact excerpt.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the evaluation with either larger instance counts or more seeds and report confidence intervals or statistical significance tests for key format comparisons.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Near-floor accuracies and small absolute count differences make the study underpowered; without uncertainty estimates, the negative result is difficult to interpret.",
+      "text_only": false
+    },
+    {
+      "request": "Quantify the error analysis by reporting counts or rates of reasoning errors, truncations, syntax failures, and answer extraction failures per model and prompt family.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current qualitative error analysis is plausible but too impressionistic to support the paper's explanatory discussion or rule out evaluation artifacts.",
+      "text_only": false
+    },
+    {
+      "request": "Report concrete token-efficiency statistics in the main results, including prompt length, completion length, truncation rate, and parse-failure rate for each format.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The token-efficiency claim is one of the more interesting aspects of the paper, but it is currently asserted rather than demonstrated quantitatively.",
+      "text_only": false
+    },
+    {
+      "request": "Include the full prompt templates and exact answer parsing/normalization rules, either in the paper or appendix, for all six prompt families and tasks.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Without these details, readers cannot assess whether the comparison is fair, whether compressed variants are semantically matched, or whether parsing biases favor some formats.",
+      "text_only": true
+    },
+    {
+      "request": "Temper or remove statements implying that the comparison is fully controlled or that only surface realization varies unless this is demonstrably true for every prompt family and task.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "introduction"
+      ],
+      "rationale": "Given the prompt-family discrepancies and incomplete artifact support, the current wording overstates the level of experimental control.",
+      "text_only": true
+    },
+    {
+      "request": "Add at least one additional small-model family or an instruction-tuned small-model baseline to test whether the reported failure is specific to base GPT2/Pythia checkpoints.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current paper risks conflating properties of non-instruction-tuned base models with a broader claim about small models as a class.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main blocker is insufficiently reliable empirical support: the study has unresolved artifact-specification inconsistencies, missing or ambiguous matched baselines, and too little quantitative analysis to sustain even its narrowed negative conclusion."
+  }
+}

@@ -1,0 +1,89 @@
+\section{Method}
+
+\subsection{Task Setting and Experimental Design}
+
+The study is framed as a bounded-budget hypothesis-generation problem over the Delaney ESOL benchmark, a public molecular-property dataset containing 1{,}128 records with experimentally measured log-solubility values \citep{delaney2004esol}. Here, low-solubility is treated as an operational label on benchmark entries, not a provenance of failed laboratory runs. Under a predefined thresholding rule, records with logS$<-2.86$ are treated as low-solubility and the remainder as high-solubility, yielding 563 and 565 records respectively. The corpus is partitioned into 904 training instances, 112 validation instances, and 112 test instances. Memory construction, retrieval tuning, and generation settings are selected without access to test labels. The scope is intentionally narrow: rather than modeling open-ended scientific discovery, the study isolates whether structuring low-solubility training records changes retrieval and follow-up idea generation under a fixed information budget. The framing is motivated by longstanding concerns that negative or null outcomes are under-preserved relative to positive findings \citep{rosenthal1979filedrawer, fanelli2012negative}, while such boundary records can still be valuable for later reasoning \citep{raccuglia2016failed, swanson1986fishoil, king2004robotscientist}. It also follows broader provenance work showing that raw records are valuable for reproducibility but can be difficult to query semantically when stored only as unstructured text or workflow metadata \citep{buneman2001provenance, bavoil2005vistrails, gil2007workflows, carata2014provenance, herschel2017survey, deelman2018future}.
+
+Formally, let the dataset be denoted by $\mathcal{D}=\{(x_i, y_i, o_i)\}_{i=1}^{1128}$, where $x_i$ is the molecular description, $y_i$ is the measured ESOL target, and $o_i\in\{0,1\}$ indicates low-solubility status. For each test query $q$, the method retrieves a ranked list of prior training records and conditions hypothesis generation on the top-$K$ retrieved memories. Three archive variants are compared: a raw archive that preserves the original training-record text for all 904 training records, a structured archive that rewrites only low-solubility training records into a fixed schema while retaining high-solubility records in their original descriptive form, and a compression-matched summary archive in which low-solubility raw text is shortened to approximately the same average length as the structured records without imposing the fielded schema. This design seeks to isolate structure from brevity while holding retrieval budget and downstream prompting constant. The validation split is used to select $K$, the lexical-semantic trade-off parameter $\lambda$, and the maximum context budget; these settings are fixed before test inference. This setup prevents test leakage by construction.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overall method pipeline. Historical ESOL records are archived as raw logs, structured memory, or compression-matched summaries. A query molecule retrieves prior records, and the retrieved context conditions hypothesis generation intended to explain, repair, or extend the queried outcome.}
+    \label{fig:method-architecture}
+\end{figure}
+
+To make the retrieval task explicit, each test instance is converted into a textual query representation $q$ that combines molecular descriptors, solubility side, and local context. The archive for representation $r\in\{\mathrm{raw},\mathrm{struct},\mathrm{sum}\}$ is written as $\mathcal{M}^{(r)}=\{m_j^{(r)}\}_{j=1}^{904}$, where each memory corresponds to one training record after representation-specific preprocessing. Retrieval induces an ordering $\pi_q^{(r)}$ over $\mathcal{M}^{(r)}$, and the ranking is evaluated with mean reciprocal rank and normalized discounted cumulative gain.
+
+Relevance labels are constructed as follows. For each query $q$, only training records are eligible as candidates. A candidate memory $m$ receives relevance 1 only when the query is low-solubility, $m$ is also low-solubility, and $C(q,m)$ is true for the fixed protocol selector used in the released evaluation scripts; otherwise it receives 0. Equivalently,
+\begin{equation}
+r(q,m)=\mathbf{1}\!\left[\text{lowSol}(q)\wedge\text{lowSol}(m)\wedge C(q,m)\right].
+\end{equation}
+This yields a degenerate success slice: all success queries have no positive labels. A positive example is therefore a low-solubility query with a protocol-admitted low-solubility candidate. A negative example is either a cross-solubility pair or any pair failing $C(q,m)$. This deterministic protocol is fixed before tuning and is included to make the slice construction reproducible from the released scripts.
+
+\subsection{Structured Failure-Memory Construction}
+
+The central intervention is the transformation of low-solubility training records into a structured seed intended to expose operational signals that are easier to reuse. ESOL entries are molecular-property records; they do not natively contain full failure narratives. For each low-solubility record, the archive stores seven fields: setup, failure mode, observed outcome, causal guess, reactivation conditions, metadata, and uncertainty. These fields are produced by a deterministic pipeline with fixed normalizations and explicit placeholders for absent components (for example, ``unspecified''). The mapping was authored for this study and applied uniformly; no per-query manual rewriting is performed during evaluation. The source record provides the molecular and metadata fragments, after which each field is normalized into a compact retrieval form. Setup summarizes context and metadata captures identifiers and descriptors; observed outcome records measured value and side label; causal and reactivation fields are constrained to template-supported text or placeholders. Missing fields receive placeholders rather than invented content.
+
+Let $f_j$ denote a low-solubility training record. The structured transformation is
+\begin{equation}
+z_j = \Phi(f_j) = \big[s_j^{\mathrm{setup}} ; s_j^{\mathrm{mode}} ; s_j^{\mathrm{out}} ; s_j^{\mathrm{cause}} ; s_j^{\mathrm{react}} ; s_j^{\mathrm{meta}} ; s_j^{\mathrm{unc}}\big],
+\end{equation}
+where $\Phi(\cdot)$ is the deterministic schema-mapping operator and the semicolon denotes fieldwise concatenation into one retrieval string. The structured and raw archives differ only on low-solubility records; high-solubility records remain raw across all variants.
+
+Because retrieval behavior depends on text length and vocabulary, we enforce approximate length comparability between structured and summarized archives. With $L(m)$ the token length, we target
+\begin{equation}
+\mathbb{E}_{m \sim \mathcal{M}^{(\mathrm{sum})}}[L(m)] \approx \mathbb{E}_{m \sim \mathcal{M}^{(\mathrm{struct})}}[L(m)].
+\end{equation}
+This control is meant to reduce trivial comparisons in which one condition has much larger lexical mass than another.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the principal methodological settings used throughout the study.}
+\label{tab:method-params}
+\begin{tabular}{ll}
+\hline
+Component & Setting \\
+\hline
+Dataset & Delaney ESOL, 1{,}128 total records \\
+Outcome split & 563 low-solubility, 565 high-solubility \\
+Train/validation/test & 904 / 112 / 112 \\
+Archive variants & Raw log, structured failure memory, matched summary \\
+Structured fields & 7 per low-solubility record \\
+Query set & 112 held-out test records \\
+Evaluation slice used for inference & 56 non-degenerate failure-slice queries \\
+Retrieval evaluation & MRR, NDCG@5, NDCG@10 \\
+Generation evaluation & Count, novelty proxy, utility proxy \\
+Tuning source & Validation split only \\
+Relevance map & $r(q,m)=\mathbf{1}[\text{lowSol}(q)\wedge\text{lowSol}(m)\wedge C(q,m)]$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Retrieval, Context Assembly, and Hypothesis Generation}
+
+For each query $q$, the method ranks memories with a hybrid score
+\begin{equation}
+S(q,m)=\lambda\,\mathrm{Lex}(q,m)+(1-\lambda)\,\mathrm{Sem}(q,m), \qquad 0 \leq \lambda \leq 1,
+\end{equation}
+where $\mathrm{Lex}(q,m)$ is a lexical relevance score, $\mathrm{Sem}(q,m)$ is a semantic similarity score, and $\lambda$ is tuned on validation. The implementation-specific scorers, normalization functions, model versions, and preprocessing choices are fixed by the protocol and applied identically across conditions. The lexical and semantic components are normalized to the same range and combined by interpolation. Lexical matching can preserve exact descriptors and failure-related cues, while semantic matching can retrieve wording-varied analogues.
+
+The context passed to generation is the ordered concatenation
+\begin{equation}
+C_q^{(r)} = \bigoplus_{k=1}^{K} m_{\pi_q^{(r)}(k)}^{(r)},
+\end{equation}
+using the same top-$K$ budget across conditions.
+
+Finally, generation quality is evaluated with fixed-protocol proxies. Let $\mathcal{H}_q^{(r)}=\{h_{q\ell}^{(r)}\}_{\ell=1}^{n_q^{(r)}}$ be the hypotheses for query $q$ under condition $r$. Novelty is
+\begin{equation}
+\mathrm{Nov}(h_{q\ell}^{(r)}) = 1 - \max_{m \in \mathcal{R}} \mathrm{Sim}(h_{q\ell}^{(r)}, m),
+\end{equation}
+where $\mathcal{R}$ is a fixed reference set used identically across conditions.
+
+Utility is
+\begin{equation}
+\mathrm{Util}(h_{q\ell}^{(r)}) = \max_{m \in \mathcal{M}^{+}} \mathrm{Sim}(h_{q\ell}^{(r)}, m) - \max_{m \in \mathcal{M}^{-}} \mathrm{Sim}(h_{q\ell}^{(r)}, m),
+\end{equation}
+where $\mathcal{M}^{+}$ and $\mathcal{M}^{-}$ are fixed high-solubility and low-solubility training records from the training split. The same cosine function $\mathrm{Sim}(\cdot,\cdot)$ is used across all conditions and all queries.
+
+Aggregate novelty and utility means are computed over the 56 non-degenerate failure-slice queries for inference and over 112 queries for descriptive totals, with explicit caveats on interpretability.

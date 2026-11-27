@@ -1,0 +1,221 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually explicit that the planned 216-cell benchmark is incomplete and generally avoids presenting the recovered AG News slice as a dataset-wide rank-selection result.",
+    "The intended factorial structure—datasets, shots, seeds, and ranks—is easy to understand, and the distinction between intended protocol and validated evidence is a useful organizing principle.",
+    "Manifest reconciliation, seed matching, environment pinning, and artifact verification are important reproducibility practices that are often omitted from empirical NLP papers.",
+    "The recovered comparison uses matched seeds across full fine-tuning and LoRA ranks 2 and 8, which is preferable to comparing unrelated runs.",
+    "The paper identifies concrete failure modes, including trainer-API drift, missing artifacts, and seed mismatches, rather than treating all absent results as a single undifferentiated category."
+  ],
+  "weaknesses": [
+    "The empirical contribution is too small for a top-tier full paper: only nine method-seed runs from one dataset and one shot budget are validated, and only two of the six proposed LoRA ranks are represented.",
+    "The central rank-as-capacity or rank-as-regularization hypothesis is not tested. There is no recovered variation over shot budget, only one task, no learning curves, and no analysis connecting rank to parameter count, optimization, or generalization.",
+    "The manuscript contains a direct factual contradiction: the experiments and introduction report rank 2 above full fine-tuning in mean accuracy, whereas the discussion states that rank 2 remains below full fine-tuning across the same three seeds.",
+    "The statistical reporting is inadequate and internally unstable. Three-seed marginal confidence intervals do not establish paired method differences, the construction of the intervals is unspecified, and different evidence artifacts report different interval endpoints for the same means and standard deviations.",
+    "The abstract states that the rank-2 versus full-fine-tuning interval overlaps zero, but the manuscript does not present the paired differences, their interval, or the test used to obtain that conclusion.",
+    "Macro-F1 means are reported in the experiments even though the method section says the recovered analysis is restricted to accuracy and the supplied summary evidence contains only test accuracy. The provenance of the macro-F1 values is therefore unclear.",
+    "The audit taxonomy remains confusing. The manuscript alternates among failed, mismatched, missing, partial, complete, recoverable, control, and gold-tier rows, while Table 2 labels all 216 rows as recoverable even though the audit reports zero rows with a primary metric in the canonical manifest.",
+    "The canonical 216-run protocol appears reconstructed from heterogeneous historical task scripts whose datasets, ranks, shots, and seeds do not match. The paper does not establish that this grid was genuinely pre-specified before inspecting the archive.",
+    "Essential implementation details are absent: LoRA target modules, scaling and alpha, dropout, trainable classifier policy, optimizer, learning rate, schedule, batch size, epochs, model-selection rule, validation construction, sequence length, and preprocessing.",
+    "The sampling description claims that subsets are fixed by the run seed, but it does not distinguish data-sampling seeds from initialization, shuffling, dropout, and trainer seeds. This is especially problematic given the documented seed mismatches.",
+    "No seed-level table is provided, preventing readers from checking whether average differences are consistent or driven by one seed.",
+    "The paper does not define the audit procedure rigorously enough to reproduce it: artifact matching rules, manifest construction, status assignment, protocol hashing, duplicate handling, and verification criteria are not specified algorithmically.",
+    "Several figures are described as diagnostic or schematic without exposing the underlying counts or metrics in the text. Such figures cannot substitute for a precise audit table and may visually overstate the amount of evidence.",
+    "The novelty relative to standard reproducibility checklists, artifact audits, and experiment-tracking practice is not articulated. A single repaired slice is not by itself a substantial methodological contribution.",
+    "The related-work section contains citation and attribution problems, including associating AG News with GLUE and loosely describing the Emotion dataset as derived from CARE without carefully identifying the exact dataset version used.",
+    "The manuscript is repetitive: the same scope limitation and planned-grid description recur across the abstract, introduction, method, experiments, discussion, and conclusion, while operational audit details remain missing."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction communicates the restricted scope clearly, but it still motivates a scientific question about rank-dependent regularization that the recovered evidence cannot answer. Reframe the research question explicitly as an archive-recovery and provenance question unless the grid is completed. Define what was pre-specified, when it was specified, and what evidence establishes that status. Correct the phrase suggesting 36 dataset-seed configurations: these are dataset-shot-seed configurations. The three claimed contributions should also be revised because the current work does not empirically formalize or validate rank as a regularizer; it proposes that interpretation and reports one local comparison.",
+    "related_work": "The discussion of PEFT methods is broad but does not adequately position the actual contribution, which is a reproducibility audit. Add work on reproducible ML/NLP experimentation, seed variance, artifact evaluation, multiverse or specification analysis, and incomplete benchmark reporting. Explain what the proposed audit contributes beyond standard manifests and experiment trackers. Correct the implication that AG News is part of GLUE and precisely identify the Hugging Face or original version of each dataset. Claims that particular shot budgets are common should be cited or softened.",
+    "preliminaries": "There is no separate preliminaries section. In the method/setup material, distinguish the intended protocol from the historically executed protocols and define the audit vocabulary formally. Specify the unit of a row, the identity fields used for matching, the difference between a missing artifact and a failed run, what makes a row recoverable, and what qualifies a slice as validated. Also define whether the classifier head is newly initialized and trained in every LoRA condition and state exactly which DistilBERT matrices receive LoRA updates.",
+    "proof": "The paper contains no theorem or proof, so proof assessment is not applicable. The analogous evidentiary burden is the inference from three matched seeds. That inference is not currently demonstrated: report seed-level paired differences, explain the estimand, and provide an uncertainty analysis appropriate for three pre-specified seeds. Avoid significance language unless the inferential procedure and its severe limitations are fully documented.",
+    "formalization": "The equations describing LoRA and cross-entropy are standard and do not formalize the novel part of the paper. The audit itself should be formalized: define expected run identifiers, compatibility predicates, artifact-to-run matching, status precedence, protocol-hash contents, and reconciliation outputs. The statement that rank constrains adaptation to an r-dimensional subspace is imprecise for the overall network and multiple adapted matrices; rank bounds each matrix update, while the effective function class is more complicated. The manuscript should also avoid claiming that larger rank necessarily enlarges a nested hypothesis class unless scaling, initialization, targets, and parameterization make that comparison well defined.",
+    "sharpness": "The scope limitations are repeatedly acknowledged, which is good, but several residual statements remain too sharp. The title's phrase 'Recovered Few-Shot English Text Classification Results' suggests broader recovered evidence than one AG News 10-shot slice. Claims that rank matters materially, that the design motivates rank as a regularization knob, and that low rank is competitive should be labeled as hypotheses or local descriptive observations. The paper should choose one coherent identity: either a rigorous artifact-audit paper with a fully specified and independently useful methodology, or an empirical LoRA-rank paper with the missing experimental grid completed. In its present hybrid form, neither contribution is sufficiently developed.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve all numerical and textual contradictions, especially whether rank 2 is above or below full fine-tuning, and trace every reported metric to a released seed-level artifact.",
+    "Provide a single authoritative audit taxonomy and reconciliation table whose categories are mutually exclusive, exhaustive, and precisely defined; remove or rename the misleading claim that all 216 rows are recoverable.",
+    "Document how the canonical protocol was established and substantiate the claim that it was pre-specified rather than reconstructed after archive inspection.",
+    "Release or report the nine seed-level results, including accuracy, macro-F1 if retained, train and validation metrics, sampled-split identifiers, and paired differences.",
+    "Specify the confidence-interval and paired-comparison procedures, reconcile the differing interval endpoints across artifacts, and avoid inferential claims that are not supportable with three seeds.",
+    "Add the missing implementation and data-construction details needed to reproduce the recovered runs, including exact software versions and LoRA configuration.",
+    "Either complete a scientifically meaningful subset spanning multiple shot budgets, datasets, and ranks or substantially narrow the title, abstract, and claims to a case report about artifact recovery.",
+    "Formalize the audit workflow sufficiently for another group to reproduce manifest construction, matching, status assignment, and validation from the archived files.",
+    "Correct dataset citations and dataset-version descriptions and add directly relevant literature on reproducibility auditing and random-seed sensitivity.",
+    "Revise figures and tables so that every diagnostic exposes interpretable underlying counts or metrics and clearly distinguishes historical artifacts, planned cells, failed cells, and rerun results."
+  ],
+  "change_requests": [
+    {
+      "request": "Correct the contradictory comparison with full fine-tuning and ensure the abstract, introduction, experiments, discussion, and conclusion use the same verified numerical statements.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current discussion reverses the reported direction of the rank-2 versus full-fine-tuning result, undermining confidence in the evidence audit.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title and central claims to an archive audit with one AG News 10-shot case study unless broader empirical coverage is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Only one dataset-shot slice and two LoRA ranks are validated, so the current rank-selection framing exceeds the demonstrated evidence.",
+      "text_only": true
+    },
+    {
+      "request": "Provide an explicit audit specification covering canonical-row construction, matching keys, protocol-hash contents, category definitions, status precedence, and validation criteria.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The audit is presented as the main contribution but cannot currently be independently reproduced from the manuscript.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the multiple incompatible accounting summaries with one authoritative reconciliation and explain historical taxonomies only in a clearly separated appendix.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Readers cannot determine what 'recoverable,' 'partial,' 'mismatched,' or 'complete' means or reconcile zero primary-metric rows with 216 recoverable rows.",
+      "text_only": true
+    },
+    {
+      "request": "Report a seed-level results table for all nine validated runs, including split identifiers and all claimed metrics.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "With only three seeds, aggregate means conceal the entire structure of the evidence and prevent verification of paired claims.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute and document paired uncertainty for rank 2 versus rank 8 and rank 2 versus full fine-tuning, including the three raw paired differences, effect sizes, interval construction, and a sensitivity analysis that does not rely on asymptotic normality.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Marginal confidence-interval overlap is not a valid substitute for analyzing paired differences, and the existing artifacts contain inconsistent interval endpoints.",
+      "text_only": false
+    },
+    {
+      "request": "Complete at least a coherent preregistered subset crossing multiple datasets, shot budgets, and the full rank grid, with enough independent seeds to characterize few-shot variance.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The stated scientific hypothesis concerns interactions among rank, supervision budget, dataset, and seed, none of which can be estimated from one dataset-shot slice.",
+      "text_only": false
+    },
+    {
+      "request": "Add matched controls such as head-only training and full fine-tuning to every completed condition; if broader PEFT comparisons remain a claimed motivation, include at least one parameter-matched PEFT baseline.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without consistent controls, rank effects cannot be separated from the general benefit or cost of introducing any encoder adaptation.",
+      "text_only": false
+    },
+    {
+      "request": "Report exact LoRA target modules, alpha and scaling convention, dropout, trainable-parameter counts, classifier-head policy, optimizer, schedule, learning rate, batch size, epoch budget, validation policy, checkpoint selection, preprocessing, and software versions.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These choices materially affect both performance and the interpretation of rank as capacity, and their omission prevents reproduction.",
+      "text_only": true
+    },
+    {
+      "request": "Add reproducibility-audit and seed-sensitivity literature and correct the AG News, Emotion, and GLUE attributions.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current literature review emphasizes PEFT families but does not establish novelty for the actual audit contribution and includes inaccurate dataset positioning.",
+      "text_only": true
+    },
+    {
+      "request": "Redesign the audit visualizations to show exact task-by-status counts and recovered metric coverage, with accessible colors, direct labels, and data tables or machine-readable source values.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The current captions describe diagnostics abstractly, making it difficult to assess whether the figures faithfully represent the sparse evidence.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper demonstrates commendable claim discipline but does not yet provide a sufficiently substantial or sound scientific result for NeurIPS, ICML, or ACL. The proposed rank-by-shot question is not tested, the audit methodology is insufficiently formalized to stand as the main contribution, and the only validated evidence comprises nine runs from one dataset-shot slice. Internal numerical contradictions and unsupported statistical statements are additional blockers.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A rigorous reproducibility-audit paper could be publishable, but the necessary repairs require a new review cycle: a formal audit protocol, authoritative reconciliation, complete seed-level evidence, corrected statistical analysis, and either substantially broader experiments or a fundamentally narrower case-study framing. These changes exceed a normal major revision of the present scientific contribution.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central rank-selection hypothesis is unsupported by the single recovered slice, while the proposed audit contribution is not yet specified or reported consistently enough to reproduce."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

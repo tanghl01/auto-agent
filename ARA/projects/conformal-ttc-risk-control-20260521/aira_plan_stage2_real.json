@@ -1,0 +1,149 @@
+{
+  "schema_version": "aira.production_plan.v1",
+  "plan_id": "conformal-ttc-real-benchmark-stage2-v1",
+  "description": "Two-hour production-open stage-2 run for conformal test-time compute on real LLM benchmark slices with live model calls and 20 policy-search iterations.",
+  "network_required": true,
+  "external_datasets_required": true,
+  "gpu_required": false,
+  "live_model_calls": true,
+  "resource_requirements": {
+    "python_packages": []
+  },
+  "tasks": [
+    {
+      "id": "materialize_real_outputs",
+      "command": {
+        "kind": "inline_python",
+        "code": "import runpy, sys\nsys.argv = ['run_real_benchmark_stage2.py', '--phase', 'materialize']\nrunpy.run_path('/home/biostar/work/projects/ara/projects/conformal-ttc-risk-control-20260521/experiments/run_real_benchmark_stage2.py', run_name='__main__')\n"
+      },
+      "outputs": [
+        {
+          "artifact_id": "dataset_items",
+          "path": "dataset_items.json",
+          "kind": "dataset_slice_manifest",
+          "description": "Deterministic GSM8K, TruthfulQA, and MBPP item slice with calibration/tune/holdout splits."
+        },
+        {
+          "artifact_id": "response_matrix",
+          "path": "response_matrix.jsonl",
+          "kind": "model_response_matrix",
+          "description": "Per item/action live-model correctness, confidence, cost, and answer records."
+        },
+        {
+          "artifact_id": "raw_model_calls",
+          "path": "raw_model_calls.jsonl",
+          "kind": "model_call_manifest",
+          "description": "Redacted hosted-model call manifest with request and response fingerprints."
+        },
+        {
+          "artifact_id": "dataset_registry",
+          "path": "dataset_registry.json",
+          "kind": "dataset_registry",
+          "description": "Dataset registry entries, source splits, item counts, and slice fingerprint."
+        },
+        {
+          "artifact_id": "model_registry",
+          "path": "model_registry.json",
+          "kind": "model_registry",
+          "description": "Hosted model registry record with model id, request count, token usage, and response fingerprints."
+        },
+        {
+          "artifact_id": "materialization_summary",
+          "path": "materialization_summary.json",
+          "kind": "execution_summary",
+          "description": "Stage-2 model-call materialization summary."
+        }
+      ]
+    },
+    {
+      "id": "conformal_policy_search",
+      "dependencies": [
+        "materialize_real_outputs"
+      ],
+      "command": {
+        "kind": "inline_python",
+        "code": "import runpy, sys\nsys.argv = ['run_real_benchmark_stage2.py', '--phase', 'analyze']\nrunpy.run_path('/home/biostar/work/projects/ara/projects/conformal-ttc-risk-control-20260521/experiments/run_real_benchmark_stage2.py', run_name='__main__')\n"
+      },
+      "outputs": [
+        {
+          "artifact_id": "study_design",
+          "path": "study_design.json",
+          "kind": "benchmark_or_study_design",
+          "description": "Study design for the real benchmark stage-2 run."
+        },
+        {
+          "artifact_id": "metrics_table",
+          "path": "metrics_table.csv",
+          "kind": "benchmark_metrics_table",
+          "description": "Holdout risk, coverage, and cost metrics for baselines and selected conformal policy."
+        },
+        {
+          "artifact_id": "baseline_comparison",
+          "path": "baseline_comparison.csv",
+          "kind": "baseline_comparison",
+          "description": "Baseline comparison on the locked holdout split."
+        },
+        {
+          "artifact_id": "iteration_trace",
+          "path": "iteration_trace.csv",
+          "kind": "policy_iteration_trace",
+          "description": "All 20 conformal policy-search iterations with tune and shadow holdout diagnostics."
+        },
+        {
+          "artifact_id": "selected_certificate",
+          "path": "selected_certificate.json",
+          "kind": "policy_certificate",
+          "description": "Selected conformal action thresholds and calibration statistics."
+        },
+        {
+          "artifact_id": "statistical_uncertainty",
+          "path": "statistical_uncertainty.json",
+          "kind": "statistical_uncertainty_analysis",
+          "description": "Bootstrap uncertainty intervals for holdout policy metrics."
+        },
+        {
+          "artifact_id": "error_analysis",
+          "path": "error_analysis.json",
+          "kind": "error_analysis",
+          "description": "Domain-level and item-level error analysis for the selected policy."
+        },
+        {
+          "artifact_id": "primary_contribution",
+          "path": "primary_contribution.md",
+          "kind": "primary_contribution",
+          "description": "Primary contribution statement and publication-readiness caveat."
+        },
+        {
+          "artifact_id": "mechanism_insight",
+          "path": "mechanism_insight.md",
+          "kind": "broad_insight",
+          "description": "Mechanism insight for risk-aware test-time compute."
+        },
+        {
+          "artifact_id": "artifact_availability",
+          "path": "artifact_availability.json",
+          "kind": "artifact_availability",
+          "description": "Artifact availability and release blocker record."
+        },
+        {
+          "artifact_id": "claim_patch",
+          "path": "claim_patch.json",
+          "kind": "claim_patch",
+          "description": "Claim payload for ARA evidence scoring."
+        },
+        {
+          "artifact_id": "drafting_brief_source",
+          "path": "drafting_brief_source.md",
+          "kind": "drafting_brief",
+          "description": "Drafting brief source for private manuscript handoff."
+        },
+        {
+          "artifact_id": "stage2_summary",
+          "path": "stage2_summary.json",
+          "kind": "run_summary",
+          "description": "Machine-readable summary of the stage-2 run and publication signal."
+        }
+      ]
+    }
+  ]
+}

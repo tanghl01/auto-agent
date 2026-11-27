@@ -1,0 +1,138 @@
+{
+  "project_title": "Targeted Revision Remediation: Artifact-Backed Evaluation of Calibration Skip Policies",
+  "research_question": "After correcting diagnostic optimism, dataset dependence, missingness, AURC confounding, and action-objective mismatch, do calibration skip policies outperform raw predictions, unconditional calibration, and deployment-matched validation selectors on the existing benchmark?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Canonical artifact and metric audit",
+      "type": "data",
+      "description": "Implement remediation_01_audit.py to inventory existing prediction files, score tables, manifests, logs, configurations, and source metadata without downloading data or retraining models. Normalize records to dataset, dataset-family, base-model, calibration-fraction, calibration-resample, genuine-outer-split, action, and example identifiers. Hash test-example identifiers to distinguish genuine outer splits from calibration resamples, and assign all mfeat views to one held-out family. Reconstruct raw, temperature-scaled, and diagonal-calibrated metrics from cached probabilities using clipping to [1e-15, 1-1e-15] followed by row renormalization: NLL, top-1 error, finite-sample AURC, excess AURC relative to the accuracy-matched oracle ordering, and selective risk at 50%, 80%, and 90% coverage. Compute exact-tie optimistic, pessimistic, stable, and confidence-rounded sensitivity variants. Account for the 23 reported missing MNIST cases: recover cases whose cached predictions exist; otherwise create a strict common complete grid excluding MNIST plus mathematical and empirical-support adverse-outcome bounds. Extract preprocessing, estimator parameters, dataset versions, seeds, package versions, clipping rules, calibrator objectives, optimizer settings, and convergence fields into a reproducibility manifest.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local ARA CSV, JSON, JSONL, NPY, NPZ, or parquet prediction and result artifacts",
+        "Cached calibration/test labels and per-class probabilities for raw and calibrated actions",
+        "Existing run manifests, logs, experiment configurations, lockfiles, and upstream pipeline source",
+        "Existing dataset identifiers and example or split identifiers"
+      ],
+      "outputs": [
+        "remediation/task_01/canonical_cases.csv with validated case keys and artifact locations",
+        "remediation/task_01/metrics_long.csv containing accuracy, NLL, AURC, excess-AURC, fixed-coverage risk, and tie variants",
+        "remediation/task_01/common_grid.csv and dataset_family_map.csv",
+        "remediation/task_01/mnist_missingness.csv and missingness_bounds.csv",
+        "remediation/task_01/split_independence_audit.csv distinguishing genuine outer splits from shared-test calibration resamples",
+        "remediation/task_01/reproducibility_manifest.json and provenance_gaps.csv",
+        "remediation/task_01/file_checksums.json"
+      ],
+      "success_criteria": "All artifact rows have unique canonical keys; every reported MNIST omission is classified as recovered or unrecoverable; the MNIST-excluded common grid has no missing action-model-fraction-resample cells; recomputed stored metrics agree within 1e-8 where comparable; all mfeat views share one family identifier; genuine outer splits are not inferred from calibration resample labels; and every run has an auditable provenance row or an explicit unresolved-field record.",
+      "estimated_compute": "low",
+      "code_hint": "Write one CLI script using pathlib, hashlib, json, numpy, pandas, and scipy. Discover artifacts under configurable local roots, validate schemas and probability rows, perform metric reconstruction in chunks, derive finite-sample oracle AURC from the observed error count, calculate tie-group best/worst orderings, intersect complete grid keys, and emit deterministic outputs with seed 20260724. Never load untrusted pickle files or fetch external data.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/task_01/*.csv",
+          "remediation/task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Cross-fitted diagnostics and three-action baselines",
+      "type": "baseline",
+      "description": "Implement remediation_02_selectors.py using only cached base-model probabilities. Refit the two lightweight calibrators, but never a base classifier. First verify that full-calibration refits reproduce stored temperature and diagonal-calibrator probabilities within tolerance, then compute out-of-fold probe diagnostics with repeated stratified cross-fitting that refits each calibrator in every fold. Compare these estimates with the existing in-sample diagnostics and record optimizer starts, objectives, iterations, gradients, exit states, and probability parity. Evaluate the deployed actions raw, temperature, and diagonal calibration with family-grouped leave-one-dataset-family-out validation, holding all mfeat views together. Include unconditional actions, the existing logistic and tree policies, a simple same-calibration-split action selector, a cross-fitted validation selector, and a direct three-action ridge regret-regression selector. Use a primary balanced loss combining training-fold-standardized NLL regret and excess-AURC regret with weight 0.5, plus preregistered weights 0.25 and 0.75 as sensitivity analyses. Select all regularization, tree, and decision thresholds only through inner group validation within each outer training fold. Repeat the learned-policy evaluation with full features, resample identifiers removed, post-fit diagnostics removed, and both groups removed. Use every genuinely distinct outer split found by task_01; if only one exists, add paired stratified test-example bootstraps but label them as conditional test-sampling uncertainty rather than repeated training-split evidence.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "remediation/task_01/canonical_cases.csv",
+        "remediation/task_01/common_grid.csv",
+        "remediation/task_01/dataset_family_map.csv",
+        "Cached calibration and test probabilities and labels indexed by canonical case keys",
+        "The exact temperature and diagonal-calibrator specifications recovered in task_01",
+        "Existing 48-feature policy table and current logistic/tree policy configuration"
+      ],
+      "outputs": [
+        "remediation/task_02/crossfit_diagnostics.csv with paired in-sample and out-of-fold estimates",
+        "remediation/task_02/calibrator_convergence.csv and probability_parity.csv",
+        "remediation/task_02/policy_decisions.csv with fold, selector, feature ablation, action, and objective",
+        "remediation/task_02/policy_outcomes.csv with scalar regret and unscalarized NLL, error, AURC, excess-AURC, and coverage risks",
+        "remediation/task_02/fold_manifest.csv documenting outer-family and inner-group membership",
+        "remediation/task_02/test_bootstrap_outcomes.csv when only one genuine outer split is available"
+      ],
+      "success_criteria": "Full-data calibrator parity is within 1e-6 or the affected implementation is explicitly rejected; each feasible calibration example receives held-out predictions in every cross-fitting repeat; train, validation, and held-out dataset families are disjoint by assertion; all three actions and required selectors are evaluated on the identical common grid; all tuning occurs inside the corresponding outer training fold; optimizer failures and small-class infeasibility are reported rather than silently dropped; and no base model is retrained.",
+      "estimated_compute": "medium",
+      "code_hint": "Use one script with numpy, pandas, scipy.optimize, and scikit-learn. Use two deterministic stratified five-fold repeats, reducing the fold count to the smallest class count when necessary and declaring cases with fewer than two examples infeasible. Recover calibrator behavior from task_01 metadata, use deterministic multi-start optimization, cache cross-fitted predictions, and parallelize at most three independent case fits. Use nested GroupKFold over dataset families for policy hyperparameters and compute objective scaling from outer-training data only.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/task_02/*.csv",
+          "remediation/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Cluster-aware synthesis and paper figures",
+      "type": "analysis",
+      "description": "Implement remediation_03_report.py to reconcile the audited metrics and selector results into paper-ready evidence. Average repetitions, fractions, and base models within each dataset before computing equal-weight dataset-macro effects. Report per-dataset effects, family-fold distributions, paired dataset-cluster bootstrap 95% confidence intervals, family-cluster sensitivity intervals, paired sign-flip tests, and Holm-adjusted p-values for prespecified policy comparisons. Include NLL, top-1 error, AURC, excess-AURC, fixed-coverage risks, balanced regret, regret to the three-action oracle, and harm-magnitude quantiles. Repeat conclusions on the full recoverable grid, the common grid without MNIST, the adverse-missingness bounds, and every tie convention. Quantify diagnostic optimism, within-dataset Spearman associations between diagnostics and downstream harm, cluster-bootstrap uncertainty, leave-one-dataset-family-out stability, and feature-group ablations. Generate an evidence-to-reviewer matrix and machine-generated claim status: label a superiority result confirmatory only if its paired macro interval excludes zero, its Holm-adjusted p-value is below 0.05, its direction is stable in at least 80% of family holdouts, and it does not reverse under the common-grid, MNIST-exclusion, and tie analyses. Otherwise label it descriptive or mixed. Explicitly prohibit repeated-training-split claims if task_01 found only a shared test split.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All canonical metrics, missingness scenarios, split audit, and provenance outputs from task_01",
+        "All cross-fitting, convergence, policy decision, outcome, fold, and ablation outputs from task_02"
+      ],
+      "outputs": [
+        "remediation/paper_ready/table_policy_macro.csv and table_policy_macro.tex",
+        "remediation/paper_ready/table_dataset_effects.csv and table_fold_distributions.csv",
+        "remediation/paper_ready/table_metric_decomposition.csv",
+        "remediation/paper_ready/table_diagnostic_optimism_and_ablations.csv",
+        "remediation/paper_ready/table_missingness_ties_provenance.csv",
+        "remediation/paper_ready/figure_dataset_forest.pdf",
+        "remediation/paper_ready/figure_policy_regret.pdf",
+        "remediation/paper_ready/figure_probe_optimism.pdf",
+        "remediation/paper_ready/figure_robustness_heatmap.pdf",
+        "remediation/paper_ready/claim_status.json and reviewer_gap_matrix.csv",
+        "remediation/paper_ready/analysis_manifest.json"
+      ],
+      "success_criteria": "Every primary comparison has an equal-weight dataset-macro estimate, paired cluster-aware interval, adjusted significance result, per-dataset distribution, and LODO-family stability summary; raw AURC is accompanied by error and excess-AURC results; tie and MNIST sensitivity results are complete; figures and tables reproduce from the two upstream task directories; unsupported positive findings are automatically marked descriptive; and the reviewer-gap matrix links every claimed repair to a quantitative artifact or an explicit unresolved limitation.",
+      "estimated_compute": "low",
+      "code_hint": "Use one deterministic script with pandas, numpy, scipy, matplotlib, and seaborn. Collapse to one paired value per dataset before inference, use 10000 seeded dataset-cluster bootstrap replicates, use exact sign flips when feasible and 50000 deterministic Monte Carlo flips otherwise, apply Holm correction only to the declared primary comparison family, and save source-data CSV files beside every figure.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation/paper_ready/*.csv",
+          "remediation/paper_ready/*.tex",
+          "remediation/paper_ready/*.json",
+          "remediation/paper_ready/*.pdf"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local ARA prediction artifacts, result tables, labels, manifests, logs, configurations, and source files only",
+      "No new datasets, public API calls, model downloads, or base-model training"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 90
+  }
+}

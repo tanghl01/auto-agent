@@ -1,0 +1,216 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript is unusually candid about label leakage: it explicitly interprets the perfect score as local, label-assisted partition replay and reports the severe degradation after report-adjacent channels are withheld.",
+    "The provenance-first framing is practically relevant. Preserving source alerts, recording merge decisions, and logging removal rationales could improve the auditability of empirical smart-contract security studies.",
+    "The paper distinguishes several important units—raw alerts, retained findings, predicted evidence groups, and report-backed groups—and evaluates partitions with pair-F1, ARI, exact recovery, and split rate rather than compression alone.",
+    "The deterministic rule ordering and record schema are described more clearly than is typical for informal alert-deduplication workflows.",
+    "The negative result that a simple structural comparator substantially outperforms the proposed leakage-aware method is valuable and is not hidden by the authors."
+  ],
+  "weaknesses": [
+    "The headline reconstruction result is largely tautological. The target partition is defined using locally curated incident identifiers and normalized title families, while the method directly merges records sharing the report-backed group identifier. Exact recovery under this protocol does not validate grouping quality; it mainly verifies replay of labels supplied to the algorithm.",
+    "The central methodological contribution is not supported by an independent gold standard. Reference groups, title aliases, boundary rules, and removal annotations appear to have been created from the same reports and author judgments, with no independent adjudicators, agreement statistics, blinded assessment, or validation against exploit/remediation evidence.",
+    "The leakage-free comparison is internally inconsistent. The method states that normalized title family u and the label-adjacent component of T are withheld, but the strongest supposedly leakage-free baseline merges on a normalized title family. It is unclear whether this title normalization is scanner-native, report-calibrated, or a differently constructed field. Without a precise manifest and construction procedure, the 0.414 versus 0.975 comparison is not interpretable.",
+    "The stronger baseline is selected as the highest-scoring member of a predefined family on the evaluated benchmark. This is test-set model selection unless a separate development protocol was used. The number of candidates, all candidate results, and any tuning decisions are omitted.",
+    "The leave-one-protocol-out evaluation is insufficiently specified. Because the approach is presented as a fixed deterministic rule set, the paper does not explain what is learned or calibrated on the remaining protocols, whether alias tables and rules are rebuilt without the held-out protocol, or whether the reported values are merely per-protocol test slices. The latter would not constitute leave-one-protocol-out transfer.",
+    "The 276 removals are described as false-positive or boundary decisions without measuring their correctness. Leave-one-rule-out retention and reduction rates quantify how many alerts a rule removes, not whether those removals are valid. Consequently, claims about separating unsupported scanner inflation are not established.",
+    "The evidence packet reports missing_assignment_count = 613 for 613 rows, which appears incompatible with claims of stable assignment traces for 613 rows. This discrepancy is not acknowledged and may indicate a serious artifact-generation or interpretation error.",
+    "Several cohort and ordering statements are inconsistent. The cohort table labels 613 rows as 'Benchmark rows with stable assignment trace' even though the report-backed benchmark contains 358 rows. It also describes 285 groups as produced before final removals, while the pseudocode constructs the grouping graph only over non-removed alerts. The manuscript alternates between 44.95% and 45.02% without a compelling scientific reason to introduce the second denominator.",
+    "Pairwise hard vetoes are not guaranteed to remain satisfied after connected-component closure: x may merge with y and y with z even when x and z cross a stated hard boundary. The paper notes this issue but does not run a component-level audit or quantify violations, undermining the meaning of 'hard boundaries.'",
+    "Statistical reporting is weak. The bootstrap unit, resampling scheme, number of replicates, aggregation weighting, and treatment of small protocols are unspecified. No uncertainty is reported for most metrics, and evidence-channel ablations omit structural metrics entirely.",
+    "The corpus, reports, normalized records, rule implementation, alias tables, and decision ledger are not shown to be publicly available. Determinism alone does not provide reproducibility when the decisive data and curation artifacts are inaccessible.",
+    "The related-work section contains a nearly verbatim duplicated paragraph and gives only a cursory treatment of constrained clustering, entity resolution, and duplicate-warning aggregation, which are more directly relevant to the claimed methodological contribution than much of the analyzer survey."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction motivates alert inflation and provenance accounting well, and its final paragraphs appropriately narrow the claim. However, the paper should state much earlier that the benchmark label is directly available to the reconstruction procedure and that exact recovery is consequently a replay/integrity check rather than evidence of inferred grouping accuracy. The claim that raw alerts overstate issue count by nearly an order of magnitude also needs a precise mapping among the approximately 65 findings, 87 audit issues, 155 report-backed groups, and 285 evidence groups; these quantities currently appear to describe different taxonomies without a clear crosswalk.",
+    "related_work": "Remove the duplicated paragraph. Expand the comparison with duplicate bug-report detection, static-warning aggregation, constrained clustering, record linkage, and provenance systems. A comparison table would help distinguish this work by inputs, supervision, target definition, cannot-link enforcement, provenance preservation, and evaluation protocol. The manuscript should also explain whether any prior systems use report identifiers during inference; this is essential to position the replay formulation fairly.",
+    "preliminaries": "The record schema is useful, but the provenance classes are not operationally sharp enough. In particular, distinguish raw scanner title, scanner-only canonical title, report-calibrated alias family, report issue identifier, and manual removal decision as separate fields. Define all populations and transformations in one cohort-flow specification, reconcile 358, 613, and 614, and explain the evidence packet's missing_assignment_count = 613. Specify edge cases for pairwise precision and F1 when predicted or reference pair sets are empty.",
+    "proof": "There is no mathematical proof in the conventional sense, and none is required for the empirical contribution. However, the manuscript makes a quasi-formal claim that hard boundaries govern final groups. Pairwise vetoes do not imply component-level cannot-link satisfaction under transitive closure. The authors should either prove that the merge relation and veto family cannot create such paths under their rule definitions, replace connected components with a constraint-preserving procedure, or audit and report all component-level violations.",
+    "formalization": "The equations largely restate implementation predicates but omit the concrete normalization maps, compatibility thresholds, alias tables, all 16 conditions, tie handling, and comparator family. M_rep directly uses the target group identifier, making the perfect result immediate if no later operation contradicts it. The formalization should separate a replay verifier that consumes g from an inference algorithm that never consumes g. It should also specify whether file identity is required in M_str, how span compatibility is computed, how shadowing is decided, and whether rule ordering can change partition outcomes.",
+    "sharpness": "The limitations are honestly discussed, but the paper's scientific scope remains too weak for a top-tier conference: exact replay from supplied labels is a software integrity property, while the only leakage-resistant grouping result is poor and loses decisively to a simple baseline. The most defensible paper would focus on a validated provenance ledger and deterministic replay artifact, with claims about removals and transfer withheld until independently tested. Concrete, non-schematic case studies would also make the practical value and failure modes much sharper.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Resolve the leakage-free baseline contradiction by defining every title-derived field, documenting how it was constructed, and evaluating all methods under an identical feature-exclusion policy.",
+    "Separate label-consuming partition replay from label-free grouping inference throughout the method, experiments, title, abstract, and conclusions; do not present the former as grouping accuracy.",
+    "Provide an independent validation protocol for reference groups and removals, including annotation guidelines, blinded or independently performed judgments, inter-rater agreement, disagreement resolution, and correctness estimates for each major removal family.",
+    "Re-run transfer experiments so that all corpus-calibrated artifacts—including aliases, thresholds, boundary templates, and baseline selection—are constructed without the held-out protocol or incident.",
+    "Report all predefined structural baselines rather than selecting the best one on the test benchmark, or introduce a separate development split for model and rule-family selection.",
+    "Reconcile all cohort counts, processing order, and denominators, especially 358 versus 613 versus 614, grouping before versus after removal, and the evidence packet's 613 missing assignments.",
+    "Measure pair-F1, ARI, exact recovery, split rate, and predicted-group count for every evidence-channel ablation; retention alone is not a grouping-quality metric.",
+    "Audit final connected components for cannot-link violations or use a constraint-preserving grouping algorithm that guarantees hard boundaries after transitive closure.",
+    "Specify the bootstrap and aggregation procedures and provide per-protocol sample sizes and uncertainty appropriate to protocol-level generalization.",
+    "Release or fully document the corpus, report mappings, normalized records, rules, alias tables, baseline implementations, and decision ledger needed to reproduce every reported table."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the title, abstract, introduction, and conclusion so that the primary demonstrated result is explicitly deterministic replay using target-adjacent identifiers, not validated alert grouping or false-positive detection.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "main.tex",
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The perfect result follows from supplying fields closely related or identical to the target partition, while the label-free method performs poorly.",
+      "text_only": true
+    },
+    {
+      "request": "Create a precise feature-provenance manifest and re-evaluate the main method and every baseline using the same strictly scanner-native feature set.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current leakage-free baseline appears to use normalized title family even though that channel is described as withheld, invalidating the central robustness comparison.",
+      "text_only": false
+    },
+    {
+      "request": "Independently annotate a representative sample of merge, non-merge, and removal decisions, report inter-rater agreement and confidence intervals, and estimate precision by rule family.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Reduction counts do not establish that removed alerts are false positives or that predicted groups correspond to common underlying defects.",
+      "text_only": false
+    },
+    {
+      "request": "Implement genuine protocol- and incident-held-out evaluation in which alias tables, rules, and baseline choice are fixed using only training protocols, then apply them unchanged to held-out data.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current leave-one-protocol-out procedure is not sufficiently specified to demonstrate transfer and may merely report per-protocol slices of a globally curated system.",
+      "text_only": false
+    },
+    {
+      "request": "Report the complete predefined baseline family and use a separate development split for selecting a baseline or rule configuration.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Selecting the highest-scoring structural comparator on the evaluation benchmark introduces test-set selection bias and prevents a fair comparison.",
+      "text_only": false
+    },
+    {
+      "request": "Compute structural partition metrics for every evidence-channel leave-one-out condition and report uncertainty and predicted-group counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Identical retention values can correspond to radically different partitions, so the current channel ablation cannot support mechanism claims.",
+      "text_only": false
+    },
+    {
+      "request": "Check every final connected component for pairs that trigger a hard boundary, report the violation count and examples, and revise the grouping algorithm if violations occur.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Pairwise vetoes can be bypassed through transitive paths, so the current construction does not guarantee its stated hard boundaries.",
+      "text_only": false
+    },
+    {
+      "request": "Add a single cohort-flow table or diagram that reconciles 651 raw alerts, 614 processable alerts, 613 trace rows, 358 benchmark rows, 338 retained findings, 285 groups, and 155 reference groups, including the exact ordering of filtering and grouping.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Current labels and denominators are inconsistent, making the empirical accounting difficult to verify.",
+      "text_only": false
+    },
+    {
+      "request": "Investigate and correct the discrepancy between the claimed 613 stable assignment traces and the evidence packet's missing_assignment_count of 613.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "If all assignments are missing in the underlying artifact, several reported traceability and denominator claims may be unsupported.",
+      "text_only": false
+    },
+    {
+      "request": "Remove the duplicated related-work paragraph and deepen the comparison with constrained clustering, record linkage, warning aggregation, and provenance-tracking methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The duplicated text is an editorial defect, and the most relevant methodological literature is currently treated too briefly.",
+      "text_only": true
+    },
+    {
+      "request": "Provide several real, anonymized examples showing raw alerts, applied normalization, each accepted or vetoed edge, final component membership, report evidence, and removal rationale.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Schematic examples do not permit readers to assess whether the operational rules match actual smart-contract semantics.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is transparent and potentially useful as an artifact or empirical workflow report, but its only perfect result is obtained by directly consuming benchmark-adjacent labels, its label-free method is substantially inferior to a simple comparator, and the removal decisions lack independent validation. Inconsistencies in feature leakage, cohort accounting, baseline selection, and assignment artifacts are central scientific issues rather than presentation defects.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A viable revised paper could emerge around independently validated provenance accounting and genuinely held-out deterministic grouping, but this requires new annotation, experiments, artifact reconciliation, and possibly a constraint-preserving algorithm. These changes are extensive enough to require a new review cycle rather than ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The evaluation is benchmark-coupled and internally inconsistent, while label-free grouping and false-positive removals lack an independent, leakage-controlled validation protocol."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

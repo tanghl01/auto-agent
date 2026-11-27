@@ -1,0 +1,173 @@
+{
+  "project_title": "Bootstrap vs. Classical One-Sided Binomial Bounds for Small-Sample Selective Prediction Risk Control",
+  "research_question": "When selective prediction calibrates risk on small accepted subsets, how do one-sided Wilson, Jeffreys, Clopper-Pearson, and bootstrap upper bounds compare in empirical validity, retained coverage, stability, and efficiency, especially in small-sample and boundary-count regimes?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Environment and dataset manifest setup",
+      "type": "setup",
+      "description": "Create a reproducible experiment manifest, install/check required packages, define output directory structure, and fetch metadata for public datasets from OpenML and HuggingFace. Persist fixed dataset IDs, random seeds, split proportions, target risk levels, accepted-set stress regimes, and model configuration files so later scripts consume the same manifest.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML API access for tabular classification metadata",
+        "HuggingFace datasets access for a small text classification dataset such as AG News or SST-2",
+        "User-specified or default experiment root directory"
+      ],
+      "outputs": [
+        "experiment_manifest.json with dataset IDs, seeds, alpha values, score functions, and model configs",
+        "datasets_manifest.csv summarizing selected OpenML and HuggingFace datasets",
+        "Directory tree for raw_data, processed_data, models, results, and figures"
+      ],
+      "success_criteria": "A manifest is written successfully, at least 20 OpenML candidate tabular datasets and 1 HuggingFace text dataset are listed, and all downstream paths and seeds are fixed for reproducibility.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use argparse plus json/yaml; query OpenML dataset metadata with filters for small/medium classification tasks; query HuggingFace dataset info; write a single manifest consumed by all later scripts."
+    },
+    {
+      "id": "task_02",
+      "name": "Implement and validate one-sided binomial bounds",
+      "type": "baseline",
+      "description": "Implement one-sided upper confidence bounds for risk using Wilson, Jeffreys, Clopper-Pearson, bootstrap percentile, bootstrap basic, bootstrap BCa, and optionally a smoothed bootstrap. Validate numerical behavior on exact edge cases and small accepted-set regimes before running any selective prediction experiments.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "experiment_manifest.json",
+        "Grid of exact binomial test cases such as n in {5, 8, 10, 12, 20, 30} and observed errors k in {0, 1, 2, ..., n}"
+      ],
+      "outputs": [
+        "interval_validation.csv with bound values for every method and edge case",
+        "interval_sanity_checks.json with monotonicity and boundary-case pass/fail results",
+        "Optional cached bootstrap samples or diagnostics"
+      ],
+      "success_criteria": "All interval methods return finite, valid one-sided upper bounds in [0,1] for all tested cases, classical methods match reference formulas, and bootstrap failure or degeneracy cases are explicitly logged.",
+      "estimated_compute": "low",
+      "code_hint": "Use scipy.stats for beta/binom quantiles; implement Wilson directly; use numpy resampling for bootstrap with B=1000; add tests for monotonicity in k, monotonicity in confidence level, and sensible behavior at 0/n and n/n."
+    },
+    {
+      "id": "task_03",
+      "name": "Run synthetic selective prediction stress tests",
+      "type": "experiment",
+      "description": "Generate synthetic selective prediction data with controlled true risk and score distributions, then compare interval methods inside a threshold-based calibration pipeline. Emphasize tiny accepted sets, boundary counts, quantized scores, class imbalance, miscalibration, and beta-binomial overdispersion.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "experiment_manifest.json",
+        "Interval implementations from task_02",
+        "Synthetic parameter grid over acceptance-set size, true error rate, score overlap, quantization level, imbalance, and overdispersion"
+      ],
+      "outputs": [
+        "synthetic_trial_results.parquet with per-trial method metrics",
+        "synthetic_regime_summary.csv aggregated by n_accept, observed error count, and data regime",
+        "Bootstrap_instability_logs.json for degenerate or erratic bootstrap cases"
+      ],
+      "success_criteria": "The script completes all scheduled synthetic regimes, produces empirical violation estimates for each method, and includes explicit slices for n_accept in {5, 8, 10, 12, 20, 30} and boundary counts k in {0,1}.",
+      "estimated_compute": "medium",
+      "code_hint": "Simulate labels and correctness indicators directly; generate scores from overlapping distributions for correct vs incorrect predictions; quantize scores to induce ties; for each replicate, calibrate thresholds on a calibration split and evaluate true accepted-set risk on a large test split."
+    },
+    {
+      "id": "task_04",
+      "name": "Tabular OpenML selective prediction benchmark",
+      "type": "experiment",
+      "description": "Run the full selective prediction benchmark on real tabular datasets from OpenML using lightweight probabilistic models. Train logistic regression, random forest, and histogram gradient boosting; extract max-probability, margin, and negative-entropy scores; calibrate abstention thresholds with each interval method; and evaluate risk-control behavior on held-out test data.",
+      "dependencies": [
+        "task_02",
+        "task_01"
+      ],
+      "inputs": [
+        "experiment_manifest.json",
+        "Selected OpenML datasets",
+        "Interval implementations from task_02"
+      ],
+      "outputs": [
+        "openml_run_results.parquet with per-dataset, per-model, per-score, per-method metrics",
+        "openml_dataset_summaries.csv with sample size, class balance, and calibration regime metadata",
+        "trained_tabular_models/ artifacts or serialized sklearn pipelines"
+      ],
+      "success_criteria": "At least 20 public OpenML classification datasets are processed successfully, each with train/calibration/test splits and all interval methods evaluated on the same threshold candidates.",
+      "estimated_compute": "medium",
+      "code_hint": "Use sklearn and openml; standardize continuous features and one-hot encode categoricals where needed; keep datasets modest in size; evaluate threshold candidates from sorted calibration scores; record accepted-set size, observed calibration errors, chosen threshold, and test-set realized risk."
+    },
+    {
+      "id": "task_05",
+      "name": "Real-model text classification training benchmark",
+      "type": "training",
+      "description": "Fine-tune one small HuggingFace transformer on a public text classification dataset, then study the same selective prediction calibration problem on the model's confidence scores. Use PEFT/LoRA with 4-bit or 8-bit quantization if needed so training fits within 12GB VRAM and finishes within 30 minutes.",
+      "dependencies": [
+        "task_02",
+        "task_01"
+      ],
+      "inputs": [
+        "experiment_manifest.json",
+        "Public HuggingFace dataset such as SST-2 or AG News with <=10,000 training examples and <=2,000 evaluation examples",
+        "Pretrained small model such as Qwen2.5-0.5B, TinyLlama-1.1B, or DistilBERT-class model depending memory/runtime constraints"
+      ],
+      "outputs": [
+        "hf_training_metrics.json with train/eval loss and accuracy",
+        "hf_selective_results.parquet with per-method selective prediction metrics",
+        "Fine-tuned adapter weights or lightweight checkpoint",
+        "Saved logits and confidence-score tables for calibration/test splits"
+      ],
+      "success_criteria": "A real model is fine-tuned successfully on public data within the local GPU budget, and selective prediction evaluation with all interval methods is completed on held-out calibration/test splits.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers, datasets, peft, accelerate, and optionally bitsandbytes; cap sequence length and training steps; save logits on calibration/test sets; derive max-probability, margin, and entropy scores; apply the same threshold-selection and interval pipeline as in tabular experiments."
+    },
+    {
+      "id": "task_06",
+      "name": "Aggregate metrics and generate regime-map figures",
+      "type": "analysis",
+      "description": "Combine synthetic, OpenML, and text-model results into a unified analysis. Compute empirical violation rate, excess violation above nominal, retained coverage, accepted-set size, bound width, one-sided interval score, and seed-to-seed variability. Produce final regime maps and recommendation tables showing where each interval family is preferable.",
+      "dependencies": [
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "synthetic_trial_results.parquet",
+        "openml_run_results.parquet",
+        "hf_selective_results.parquet",
+        "experiment_manifest.json"
+      ],
+      "outputs": [
+        "final_metrics_summary.csv",
+        "regime_map_best_method.png",
+        "violation_vs_coverage_plots.png",
+        "bootstrap_stability_plots.png",
+        "paper_ready_tables.csv",
+        "analysis_report.json with headline conclusions and hypothesis verdict"
+      ],
+      "success_criteria": "The script generates all final summary metrics and figures, identifies performance by accepted-set size and observed error count, and cleanly states whether bootstrap methods violate nominal control or exhibit instability relative to classical bounds.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas groupby aggregation plus seaborn/matplotlib; build slices by n_accept, boundary vs interior counts, data source, score type, and model class; define a simple decision rule for 'best method' based on validity-first ranking then efficiency."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "openml",
+      "pyarrow",
+      "matplotlib",
+      "seaborn",
+      "tqdm",
+      "joblib",
+      "statsmodels",
+      "datasets",
+      "transformers",
+      "peft",
+      "accelerate",
+      "bitsandbytes",
+      "torch"
+    ],
+    "data_sources": [
+      "Public OpenML classification datasets restricted to small/medium tabular tasks",
+      "Public HuggingFace text classification dataset such as SST-2 or AG News",
+      "Synthetic data generated in-script from Bernoulli, beta-binomial, and score-mixture models"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 180
+  }
+}

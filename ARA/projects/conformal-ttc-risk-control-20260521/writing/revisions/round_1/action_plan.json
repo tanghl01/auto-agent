@@ -1,0 +1,232 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Correct the empirical quantile equation and define exact tie-breaking and acceptance-count behavior.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The current equation does not reliably produce exactly m accepted items, so the core policy is not formally reproducible.",
+      "text_only": true
+    },
+    {
+      "request": "Document panel construction, benchmark provenance, prompt reuse across models, deduplication, contamination checks, exclusions, and tuning/holdout sizes in a compact study-design table.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details are necessary to assess independence, benchmark validity, and whether the panel is genuinely fresh.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a complete account of correctness evaluation for GSM8K-style, TruthfulQA-style, and MBPP-style items, including normalization, execution sandboxing, test cases, ambiguous-answer handling, and any manual adjudication.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Accepted-answer risk is only as valid as the correctness labels, and the current manuscript does not make their reliability auditable.",
+      "text_only": true
+    },
+    {
+      "request": "State exactly whether the acceptance threshold was calibrated on separate tuning data or chosen from the 540 evaluation scores to accept 226 items, and list the data dependency of every fitted quantity.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "If the threshold or accepted count was selected using evaluation scores or correctness outcomes, the headline comparison is not a clean locked holdout evaluation.",
+      "text_only": true
+    },
+    {
+      "request": "Expand related work on group-conditional selective prediction, learning to defer, mixture-aware calibration, subgroup risk control, and routing under domain shift, with an explicit novelty comparison.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current novelty argument is broad but does not distinguish the audit protocol from established subgroup and deferral evaluation practices.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion to present the paper primarily as a negative audit of aggregate accepted-risk evaluation and domain reallocation.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The domain-matched baseline exactly reproduces the locked policy's errors, so the evidence does not support a distinctive verifier-policy improvement beyond routing.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion to present the paper primarily as a negative audit of aggregate accepted-risk evaluation and domain reallocation.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The domain-matched baseline exactly reproduces the locked policy's errors, so the evidence does not support a distinctive verifier-policy improvement beyond routing.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Clarify whether all actions are executed for every prompt and revise cost accounting to include all acquired candidate and verifier calls, with uncertainty and wall-clock or token-based sensitivity.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Charging only for the selected action can substantially underestimate the deployment cost of a policy that evaluates every action before selection.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute confidence intervals using cluster-aware resampling at the prompt and model-panel levels, and report sensitivity to the resampling unit.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Item-level IID resampling may be anti-conservative because prompts, subject models, verifier calls, and panel construction induce shared dependence.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired uncertainty for the locked policy versus the domain-matched and per-domain routing baselines.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "These comparisons determine the main interpretation but currently receive weaker inferential treatment than the less informative global baselines.",
+      "text_only": false
+    },
+    {
+      "request": "Add a domain-only release baseline and domain-specific score calibration baselines evaluated under matched global and per-domain coverage.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current evidence suggests that task identity, rather than verifier ranking, explains the gain. A domain-only baseline is necessary to quantify the verifier's incremental value.",
+      "text_only": false
+    },
+    {
+      "request": "Run a substantially larger prospective independent-panel evaluation with thresholds, routing rules, target risks, and minimum domain coverage fixed before outcome collection.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The 15-item holdout rerun cannot establish stability, while leave-one-cell-out transfer currently fails sharply.",
+      "text_only": false
+    },
+    {
+      "request": "Consolidate repetitive audit tables and add one decomposition figure showing how total accepted-error differences split into domain-mix and within-domain components.",
+      "category": "new_figure",
+      "priority": "low",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A direct decomposition would communicate the central result more clearly than repeated prose and overlapping tables.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "weak_reject",
+        "label": "Weak Reject",
+        "confidence": "high",
+        "rationale": "The paper identifies an important failure mode and reports it with commendable transparency, but the top-tier conference contribution is currently too limited and insufficiently validated. The apparent policy advantage vanishes under domain-mix matching, the threshold-locking description is ambiguous, clustering is not handled convincingly, cost may be misaccounted if all actions are acquired, and prospective transfer evidence is negative and underpowered. The work could become a valuable empirical audit paper, but it does not yet provide either a sufficiently novel method or sufficiently strong multi-panel evidence for acceptance.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "high",
+      "rationale": "The audit framing, negative result, and artifact-backed ledger could support a useful software-reliability case study. Substantial revision is nevertheless required: the authors must remove threshold-locking ambiguity, repair the statistical analysis, clarify labels and data construction, correct cost accounting, elevate domain-aware baselines, and conduct a properly powered prospective evaluation. These changes are significant but remain aligned with the paper's present scope.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The central operating point is not yet supported by an unambiguous leakage-free calibration protocol, dependence-aware inference, valid end-to-end cost accounting, and adequately powered prospective replication."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 5.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

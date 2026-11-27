@@ -1,0 +1,86 @@
+{
+  "project_title": "Targeted Revision Remediation: Structured Failure Memory",
+  "research_question": "Does structured failure memory outperform raw or hybrid failure archives for hypothesis generation under fixed context and retrieval budgets, and is the result robust to retrieval depth, token budget, and λ trade-offs?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact manifest and protocol audit — locate usable evidence",
+      "type": "setup",
+      "description": "Scan the repository for existing score tables, archived results, figures, and paper outputs; build a manifest of available artifacts and validate that the data needed for the remediation analysis is present locally. Record which existing outputs can support the raw, structured, and hybrid comparisons without any retraining or new data collection.",
+      "dependencies": [],
+      "inputs": [
+        "Local archived score tables under reports/root_artifacts_archive/20260421_root_cleanup/",
+        "Existing paper figures and tables in paper/ and reports/",
+        "Current project manuscript and outputs"
+      ],
+      "outputs": [
+        "Artifact manifest JSON/CSV",
+        "Protocol audit summary listing available comparisons and missing pieces",
+        "Input index for downstream analysis scripts"
+      ],
+      "success_criteria": "The script identifies the local artifacts needed for a pure re-analysis repair and produces a machine-readable manifest with no external downloads.",
+      "estimated_compute": "minimal",
+      "code_hint": "Walk the repo, collect file paths and hashes for relevant CSV/JSON/parquet/figure outputs, infer which experimental conditions already exist, and emit a manifest plus a short audit table."
+    },
+    {
+      "id": "task_02",
+      "name": "Hybrid control and robustness re-analysis — test the blocker",
+      "type": "baseline",
+      "description": "Recompute the key comparison using existing artifacts: raw failure log vs structured failure seeds vs a hybrid raw+structured index, with token-matched summaries as a control. Add compact robustness checks over retrieval depth K, context budget, and λ trade-off using the archived per-query scores or stored evaluation outputs. Use paired tests and confidence intervals rather than new model training.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Artifact manifest from task_01",
+        "Archived per-query scores, ablation tables, and evaluation outputs",
+        "Existing qrels or retrieval labels if present in local artifacts"
+      ],
+      "outputs": [
+        "Comparison table for raw / structured / hybrid / length-matched controls",
+        "Robustness curves over K, budget, and λ",
+        "Paired significance tests and confidence intervals"
+      ],
+      "success_criteria": "The script produces quantitative evidence that directly addresses the hybrid-baseline gap and the sensitivity-to-budget reviewer concern, using only local artifacts and lightweight recomputation.",
+      "estimated_compute": "low",
+      "code_hint": "Load existing score tables, align per-query metrics across conditions, compute paired deltas, bootstrap CIs or repeated-split statistics, and generate small robustness sweeps from stored outputs or cached predictions."
+    },
+    {
+      "id": "task_03",
+      "name": "Final remediation analysis — tables, figures, and claim tightening",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into publication-ready tables and figures, including the main comparison table, robustness plots, and a concise evidence summary that marks confirmatory vs descriptive findings. Produce a short machine-readable appendix summarizing the exact protocol, data sources, and any remaining limitations.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Outputs from task_02",
+        "Artifact manifest from task_01"
+      ],
+      "outputs": [
+        "Final CSV/JSON summary tables",
+        "Figure files for robustness and baseline comparison",
+        "Evidence appendix text or JSON for manuscript integration"
+      ],
+      "success_criteria": "The script emits the final artifacts needed to update the paper and clearly separates the stronger confirmatory result from any descriptive or weakly supported findings.",
+      "estimated_compute": "minimal",
+      "code_hint": "Merge all comparison results, format tables for the manuscript, render compact figures, and write a claim-summary file that states the repaired benchmark-conditional conclusion."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Local archived experiment outputs in reports/root_artifacts_archive/20260421_root_cleanup/",
+      "Existing manuscript figures/tables in paper/",
+      "Any local qrels or evaluation manifests already present in the repository"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

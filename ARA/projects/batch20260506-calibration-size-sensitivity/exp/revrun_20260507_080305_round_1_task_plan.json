@@ -1,0 +1,91 @@
+{
+  "project_title": "Targeted Revision Remediation for Skip-Calibration on OpenML Tabular Tasks",
+  "research_question": "Using existing local artifacts from the skip-calibration study, can we repair the main evidential gaps by reconstructing the deployable case-level decision problem, recomputing selective-risk metrics at fixed coverage, and quantifying uncertainty well enough to support a narrower but publishable benchmark-conditional claim?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact Audit and Case-Level Reconstruction",
+      "type": "data",
+      "description": "Scan existing experiment outputs, manifests, prediction files, and summary tables; identify all completed base cases; reconstruct the correct inferential unit so each base case yields one deployable choice among raw, temperature scaling, and Dirichlet calibration; and produce an auditable case manifest including missing-case accounting, especially the 23 concentrated missing pairs in later 554-mnist-784 fractions.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local experiment artifacts containing per-case or per-row predictions/scores",
+        "Existing manifests, logs, CSV/JSON/parquet outputs, and paper summary tables",
+        "Any local metadata describing dataset, model, split fraction, calibrator, and seed"
+      ],
+      "outputs": [
+        "Case-level manifest CSV/JSON with one row per deployable base case",
+        "Mapping file from prior row-wise gate records to case-level actions in {raw, temperature_scaling, dirichlet_calibration}",
+        "Missingness audit table with affected datasets/fractions and optimistic/pessimistic completion bounds"
+      ],
+      "success_criteria": "At least 95% of evaluable prior cases are reconstructed into a single deployable decision unit, the concentrated missing cases are explicitly enumerated, and the script emits a clean manifest that downstream tasks can consume without manual editing.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas/pathlib/json to crawl result directories, normalize schema across artifact versions, collapse row-wise records into one case-level record keyed by dataset-model-split-seed, and write an auditable manifest plus a missingness report."
+    },
+    {
+      "id": "task_02",
+      "name": "Case-Level Baselines, Selective-Risk Recompute, and Uncertainty",
+      "type": "baseline",
+      "description": "Using the reconstructed case manifest and stored predictions, recompute the main evaluation on the correct case-level frame. Report baseline performance for always_raw, always_temperature_scaling, always_dirichlet_calibration, and the existing selector-derived deployable policy. Add fixed-coverage selective-risk results at several operating points, plus AURC/NLL/regret deltas with paired bootstrap intervals and paired significance tests. Run a compact ablation separating pre-fit features from post-fit probe diagnostics if the selector inputs are available in artifacts; otherwise perform a minimal proxy ablation from logged metadata only.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Case-level manifest from task_01",
+        "Stored test-set predictions/probabilities for raw, temperature scaling, and Dirichlet calibration",
+        "Stored selector features or metadata needed to rebuild the deployable policy",
+        "Coverage grid such as 70%, 80%, 90%, and 95%"
+      ],
+      "outputs": [
+        "Per-case metrics table with NLL, AURC, selective risk at fixed coverage, chosen action, and oracle action",
+        "Baseline comparison table for always_raw vs always_temperature_scaling vs always_dirichlet_calibration vs selector policy",
+        "Bootstrap interval table and paired test summary for main deltas and regret improvements",
+        "Feature-group ablation table separating pre-fit-only versus post-fit/probe-enhanced selector variants"
+      ],
+      "success_criteria": "Primary results are available on a one-case-one-decision frame, fixed-coverage selective-risk metrics are reported for all main baselines, and uncertainty estimates are produced for the main policy comparisons with no need for retraining.",
+      "estimated_compute": "low",
+      "code_hint": "Load stored predictions, compute selective risk by sorting confidence and truncating to fixed coverage, compute AURC/NLL/regret per case, aggregate paired differences across matched cases, and use stratified bootstrap over cases or dataset-case blocks for confidence intervals."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Analysis and Claim Narrowing",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final figures and tables for the paper. Produce a compact results package that highlights the corrected deployable evaluation, fixed-coverage selective-risk outcomes, uncertainty-aware deltas, ablation findings, and sensitivity to the concentrated missing cases. Explicitly label which findings are confirmatory versus descriptive and emit a machine-readable summary that can drive manuscript revision.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Per-case metrics and uncertainty outputs from task_02",
+        "Missingness sensitivity outputs from task_01",
+        "Any prior paper tables for cross-checking row-wise versus case-level discrepancies"
+      ],
+      "outputs": [
+        "Final CSV/JSON summary tables for manuscript insertion",
+        "2-4 paper-ready figures such as baseline comparison, fixed-coverage risk curves, regret with intervals, and missingness sensitivity plot",
+        "One concise claim-audit JSON marking supported, weakened, and descriptive claims"
+      ],
+      "success_criteria": "The task produces a self-contained results bundle that directly addresses the blocking review items, reconciles the prior evaluation mismatch, and supports a narrower benchmark-conditional narrative without requiring new model training.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas/seaborn/matplotlib to generate compact tables and figures, compute optimistic/pessimistic bounds for missing cases, and export a final summary JSON that maps each reviewer blocker to the new evidence artifact."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "json",
+      "pathlib"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, manifests, logs, and prediction outputs from the original skip-calibration study",
+      "No new dataset collection by default; only reuse previously downloaded OpenML-derived artifacts already present locally"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 70
+  }
+}

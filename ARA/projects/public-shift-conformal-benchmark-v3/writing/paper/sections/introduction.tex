@@ -1,0 +1,83 @@
+\section{Introduction}
+
+Conformal prediction turns a fitted predictor into a set-valued uncertainty report with finite-sample marginal coverage under exchangeability \citep{vovk2005algorithmic, shafer2008tutorial, angelopoulos2021gentle, barber2023conformal}. For classification, the guarantee is operationally attractive: at a target such as 90\%, the true label should be contained in the prediction set with at least the prescribed marginal frequency over exchangeable draws \citep{papadopoulos2002inductive, romano2020classification, sesia2021classification}. The guarantee is model agnostic, but it is not domain agnostic. A nonconformity quantile estimated in one population can become too small or too large when the deployment distribution changes.
+
+Public-health and clinical tabular data make this transport problem concrete. Survey instruments, calendar periods, geographic composition, disease prevalence, admission pathways, and patient mix all vary across settings. A predictor trained and calibrated on a source cohort may therefore be used on target observations that are not exchangeable with its calibration examples. Several responses are available: collect labeled target examples and recalibrate, estimate density ratios and reweight source scores under covariate shift, update calibration online, or redesign the predictive model \citep{tibshirani2019conformal, gibbs2021adaptive, gibbs2023conformal}. This paper does not propose a universally optimal adaptation method. It asks a narrower empirical question: what happens to coverage and prediction-set utility when fixed source predictions are passed through source calibration, small-budget target recalibration, class-conditional target recalibration, or an overlap-gated weighting procedure on authentic public-data shifts?
+
+The benchmark uses BRFSS diabetes survey records from 2011--2023, NHANES multicycle diabetes records from 2011--2018, and the UCI diabetes readmission cohort \citep{remington2020brfss, pierannunzi2013methodologic, johnson2014nhanes, strack2014readmission}. The analytic tables contain 528,458 records and define 12 non-pseudo shifts spanning temporal, geographic, demographic, obesity, age, race-proxy, and admission-setting boundaries. Each shift is repeated over five model/split seeds. The predictive pipeline is held fixed so that comparisons isolate the conformal threshold layer rather than model retraining.
+
+The principal addition is a row-level remediation experiment. We regenerate
+probabilistic predictions and covariates for source calibration, target
+calibration pool, and target test, producing 6,176,410 derived partition-role
+records from 528,458 underlying analytic records over the 60 shift--seed
+pairs. Stable row identifiers verify zero partition
+overlap. Marginal and Mondrian target recalibration are repeated 100 times at
+budgets \(0.5\%,1\%,2\%,5\%,10\%,20\%\), with simple random sampling without
+stratification. This yields 36,000 calibration draws and makes absolute label
+counts, class absence, finite-sample rank overflow, prediction-set size,
+class-specific and subgroup coverage, empty/full sets, and discrimination
+auditable. A separate three-fold cross-fitted domain classifier uses the full
+unlabeled target pool to produce test-point-aware weights after removing
+every assignment-defining variable; prespecified effective-sample-size,
+maximum-weight, and coarsened-support gates determine where those empirical
+results are reported.
+
+The lineage roles were formed with label stratification. Although subsequent
+target calibration draws are unstratified, that role design does not directly
+instantiate ordinary pooled target exchangeability. We therefore repeat the
+entire target experiment after recombining each target union and assigning
+pool/test roles by a deterministic SHA-256 hash that never reads labels,
+scores, or covariates. We also add pooled source--target quantiles and a fixed
+source--target threshold-shrinkage rule under the same target-label budget.
+The outcome-blind analysis supplies another 36,000 target draws and an
+explicit information-budget comparison. Ten independently namespaced blind
+partitions measure sensitivity to the arbitrary hash assignment. A nonlinear
+LightGBM backbone, an outcome-model shift-feature ablation, and a 36-rule
+overlap-gate grid test three additional specification choices.
+We also repeat the weighting analysis after the same label-independent
+target-role assignment and audit full-space support implied by every
+deterministic shift definition.  Finally, we refit all 60 models after
+assigning both source and target roles by feature- and outcome-blind
+permutations.  That extension adds matched in-domain controls at
+95\%, 90\%, and 80\% nominal coverage and a nested capped-source Mondrian
+baseline whose source contribution is selected on an internal target split.
+
+The resulting estimates weight datasets equally and always pair coverage
+with set size. Source split conformal has coverage \(0.809\), mean set size
+\(1.426\), and class gap \(0.234\). Under outcome-blind roles, 10\% target
+Mondrian reaches \(0.901/1.489/0.017\), almost unchanged from the lineage
+\(0.900/1.488/0.016\). At the smallest budget it is deliberately conservative:
+coverage is \(0.911\) and mean set size \(1.653\). Pooled and shrinkage
+Mondrian baselines reach only \(0.827\) and \(0.886\) coverage at 10\%,
+showing that naive borrowing from the shifted source does not dominate
+target-only calibration in this benchmark. The 12 deterministic assignment
+rules have disjoint full-space support by construction, so weighting after
+dropping their defining variables is only a coarsened-feature comparator.
+Under outcome-blind roles it is gate-eligible in 24 of 60 pairs, raises
+coverage by \(0.063\) relative to source split, and increases set size by
+\(0.121\). Twenty-three pairs remain eligible under both role protocols and
+retain a \(0.066\) gain. With LightGBM, source coverage is still only \(0.831\), whereas 10\%
+outcome-blind target Mondrian reaches \(0.901\) with set size \(1.475\).
+Across the gate grid, the paired weighting coverage gain remains positive
+(\(0.033\) to \(0.066\)) but always accompanies larger sets.
+Under the fully blind refit, matched no-shift split controls attain
+\(0.951/0.901/0.801\) coverage at \(0.95/0.90/0.80\), while shifted-target
+Mondrian attains \(0.950/0.900/0.800\).  Nested capped-source Mondrian is
+slightly more efficient at all three levels without sacrificing average
+coverage.  The fully blind weighting comparison remains eligible on 24
+pairs and changes coverage/set size by \(+0.056/+0.110\) versus source split.
+
+These analyses strengthen both reproducibility and scope control. An
+authoritative manifest reconciles every task status and shows that the legacy
+0.862 source result is the median of the same 60 rows whose equal-dataset mean
+is the current 0.809 headline. The estimand is explicitly the capped,
+unweighted analytic benchmark; BRFSS and NHANES results are not
+survey-weighted population estimates. Seeds and calibration draws measure
+algorithmic variability, while overlapping shifts are not treated as
+independent deployments. Empirical 5th--95th percentile ranges are therefore
+not confidence intervals. Within those limits, the evidence shows that
+outcome-blind target recalibration restores the benchmark's marginal
+operating point and that Mondrian recalibration reduces label-conditional
+imbalance once the target budget is adequate. It does not show that target
+labels are always necessary, that coarsened-feature weighting is
+generally ineffective, or that the workflow is ready for clinical decisions.

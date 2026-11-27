@@ -1,0 +1,219 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The manuscript clearly distinguishes nominal budget, final full-prompt retention, final evidence-only retention, and absolute reader-visible evidence tokens. Measuring at the actual reader boundary after templating, special-token insertion, generation reservation, and truncation is well motivated.",
+    "The proposed paired, base-example-grouped, common-row comparison is substantially better than comparing unrelated standalone predictors. The emphasis on proper scores, discrimination, calibration, and clustered uncertainty is appropriate.",
+    "The paper is unusually transparent that the designated analysis failed and that results from other lineages cannot automatically be promoted to the target claim.",
+    "The lineage crosswalk correctly warns against equating benchmark examples, compressor-budget assignments, reader rows, and audited prompts merely because their aggregate counts appear in the same record.",
+    "The limitations and conclusion are generally careful and avoid interpreting an unestimated target effect as either a null result or evidence for exact retention."
+  ],
+  "weaknesses": [
+    "The central scientific question is not answered. No eligible target cohort, reader output, token accounting, out-of-fold prediction, calibration result, or primary Brier-score contrast is presented. Consequently, the submission offers a proposed protocol and an incomplete audit rather than a validated research result.",
+    "The audit is not itself reproducible from the manuscript. The underlying evidence objects, stable identifiers, key-level joins, audit code, checksums, and artifact-selection procedure are not released or fully described. This is particularly problematic for a paper whose central message is provenance discipline.",
+    "There is a factual inconsistency in experiments: the manuscript says that the alternative log-loss result lacks an uncertainty interval, but the supplied results.json explicitly reports delta_log_loss_ci as approximately [0.00472, 0.01230]. This weakens confidence in the completeness of the audit.",
+    "The eligibility framework conflates three distinct issues: whether an estimand can be computed, whether a result is reproducible, and whether it was prospectively registered. Missing commitment-time evidence prevents a confirmatory or preregistered interpretation, but it does not by itself make an otherwise computed result scientifically unestimable; such a result could be labeled exploratory.",
+    "The evidence-only retention denominator is construct-invalid for the stated interpretation when the uncompressed control is itself truncated. Dividing by final-visible uncompressed evidence measures relative evidence-channel occupancy, not retention from the original retrieved evidence, and its denominator need not match that used by the nominal compressor budget.",
+    "The treatment of abstractive and latent compressors is not coherent. Counting generated summary tokens as evidence-derived does not make them retained source tokens, and latent or gist tokens are not commensurate with ordinary evidence tokens. The proposed quantity is therefore not comparable across several methods emphasized in related_work.",
+    "Conditioning eligibility on survival of the answer cue, question, or role structure creates post-treatment selection because survival is affected by compression and truncation. Excluding failed prompts can remove precisely the pipeline failures that the protocol is intended to detect and can bias the predictive comparison.",
+    "The primary outcome remains underspecified. The paper does not select EM, F1, or another normalized score; choose practical delta thresholds; or handle stochastic decoding. With binary EM, the event Delta < 0 is structurally impossible when the uncompressed answer is already wrong, potentially inducing separation and making the uncompressed score nearly determinative.",
+    "The statistical protocol is incomplete despite criticizing an unavailable specification registry. The form of f_n, coefficient re-estimation versus use of the baseline logit as an offset, regularization, preprocessing, hyperparameter selection, bootstrap construction, number of resamples, missing-category handling, and precision or power target remain unspecified.",
+    "The practical use case is unclear. A baseline containing the ground-truth-scored uncompressed answer requires running the uncompressed reader and knowing the reference answer, so it is unsuitable for deployment-time risk prediction. It is defensible for retrospective diagnosis, but that narrower goal should be explicit and should be complemented by a deployable baseline if practical utility is claimed.",
+    "Because the authors have already inspected related outcomes and lineage reversals, a future execution on the same examples would not automatically be confirmatory. A locked untouched cohort or an explicitly exploratory interpretation is needed.",
+    "The related-work discussion covers compression methods well but omits central literature on computational provenance, reproducible ML pipelines, preregistration, specification-curve or multiverse analysis, post-selection inference, and prediction-model validation."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation and non-overclaiming are strong, but the introduction should separate three proposed contributions: a token-accounting construct, an audit of a particular execution record, and an empirical claim about predictive utility. Only the first is fully developed, the second is not independently reproducible, and the third is untested. The intended use case should be stated as retrospective diagnosis or deployment-time prediction; inclusion of the uncompressed ground-truth score currently implies the former. References to Natural Questions, TriviaQA, HotpotQA, and SQuAD should not imply that the target protocol was evaluated across all four datasets.",
+    "related_work": "The compressor survey is useful, but the manuscript needs prior work on experiment lineage, data and model provenance, reproducibility audits, preregistration, multiverse or specification-curve analysis, and rigorous validation of predictive models. It should also distinguish extractive compressors, for which source-span retention is definable, from abstractive and latent compressors, for which evidence-derived token occupancy is not source-token retention. Prior evaluations that report achieved rather than requested token budgets should be discussed to sharpen the modest novelty claim.",
+    "preliminaries": "The setup in method defines base examples, assignments, and paired outcomes clearly, but nominal ratio must be tied to an explicit denominator and tokenizer. The current final-visible uncompressed denominator can differ from the compressor's pre-template source denominator, so v = r_E - n may subtract incommensurate quantities. The paper should separately define original-source retention, final-visible evidence occupancy, and semantic or supporting-span preservation. It must also specify attribution of boundary-spanning subword tokens, template escaping, generated summary tokens, and cases where a ratio exceeds one.",
+    "proof": "There is no mathematical proof; the relevant evidentiary component is experiments. That section establishes only that several records have not been reconciled, not that the proposed protocol improves scientific conclusions. Its claims need a reproducible artifact ledger and a documented audit procedure. The statement that no log-loss interval is available is contradicted by the supplied evidence packet, which reports an interval of approximately [0.00472, 0.01230]. The alternative numerical results should either be fully reconstructed under a declared exploratory estimand or reported only as provenance examples without selective metric summaries.",
+    "formalization": "Equations for the visible sequence are useful, but the primary statistical model is ambiguous: writing the incremental logit as the baseline logit plus beta_v v can mean either a separately refitted nested model or an offset model with frozen baseline predictions. The intended estimator must be explicit. The protocol must fix f_n, encoding, regularization, training-fold preprocessing, hyperparameter tuning, handling of separation, and cluster-bootstrap mechanics. Prompt-survival failures should not simply be conditioned away; the paper should define an intent-to-treat pipeline estimand and, separately, a prompt-valid conditional estimand. Nonlinear and compressor-specific retention effects should be prespecified as secondary analyses rather than left to an unspecified 54-model registry.",
+    "sharpness": "The discussion is commendably candid, but the scope remains too broad relative to the evidence. The paper should state sharply that token count measures exposure volume rather than semantic evidence preservation, that cross-compressor comparability may be limited to extractive methods, and that predictive usefulness has not been demonstrated. The manuscript should also distinguish lack of prospective commitment from lack of estimability. If the full target run cannot be supplied, the work is better framed as a position or reproducibility case study than as a main-track empirical paper.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Execute the designated prompt-corrected pipeline and report the complete common-cohort incremental comparison, or explicitly reposition the submission as a non-empirical protocol or reproducibility report.",
+    "Release or include a reproducible artifact ledger with stable keys, artifact paths, literal hashes, code version, lineage relationships, join cardinalities, and exclusions by reason and fold.",
+    "Correct the factual statement about the available log-loss confidence interval and systematically verify every numerical statement against the supplied records.",
+    "Redefine the token quantities so that nominal and realized ratios use compatible denominators. Separate original-source retention from final-visible evidence occupancy, and restrict or redesign comparisons involving abstractive and latent compressors.",
+    "Replace prompt-survival-based complete-case exclusion with an explicit estimand strategy, such as an intent-to-treat pipeline analysis plus a clearly labeled prompt-valid conditional analysis and selection sensitivity analysis.",
+    "Fully specify the predictive model, regularization, preprocessing, fold construction, tuning, bootstrap procedure, number of resamples, calibration estimation, and sample-size or precision target before running the analysis.",
+    "Choose the primary QA score and practical regression threshold, report ties and structural zeros, and quantify repeated-generation reliability under stochastic decoding.",
+    "Use a locked untouched evaluation cohort for confirmatory claims, or label the rerun exploratory because related outcomes and specification reversals have already been inspected.",
+    "Clarify whether the goal is retrospective audit or deployable risk prediction. If deployment relevance is claimed, add a baseline that does not require a ground-truth-scored uncompressed reader run.",
+    "Expand related_work to cover provenance, reproducible pipeline auditing, prospective registration, specification searches, post-treatment selection, and predictive-model validation."
+  ],
+  "change_requests": [
+    {
+      "request": "Run the complete prompt-corrected common-cohort experiment, fitting the baseline and incremental models on identical grouped folds and reporting prevalence, Brier loss, log loss, AUROC, AUPRC, calibration, clustered intervals, and practical-threshold sensitivity.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The proposed incremental predictive value is the main scientific question, yet it is currently unestimated.",
+      "text_only": false
+    },
+    {
+      "request": "Materialize a key-level lineage and cohort reconciliation from benchmark examples through assignments, prompt audits, reader rows, and final evaluation rows, including multiplicities, exclusions, fold counts, artifact hashes, and executable audit code.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Aggregate counts cannot establish cohort identity or reproduce the manuscript's eligibility decisions.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the claim that the alternative log-loss comparison lacks an uncertainty interval; the supplied result reports a confidence interval of approximately [0.00472, 0.01230]. Audit the remaining numerical statements for similar omissions.",
+      "category": "text_only",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Accurate reporting is essential in a provenance audit and the current statement directly contradicts the supplied record.",
+      "text_only": true
+    },
+    {
+      "request": "Define and empirically validate distinct measures for source-token retention and final evidence-channel occupancy. Document token-boundary attribution, pre- versus post-truncation denominators, ratios above one, and validation against a manually audited sample.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current denominator is not aligned with nominal budgets, and evidence-derived summary tokens are not retained source tokens.",
+      "text_only": false
+    },
+    {
+      "request": "Analyze prompt-survival failures as pipeline outcomes rather than simply excluding them, and report both an intent-to-treat analysis and a prompt-valid conditional analysis with attrition and sensitivity bounds.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Survival is affected by the compression pipeline, so complete-case conditioning can induce selection bias and hide severe failures.",
+      "text_only": false
+    },
+    {
+      "request": "Pin down the complete statistical specification: primary QA metric and threshold, exact f_n representation, coefficient re-estimation, regularization, preprocessing, tuning, separation handling, fold construction, bootstrap resampling, calibration fitting, and precision target.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The proposed protocol currently retains many of the analytical degrees of freedom that it criticizes in the unavailable 54-specification registry.",
+      "text_only": true
+    },
+    {
+      "request": "Repeat reader generation across prespecified seeds or deterministic decoding regimes and report agreement of regression events and variability of continuous score changes.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A strict deterioration event can be dominated by decoding noise, metric discreteness, ties, and structural zeros.",
+      "text_only": false
+    },
+    {
+      "request": "Reserve an untouched cohort or external dataset for the final confirmatory test and commit the full registry and code before accessing its outcomes.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The protocol was developed after related outcome patterns were inspected, so a rerun on the same material cannot support an uncomplicated prospective claim.",
+      "text_only": false
+    },
+    {
+      "request": "Add a deployable baseline excluding the ground-truth-scored uncompressed answer, and compare token volume with source-overlap or supporting-span preservation when such annotations are available.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current baseline supports retrospective auditing but does not establish practical pre-generation risk prediction or distinguish token quantity from evidence quality.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the literature review to cover computational provenance, reproducibility audits, preregistration, specification-curve analysis, post-treatment selection, and established guidance for validating clinical-style risk prediction models.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "discussion"
+      ],
+      "rationale": "These areas are more central to the claimed contribution than several of the currently emphasized compressor descriptions.",
+      "text_only": true
+    },
+    {
+      "request": "Add a data-flow and attrition figure showing original evidence, compression, template assembly, token attribution, truncation, survival checks, reader output, and cohort filtering, with observed row counts once the rerun is available.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The relationships among processing boundaries, token denominators, and the four incompatible reported counts are difficult to verify from prose and tables alone.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is clearly written and identifies a legitimate measurement problem, but a selective main-track venue requires either a completed empirical study or a substantially stronger methodological result. The target analysis is absent, the audit is not reproducible, and the proposed estimand has unresolved denominator, attribution, and selection problems.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "The work could become publishable as a rigorous empirical and provenance study, but doing so requires reconstructing the target execution, releasing auditable artifacts, revising the retention construct, addressing post-treatment selection, and validating the analysis on an untouched cohort. These changes constitute a new scientific cycle rather than an ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The target predictive comparison is unexecuted, while the audit and token-retention estimand remain insufficiently reproducible and methodologically resolved."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

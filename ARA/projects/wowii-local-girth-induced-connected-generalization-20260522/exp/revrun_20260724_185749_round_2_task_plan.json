@@ -1,0 +1,114 @@
+{
+  "project_title": "Targeted Revision Remediation: Formalization Provenance and WOWII Source Audit",
+  "research_question": "Can the paper eliminate contradictory formalization-verification claims and provide stable, field-verifiable archival evidence for WOWII Entries 140 and 141 using existing repository artifacts and public archives?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Audit and normalize formalization provenance",
+      "type": "baseline",
+      "description": "Implement one Python script that audits tracked manuscript, supplement, reproducibility, contribution, and manifest files for formalization-status assertions. Use the manuscript's unaudited status as the control, quantify pre-repair conflicts, and create a conservative patch that changes supplementary metadata to unaudited and removes unsupported verified-declaration language. Re-scan a staged copy after applying the patch so the baseline and repaired states are directly comparable without silently modifying unrelated claims.",
+      "dependencies": [],
+      "inputs": [
+        "Existing tracked manuscript and supplementary text files, including TeX, Markdown, JSON, YAML, and plain-text artifacts",
+        "Existing reproducibility statement, contribution information, manifests, build logs, and commit metadata",
+        "Repository history needed to determine whether any cited immutable commit and complete reproducible build record actually exist"
+      ],
+      "outputs": [
+        "provenance_audit/provenance_before.json and provenance_before.csv containing every status assertion, file location, normalized status, and rule identifier",
+        "provenance_audit/formalization_remediation.patch containing only the required provenance edits",
+        "provenance_audit/remediated_source/ containing a staged post-repair copy",
+        "provenance_audit/provenance_after.json with document counts, assertion counts, conflict counts, and unsupported verified-claim counts before and after repair"
+      ],
+      "success_criteria": "The script audits every discovered provenance-bearing artifact, records quantitative before/after counts, and verifies on the staged copy that formalization_status_conflicts_after equals 0, unsupported_verified_claims_after equals 0, and every surviving formalization status is unaudited. Ambiguous matches must be reported and cause failure rather than being rewritten automatically.",
+      "estimated_compute": "minimal",
+      "code_hint": "Create audit_formalization_provenance.py using pathlib, subprocess, re, json, csv, and difflib. Enumerate tracked text files with git, classify formalization-related assertions using explicit context-aware patterns, retain file and line provenance, generate replacements only for unambiguous declarations, write a unified diff and staged source tree, then run the identical scanner over that tree and emit before/after metrics.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "provenance_audit/**"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Preserve and validate dated WOWII evidence",
+      "type": "data",
+      "description": "Implement one Python script that extracts the cited WOWII URL, access date, and manuscript claims for Entries 140 and 141; searches existing local source captures first; and otherwise queries public archival indexes for a capture at or before the cited access date. Preserve the exact archived response and metadata, calculate a SHA-256 digest, and compare each entry's number, hypothesis, and formula against the manuscript. Prefer an Internet Archive replay URL; permit a stable Common Crawl WARC locator as a fallback. Never treat the current mutable webpage as evidence for the historical access date.",
+      "dependencies": [],
+      "inputs": [
+        "Manuscript text containing the WOWII citation, access date, and claims about Entries 140 and 141",
+        "Any existing locally preserved HTML, PDF, WARC, or source snapshot",
+        "Public Internet Archive CDX/replay APIs and, if needed, public Common Crawl index and WARC endpoints"
+      ],
+      "outputs": [
+        "wowii_archive/source_snapshot containing the preserved raw response bytes",
+        "wowii_archive/archive_metadata.json containing original URL, capture timestamp, temporal distance from the cited access date, stable locator, HTTP metadata, archive provider, and SHA-256 digest",
+        "wowii_archive/entry_validation.csv and entry_validation.json containing six explicit checks: number, hypothesis, and formula for each of Entries 140 and 141",
+        "wowii_archive/stable_citation.bib and stable_citation.txt containing a paper-ready archival citation",
+        "wowii_archive/wowii_citation.patch containing the citation insertion or, if no qualifying source exists, a conservative patch removing unverifiable precise historical claims"
+      ],
+      "success_criteria": "For both entries, the script preserves source bytes and a stable archive locator, records a SHA-256 digest, and obtains 6 of 6 successful field checks for numbering, hypotheses, and formulas. It must exit nonzero if no qualifying dated source supports the claims; in that case it must still emit a diagnostic report and claim-removal patch and must not substitute an undated live page.",
+      "estimated_compute": "low",
+      "code_hint": "Create archive_and_validate_wowii.py using urllib.request, pathlib, re, html.parser, gzip or zlib, hashlib, json, csv, and datetime. Parse the URL and access date from repository text, inspect local captures, query archival indexes with a latest-at-or-before cutoff, download the raw archived representation, normalize HTML entities, whitespace, and mathematical markup, extract the two numbered entries, compare normalized fields with manuscript claims, and generate stable citation records.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "wowii_archive/**"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate remediation evidence and paper tables",
+      "type": "analysis",
+      "description": "Implement one Python script that combines the provenance audit and WOWII validation into a final blocker-closure report. Apply both generated patches to an isolated manuscript copy, repeat the relevant checks, and produce compact paper-ready tables distinguishing audited metadata from externally archived historical evidence. Generate a claim-discipline summary that labels the formalization as unaudited and retains historical statements only when supported by the archived source.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Task 1 provenance reports, staged source, and remediation patch",
+        "Task 2 archived source, validation matrix, stable citation, and citation patch",
+        "Original manuscript and supplementary artifacts",
+        "Optional post-remediation ARA self-review JSON"
+      ],
+      "outputs": [
+        "remediation_summary/remediation_metrics.json containing before/after contradiction counts, verified-claim counts, source-validation coverage, stable-citation coverage, and unresolved-blocker count",
+        "remediation_summary/provenance_table.tex and provenance_table.csv",
+        "remediation_summary/wowii_validation_table.tex and wowii_validation_table.csv",
+        "remediation_summary/paper_remediation.patch containing the combined publication edits",
+        "remediation_summary/self_review_gate.json recording the 7.0 target, blocker-closure status, and any available post-remediation score",
+        "remediation_summary/claim_discipline.txt containing paper-ready bounded replacement language"
+      ],
+      "success_criteria": "The isolated final source has zero formalization-status conflicts, zero unsupported verified-declaration claims, an unaudited supplementary status, validated archival citations for both WOWII entries, 6 of 6 source-field checks, and unresolved_blockers equal to 0. The tables must reproduce all reported counts from machine-readable inputs. If a post-remediation self-review is supplied, the script additionally requires overall score at least 7.0; otherwise it records the score as pending rather than inventing one.",
+      "estimated_compute": "minimal",
+      "code_hint": "Create aggregate_remediation_evidence.py using pathlib, json, csv, re, subprocess, and statistics. Validate task schemas and hashes, apply patches to a temporary source mirror, recompute all audit metrics independently, render escaped CSV and LaTeX tables, assemble the final patch and bounded claim text, and fail the blocker-closure gate whenever any mandatory metric is unresolved.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "remediation_summary/**"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [],
+    "data_sources": [
+      "Existing local manuscript, supplementary metadata, reproducibility records, manifests, repository history, and cached source artifacts",
+      "Public Internet Archive CDX and replay APIs",
+      "Public Common Crawl index and WARC endpoints as an archival fallback"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 25
+  }
+}

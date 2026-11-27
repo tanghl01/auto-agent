@@ -1,0 +1,130 @@
+{
+  "project": "llm-self-consistency-detection",
+  "best_score": 3.0,
+  "accepted": false,
+  "target_self_review_score": 7.0,
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is commendably transparent and could become a useful audit case study, but it does not currently meet top-tier conference standards for empirical validity or reproducibility. Essential protocol and annotation details are missing, selection bias is unaddressed, thresholds are evaluated in sample, direct baselines are omitted despite appearing in the evidence, method differences are not tested, and the formal score confounds contradiction, unrelatedness, and extraction failure. The modest and unstable results do not compensate for these design limitations.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially expanded paper could be viable after a new review cycle if it releases the full audit trail, validates labels and claim comparators, reconciles the evidence, adds direct baselines, uses out-of-sample thresholding and paired statistics, studies sampling and aggregation sensitivity, and broadens model coverage. These changes alter the central empirical foundation and exceed ordinary major revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "scientific_gap_count": 9,
+  "scientific_gap_requests": [
+    {
+      "request": "Document the complete annotation and labeled-subset selection protocol, including label semantics, instructions, raters, blinding, agreement, adjudication, and per-slice class counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without trustworthy and interpretable ground truth, none of the supervised detector metrics can be scientifically assessed.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the supplied pooled and slice-level result artifacts and produce one versioned table mapping every manuscript number to its score column, label column, data version, and evaluation script.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Conflicting AUROC and F1 summaries undermine confidence that the manuscript reports a single coherent experimental protocol.",
+      "text_only": false
+    },
+    {
+      "request": "Report paired bootstrap confidence intervals for AUROC and PR-AUC differences between methods, with a prespecified primary SCP variant and appropriate treatment of method selection.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Overlapping marginal intervals do not quantify paired method differences, and selecting the best variant within each small slice biases conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Select thresholds on held-out data or within a nested cross-validation procedure, and compare thresholded methods with an always-positive classifier under the observed class imbalance.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Current in-sample F1 values are optimistic and may largely reflect high prevalence and near-all-positive predictions.",
+      "text_only": false
+    },
+    {
+      "request": "Add confidence bounds and exact retained-example counts to risk-coverage curves, and avoid pooling heterogeneous slices unless scores are made comparable using a validation-only transformation.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Zero observed risk at approximately four percent coverage may represent only a handful of examples and is not a meaningful guarantee without uncertainty.",
+      "text_only": false
+    },
+    {
+      "request": "Add majority disagreement, semantic entropy or semantic clustering, simple dispersion, and a faithful SelfCheckGPT-style method using identical generations and labels.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "These are the closest and simplest alternatives, and some already appear in supplied evidence artifacts; omitting them prevents a meaningful assessment of SCP.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate multiple values of K, repeated sampling seeds, and stronger model families.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "A self-consistency detector is intrinsically sensitive to sample budget and generation randomness, while two sub-1.1B models do not establish contemporary relevance.",
+      "text_only": false
+    },
+    {
+      "request": "Compare all-pairs averaging with claim-cluster matching, maximum bipartite matching, or another aggregation that controls for unrelated claims and unequal claim counts.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current score may primarily measure verbosity and segmentation rather than factual stability.",
+      "text_only": false
+    },
+    {
+      "request": "Replace or rigorously justify exact-overlap scoring that treats every nonidentical claim as maximally contradictory.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Lexical nonidentity is not contradiction, making the present exact comparator conceptually invalid and difficult to interpret.",
+      "text_only": false
+    }
+  ]
+}

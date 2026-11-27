@@ -1,0 +1,100 @@
+{
+  "project_title": "Targeted Revision Remediation for Rank-as-Regularization Few-Shot Benchmark",
+  "research_question": "Can the paper’s core evidence be made publishable by reconciling the canonical benchmark specification with existing artifacts, auditing baseline support fairly, and producing a compact, auditable evidence package without new full-matrix training?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Canonical Grid Reconciliation and Provenance Audit",
+      "type": "experiment",
+      "description": "Build the canonical experiment manifest directly from the saved split generator and protocol files, then reconcile every discovered artifact against that manifest. The script must explicitly explain seed mismatches (42/123/456 vs 42/43/44), dataset mismatches (including AG News vs TREC cases), backbone mismatches, and partial support-size coverage. It should compute the exact expected grid, derive the reported missing-run count with a transparent formula, and assign each artifact to completed, failed, mismatched, or missing status using reproducible rules.",
+      "dependencies": [],
+      "inputs": [
+        "Saved split-generation artifacts designated as canonical source",
+        "Local experiment configs, manifests, and run metadata in the ARA framework",
+        "Existing result tables/logs/checkpoints/prediction files",
+        "Dataset version metadata from local cache or Hugging Face datasets where needed for verification"
+      ],
+      "outputs": [
+        "canonical_manifest.csv with one row per expected run",
+        "artifact_reconciliation.csv mapping discovered artifacts to canonical conditions",
+        "audit_summary.json with formulas for task count, mismatch count, and missing-run count",
+        "provenance_notes.md or .json documenting why the saved split generator is canonical and what alternatives were considered"
+      ],
+      "success_criteria": "Every expected run in the canonical grid has an explicit status and provenance trail; the 13-task accounting, 9 mismatch rows, and estimated 27 missing runs are reproducible from code; all major protocol inconsistencies are stratified rather than mixed in one table.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that loads canonical spec files, enumerates Cartesian products over datasets x shots x seeds x methods/ranks, scans result directories, normalizes config fields, hashes comparable configs, assigns statuses by rule, and writes paper-ready CSV/JSON summaries."
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline and Control Support Audit Under Reconciled Protocol",
+      "type": "baseline",
+      "description": "Audit whether the claimed comparison suite is actually supported by usable artifacts under the reconciled protocol. The script should search for SST-2 baseline-control artifacts and any adaptive-rank baselines such as SR-LoRA or IGU-LoRA, verify whether they are protocol-compatible, and compare parameter budgets fairly for fixed-rank versus adaptive methods. If usable rows exist, recompute metrics with a standardized evaluation stack and report seed-level uncertainty. If usable rows do not exist, emit a machine-readable unsupported-claim report that identifies which comparative framings must be removed or downgraded.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "canonical_manifest.csv from task_01",
+        "Baseline/control artifact directories and configs",
+        "Prediction files or logits for any completed baseline runs",
+        "Hugging Face evaluate metrics and dataset labels when recomputation is possible"
+      ],
+      "outputs": [
+        "baseline_support_table.csv with supported vs unsupported comparisons",
+        "parameter_budget_table.csv matching fixed-rank and adaptive methods by trainable parameter count",
+        "seed_level_metrics.csv with confidence intervals for any usable baseline rows",
+        "unsupported_claims.json listing manuscript claims that must be removed, narrowed, or marked descriptive"
+      ],
+      "success_criteria": "The paper’s comparative claims are either backed by reconciled, seed-level evidence with fair budget matching or explicitly marked unsupported with exact reasons; metric recomputation uses one standardized stack when predictions are available.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that joins baseline artifacts to the canonical manifest, computes trainable parameter counts from configs, reruns evaluation from saved predictions via evaluate when possible, calculates mean/CI across seeds, and produces a yes/no support matrix for each comparative claim."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Analysis and Figure/Table Generation",
+      "type": "analysis",
+      "description": "Aggregate the reconciled audit and baseline evidence into the minimal set of figures and tables needed for the revision. Replace overstated mechanism/result figures with audit-native visualizations such as a provenance flowchart, canonical-status matrix, and artifact-to-condition map. Produce a final evidence table that separates confirmatory findings, descriptive findings, and unsupported claims, and include a gold-tier definition for completed rows requiring full metrics, seed provenance, config hash, and dataset-version match.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "audit_summary.json from task_01",
+        "artifact_reconciliation.csv from task_01",
+        "baseline_support_table.csv and seed_level_metrics.csv from task_02",
+        "Any existing manuscript table/figure metadata needed for replacement"
+      ],
+      "outputs": [
+        "final_remediation_tables.csv or .xlsx for manuscript insertion",
+        "status_matrix.png",
+        "provenance_flowchart.png",
+        "artifact_condition_map.png",
+        "claim_discipline_summary.json with confirmatory vs descriptive wording guidance"
+      ],
+      "success_criteria": "The final package gives the paper a single auditable evidence stack: exact accounting, stratified provenance, baseline support status, uncertainty summaries where available, and replacement figures/tables that can be inserted directly into the revision.",
+      "estimated_compute": "minimal",
+      "code_hint": "Single Python script that reads prior task outputs, builds concise paper-ready tables, generates matplotlib/seaborn visualizations, labels gold-tier rows by provenance completeness, and emits a final claim-status summary for the manuscript rewrite."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "pyyaml",
+      "jsonschema",
+      "datasets",
+      "evaluate",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "pathlib"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts, configs, logs, predictions, and split-generation outputs",
+      "Public Hugging Face dataset metadata only as needed to verify dataset versions and label schemas",
+      "No new dataset collection; reuse existing cached datasets and outputs whenever possible"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

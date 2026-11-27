@@ -1,0 +1,259 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper asks a practically relevant question: whether probability calibration improves the confidence ordering needed for multiclass selective prediction on tabular data.",
+    "The manuscript distinguishes probabilistic fit from selective performance and correctly cautions that better calibration loss need not imply better risk-coverage behavior.",
+    "The use of disjoint training, calibration, and test partitions is conceptually appropriate, and the inclusion of raw confidence, global temperature scaling, classwise scaling, shrinkage variants, and vector scaling is potentially informative.",
+    "The authors are unusually explicit about the severe attrition of benchmark units and generally avoid presenting the retained-slice findings as universal.",
+    "The negative result could be useful if supported by a transparent, reproducible, and statistically robust benchmark."
+  ],
+  "weaknesses": [
+    "The central empirical evidence is not scientifically reliable enough for a top-tier conference: 41 of 60 audited units are excluded, yet no unit-level exclusion ledger, pre-specified audit criteria, exclusion timing, or comparison of retained and excluded units is provided. This creates a major risk of selection bias.",
+    "The benchmark accounting is internally inconsistent. Fifteen datasets and three model families imply 45 dataset-model pairs, not 60. The manuscript does not explain what constitutes the additional 15 candidate units, whether seeds are counted as units, or why the stated model families differ across sections.",
+    "The regime analysis accounts for only 18 of the 19 retained units: 12 balanced, 4 extreme-imbalance, and 2 moderate-imbalance units. The missing unit is not identified.",
+    "Only three of the six advertised methods appear in the main quantitative table, even though the paper draws conclusions about shrinkage variants and vector scaling. Statements that these methods did not overturn the ranking are unsupported without their results, paired deltas, and uncertainty.",
+    "The paper reports only means across heterogeneous dataset-model units. It supplies no per-unit table, dispersion, confidence intervals, repeated splits, paired tests, effect sizes, or dataset-level aggregation that prevents datasets with multiple retained models from receiving disproportionate weight.",
+    "A single fixed split is inadequate for the paper's main finite-sample and imbalance claims. Split variability is especially important because the proposed explanation concerns unstable minority-class estimates.",
+    "The definitions of 'global-sufficient' and 'regularization necessary' are post hoc, qualitative, and partly circular: methods are assigned to regimes using their observed comparative behavior and the resulting counts are then offered as evidence for the mechanism.",
+    "The manuscript does not define thresholds for balanced, moderate-imbalance, or extreme-imbalance regimes, nor a quantitative criterion for 'materially improve,' 'unstable,' or 'necessary.' Consequently, the mechanism analysis is not reproducible.",
+    "The regularization coefficient lambda is not specified, and the manuscript does not explain how it is selected. Selecting lambda on the same calibration data used to fit temperatures can induce model-selection overfitting; selecting it using test performance would constitute leakage.",
+    "The frequency-aware weighting is directionally poorly motivated: w_k proportional to n_k penalizes minority-class temperatures less, despite the stated goal of stabilizing estimates with weak minority support. Calling this frequency-aware shrinkage risks obscuring that it can increase minority-class variance.",
+    "Essential reproducibility details are absent: exact OpenML task or dataset IDs and versions, preprocessing, categorical and missing-value handling, stratification, model implementations and hyperparameters, random seeds, logit extraction for tree models, optimization algorithm, bounds, convergence tolerances, and failure criteria.",
+    "The model-family description is inconsistent and ambiguous. The paper alternately refers to TabNet, a dense-attention architecture, DANets, TabR-style designs, and a broader design, while the supplied evidence mentions histogram gradient boosting, FT-Transformer, and MLP.",
+    "Raw confidence for tree ensembles is not naturally a softmax of logits. The manuscript assumes every model produces logits but does not explain how probabilities from tree models are converted to logits, how zero probabilities are handled, or whether this transformation changes the calibration problem.",
+    "AURC is accuracy-dependent and is difficult to compare across heterogeneous units without reporting base error, optimal AURC, or normalized/excess AURC. Mean raw AURC alone cannot distinguish ranking quality from differences in predictive error.",
+    "For classwise and vector transformations, the predicted class can change. Their AURC differences therefore combine changes in classifier decisions with changes in confidence ranking, contradicting the suggestion that the study isolates confidence transformation alone.",
+    "The tie-handling description is incomplete. Ties in confidence can affect the empirical risk-coverage curve when tied examples have different correctness labels; an arbitrary deterministic ordering can change AURC unless tied groups are handled jointly.",
+    "The claim that the classwise degradations are 'large enough to rule out a generic benefit' is not justified by point estimates from 19 selected units without uncertainty analysis.",
+    "NLL is repeatedly described as calibration quality or probabilistic calibration, but NLL jointly measures sharpness and fit and is not itself evidence of calibration. No ECE, classwise calibration error, Brier score, or reliability analysis is reported.",
+    "The paper is highly repetitive across the abstract, introduction, experiments, discussion, and conclusion, while omitting the concrete experimental details and complete evidence needed to assess the claims."
+  ],
+  "section_feedback": {
+    "conclusion": "The conclusion is more cautious than many parts of the paper, but it still presents the balance-regime counts as supportive evidence despite their post hoc and incomplete definition. It should not claim that regularization was 'necessary' without an operational threshold and out-of-sample selection procedure. The statement that raw or low-variance scores can be preferable is acceptable only as a descriptive observation after complete results and uncertainty are reported.",
+    "discussion": "The discussion appropriately acknowledges limited external validity but advances mechanism claims beyond the evidence. Calibration-to-test transfer failure, classwise overfitting, ranking perturbation, and imbalance-induced instability are plausible hypotheses, not demonstrated explanations. These should either be tested using calibration-versus-test deltas, fitted-temperature dispersion, per-class support, and repeated splits, or clearly labeled as conjectures. The practical recommendation favoring global scaling is premature because global scaling substantially worsens mean NLL in the reported slice and no uncertainty or selection rule is supplied.",
+    "experiments": "This section is the principal blocker. It lacks the dataset list, task versions, sample and class counts, model implementations, preprocessing, hyperparameters, seeds, complete six-method results, per-unit outcomes, base accuracy/error, uncertainty, and exclusion ledger. The 60-unit count conflicts with the stated 15-by-3 grid, and the balance categories sum to 18 rather than 19. Repeated stratified splits or cross-validation, paired hierarchical analysis, complete method tables, normalized AURC, fixed-coverage risks, and class-conditional outcomes are required. The authors should compare retained and excluded units and report results under transparent intention-to-benchmark and sensitivity analyses.",
+    "introduction": "The motivation is clear, but the contribution statement overstates what the evidence establishes. The proposed regularization is a standard quadratic shrinkage construction rather than a clearly novel calibration method, and the third contribution is essentially a descriptive negative result on a heavily filtered sample. The introduction should state the exact model families actually executed, reconcile 60 audited units with a nominal 15-by-3 design, and avoid implying that imbalance-dependent behavior has been established before a valid regime analysis is supplied. The discussion of frequency-aware shrinkage should explicitly say that the chosen weighting weakens minority-class regularization and is contrary to the usual variance-stabilization direction.",
+    "method": "The setup is under-specified and contains important conceptual issues. The paper must define how logits are obtained for every base model, how lambda is selected without test leakage, the exact optimization procedure, and the empirical AURC estimator. It should acknowledge that global temperature scaling preserves predicted labels but may change cross-example maximum-probability ordering, whereas classwise and vector scaling may also change predicted labels. Tied confidence values should be evaluated as groups or with a tie-invariant estimator. The frequency-weighted penalty needs a principled justification or an inverse-support alternative. The undefined post hoc regime labels cannot support causal or mechanistic inference.",
+    "related_work": "The section provides broad background but is mostly a narrative bibliography and does not sharply position the paper against the closest multiclass calibration and selective-calibration methods. It should distinguish classwise temperature scaling from vector scaling and established multiclass calibration maps, discuss ranking-preserving versus ranking-changing transformations, and cover selective calibration, top-label calibration, classwise calibration, and normalized/excess AURC. Several citations are used as general support without identifying the precise methodological difference or empirical gap addressed here."
+  },
+  "required_changes": [
+    "Reconcile the benchmark design and accounting: explain why a 15-dataset, three-model design produced 60 units, identify every candidate unit, and resolve the missing nineteenth unit in the imbalance analysis.",
+    "Provide a complete, unit-level exclusion ledger with pre-specified criteria, failure stage, dataset, model, seed, and reason; compare retained and excluded units and assess selection sensitivity.",
+    "Report complete results for all six advertised methods, including per-unit metrics, accuracy or error, mean and robust aggregates, paired differences, dispersion, and uncertainty.",
+    "Repeat the evaluation over multiple stratified splits or cross-validation folds and use paired or hierarchical statistical analysis that respects shared datasets and multiple models.",
+    "Specify all datasets, OpenML identifiers and versions, preprocessing, model implementations, hyperparameters, seeds, probability or logit extraction, optimization settings, and software environment.",
+    "Define how shrinkage strength is selected without test leakage and include a calibration-size and lambda-sensitivity analysis.",
+    "Replace the post hoc regime narrative with pre-defined imbalance thresholds and quantitative decision criteria, or clearly demote it to exploratory hypothesis generation.",
+    "Report normalized or excess AURC and relevant operating-point metrics alongside raw AURC, including classwise or minority-class selective risks.",
+    "Correct the interpretation of frequency-aware weighting and evaluate a variance-stabilizing alternative that imposes stronger, rather than weaker, shrinkage on low-support classes.",
+    "Revise unsupported causal and practical claims, especially that observed degradation rules out generic benefit and that regularization was necessary in particular regimes."
+  ],
+  "change_requests": [
+    {
+      "request": "Add a complete benchmark-accounting table listing every intended and audited unit, its dataset, model, seed, retention status, exclusion reason, and the stage at which exclusion was decided; reconcile the 45-versus-60 discrepancy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "With 68.3% attrition, transparent accounting is necessary to assess selection bias and even determine the experimental sample.",
+      "text_only": false
+    },
+    {
+      "request": "Run repeated stratified train-calibration-test splits or repeated cross-validation and report paired uncertainty intervals or an appropriate hierarchical analysis over datasets, models, and splits.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The central explanation concerns finite-sample instability, which cannot be evaluated from one fixed split, and the reported AURC difference between raw and global scaling is extremely small.",
+      "text_only": false
+    },
+    {
+      "request": "Report all six methods in the main results, with per-unit results, paired deltas, confidence intervals, win-tie-loss counts, and robust aggregates such as median and dataset-balanced means.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The manuscript currently draws conclusions about methods whose aggregate results are omitted, and unpaired means conceal heterogeneous or dataset-weighted effects.",
+      "text_only": false
+    },
+    {
+      "request": "Specify the exact lambda-selection protocol and evaluate lambda and calibration-size sensitivity using a nested calibration procedure or another test-independent selection rule.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Regularization cannot be reproduced or fairly evaluated without knowing how its key hyperparameter was selected, and tuning on the fitting calibration set can overfit.",
+      "text_only": false
+    },
+    {
+      "request": "Define imbalance strata and the 'global-sufficient' and 'regularization necessary' criteria before examining outcomes, then re-run the regime analysis with uncertainty and continuous class-support predictors.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current post hoc labels are circular and cannot substantiate the paper's mechanism claim.",
+      "text_only": false
+    },
+    {
+      "request": "Add normalized or excess AURC, base test error, risk at fixed coverage, coverage at fixed risk, and macro/minority-class selective-risk results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Raw AURC mixes ranking quality with classifier error and aggregate micro-risk can hide harmful abstention behavior for minority classes.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate an inverse-support or uncertainty-adaptive shrinkage rule that regularizes low-support classes more strongly, and compare it with the proposed frequency weighting.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The proposed weighting weakens regularization precisely where temperature estimates are expected to have greatest variance, undermining the stated stabilization motivation.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify for each model whether native outputs are logits, decision scores, or probabilities and document any conversion to logits, clipping, smoothing, and treatment of zero probabilities.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Temperature scaling assumes meaningful logits; undocumented conversion of tree probabilities can materially determine the results.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, introduction, discussion, and conclusion to characterize the study as exploratory and remove claims that regularization was 'necessary' or that observed point differences rule out a generic benefit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence is a highly selected, single-split realization with undefined post hoc regimes and no uncertainty quantification.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the closest-work comparison to include top-label and classwise calibration, selective calibration, ranking-preserving calibration, and normalized selective-risk evaluation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The current related-work section does not adequately position the proposed methods or evaluation against the most directly relevant alternatives.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a tie-invariant empirical AURC definition and explicitly distinguish transformations that preserve class predictions from those that can alter both labels and confidence rankings.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Arbitrary ordering within confidence ties can change empirical AURC, and classwise transformations do not isolate ranking effects when they also change predictions.",
+      "text_only": true
+    },
+    {
+      "request": "Add a calibration diagnostic such as classwise reliability analysis, Brier score, or top-label ECE, while clearly distinguishing calibration from NLL.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "NLL alone does not establish whether a method is more or less calibrated, despite calibration being central to the paper's framing.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The question and negative result are potentially useful, but the submission lacks the transparency and statistical evidence needed to support its central conclusions. Severe unexplained attrition, internally inconsistent unit accounting, incomplete method results, undefined post hoc regime labels, unspecified hyperparameter selection, and a single-split protocol are blocking scientific issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable empirical paper could emerge from this project, but it requires a new review cycle built around transparent benchmark accounting, repeated splits, complete method reporting, reproducible implementation details, valid hyperparameter selection, and a redesigned mechanism analysis. These changes go beyond an ordinary revision of the present evidence.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The main findings rely on a severely filtered and internally inconsistent single-split benchmark without exclusion transparency, complete results, reproducible method details, or uncertainty analysis."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The question and negative result are potentially useful, but the submission lacks the transparency and statistical evidence needed to support its central conclusions. Severe unexplained attrition, internally inconsistent unit accounting, incomplete method results, undefined post hoc regime labels, unspecified hyperparameter selection, and a single-split protocol are blocking scientific issues rather than presentation defects.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A publishable empirical paper could emerge from this project, but it requires a new review cycle built around transparent benchmark accounting, repeated splits, complete method reporting, reproducible implementation details, valid hyperparameter selection, and a redesigned mechanism analysis. These changes go beyond an ordinary revision of the present evidence.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

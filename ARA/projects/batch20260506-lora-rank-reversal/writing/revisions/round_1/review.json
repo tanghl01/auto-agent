@@ -1,0 +1,187 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually transparent about its narrow scope, incomplete artifact inventory, failed sweep stages, seed confounding, classifier-head cost, LoRA scaling confound, and the conditional interpretation of its bootstrap intervals.",
+    "The targeted repair runs directly test an important alternative explanation: rank 64 improves substantially when its budget increases from one to 42 updates, convincingly demonstrating that the original one-update condition is severely undertrained.",
+    "The distinction between test-record uncertainty and training-run uncertainty is correct and clearly explained; the authors appropriately avoid treating the 12 dependent pairwise contrasts as independent replications.",
+    "The budget-response experiment is valuable because it shows that equal-step results should not be converted into a generic recommendation for rank 64: rank 2 benefits from substantially longer training, while rank 64 largely plateaus.",
+    "The manuscript presents exact condition-level results and trainable-parameter counts rather than hiding the small sample behind aggregate statistics.",
+    "The central caution—that rank comparisons are inseparable from the budget definition—is practically relevant to PEFT evaluation."
+  ],
+  "weaknesses": [
+    "The central budget rule is internally inconsistent. The paper calls the realized schedule inverse-rank, but the reported steps are approximately inverse-square-rank: at EPC=8, 682/42 is about 16.2 when ranks differ by a factor of four, and 42/10 is about 4.2 when ranks differ by a factor of two. The same pattern appears at EPC=32. This does not follow from max_steps=round(65536/r), whose stated values are 32768, 8192, 4096, and 1024. The unrecovered post-launcher transformation is therefore central, not incidental.",
+    "The displayed approximate_compute_units formula omits the rank-dependent parameter factor. With fixed slice size, hidden size, and module count, it is proportional to max_steps and consequently decreases with rank rather than being matched across ranks. The theoretical motivation uses updates times rank, but the implementation-level formula shown in the experiments does not.",
+    "Because the transformation from manifest budgets to realized budgets cannot be reconstructed, the paper has not yet established precisely what intervention was audited. This is a serious reproducibility and construct-validity problem for a paper whose main contribution is an artifact audit.",
+    "The equal-42-step control equalizes optimizer updates, not compute, examples processed relative to parameter count, FLOPs, runtime, or total trainable-parameter updates. It is an informative optimization control but cannot determine which rank performs best under a defensible matched-compute criterion.",
+    "The experimental design remains too small for a top-tier empirical claim: one backbone, mostly SST-2, only three seeds on one slice, one seed for cross-slice conditions, and a response curve on one slice and seed.",
+    "The cross-slice table reports only inverse-schedule rank 2, inverse-schedule rank 64, and equal-step rank 64. It omits the equal-step results for ranks 2, 8, and 16 even though the stated 24-run design implies those results exist. Consequently, the assertion that rank 64 is strongest in each cross-slice diagnostic is not supported by the displayed table.",
+    "The scaling rule alpha=max(8,2r) gives rank 2 an alpha/r value of 4 and all other ranks a value of 2. This prevents clean rank comparisons, yet no constant-scaling or rsLoRA control is provided.",
+    "The classifier head is jointly optimized and constitutes about 89% of trainable parameters at rank 2. Under a radically unequal number of steps, much of the observed low-rank advantage may reflect far more classifier-head optimization rather than LoRA-rank behavior.",
+    "The original paired bootstrap analysis occupies substantial space despite contributing little to the revised central result. Since it conditions on confounded, fixed fitted models, the rerun distributions are scientifically more relevant.",
+    "No comparison is made under measured FLOPs, wall-clock time, token count, adapter-parameter updates, or total trainable-parameter updates. Thus, the paper diagnoses a pathological schedule but does not establish what a scientifically appropriate compute-normalized comparison would show.",
+    "The contribution is currently closer to a repository postmortem or negative-result case study than a sufficiently general methodological result for NeurIPS, ICML, or ACL."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is candid and generally well scoped, but it should foreground the most surprising implementation fact: the realized step schedule is not consistent with the stated inverse-rank manifest formula and appears approximately inverse-square-rank. The introduction currently frames the intervention as an inverse-rank rule without acknowledging this discrepancy. It should also distinguish three questions more sharply: whether one or two updates undertrain rank 64, whether equal updates are a fair comparison, and whether any compute-normalized rank ordering generalizes. The evidence strongly answers only the first question.",
+    "related_work": "The discussion of LoRA, AdaLoRA, rsLoRA, and few-shot instability is relevant but does not adequately cover empirical methodology for compute-equivalent comparisons. The paper should relate its proxy to established accounting choices such as training FLOPs, tokens or examples processed, wall-clock time, trainable-parameter updates, and optimizer-state costs. The claim that standard scaling can disadvantage higher rank should also be stated precisely and connected directly to the paper's nonconstant alpha/r configuration. As written, the section surveys neighboring PEFT methods more extensively than it analyzes the literature most important to the paper's methodological contribution.",
+    "method": "This section contains the main blocking issue. The manuscript first derives updates proportional to 1/r, then reports manifest budgets following 65536/r, but the executed counts follow an approximately 1/r^2 pattern. The paper must recover and document every transformation from the manifest value to resolved_matched_max_steps, including the relevant code or pseudocode, rounding, epoch conversion, batch-size treatment, and any second division by rank. It must also reconcile the target-module count of 4 in the planning proxy with 24 targeted modules in the executed model. The approximate_compute_units equation should include the intended rank-dependent cost term or be renamed to avoid implying matched compute. Reproducibility details for slice creation, optimizer, scheduler, warmup, model checkpoint, software versions, hardware, and evaluation splits should be consolidated. Finally, the method should explicitly define what is held constant in each control and avoid describing equal updates as equal compute.",
+    "experiments": "The repair experiments provide the paper's strongest evidence, but the presentation is incomplete. Report the full 4-by-2 cross-slice results rather than only selected rank-64 contrasts, with per-condition accuracies, losses, and uncertainty where replication permits. The statement that rank 64 becomes strongest in every cross-slice diagnostic must be verified against all equal-step ranks. The principal analysis should compare learning curves or sufficiently dense budget-response curves across ranks using multiple seeds and slices, preferably against budgets based on measured compute. The identical rank-2 and rank-64 one-step predictions deserve examination: report initialization behavior and whether LoRA parameters have materially changed after one update. Training loss is difficult to compare across different numbers of updates unless its aggregation convention is specified. The original bootstrap table could be shortened or moved to supplementary material because it does not address training variability.",
+    "discussion": "The discussion acknowledges most limitations, but occasionally advances stronger language than the displayed evidence supports, particularly that rank 64 is strongest in each cross-slice diagnostic and that the proxy generates the reversal through an inverse-rank schedule. The evidence instead establishes that one update severely undertrains rank 64 under an apparently more aggressive-than-inverse-rank realized schedule. The discussion should separate evidence from conjecture concerning implicit regularization, LoRA scaling, and optimization geometry. It should also explain that jointly training the classifier head for 682 versus one step is an alternative proximal mechanism.",
+    "conclusion": "The conclusion is appropriately cautious, but it still labels the operative schedule inverse-rank despite the numerical inconsistency. The strongest supported conclusion is that an undocumented execution-stage budget transformation produced extreme update disparities and that increasing rank-64 training from one to 42 steps improved performance. Broader statements about matched-compute LoRA comparison should wait until the budget transformation is reconstructed and at least one principled compute-matching control is evaluated."
+  },
+  "required_changes": [
+    "Reconstruct and fully document the mapping from max_steps=round(65536/r) to the realized 682/42/10/1 and 2730/170/42/2 schedules. Correct the inverse-rank characterization if, as the numbers suggest, rank is divided out twice.",
+    "Correct or rename the approximate_compute_units definition and reconcile the planning target-module count of 4 with the executed count of 24. Demonstrate mathematically and empirically what quantity, if any, is held approximately constant.",
+    "Report all results from the stated 24-run cross-slice experiment, including equal-step outcomes for every rank, rather than only rank-64 contrasts.",
+    "Add a principled budget comparison based on measured training FLOPs or wall-clock time, or at minimum total trainable-parameter updates and examples processed, alongside equal-step and inherited-schedule controls.",
+    "Replicate the budget-response analysis across multiple seeds and slices so that optimization curves, rather than one seed at five checkpoints, support the central budget-dependence claim.",
+    "Control the rank-dependent alpha/r exception and the jointly trained classifier head, for example through constant effective scaling and a frozen-head or separately budgeted-head experiment.",
+    "Revise claims throughout to distinguish severe undertraining under the recovered schedule from conclusions about fair compute normalization or intrinsic rank effects.",
+    "Provide sufficient execution details and artifact provenance to reproduce the fresh 58 runs and verify that test data were not used for model or budget selection."
+  ],
+  "change_requests": [
+    {
+      "request": "Recover and document the exact execution-stage budget transformation, including why the reported schedule behaves approximately as 1/r^2 rather than 1/r.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The audited intervention is the paper's central scientific object, but it currently cannot be derived from the stated equations or manifest values.",
+      "text_only": false
+    },
+    {
+      "request": "Reframe the title, abstract, introduction, discussion, and conclusion around an audit of an extreme realized update schedule unless a genuinely matched-compute interpretation can be established.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current wording suggests an inverse-rank compute normalization, whereas the reported implementation neither follows the stated inverse-rank formula nor matches the displayed compute proxy.",
+      "text_only": true
+    },
+    {
+      "request": "Run rank comparisons under at least one auditable compute budget based on measured FLOPs or runtime, with equal-update results retained as a separate optimization-opportunity control.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Equal updates demonstrate undertraining but do not answer the paper's stated compute-normalized comparison question.",
+      "text_only": false
+    },
+    {
+      "request": "Extend the rank-2 and rank-64 budget-response curves to multiple seeds and slices and report uncertainty over retraining.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present single-seed curve cannot establish stable saturation behavior or rank-by-budget interactions.",
+      "text_only": false
+    },
+    {
+      "request": "Report the complete cross-slice result matrix for all four ranks under both budget regimes.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The manuscript claims that rank 64 is strongest in the cross-slice controls, but the displayed evidence omits the competing equal-step ranks.",
+      "text_only": false
+    },
+    {
+      "request": "Add controls that hold LoRA scaling constant across ranks and either freeze the classifier head or account for its optimization budget separately.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Rank currently changes alongside effective scaling, while unequal step counts also change the amount of classifier-head training by orders of magnitude.",
+      "text_only": false
+    },
+    {
+      "request": "Add at least one additional backbone and replicate AG News over multiple seeds and draws.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A single RoBERTa backbone and predominantly SST-2 evidence are insufficient to support a top-tier methodological conclusion beyond this repository.",
+      "text_only": false
+    },
+    {
+      "request": "Add a baseline budget policy based on total trainable-parameter updates or another simple, explicitly derived cost model.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper compares a pathological inherited policy only with equal updates, leaving no intermediate or conventional compute-accounting baseline.",
+      "text_only": false
+    },
+    {
+      "request": "Condense the fixed-model paired-bootstrap analysis and emphasize retraining variability and budget-response evidence.",
+      "category": "text_only",
+      "priority": "low",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The bootstrap table is statistically valid under its conditional estimand but receives disproportionate attention relative to the more relevant rerun evidence.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper identifies a useful failure mode and is admirably transparent, but its central intervention is not correctly or reproducibly specified: the stated inverse-rank rule, manifest budgets, approximate-compute equation, and realized step counts do not agree. The evidence convincingly shows that one update undertrains rank 64, but it does not yet establish a sound compute-normalized LoRA rank comparison. The limited backbone, dataset, seed, and slice coverage further weakens significance for a selective conference.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The artifact-audit framing could become publishable if the budget pipeline is reconstructed, claims are narrowed, full rerun results are reported, and principled compute and confound controls are added. These repairs are substantial and experimental, but they can plausibly preserve the paper's core diagnostic contribution.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The realized budget schedule cannot be derived from the stated method and appears inverse-square-rank rather than inverse-rank, so the central audited intervention and its compute interpretation are not yet valid or reproducible."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

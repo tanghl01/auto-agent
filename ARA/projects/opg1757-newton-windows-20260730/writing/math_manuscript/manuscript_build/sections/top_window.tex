@@ -1,0 +1,257 @@
+\section{The upper Newton endpoint}\label{sec:top}
+
+Put \(m=2k-4\) and write
+\begin{equation}\label{eq:ordinary-top}
+c_k(s)=\sum_{j\ge0}b_{k,j}s^{m-j}.
+\end{equation}
+For \(0\le d\le m\), define
+\[
+p_{k,d}=\frac{a_{k,m-d}}{(m-d)!}.
+\]
+The conversion from ordinary powers to the base-four falling basis is
+\begin{equation}\label{eq:top-triangular}
+p_{k,d}=\sum_{j=0}^{d}b_{k,j}T_{m-j,d-j},
+\qquad
+T_{n,r}:=[(s-4)_{\underline{n-r}}]s^n.
+\end{equation}
+The coefficient
+\(T_{n,r}=\left\{\begin{smallmatrix}n\\n-r\end{smallmatrix}\right\}_4\)
+is positive.  Combinatorially,
+it counts partitions of \(n+4\) labeled elements into \(n-r+4\)
+blocks in which four distinguished elements lie in different blocks.
+
+\subsection{Exact finite-loss profiles}
+
+The coefficients of \(\Phi_h\) have a finite Lagrange representation.
+Set
+\[
+E(s,c,j)=
+\sum_{r=0}^{j}
+\frac{(-1)^r\fall{c}{r}s^{j-r}}
+{2^rr!(j-r)!},
+\qquad
+D(s,c,j)=E(s,c,j)-E(s,c,j-1),
+\]
+with negative indices interpreted as zero.  If
+\[
+U_{h,j}(s)=[x^j]\Phi_h(x),
+\]
+then
+\begin{align}
+U_{0,j}(s)&=\fall{s}{j}D(s,s-j,j),\label{eq:profile0}\\
+U_{1,j}(s)&=\fall{s-2}{j}D(s,s-2-j,j),\label{eq:profile1}\\
+U_{2,j}(s)&=\fall{s-4}{j}D(s,s-4-j,j)
++4\fall{s-4}{j-1}E(s,s-3-j,j-1).\label{eq:profile2}
+\end{align}
+These are finite polynomial identities.  Normalize their upper
+coefficients by
+\begin{equation}\label{eq:R-profile}
+U_{h,j}(s)=\frac1{2^jj!}
+\sum_{\ell\ge0}R_{\ell,h}(j)s^{2j-\ell}.
+\end{equation}
+At each fixed loss \(\ell\), \(R_{\ell,h}\) is a polynomial in \(j\)
+of degree at most \(\ell\).  A marked refinement lowers the degree by
+one for each prescribed matching mark.  In the determinant, the
+degree-\(L\) kernel cancels pointwise and the remaining
+degree-\((L-1)\) kernel is antisymmetric under
+\((j,\ell)\leftrightarrow(k-j,L-\ell)\).  Consequently
+\begin{equation}\label{eq:b-degree}
+\deg_k b_{k,d}\le d.
+\end{equation}
+The triangular conversion \eqref{eq:top-triangular} then gives
+\begin{equation}\label{eq:p-degree}
+\deg_k p_{k,d}\le2d.
+\end{equation}
+
+\begin{theorem}[Exact top nine]\label{thm:top-nine}
+Every existing coefficient \(p_{k,d}\) with \(0\le d\le8\) is
+nonnegative, and each is positive when \(m-d\ge q_0\).  The exact
+factorizations are given in \cref{app:top-formulas}.
+\end{theorem}
+
+\begin{proof}[Exact symbolic proof]
+Equations \eqref{eq:profile0}--\eqref{eq:profile2} compute each required
+value as a rational number without recurrence fitting.  For fixed \(d\),
+the degree bound \eqref{eq:p-degree} makes \(2d+1\) exact values
+sufficient to recover the polynomial identity.  Additional values not
+used in recovery agree, and the low boundary is checked separately.
+After the displayed factorizations are obtained, positivity follows
+from positive-coefficient shifts, except for one quadratic block in
+\(p_{k,8}\); its leading coefficient is positive and its discriminant
+is negative.  Specifically, after shifting the remaining degree-eleven
+factor by \(k=x+7\), the only mixed-sign block is
+\[
+x\left(324469036615x^2-581477383605x+638518398174\right),
+\]
+whose quadratic discriminant is
+\(-490601850421766697768015\).  An independent implementation rebuilds
+the profiles and the base-four Stirling recurrence rather than importing
+the target verifier.  At depths \(d=6,7,8\), it uses \(13,15,17\)
+reconstruction values and checks four additional values at each depth;
+the reconstructed degrees are \(12,14,16\), as required by
+\eqref{eq:p-degree}.
+\end{proof}
+
+\subsection{Uniform coefficient norms}
+
+Exact interpolation at fixed \(d\) does not control a growing window.
+We retain constants in the finite-loss construction.
+
+\begin{lemma}[Profile norm]\label{lem:profile-norm}
+For every \(\ell\ge1\) and \(h\in\{0,1,2\}\),
+\begin{equation}\label{eq:profile-norm}
+\|R_{\ell,h}\|_1
+\le\left(2^{16}(\ell+1)^5\right)^\ell,
+\end{equation}
+where \(\|\cdot\|_1\) is the sum of absolute coefficients.
+\end{lemma}
+
+\begin{proof}
+At loss \(u\), the coefficient of
+\((s-\beta-r)_{\underline t}\) is an elementary symmetric polynomial
+in \(\beta+r,\ldots,\beta+r+t-1\).  Faulhaber's formula and
+\(|B_q|\le4q!\) bound each power sum of order \(v\) by
+\((56v)^v\).  Newton's partition formula has at most \(2^u\)
+partitions and the sizes of their parts sum to \(u\), giving
+\[
+\|P_{\beta,u}\|_1\le(112u)^u.
+\]
+Converting the summation index to falling powers, applying the exact
+signed-binomial moment, and converting the resulting falling power
+costs at most \((2u)^{4u}\).  Thus the normalized Lagrange coefficient
+is bounded by
+\[
+(2^{11}u^5)^u.
+\]
+The consecutive difference, outer falling product, and at most
+\(\ell+1\) convolutions enlarge the base to \(2^{15}\).  The
+exceptional term in \eqref{eq:profile2} has two fewer loss units and is
+smaller than the same bound.  Adding main and exceptional profiles
+gives \eqref{eq:profile-norm}.
+\end{proof}
+
+\begin{lemma}[Ordinary coefficient bound]\label{lem:b-bound}
+Let \(A=2^{320}\).  If \(j\ge1\) and \(k\ge2(j+5)\), then
+\begin{equation}\label{eq:b-bound}
+|b_{k,j}|\le A^j j^{6j}k^j.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+At total profile loss \(L=j+4\), the determinant contains
+\(2(L+1)\) convolutions.  By \cref{lem:profile-norm}, their coefficient
+norm is at most
+\[
+\left(2^{18}(L+1)^5\right)^L.
+\]
+Converting the two binomially averaged input powers to falling powers
+costs at most \(L^L\).  Keep the output in the falling basis.  The two
+degree cancellations leading to \eqref{eq:b-degree} remove degrees
+\(L,L-1\), and division by \(2k(k-1)\) leaves
+\[
+|b_{k,j}|
+\le\left(2^{18}(j+5)^6\right)^{j+4}k^j.
+\]
+For every \(j\ge1\),
+\[
+\left(2^{18}(j+5)^6\right)^{j+4}
+\le2^{320j}j^{6j},
+\]
+which proves the claim, including the finitely many small \(j\).
+\end{proof}
+
+\subsection{A shifted-Stirling ratio}
+
+\begin{lemma}[Near-diagonal ratio]\label{lem:stirling-ratio}
+If \(0\le j\le d\le n/4\), then
+\begin{equation}\label{eq:stirling-ratio}
+\frac{T_{n-j,d-j}}{T_{n,d}}
+\le
+\exp\left(\frac{6d^2}{n}\right)
+\left(\frac{2d}{n^2}\right)^j.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Pairing \(2d\) of the \(n\) ordinary elements and leaving all others
+singleton gives
+\[
+T_{n,d}\ge\frac{\fall{n}{2d}}{2^dd!}.
+\]
+For the numerator, replace each nonsingleton block by a star from its
+least element.  Forgetting the star-forest and distinguished-element
+restrictions yields
+\[
+T_{n-j,d-j}
+\le\frac{(n-j+4)^{2(d-j)}}{2^{d-j}(d-j)!}.
+\]
+Also,
+\[
+\fall{n}{2d}
+\ge n^{2d}\exp(-4d^2/n).
+\]
+For \(j=0\), the ratio is one.  For \(j\ge1\),
+\[
+(n-j+4)^{2(d-j)}
+\le n^{2(d-j)}
+\exp\left(\frac{2(d-j)(4-j)_+}{n}\right).
+\]
+Since
+\[
+4d^2+2(d-j)(4-j)_+\le6d^2,
+\]
+division gives \eqref{eq:stirling-ratio}.
+\end{proof}
+
+\begin{theorem}[One-eighth top window]\label{thm:one-eighth}
+Uniformly for integers \(0\le d\le k^{1/8}\),
+\begin{equation}\label{eq:one-eighth}
+p_{k,d}=T_{m,d}(1+o(1))>0.
+\end{equation}
+Moreover,
+\[
+k\ge2^{2584}
+\quad\Longrightarrow\quad
+a_{k,2k-4-d}>0
+\quad(0\le d\le\lfloor k^{1/8}\rfloor).
+\]
+\end{theorem}
+
+\begin{proof}
+The monic coefficient is \(b_{k,0}=1\).  Combine
+\eqref{eq:top-triangular}, \cref{lem:b-bound}, and
+\cref{lem:stirling-ratio}.  Since \(m\ge k\) for \(k\ge4\),
+\[
+\left|
+\frac{p_{k,d}}{T_{m,d}}-1
+\right|
+\le
+\exp(6d^2/m)
+\sum_{j=1}^{d}
+\left(\frac{2A d^7}{k}\right)^j.
+\]
+If \(d\le k^{1/8}\), then
+\[
+\frac{d^2}{m}\le k^{-3/4},
+\qquad
+\frac{2Ad^7}{k}\le2Ak^{-1/8}=o(1),
+\]
+uniformly.  The geometric tail therefore tends to zero, proving
+\eqref{eq:one-eighth}.
+
+If \(k\ge2^{2584}\), then
+\[
+2Ak^{-1/8}\le\frac14,\qquad
+\exp(6k^{-3/4})<2.
+\]
+The relative error is strictly smaller than
+\[
+2\frac{1/4}{1-1/4}=\frac23.
+\]
+At this threshold \(d\le m/4\) and \(k\ge2(d+5)\), so all side
+conditions used above hold.
+\end{proof}
+
+The exponent \(1/8\) is a transparent consequence of the
+\(j^{6j}\) norm loss in \eqref{eq:b-bound}; neither it nor the effective
+threshold is claimed to be optimal.

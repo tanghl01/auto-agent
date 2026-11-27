@@ -1,0 +1,139 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 5,
+    "significance": 6,
+    "novelty": 6,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper asks an important and under-examined evaluation question for verifier-assisted LLM systems: whether accepted-answer risk actually improves at the release boundary, rather than only average benchmark accuracy. This systems-oriented framing is relevant and useful.",
+    "The manuscript is unusually transparent about negative findings and limitations. In particular, it highlights that the observed global gain is largely explained by routing away from math, and it includes domain-aware baselines, same-selector ablations, and an independent rerun that weakens the strongest claim rather than hiding it."
+  ],
+  "weaknesses": [
+    "The central evidence is too narrow to support strong scientific conclusions. The main result rests on a single locked 540-item panel built from three benchmark families and three hosted models, and the independent rerun is extremely small (15 holdout items) and fails to reproduce nonzero selective coverage. This makes the claimed operating point look fragile.",
+    "Several methodological choices are under-justified or potentially post hoc: the locked operating point, the cost penalty, the accepted-count matching protocol, and the exact construction of baselines are described, but not convincingly motivated as the fairest or most deployment-relevant comparisons. The paper reads more like a careful audit report than a generally valid empirical study.",
+    "The paper's strongest positive headline remains somewhat overstated relative to the evidence. Once domain mix is matched, the main advantage disappears, suggesting the contribution is mostly an evaluation cautionary tale rather than evidence for a substantively better verifier-assisted policy.",
+    "Statistical treatment is mixed. Paired bootstrap intervals for global deltas are reasonable, but the manuscript relies heavily on conditional risks with small supports (e.g., code) and on post-selection operating points without enough discussion of multiplicity, uncertainty from threshold selection, or the dependence induced by tuning and auditing on related artifacts.",
+    "Reproducibility is only partial. The paper is commendably artifact-oriented, but exact reruns are impossible due to hosted models, and the actual evidence bundle is not present here. As written, many conclusions depend on stored ledgers that the reader cannot independently verify from the paper alone."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and well motivated, and it does a good job distinguishing accepted-answer risk from average accuracy. It also appropriately frames the work as a software reliability audit rather than a new theorem. However, the contribution list slightly blurs method contribution and empirical cautionary finding. I recommend sharpening the positioning earlier: is the primary contribution a new audit protocol, a case study of one concrete policy, or an empirical argument that global accepted-risk gains are often artifacts of domain reallocation? Right now it is all three, which weakens the narrative.",
+    "related_work": "The related work is competent and broad, but it remains mostly descriptive and does not isolate the closest methodological comparators strongly enough. In particular, the paper should engage more directly with selective prediction under covariate/domain mixture shift, abstention for heterogeneous task families, and verifier/reranking methods that already separate candidate generation from confidence-based release. It would also help to clarify exactly what is new beyond applying existing selective-risk language to a verifier-scored pipeline.",
+    "preliminaries": "The method/setup sections are generally readable, and the accepted-answer risk, coverage, and cost definitions are appropriate. The main issue is not definitional clarity but validity of the protocol. The paper needs a cleaner account of: how the 540 holdout items were sampled from the larger pool; how the tuning split and holdout split interact with the locked operating point; whether any policy parameters were informed by the same panel later used for evaluation; why matching global accepted count is the right baseline notion; and how ties/order statistics are handled in practice. The distinction between a score threshold and top-k acceptance is also somewhat blurred because the final rule is effectively a rank cutoff on selected scores.",
+    "proof": "There is no formal proof contribution, and that is acceptable if the paper is repositioned more explicitly as an empirical audit paper. However, some claims currently sound stronger than the formal support warrants, especially language invoking conformal or risk-control motivation. The paper should avoid any implication that the procedure inherits formal conformal guarantees in this adaptive, heterogeneous, live-model setting.",
+    "formalization": "The formalization is serviceable for an empirical systems paper, but it does not fully capture the core scientific concern: domain heterogeneity is central to the results, yet domain enters mainly as an observed routing field outside the primary optimization formalism. If domain-conditional routing is the real object, the formal setup should represent it explicitly, or at least state that the global policy is being evaluated under a known mixture distribution whose composition materially determines success. Also, the distinction between fixed-action baselines, adaptive selector baselines, and same-selector accept-rule ablations should be formalized more crisply.",
+    "sharpness": "The paper is strongest when it is most cautious. The discussion and conclusion accurately identify the main limitation: the observed gain is driven by abstaining on math. That said, the paper should be even sharper about scope. The independent rerun does not merely 'narrow the claim'; it substantially weakens confidence that the operating point is stable. Similarly, the fact that the domain-matched baseline reproduces the same errors means the result is mainly about routing policy under this task mix, not about a superior general-purpose verifier-assisted release mechanism.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": "",
+    "declarations": ""
+  },
+  "required_changes": [
+    "Reduce the scope of the title, abstract, and headline claims so they consistently present the work as an empirical audit/case study of domain-dependent routing behavior, not as evidence of broadly reliable verifier-assisted reasoning improvement.",
+    "Clarify the full experimental protocol around split construction, parameter locking, threshold selection, accepted-count matching, and how much of the analysis was specified before viewing the final 540-item ledger.",
+    "Strengthen the empirical case with additional robustness evidence beyond the current single main panel and tiny independent rerun, or else substantially narrow the claims to reflect limited external validity.",
+    "Add a stronger baseline section that explains why the chosen baselines are sufficient and what simpler deployment-relevant alternatives can or cannot achieve under the same information constraints."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and introduction so the main claim is explicitly that the paper presents an audit protocol and a cautionary case study showing that global accepted-risk gains may be explained by domain reallocation, rather than suggesting a broadly effective verifier-assisted reliability improvement.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript is scientifically more convincing as a negative/diagnostic study than as evidence for a generally strong policy. Aligning the framing with the actual evidence will make the paper fairer and stronger.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a precise protocol diagram or table that states, step by step, how items were sampled, how tuning and holdout splits were formed, when lambda=0.025 and the locked accepted count of 226 were fixed, and which analyses were specified before inspecting the final 540-item ledger.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The main threat to soundness is possible hidden adaptivity or post hoc selection. A sharper protocol description is necessary to assess whether the evaluation is confirmatory or primarily exploratory.",
+      "text_only": true
+    },
+    {
+      "request": "Add robustness experiments on additional independently sampled panels or repeated fresh panels with the same protocol, and report the distribution of accepted risk, coverage, and domain mix across runs rather than relying on one 540-item panel plus one very small rerun.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current evidence is too fragile to support stable conclusions. The 60-item rerun, with only 15 holdout items, is not enough to establish or refute reproducibility.",
+      "text_only": false
+    },
+    {
+      "request": "Include stronger deployment-relevant baselines, such as a domain-only router, a simple fixed-action abstention policy based on domain and cost, and if possible a calibrated per-domain threshold baseline trained under the same information constraints, with clear discussion of which signals each baseline is allowed to use.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Because the main effect disappears after domain matching, the scientific question becomes whether the proposed mechanism improves over simpler routing policies. The current baseline suite points in this direction but does not settle it cleanly.",
+      "text_only": false
+    },
+    {
+      "request": "Report uncertainty more systematically for all key domain-stratified quantities, and discuss support size limitations explicitly where accepted counts are small or zero.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Several conclusions rely on conditional risks with limited support, especially for code and math abstention. Better uncertainty accounting would help calibrate interpretation.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify the relationship between the locked accept rule, thresholding, and top-k acceptance, including whether the deployed rule is substantively different from ranking selected candidates and truncating at a fixed count.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper repeatedly contrasts threshold and top-k rules, but in places the deployed policy also appears to be a rank cutoff induced by a locked accepted count. This ambiguity makes the mechanism claims harder to interpret.",
+      "text_only": true
+    },
+    {
+      "request": "Add one figure that visualizes per-domain score distributions and accepted/rejected regions for the policy and the main baselines.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The core story is about score misalignment across domains, especially math. A direct visualization would make the routing explanation much more convincing than tables alone.",
+      "text_only": false
+    },
+    {
+      "request": "Strengthen the related work discussion around heterogeneous selective prediction, abstention under mixture distributions, and verifier-based release decisions, and make the novelty claim more precise relative to existing selective prediction and conformal risk-control work.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The manuscript currently motivates the setting well, but the novelty boundary remains blurry. A more exact comparison would improve credibility.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper's main conclusion is interesting, but the empirical support is too narrow and fragile; the central operating point does not appear robust enough yet to support strong scientific claims beyond a limited case study."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "legacy_ara_llm_self_review",
+    "not_external_peer_review": true
+  }
+}

@@ -1,0 +1,64 @@
+schema_version: ara.claims.v1
+claims:
+  - claim_id: COMMON-FAMILY-DESIGN
+    claim: >-
+      The experiment evaluates five procedures on the same fixed threshold
+      family, 27 dataset--model--score cells, 200 calibration draws per cell,
+      two calibration sizes, and the same total label budget, producing 54,000
+      method-trial rows.
+    status: verified
+    supported_by:
+      - common-family-trials
+      - method-information-pattern
+      - common-family-validation
+    evidence_level: deterministic_external_benchmark_reconstruction
+    limitations:
+      - Calibration draws reuse fixed finite pools and test sets.
+      - The benchmark covers classical fixed-model classification rather than candidate-specific online data acquisition.
+  - claim_id: COMMON-FAMILY-COVERAGE
+    claim: >-
+      At calibration size 100, equal-cell mean test coverage was 0.740938 for
+      Bonferroni, 0.743485 for Holm, 0.012557 for the predeclared fixed
+      sequence, 0.590890 for the pilot-ordered fixed sequence, and 0.287949
+      for fixed-grid SGR.  At size 250 the corresponding values were 0.889685,
+      0.904259, 0.433342, 0.849216, and 0.490976.
+    status: verified
+    supported_by:
+      - common-family-equal-cell
+      - common-family-cell-summary
+      - common-family-trials
+      - common-family-validation
+    evidence_level: repeated_calibration_external_test_benchmark
+    limitations:
+      - Fixed-test coverage assigns zero to abstention and is descriptive rather than a deployment guarantee.
+      - Pilot ordering spends half of the fixed label budget before validation.
+  - claim_id: COMMON-FAMILY-RISK-AND-COST
+    claim: >-
+      At calibration size 100, empirical fixed-test risk-exceedance frequencies
+      were 1/5400 for Bonferroni and Holm, 0/5400 for the predeclared sequence,
+      and 2/5400 for both the pilot-ordered sequence and fixed-grid SGR; all
+      five frequencies were zero at size 250.  Mean hypotheses or unique
+      visits at sizes 100 and 250 were respectively 13.185 and 13.185 for
+      Bonferroni and Holm, 1.141 and 4.131 for the predeclared sequence, 3.258
+      and 8.435 for the pilot-ordered sequence, and 3.416 and 3.393 for
+      fixed-grid SGR.
+    status: verified
+    supported_by:
+      - common-family-equal-cell
+      - common-family-trials
+      - common-family-validation
+    evidence_level: repeated_calibration_external_test_benchmark
+    limitations:
+      - Fixed-test exceedance is descriptive because trials reuse one finite test set per cell.
+      - Hypothesis counts and unique threshold visits are information-pattern summaries, not wall-clock measurements.
+  - claim_id: COMMON-FAMILY-INDEPENDENT-RECONSTRUCTION
+    claim: >-
+      An independent implementation reconstructed all 54,000 saved decisions
+      and metrics with zero mismatches, matched the earlier Bonferroni and Holm
+      rows exactly, and passed declared boundary-geometry regressions.
+    status: verified
+    supported_by:
+      - common-family-validation
+    evidence_level: independent_coordinate_reconstruction
+    limitations:
+      - Reconstruction establishes implementation consistency, not external validity or a new theorem.

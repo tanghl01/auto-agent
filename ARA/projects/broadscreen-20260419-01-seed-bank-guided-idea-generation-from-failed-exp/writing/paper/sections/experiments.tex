@@ -1,0 +1,86 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+The experiments are framed as an audited held-out evaluation of failure-aware idea generation rather than as an unrestricted creativity benchmark. The central question is whether archived failed experiments can supply useful conditioning context for new research problems, and, more narrowly, whether any apparent benefit can be attributed to mechanism-sensitive retrieval rather than topical matching alone. This framing is motivated by the distortion introduced by publication bias in scientific records \citep{ioannidis2005published, fanelli2012negative, franco2014publication, nosek2015open, munafo2017manifesto} and by retrieval-based generation work showing that external memory is useful only insofar as the retrieved evidence is relevant to the downstream reasoning problem \citep{weston2014memory, sukhbaatar2015endtoend, guu2020realm, karpukhin2020dense, lewis2020rag, borgeaud2022retro}. The empirical emphasis is therefore on split integrity, trace reconstruction, and matched comparison units.
+
+The reconstructed record contains 128 candidate problems. Of these, 41 belong to the held-out test subset and 87 are excluded from downstream generation by the split manifest. The failure archive contains 68 raw candidates drawn from negative experimental traces. The scoring pipeline contains 738 scored rows, comprising 615 rows from a later scoring stage and 123 rows from a baseline rerun. These row counts are not themselves the unit of inference. Because rows are missing unevenly across stages and conditions, evidence records are reconstructed at the problem level by merging scored outputs that share the same held-out problem identifier and prompting condition. A comparison is retained only when the required artifacts for that contrast are present and traceable to the split manifest. Under this rule, the strict fully matched subset contains 20 validated paired comparisons. This attrition is substantial and materially limits statistical power and generalizability. Accordingly, the fully matched subset is the most defensible basis for confirmatory paired inference, while broader summaries on the full 41-problem held-out set are reported only descriptively when they can be tied to a common test set.
+
+Two additional features of the archive materially affect interpretation. First, the trained mechanism-label pipeline did not complete: both `task\_02` and `task\_03` terminated with `error` status. As a result, the surviving mechanism-sensitive evidence bears on heuristic or rule-based routing variants rather than on a completed supervised mechanism-label pipeline. Second, the random-failure control is not a clean same-information baseline. Archived logs indicate that this control had no usable structured failure artifacts upstream and therefore relied on fallback reconstruction from problem abstracts, with a reported fallback parse rate of 0.9146. Comparisons against that control must consequently be read as comparisons against a degraded and partially reconstructed failure baseline, not as a pure test of mechanism matching under otherwise identical evidence quality. These constraints narrow the scope of inference, but they also make the evaluation more transparent than a pooled row-count summary would suggest.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Audited experimental pipeline for held-out idea generation. Candidate problems are partitioned by the split manifest, archived failures are filtered into retrieval contexts, and scored outputs are reconstructed into problem-level comparisons. The pipeline contains 128 candidate problems, 41 held-out test problems, 68 raw failure candidates, 738 scored rows, and 20 fully validated paired comparisons.}
+\label{fig:experiment_setup}
+\end{figure}
+
+Figure~\ref{fig:experiment_setup} summarizes this pipeline. The figure is useful mainly because it makes the sample-selection logic explicit: the effective evidentiary base is defined by the number of held-out problems for which condition-specific records survive reconstruction, not by the total number of generated artifacts. This is especially important in agentic and tool-using workflows, where contamination, logging asymmetries, and partial executions can otherwise make evaluations appear more decisive than they are \citep{yao2023react, shinn2023reflexion, wang2023voyager, park2023generative, lu2024aiscientist, si2024novelideas}.
+
+\subsection{Main Results}
+
+Table~\ref{tab:main_results} reports the quantitative comparisons that are directly recoverable from the archived outputs. The table is deliberately limited to estimates for which the comparison definition, contributing problem count, and uncertainty summary are explicit in the surviving record. It therefore does not provide a complete three-condition outcome table on the 20 fully validated paired problems, because that table is not recoverable from the available artifacts. What it does provide is the subset of outcome evidence that can be stated without interpolation.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Audited quantitative comparisons recoverable from the archived outputs. Reported intervals and $p$-values are reproduced from the run artifacts. The novelty comparison $p$-value was stored as `0.0' after rounding in the archived JSON. BH denotes Benjamini--Hochberg adjustment where reported by the archive.}
+\label{tab:main_results}
+\begin{tabular}{p{3.1cm} p{1.7cm} r r p{2.0cm} r}
+\hline
+Comparison & Metric & $n$ & Mean diff. & Reported interval & Reported $p$ \\
+\hline
+Topic-matched non-mechanistic minus random-failure retrieval & Novelty & 41 & 0.0660 & [0.0375, 0.0971] & 0.0 \\
+Heuristic mechanism-filtered minus rule-filtered retrieval & Failure avoidance & 41 & -0.0060 & -- & 0.422 \\
+Heuristic mechanism-filtered minus rule-filtered retrieval & Mechanism alignment & 41 & 0.0027 & -- & 0.864 \\
+\hline
+\end{tabular}
+\end{table}
+
+The clearest recoverable positive result is not a clean mechanism effect. On the shared 41-problem held-out set, topic-matched non-mechanistic retrieval exceeds random-failure retrieval on novelty by 0.0660, with a reported interval of [0.0375, 0.0971]. This is substantive because it indicates that context matching itself contributes meaningfully to idea differentiation. It also narrows the interpretation of the proposed method: any advantage of failure-aware retrieval cannot be attributed to mechanism filtering alone if topical matching already explains an observable share of the gain.
+
+The mechanistic contrasts that survive the archive are appreciably weaker. On the same 41-problem set, heuristic mechanism-filtered retrieval is statistically indistinguishable from an alternative rule-filtered variant on both failure avoidance and mechanism alignment, with mean differences of $-0.0060$ and $0.0027$ and BH-adjusted $p$-values of 0.422 and 0.864, respectively. The archive does not provide enough reporting detail to reconstruct the exact test family for these $p$-values, so they are treated here as recorded evidence rather than as a basis for stronger inferential claims. Taken together with the small fully validated subset, these values do not support a strong claim that the current mechanism-routing implementation yields a robust incremental gain over simpler routing alternatives. At most, they show that the archived protocol can express such contrasts and that, in the present runs, those contrasts are small relative to observed uncertainty.
+
+\begin{table}[t]
+\centering
+\caption{Failure audit items that materially constrain interpretation of the main comparisons. These are properties of the pipeline that affect what the baseline and mechanism-sensitive conditions actually measure.}
+\label{tab:failure_audit}
+\begin{tabular}{l r}
+\hline
+Audit item & Value \\
+\hline
+Held-out test problems & 41 \\
+Fully validated paired comparisons & 20 \\
+`task\_02' status & error \\
+`task\_03' status & error \\
+Usable structured failure records in random-failure control & 0 \\
+Fallback parse rate for reconstructed control inputs & 0.9146 \\
+\hline
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:failure_audit} makes clear why the evidence must be read conservatively. The attrition from 41 held-out problems to 20 fully validated paired comparisons is substantial, and the missingness is not obviously benign because the random-failure control is itself affected by upstream artifact scarcity. In particular, a baseline with zero usable structured failure records is not merely weaker than the proposed method; it is a partially different object, since some of its conditioning context had to be reconstructed from abstracts rather than drawn from structured failure annotations. This means that comparisons favoring failure-aware retrieval over the random-failure control cannot be interpreted solely as evidence for better mechanism matching. They are also entangled with the more basic question of whether the compared conditions received commensurate evidence records in the first place.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/quality_by_task.png}
+\caption{Task-level quality outcomes across the held-out evaluation set. The figure is descriptive rather than confirmatory: it visualizes heterogeneity across problems, but the strict three-arm paired subset is smaller and more selective than the full held-out set.}
+\label{fig:quality_by_task}
+\end{figure}
+
+Figure~\ref{fig:quality_by_task} is therefore best read as a task-level descriptive diagnostic. Its value is that it keeps the unit of analysis anchored at the held-out problem rather than at the raw row, which is consistent with best practice in retrieval evaluation when context quality and problem difficulty vary across queries \citep{guu2020realm, karpukhin2020dense, lewis2020rag, borgeaud2022retro}. It should not, however, be taken as a substitute for a fully reported paired main-results table on the strict matched subset. The strongest empirical takeaway from the current record is correspondingly narrow: the pipeline supports auditable held-out evaluation and exposes informative contrasts, but the available outcome evidence is not strong enough to establish broad three-arm superiority claims.
+
+\subsection{Mechanism Analysis}
+
+The mechanism analysis is informative chiefly because it reveals where the present evidence stops. In principle, the mechanism-sensitive condition is meant to test whether failures are useful when they are retrieved for transferable causal structure rather than for lexical or topical overlap alone \citep{weston2014memory, sukhbaatar2015endtoend, karpukhin2020dense}. In practice, the archived runs show that this question is only partially answered. Because the trained mechanism-label pipeline failed upstream, the surviving analysis bears on heuristic or rule-based mechanism routing rather than on a completed learned-label system. The mechanism analysis should therefore be interpreted as an audit of what the current routing signal can and cannot support, not as a definitive validation of mechanism labeling as such.
+
+This distinction matters for the scientific interpretation of failure retrieval. The random-failure control appears to be compromised by missing structured artifacts, while the mechanism-sensitive contrasts that do survive show near-zero differences between heuristic and rule-filtered variants. Taken together, these findings suggest that the present archive does not isolate a clean mechanism effect over and above simpler forms of context matching. The strongest positive quantitative signal instead comes from topic-matched non-mechanistic retrieval relative to random failures. That pattern is compatible with the idea that the principal benefit currently comes from selecting relevant context at the topic level, while the added value of finer mechanism assignment remains unresolved in the surviving evidence.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/mechanism_diagnostics.png}
+\caption{Diagnostics for mechanism-sensitive failure retrieval. The figure should be read as an audit of coverage and interpretability rather than as evidence of large mechanism-specific gains, because the surviving record contains upstream mechanism-label failures and only weak quantitative differences between available routing variants.}
+\label{fig:mechanism_diagnostics}
+\end{figure}
+
+Figure~\ref{fig:mechanism_diagnostics} is useful in that narrower sense. It shows that archived failures are not interchangeable textual artifacts: some traces plausibly encode transferable constraints, whereas others are merely adjacent examples of non-success. What the present experiments establish is that such distinctions can be surfaced and audited in a held-out evaluation pipeline. What they do not establish is that the current mechanism-filtering implementation yields a stable quantitative advantage once one accounts for upstream task failures, baseline degradation, and selection into the smaller matched subset. The defensible conclusion is therefore methodological and scoped: archived failures can be brought back into the evidentiary loop as structured negative memory, but the present record supports this as a preliminary audited evaluation rather than as a decisive demonstration of mechanism-specific performance gains.

@@ -1,0 +1,83 @@
+\section{Method}
+
+\subsection{Corpus Construction and Alert Normalization}
+
+The method begins from a fixed local corpus of disclosed DeFi audit artifacts and associated static-analysis outputs, with the explicit goal of converting noisy scanner emissions into auditable empirical evidence rather than treating raw alert totals as direct proxies for vulnerability prevalence. This design choice follows the broader lesson from smart-contract analysis research that tool outputs are shaped by approximation, path explosion, and incomplete semantic context, so empirical studies must separate detector behavior from verified security outcomes \citep{luu2016making, nikolic2018finding, tsankov2018securify, kalra2018zeus, jiang2018contractfuzzer, grech2018madmax, tikhomirov2018smartcheck, feist2019slither}. The local corpus contains 691 raw alerts after ingesting analyzer reports and aligning them with project-specific source inventories, of which 366 are labeled as reentrancy-related findings and 237 as arithmetic-related findings; the remaining alerts belong to other scanner categories that are preserved during normalization but are not the dominant source of false-positive pressure in this study. Each alert is normalized into a tuple containing project identifier, source file, contract name, function name when available, alert category, analyzer-reported rationale, and a compact code-context fingerprint. This normalization procedure is necessary because the same semantic condition may be reported multiple times across callback paths, interface declarations, inherited members, or repeated public entry points, a pattern observed repeatedly in comparative evaluations of smart-contract analyzers and benchmark suites \citep{durieux2020empirical, ferreira2020smartbugs, so2020verismart, permenev2020verx, nguyen2020sfuzz, brent2020ethainter, torres2021confuzzius, rameder2022review}.
+
+Formally, let the normalized alert universe be denoted by
+\begin{equation}
+\mathcal{A} = \{a_1, a_2, \ldots, a_{691}\},
+\end{equation}
+where each alert \(a_i\) is represented as
+\begin{equation}
+a_i = \langle p_i, f_i, c_i, m_i, t_i, r_i, x_i \rangle.
+\end{equation}
+Here, \(p_i\) denotes the project, \(f_i\) the source file, \(c_i\) the contract, \(m_i\) the function or callable region, \(t_i\) the alert type, \(r_i\) the analyzer rationale, and \(x_i\) a normalized local code context. The intuition of this representation is that false-positive triage cannot be performed reliably on category labels alone; it requires enough structural context to distinguish, for example, a public ERC-20 interface declaration from a state-mutating external call, or a constant-denominator arithmetic expression from a user-controlled division site. The method therefore preserves exactly those fields needed to evaluate deterministic predicates while avoiding dependence on project-specific prose outside the auditable corpus. Figure~\ref{fig:method-pipeline} summarizes the resulting pipeline from raw findings to normalized alerts, rule evaluation, and grouped evidence production.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Method pipeline for deterministic false-positive triage on the local DeFi audit corpus. Raw analyzer outputs are first normalized against the source inventory, then evaluated under explicit boundary predicates derived from recurring audit rationales, and finally aggregated into file-function and category-level evidence units that better reflect review workload than raw alert totals.}
+\label{fig:method-pipeline}
+\end{figure}
+
+Because scanner reports are often inconsistent in naming conventions, overloaded functions, and inherited dispatch targets, the normalization stage also applies canonicalization rules before any false-positive decision is made. Function identifiers are mapped to a canonical signature when available; otherwise, alerts are anchored to the narrowest statically identifiable callable region. Source paths are reduced to repository-relative form, and alert categories are mapped onto a compact taxonomy that preserves the original detector intent while making cross-project aggregation stable. This step prevents the triage stage from conflating lexical variation with substantive evidence, which is particularly important in DeFi codebases that make extensive use of interfaces, upgrade patterns, library indirection, and permission modifiers \citep{feist2019slither, so2020verismart, permenev2020verx}. The output of corpus construction is therefore not a set of verdicts about exploitability, but a normalized evidence layer on which deterministic and reproducible boundary rules can be applied.
+
+\subsection{Deterministic Boundary Rules for False-Positive Triage}
+
+The central methodological contribution is a set of nine deterministic boundary rules derived from recurring audit narratives in the local corpus, especially the repeated explanation that warnings frequently arise from public ERC-20 interfaces, trusted access-control modifiers such as \texttt{onlyPool}, \texttt{nonReentrant} protections, constant denominators, pure or view functions, interface declarations, and duplicate callback-heavy reporting. Rather than using these rationales as informal analyst notes, the method converts them into explicit predicates over normalized alert records and local code context. This choice is deliberate: prior work has shown that smart-contract analyzers are valuable for broad search, but that their raw findings can be difficult to compare across tools and projects without carefully specified filtering assumptions \citep{durieux2020empirical, ferreira2020smartbugs, rameder2022review}. Each rule therefore operates as a conservative boundary test that asks whether the observed alert falls into a recurrent and explicitly defined noise pattern, not whether the underlying code is globally safe. Removed alerts are interpreted only as deterministically triaged false positives under the stated predicates, while retained alerts remain review-worthy residual evidence.
+
+Let the rule set be \(\mathcal{R}=\{R_1,\ldots,R_9\}\), where each \(R_k(a_i)\in\{0,1\}\) evaluates whether alert \(a_i\) satisfies the \(k\)-th boundary predicate. The triage decision is then defined by
+\begin{equation}
+B(a_i) = \mathbb{I}\!\left[\sum_{k=1}^{9} R_k(a_i) \geq 1\right],
+\end{equation}
+where \(B(a_i)=1\) indicates deterministic removal and \(B(a_i)=0\) indicates retention for further review. The intuition of this equation is that the boundary system is intentionally disjunctive: an alert is removed if any one explicitly justified false-positive pattern is present, because the aim is to exclude known classes of scanner noise with high reproducibility rather than to compute a confidence score from multiple weak signals. This design also makes the method auditable, since every removed alert can be traced to at least one named predicate and inspected independently. The residual alert set is therefore
+\begin{equation}
+\mathcal{A}^{+} = \{a_i \in \mathcal{A} \mid B(a_i)=0\},
+\end{equation}
+and the removed set is \(\mathcal{A}^{-}=\mathcal{A}\setminus\mathcal{A}^{+}\).
+
+Table~\ref{tab:boundary-rules} summarizes the nine rules as operational families of deterministic predicates. The table is not a substitute for prose interpretation; rather, it provides a compact specification of the conditions used in the implementation. Rules targeting interface-only declarations remove alerts emitted on standard token interfaces or abstract declarations with no executable state transition. Guard-aware rules suppress warnings on functions protected by trusted modifiers or explicit reentrancy guards when the scanner rationale is driven by syntactic call patterns rather than reachable unsafe state transitions. Arithmetic-specific rules remove findings on constant denominators, compile-time bounded expressions, and pure or view computations that lack attacker-controlled state effects. Duplicate-collapse rules eliminate repeated reports that arise when the same semantic site is emitted once per callback path, once per inherited declaration, or once per public wrapper around a common internal operation. These predicates encode the practical distinction between analyzer reach and security evidence: a scanner may be correct that a syntactic pattern exists, while still producing a poor unit of empirical evidence for comparative security analysis.
+
+\begin{table}[t]
+\centering
+\caption{Deterministic boundary-rule families used for false-positive triage. Each family is implemented as one or more explicit predicates over normalized alerts and local code context.}
+\label{tab:boundary-rules}
+\begin{tabular}{p{0.18\linewidth} p{0.76\linewidth}}
+\hline
+Rule family & Operational predicate summary \\
+\hline
+Interface boundary & Remove alerts emitted on interface declarations, abstract signatures, or standard ERC-20 style public method declarations without executable state-changing bodies. \\
+Guard boundary & Remove alerts whose flagged site is enclosed by trusted access-control or explicit reentrancy guards, including recurring project-specific protections analogous to \texttt{onlyPool} and \texttt{nonReentrant}. \\
+Purity boundary & Remove arithmetic or call-pattern alerts in functions resolved as \texttt{pure} or \texttt{view} when no state mutation or value-transfer side effect exists in the normalized context. \\
+Constant-denominator boundary & Remove arithmetic alerts when the denominator or divisor is a compile-time constant or an invariant literal expression identified in local code context. \\
+Trusted-wrapper boundary & Remove alerts on public wrappers that delegate to an already-guarded internal routine without introducing new state interaction or control-flow freedom. \\
+Duplicate-callback boundary & Remove duplicate reports generated from callback-heavy execution patterns when multiple alerts map to the same semantic call site and same effective state transition. \\
+Inheritance-duplication boundary & Remove repeated findings emitted across inherited declarations or aliased dispatch paths when the normalized source anchor resolves to one underlying implementation site. \\
+Library-noise boundary & Remove alerts attached to utility or library routines whose flagged pattern is syntactic and disconnected from protocol state or attacker-controlled funds flow in the local corpus. \\
+Category-specific boundary & Remove category-level variants of the same warning when the analyzer emits multiple labels for one normalized code site under identical local evidence. \\
+\hline
+\end{tabular}
+\end{table}
+
+Applying these nine rules to the 691 raw alerts removes 476 and retains 215, which implies that the majority of scanner output in this corpus is explainable by deterministic noise patterns already documented in audit narratives. To quantify this effect, the boundary reduction rate is defined as
+\begin{equation}
+\rho = \frac{|\mathcal{A}^{-}|}{|\mathcal{A}|} = \frac{476}{691} = 0.688857.
+\end{equation}
+The intuition behind \(\rho\) is straightforward but important: it does not measure detector failure in an absolute sense, nor does it estimate the prevalence of benign code in DeFi systems. Instead, it measures how much of the observed alert volume can be removed by transparent, corpus-grounded predicates before any manual validation or replay-supported analysis is attempted. In this corpus, the magnitude of \(\rho\) shows that raw alert counts substantially overstate the amount of distinct review-worthy evidence, especially in reentrancy and arithmetic categories where the unrefined precision levels are approximately \(33\%\) and \(40\%\), respectively.
+
+\subsection{Evidence Aggregation and Evaluation Metrics}
+
+After rule evaluation, the retained and removed alerts are aggregated into evidence units that better approximate analyst workload and empirical comparability than raw alert counts. The key observation is that many alerts are not independent observations, because multiple warnings may refer to the same file-function locus or to semantically equivalent manifestations of one category-level issue. For this reason, the method computes both site-level and category-level groupings over the normalized alert set. A site-level grouping maps each alert to a file-function key, while a broader category-level grouping maps alerts to a tuple defined by project, normalized category, and semantic anchor. This aggregation strategy aligns with the longstanding difficulty in smart-contract benchmarking of deciding what constitutes a distinct finding rather than a repeated emission of the same underlying condition \citep{durieux2020empirical, ferreira2020smartbugs, brent2020ethainter, torres2021confuzzius}.
+
+Let the grouping function for site-level evidence be
+\begin{equation}
+g_{\mathrm{ff}}(a_i) = (p_i, f_i, m_i, t_i),
+\end{equation}
+and let the corresponding set of distinct retained groups be
+\begin{equation}
+\mathcal{G}_{\mathrm{ff}}^{+} = \{ g_{\mathrm{ff}}(a_i) \mid a_i \in \mathcal{A}^{+} \}.
+\end{equation}
+Similarly, let \(g_{\mathrm{cat}}(a_i)\) denote a broader category-level semantic grouping that merges duplicated manifestations of the same issue within a project-level context. The intuition of these equations is that empirical evidence should be counted at the level where a reviewer would perceive a distinct triage target, not at the level where a tool happens to emit repeated warnings. Under this aggregation, the corpus exposes 205 file-function groups and 26 category-level groups, both of which are substantially more informative than the original 691 raw alerts. The difference between 215 retained alerts and 205 file-function groups is itself methodologically useful, because it reveals that even after deterministic filtering, some residual duplication remains at the raw-alert layer and should not be mistaken for independent evidence.
+
+The evaluation therefore reports three complementary metrics: raw alert volume, deterministic boundary reduction, and grouped residual evidence. Raw volume captures the search burden imposed by the analyzer before any curation; boundary reduction captures the share of that burden attributable to explicitly recognized false-positive patterns; grouped residual evidence captures the number of distinct review targets that remain after normalization and deterministic triage. These metrics are intentionally modest in interpretive scope. They do not claim that each retained group is a true vulnerability, nor that each removed group is universally benign across all future contexts. Instead, they establish a reproducible boundary between scanner noise and residual findings that warrant manual analysis, replay, or invariant checking in a subsequent stage of security evaluation \citep{kalra2018zeus, permenev2020verx, nguyen2020sfuzz}. Within blockchain-security methodology, this distinction is critical because empirical claims become more defensible when raw tool emissions, deterministic filtering decisions, and manually validated findings are reported as separate layers of evidence rather than collapsed into a single headline count \citep{feist2019slither, durieux2020empirical, rameder2022review}.

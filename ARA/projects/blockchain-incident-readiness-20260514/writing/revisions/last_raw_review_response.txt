@@ -1,0 +1,189 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 3,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper adopts an appropriately cautious, provenance-first perspective and repeatedly distinguishes descriptive diagnostics from confirmatory validation.",
+    "The separation of implementation completeness from environment executability is conceptually useful for organizing replay failures, even though it is not empirically validated here.",
+    "The manuscript explicitly reports severe class imbalance, missing evidence, contradictions, join failures, and uncertainty instead of presenting the corpus as clean ground truth.",
+    "The distinction among the 25-row audit, 12-case joined benchmark, and 8-row legacy slice is valuable in principle.",
+    "The related-work discussion connects DeFi replay to transaction ordering, archival state, oracle timing, dataset documentation, and measurement validity.",
+    "The negative finding that artifact completeness outperforms the proposed proxy is reported candidly."
+  ],
+  "weaknesses": [
+    "The central sample accounting is internally inconsistent. The paper reports 15 join failures among 25 audit rows, which leaves at most 10 successful joins under the stated definition, but it also defines the 12-case joined benchmark using successful joins from that same case universe. These quantities cannot all be correct without an additional, currently unstated distinction.",
+    "The paper does not provide the underlying 25-row audit table, normalized identifiers, source manifests, reconciliation rules in executable form, per-field evidence vectors, repaired and inherited labels, or per-case scores. Consequently, the headline claims cannot be independently checked.",
+    "The 24-of-25 label-change result is potentially important but insufficiently substantiated. The manuscript does not show a complete old-label-to-new-label transition table, source precedence rules, or case-level rationales for the changes.",
+    "Several score inputs risk circularity or outcome leakage. Artifact completeness includes baseline-label, repaired-taxonomy, repair-action, and replay-evidence sources, while the target is itself a repaired replay label. A verified case may naturally possess more outcome-bearing documentation, so the reported AUC may measure label observability or curation intensity rather than replay readiness.",
+    "The reported two-axis-proxy AUC is not an evaluation of the actual joined-case two-axis model. The proxy is computed from artifact and provenance completeness over 25 audit rows, whereas the proposed implementation and executability axes exist only for the 12 joined cases. The terminology sometimes obscures this distinction.",
+    "All 12 joined cases occupy one readiness cell, so the empirical results provide no evidence that the two proposed axes are separable, useful, or preferable to a single completeness dimension.",
+    "Effective AUC takes the better of a score and its negation. Even for predetermined scores, this is an optimistic post hoc orientation statistic unless orientation is fixed independently and raw AUC is primary. The claim that all orientations were higher-is-better makes effective AUC unnecessary.",
+    "The uncertainty analysis is weak for two positive cases. An ordinary case bootstrap frequently duplicates or omits the few positives and does not address uncertainty from reconciliation, linkage, or label ambiguity. The number of valid replicates, bootstrap seed, exact procedure, and raw bootstrap distribution are not reported.",
+    "No inferential comparison is supplied for the apparent difference between artifact completeness and the two-axis proxy. The wide, overlapping marginal intervals do not establish that one score outperforms the other.",
+    "The requirement for case-level counterfactual evidence as a prerequisite for confirmatory eligibility is not adequately motivated. Standard validation of a ranking score does not inherently require a counterfactual intervention, and the intended intervention, estimand, and adjudication procedure remain unclear.",
+    "The axis features and gates are largely asserted rather than validated. Two of five features are duplicated across both axes, hard gates mechanically force scores to zero, and no sensitivity analysis is reported for gates, threshold, duplicated features, or alternative aggregations.",
+    "The corpus-selection process is underspecified: the source corpus, inclusion period, chains, incident selection criteria, artifact acquisition procedure, and reasons cases are local or unavailable are not sufficiently documented.",
+    "The contribution is methodologically modest relative to top-tier conference expectations: it applies established provenance, dataset-audit, missingness, and label-repair principles to a very small local corpus without releasing enough evidence to establish a reusable benchmark or validated measurement instrument.",
+    "The manuscript is repetitive. The same counts and cautionary interpretation recur throughout the abstract, introduction, method, experiments, discussion, and conclusion, leaving less space for case-level evidence and robustness analysis.",
+    "Bibliographic metadata appear inconsistent in places, including citation keys whose encoded years do not match publication years. All references should be systematically verified."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction clearly narrows the claim to benchmark auditing, which is commendable, but it is too long and repeatedly previews the same numerical findings. It should identify the corpus, its construction, selection criteria, and intended audience much earlier. The phrase 'combined two-axis readiness score reached 0.6957' is potentially misleading because this number belongs to the repair-stage completeness proxy, not the joined-case score R = I X. The contribution list should distinguish these objects precisely and avoid suggesting empirical validation of axis separation.",
+    "related_work": "The section covers relevant DeFi mechanisms and general dataset documentation, but the positioning remains broad and largely narrative. It needs a sharper comparison table or structured discussion showing how the proposed audit differs from existing smart-contract benchmark curation, incident datasets, artifact evaluation, data lineage, entity resolution, and label-audit methods. The novelty claim currently rests primarily on applying familiar audit principles to a local corpus. Citation metadata should also be checked for year and venue consistency.",
+    "preliminaries": "There is no dedicated preliminaries section, but the setup distributed across method and experiments needs a single authoritative definition of the three analysis populations. Most importantly, reconcile how 15 join failures among 25 rows can coexist with 12 cases satisfying j_i = 0. Define whether rows and canonical incidents differ, give a flow diagram with inclusion and exclusion counts, and state whether duplicates permit more joined incidents than successful audit rows. Define 'counterfactual evidence,' 'descriptive-only,' 'fallback source,' and 'confirmatory' in terms of a concrete estimand rather than procedural labels alone.",
+    "proof": "The paper contains no theorem or main proof, so proof correctness is not applicable. The closest analogue is the empirical chain from provenance records to repaired labels and then to benchmark conclusions. That chain is currently unverifiable because the complete case-level transition table and source-precedence logic are absent. A top-tier empirical paper should provide an auditable derivation for every changed label and every exclusion.",
+    "formalization": "The notation is more elaborate than the evidence supports and occasionally creates false precision. The join definition implies at most 10 joined cases, contradicting the reported 12. The contradiction indicator based on the cardinality of an admissible label set requires an explicit deterministic construction of that set. The readiness axes duplicate two features, use unvalidated hard gates, and are then replaced by a materially different audit-stage proxy for the reported ranking analysis. The authors should present a measurement model explaining construct coverage, shared indicators, missing-data handling, and possible label leakage. Effective AUC should be replaced by prespecified raw AUC as the primary statistic, with exact pairwise counts and paired uncertainty for score differences.",
+    "sharpness": "The manuscript is admirably explicit that it does not validate a predictor, but the remaining contribution is not yet sharp enough for a selective conference. The strongest defensible result is a case study showing that reconciliation destabilizes one local corpus. General claims about DeFi benchmark credibility require either a released, reproducible audit or replication across additional corpora. The title and abstract should state that this is a small single-corpus case study and should avoid language that makes the proxy sound like the actual two-axis scorer. The limitations are generally candid but do not cure the internal count contradiction or leakage risk."
+  },
+  "required_changes": [
+    "Resolve the contradiction between 15 join failures in a 25-row universe and a 12-case benchmark defined by successful joins. Provide a row-flow accounting table from raw representations through canonical incidents, failed joins, successful joins, contradictions, ranking eligibility, and confirmatory eligibility.",
+    "Release or include a complete case-level audit table containing normalized identifiers, inherited labels, repaired labels, source references or hashes, all 13 evidence indicators, join multiplicities, contradiction status, inclusion decisions, and all reported scores.",
+    "Provide a 25-row inherited-to-repaired label transition matrix and a case-level rationale for every changed label, including deterministic source-precedence and ambiguity rules.",
+    "Audit the score construction for outcome leakage. Recompute descriptive rankings using only evidence fields available independently of the repaired outcome and report the original and leakage-controlled results.",
+    "Clearly separate the joined-case score R = I X from the audit-stage proxy sqrt(A P) everywhere, including the abstract, introduction, figures, tables, and conclusions.",
+    "Report raw AUC with its prespecified direction as the primary statistic, exact positive-negative pair counts including ties, valid bootstrap replicate counts and seed, and paired uncertainty for differences between scores. Consider exact or stratified analyses suitable for only two positives.",
+    "Conduct sensitivity analyses for hard gates, duplicated cross-axis features, the 0.5 threshold, alternative non-gated scoring, and alternative feature aggregation. Report whether the all-low-low result is structurally forced by the operationalization.",
+    "Justify counterfactual evidence as a requirement for confirmatory evaluation by specifying the intervention, outcome, estimand, and adjudication rule, or remove it as a universal eligibility requirement.",
+    "Document corpus construction, acquisition dates, chains, incident inclusion and exclusion criteria, source capture procedures, duplicate handling, and why the corpus is scientifically representative or explicitly non-representative.",
+    "Reduce repetitive discussion of the same headline counts and use the recovered space for case studies, error analysis, and reproducibility details."
+  ],
+  "change_requests": [
+    {
+      "request": "Add a complete population-flow and reconciliation table that makes all row and case counts arithmetically consistent.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current join-failure and joined-benchmark counts contradict the formal definition and undermine all downstream conclusions.",
+      "text_only": false
+    },
+    {
+      "request": "Publish the full case-level provenance audit and label-transition data, with source identifiers and deterministic reconciliation decisions.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The central empirical contribution is a data repair, but readers cannot reproduce or verify it from aggregate counts.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute all score comparisons after excluding outcome-bearing and post-reconciliation fields from predictor construction.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current completeness scores may encode the availability of labels or replay outcomes and thereby inflate descriptive discrimination.",
+      "text_only": false
+    },
+    {
+      "request": "Replace effective AUC as the primary result with prespecified raw AUC, exact pairwise accounting, and paired uncertainty for score differences.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Taking the better orientation is potentially optimistic, and separate wide intervals do not support comparative claims.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate sensitivity to gates, duplicated features, threshold choice, and alternative one-dimensional completeness baselines.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "All joined cases collapse to one cell, and the current paper cannot distinguish corpus degeneracy from score-design degeneracy.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the title, abstract, and contribution statements to describe a small single-corpus case study and to distinguish the audit proxy from the joined two-axis score.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The evidence supports a local benchmark audit, not validation of a general readiness model, and some current terminology blurs that boundary.",
+      "text_only": true
+    },
+    {
+      "request": "Define the counterfactual intervention and explain why it is necessary for confirmatory status, or replace that criterion with a conventional validation protocol.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current eligibility criterion is nonstandard and may make the absence of confirmatory cases true by definition rather than an empirical result.",
+      "text_only": true
+    },
+    {
+      "request": "Add detailed corpus-construction and source-capture documentation, including dates, inclusion criteria, chains, duplicate policy, and artifact availability.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Readers cannot assess selection bias, external validity, or whether missingness reflects the incidents, collection process, or local storage.",
+      "text_only": true
+    },
+    {
+      "request": "Strengthen related-work positioning against benchmark repair, entity resolution, data lineage, artifact evaluation, and smart-contract dataset curation.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current novelty relative to established data-audit methodology is not sufficiently delineated.",
+      "text_only": true
+    },
+    {
+      "request": "Condense repeated statements of the headline counts and add two or three worked case studies showing successful normalization, failed linkage, contradiction handling, and label repair.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Concrete cases would improve audit transparency and clarity more than repeated aggregate summaries.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "confidence": "high",
+        "rationale": "The provenance-first framing is useful and the negative result is responsibly presented, but the submission has a fundamental internal inconsistency in sample accounting, lacks the case-level artifacts needed to verify its central result, risks outcome leakage in its strongest baseline, and cannot empirically validate its proposed two-axis construct. These are scientific rather than editorial deficiencies and cannot be resolved by ordinary camera-ready revision."
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt version could become a useful benchmark-audit case study if it supplies the full auditable dataset, resolves population accounting, removes leakage, formalizes the confirmatory estimand, and performs robustness analyses separating corpus collapse from scoring-rule collapse. Those changes require a new empirical review cycle."
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The reported sample counts contradict the join definition, and the unavailable case-level audit plus possible outcome leakage prevents verification of the central findings."
+  }
+}

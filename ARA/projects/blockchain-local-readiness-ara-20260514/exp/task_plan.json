@@ -1,0 +1,202 @@
+{
+  "project_title": "Replay-Readiness Metric",
+  "research_question": "Can a deterministic, artifact-level replay-readiness score explain observed DeFi incident replay outcomes better than attack-family labels alone?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Validate and harmonize local incident and replay artifacts",
+      "type": "setup",
+      "description": "Load all required local CSV and Markdown artifacts, verify schema and row counts, normalize key identifiers across incident, protocol, replay-result, blocker-matrix, and counterfactual-group tables, and emit cleaned analysis-ready tables plus a provenance manifest.",
+      "dependencies": [],
+      "inputs": [
+        "../blockchain-security/reports/17_phase1_data_quality.md",
+        "../blockchain-security/data/processed/incidents_normalized_latest.csv",
+        "../blockchain-security/data/processed/protocols_normalized_latest.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "Cleaned canonical incident table with replay-case join keys",
+        "Cleaned replay-results table with normalized outcome labels",
+        "Cleaned blocker tables with standardized blocker categories",
+        "JSON provenance manifest recording source paths, row counts, column mappings, and parse warnings",
+        "Data-quality report summarizing missingness for replay-critical fields"
+      ],
+      "success_criteria": "All required input files are found and parsed; cleaned tables are written successfully; join coverage and missingness summaries are produced; provenance manifest records exact source-to-output mappings with no unresolved required columns.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas to load CSVs, parse the Markdown report only for documented corpus counts if needed, standardize column names and categorical labels, derive stable case IDs, validate expected row counts, and export cleaned CSV/JSON artifacts for downstream tasks.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/*.csv",
+          "outputs/task_01/*.json",
+          "outputs/task_01/*.md"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Build attack-family baseline from normalized incidents",
+      "type": "baseline",
+      "description": "Construct the attack-family-only explanatory baseline by mapping the 12 realized replay cases to normalized exploit-family labels and measuring how well family partitions align with replay outcomes.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Cleaned canonical incident table from task_01",
+        "Cleaned replay-results table from task_01"
+      ],
+      "outputs": [
+        "Per-case baseline table with attack family and replay outcome",
+        "Family-level purity and ambiguity summary table",
+        "Baseline contingency tables for family versus outcome",
+        "JSON metrics file with partition purity, mixed-group counts, and coverage summaries"
+      ],
+      "success_criteria": "Every realized replay case is assigned either a normalized attack family or an explicit unknown label; baseline metrics are computed deterministically; outputs quantify explanatory separation without manual intervention.",
+      "estimated_compute": "minimal",
+      "code_hint": "Join realized replay cases to normalized incident taxonomy fields, collapse sparse or synonymous labels only with explicit deterministic rules, then compute contingency tables, purity scores, and counts of mixed-outcome family groups.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/*.csv",
+          "outputs/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Compute deterministic replay-readiness scores for realized cases",
+      "type": "experiment",
+      "description": "Define two replay-readiness metrics, one unweighted and one necessity-aware, using only locally observable evidence fields and blocker-derived requirements, then score the 12 realized replay cases and compare score distributions across verified, failed, and no_test outcomes.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Cleaned canonical incident table from task_01",
+        "Cleaned replay-results table from task_01",
+        "Cleaned blocker tables from task_01"
+      ],
+      "outputs": [
+        "Replay-readiness rubric specification with field-to-feature mapping",
+        "Per-case scoring table for the 12 realized replay cases",
+        "Threshold summary tables for score versus outcome",
+        "Exact contingency tables and ordinal monotonicity summaries",
+        "Leave-one-case-out robustness summary for selected thresholds",
+        "JSON metrics file with coverage, purity, and blocker-alignment measures"
+      ],
+      "success_criteria": "Both score variants are computed for all realized cases; score components are fully traceable to source fields or blocker records; outputs show deterministic summaries of how readiness scores align with replay outcomes.",
+      "estimated_compute": "low",
+      "code_hint": "Encode score features such as chain specificity, protocol linkage, tx hash, block number, contract context, scaffold availability, replay logic availability, and blocker absences; implement both equal-weight and necessity-aware variants; compute bucketed summaries and exact small-sample tables.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/*.csv",
+          "outputs/task_03/*.json",
+          "outputs/task_03/*.md"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "Run ablations and counterfactual readiness scenarios",
+      "type": "ablation",
+      "description": "Stress-test the replay-readiness metric by removing key components such as scaffold and replay logic, and apply the rubric to the 20 counterfactual benchmark groups under staged artifact-availability scenarios to measure threshold crossing behavior.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "Replay-readiness rubric and per-case scoring outputs from task_03",
+        "Cleaned counterfactual blocker-group table from task_01"
+      ],
+      "outputs": [
+        "Ablation tables comparing full versus reduced score variants",
+        "Counterfactual scenario table for metadata-only, metadata-plus-scaffold, and metadata-plus-scaffold-plus-logic conditions",
+        "Threshold-crossing coverage summaries across 20 benchmark groups",
+        "Disagreement-case inventory identifying false positives and false negatives under each variant"
+      ],
+      "success_criteria": "All planned ablation variants and counterfactual scenarios run deterministically; coverage summaries are produced for predefined thresholds; disagreement cases are explicitly enumerated for interpretation.",
+      "estimated_compute": "low",
+      "code_hint": "Programmatically toggle score components, recompute realized-case and counterfactual-group summaries, and record how thresholds, purity, and coverage change when scaffold or replay-logic evidence is excluded or staged into the scenario.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_04/*.csv",
+          "outputs/task_04/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Reconcile metrics and generate final tables and figures",
+      "type": "analysis",
+      "description": "Integrate baseline, main-score, ablation, and counterfactual outputs into publication-ready summary tables and figures, and compute the final comparison metrics needed to assess whether replay-readiness explains outcomes better than attack family alone.",
+      "dependencies": [
+        "task_02",
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "Baseline metrics and tables from task_02",
+        "Replay-readiness metrics and case tables from task_03",
+        "Ablation and counterfactual summaries from task_04"
+      ],
+      "outputs": [
+        "Final comparison table of replay-readiness versus attack-family explanatory performance",
+        "Figure of replay outcome by score bucket",
+        "Figure of staged counterfactual threshold coverage",
+        "Table of disagreement cases and inferred missing artifact classes",
+        "Machine-readable final metrics JSON",
+        "Compact analysis report documenting assumptions, failure modes, and go/kill interpretation"
+      ],
+      "success_criteria": "All upstream artifacts are reconciled into a single final metric set; required tables and figures are generated without manual editing; the report states whether the hypothesis is supported, weakened, or rejected under deterministic evidence.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas plus matplotlib or seaborn to merge metric outputs, render static plots, compute side-by-side baseline-versus-readiness summaries, and write a concise report emphasizing monotonicity, purity, coverage, blocker alignment, and disagreement analysis.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_05/*.csv",
+          "outputs/task_05/*.json",
+          "outputs/task_05/*.png",
+          "outputs/task_05/*.pdf",
+          "outputs/task_05/*.md"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 5,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Local artifact: ../blockchain-security/reports/17_phase1_data_quality.md",
+      "Local artifact: ../blockchain-security/data/processed/incidents_normalized_latest.csv",
+      "Local artifact: ../blockchain-security/data/processed/protocols_normalized_latest.csv",
+      "Local artifact: projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+      "Local artifact: projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+      "Local artifact: projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 25
+  }
+}

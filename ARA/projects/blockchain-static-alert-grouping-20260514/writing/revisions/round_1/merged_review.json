@@ -1,0 +1,231 @@
+{
+  "scores": {
+    "clarity": 7,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The manuscript is unusually candid about its central negative result: perfect local reconstruction disappears when report-adjacent information is removed, and the proposed method is then substantially worse than a simple deterministic baseline.",
+    "The paper distinguishes raw alerts, evidence groups, retained findings, and report-backed groups, which is conceptually important for audit traceability.",
+    "The deterministic rule ordering, provenance classes, removal ledger, and use of multiple partition metrics are appropriate ingredients for an auditable post-processing pipeline.",
+    "The related-work discussion connects smart-contract analysis with duplicate bug-report detection and static-analysis alert post-processing, rather than presenting consolidation as an entirely new problem.",
+    "The leakage-aware and leave-one-protocol-out diagnostics expose serious limitations that a less careful evaluation could have hidden.",
+    "The writing is generally clear, professionally scoped, and explicit about limitations."
+  ],
+  "weaknesses": [
+    "The headline perfect reconstruction is circular rather than an independent evaluation: the reference partition is defined using report-backed identifiers and normalized title families, while the benchmark-facing method directly merges alerts sharing the report-backed identifier. A score of 1.000 under this setup primarily verifies that the pipeline can replay benchmark labels.",
+    "The scientifically relevant leakage-free result is poor: pair-F1 is 0.414 and ARI is 0.400, versus 0.975 and 0.974 for the stronger deterministic baseline. Thus, the proposed grouping rule is not the best supported method even on the supplied benchmark.",
+    "The stronger leakage-free baseline is insufficiently specified. The paper alternately describes it as structural and as text-plus-location, but does not provide its exact fields, normalization, pseudocode, tuning procedure, or whether it was selected after examining the benchmark.",
+    "The benchmark is a single locally curated corpus with no independent adjudication, inter-rater agreement, incident-held-out evaluation, analyzer-held-out evaluation, or external dataset. This prevents conclusions about grouping validity or portability.",
+    "The false-positive boundary rules are justified through audit rationales, but their correctness is not independently measured. Reduction and retention rates do not demonstrate that removed alerts are actually false positives or non-actionable.",
+    "The evidence-channel ablation reports retention without pair-F1, ARI, exact recovery, or split/merge errors. Equal retention can conceal radically different partitions, so the analysis cannot identify which channels preserve grouping fidelity.",
+    "There are unresolved accounting inconsistencies. The manuscript reports 614 processable alerts, while the evidence packet reports 613 raw rows and 613 missing assignments for task 05. It also reports 44.95% reduction in one place and 45.02% in another, and 55.05% versus 54.98% retention.",
+    "The processing order is inconsistent. The method says removals occur before graph construction, while the experiments and figure descriptions present grouping followed by boundary filtering. This ambiguity affects the meaning of the reported 285 groups and 338 retained findings.",
+    "The relation between 285 evidence groups and 338 retained findings is not formally defined. Because a group count is lower than a retained-alert count, the terms may be consistent, but the paper sometimes narrates them as sequential output volumes without specifying their common unit.",
+    "Connected-component closure can merge two alerts for which the hard boundary veto would fire if each is connected through an intermediate alert. The paper claims that hard boundaries are guaranteed, but pairwise vetoes alone do not guarantee component-level constraint satisfaction.",
+    "No uncertainty analysis is provided for most corpus-level results. The leave-one-protocol-out bootstrap interval is not described sufficiently, and protocols are heterogeneous clusters rather than exchangeable alert-level samples.",
+    "The contribution is primarily a case-study data-engineering workflow, but no code, benchmark artifact, annotation guide, rule implementation, or executable reproduction package is described as available."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction clearly identifies alert inflation and appropriately narrows the claim, but the contribution list still gives excessive prominence to exact reconstruction. Because the predictor directly consumes a field that defines the target partition, this is better framed as a pipeline consistency or replay test, not evidence of grouping accuracy. The introduction should foreground the leakage-free baseline comparison and explain what scientific question remains after the proposed rules lose decisively. The counts of roughly 65 unique findings, 87 audit issues, 155 reference groups, 285 evidence groups, and 338 retained findings also need definitions that make their relationships explicit.",
+    "method": "",
+    "related_work": "The coverage is broad and relevant, especially the connection to duplicate bug reports and alert post-processing. However, the paper should compare its formulation more concretely with constrained clustering, entity resolution, record linkage, must-link/cannot-link clustering, and deduplication evaluation. It should state which component is novel relative to prior warning aggregation: the data schema, rule ledger, benchmark, or algorithm. At present, the deterministic graph construction and connected components appear technically standard."
+  },
+  "required_changes": [
+    "Reframe exact evidence-aware recovery as a sanity check or deterministic replay result, not an accuracy result, because report-backed group identifiers are both prediction inputs and reference labels.",
+    "Fully specify and release or reproduce the stronger leakage-free baseline, including all input fields, text normalization, thresholds, rule ordering, and model-selection procedure.",
+    "Reconcile the 613 versus 614 row discrepancy, the 44.95% versus 45.02% reduction discrepancy, and the 55.05% versus 54.98% retention discrepancy with a single cohort-flow table.",
+    "Clarify whether filtering precedes or follows grouping and define the units and mappings among alerts, assignments, retained findings, evidence groups, and report-backed groups.",
+    "Compute structural partition metrics for every evidence-channel ablation; retention alone is not a grouping-quality measure.",
+    "Evaluate boundary-filter validity against independently adjudicated labels and report precision, recall, uncertainty, and disagreement for removals rather than only reduction rates.",
+    "Add genuinely leakage-resistant validation, preferably incident-, analyzer-, and protocol-held-out evaluation, with no alias tables or rules calibrated on held-out labels.",
+    "Address connected-component violations of pairwise hard boundaries, either algorithmically or through an exhaustive audit showing that no final component contains a vetoed pair.",
+    "Provide enough data, rule definitions, and executable artifacts to reproduce normalization, benchmark construction, grouping, filtering, and all metrics.",
+    "Add qualitative error analysis covering major overmerges and splits for the leakage-free method and the strongest baseline."
+  ],
+  "change_requests": [
+    {
+      "request": "Rewrite the title, abstract, introduction, discussion, and conclusion so that the central contribution is a leakage and benchmark-construction case study; describe the 1.000 result explicitly as label-assisted partition replay.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current title and repeated emphasis on exact reconstruction risk making a circular evaluation appear to validate grouping quality.",
+      "text_only": true
+    },
+    {
+      "request": "Provide exact pseudocode and field definitions for the 0.975 pair-F1 deterministic baseline, including how normalized text is produced and whether any choices were made after inspecting reference groups.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The baseline is the strongest empirical method in the paper, but it cannot currently be assessed or reproduced.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute leave-one-channel-out ablations with pair-F1, ARI, exact recovery, split rate, predicted-group count, and overmerge diagnostics.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Retention is invariant to many partition changes and cannot support conclusions about channel redundancy or grouping fidelity.",
+      "text_only": false
+    },
+    {
+      "request": "Construct leakage-resistant incident-, analyzer-, and protocol-held-out evaluations in which normalization dictionaries, title aliases, and boundary rules are fitted without access to held-out report labels.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current evidence does not establish performance on unseen issues, analyzers, or protocols.",
+      "text_only": false
+    },
+    {
+      "request": "Obtain independent dual annotation for a representative sample of merge, non-merge, and removal decisions, report adjudication procedures and agreement, and evaluate both grouping and filtering against those judgments.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Locally curated report keys and author-derived rationales are not an independent gold standard, especially for false-positive removal.",
+      "text_only": false
+    },
+    {
+      "request": "Audit every final connected component for internal hard-boundary violations and modify component construction if vetoed pairs can be connected transitively.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Pairwise vetoes do not automatically survive transitive connected-component closure, undermining a stated method guarantee.",
+      "text_only": false
+    },
+    {
+      "request": "Add a single cohort-flow and terminology table reconciling raw records, processable records, benchmark rows, assignments, removed alerts, retained alerts, evidence groups, and report-backed groups.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Several numerical discrepancies and unit changes currently make the experimental accounting difficult to verify.",
+      "text_only": false
+    },
+    {
+      "request": "Add per-protocol and per-category error analyses for the leakage-free main method and strongest baseline, including representative false merges and false splits.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Aggregate metrics do not reveal why the proposed rules fail or why the baseline transfers better.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work to cover constrained clustering, entity resolution, record linkage, and must-link/cannot-link methods, and explicitly distinguish the paper's technical contribution from these established formulations.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The present novelty claim is difficult to judge without comparison to standard partition-reconstruction methods.",
+      "text_only": true
+    },
+    {
+      "request": "Document the bootstrap design, resampling unit, number of replicates, handling of the small number of protocols, and per-protocol uncertainty.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "The reported leave-one-protocol-out interval cannot be interpreted reliably without a specified dependence-aware statistical procedure.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper is honest and well written, but its positive headline result is label-assisted reconstruction, while the scientifically meaningful leakage-free method is decisively dominated by an under-specified baseline. The absence of independent labels, portable evaluation, complete ablations, and reproducible method details leaves the central contribution below the bar of a selective conference.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A valuable paper could emerge by recasting the work around benchmark leakage and evidence-accounting methodology, then adding independent adjudication, fully specified baselines, complete structural ablations, and genuinely held-out evaluations. Those changes alter the empirical foundation and require a new review cycle rather than an ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The perfect result is circular, and the leakage-free proposed method is strongly outperformed without independent or sufficiently reproducible validation."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 7,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 4,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The paper is honest and well written, but its positive headline result is label-assisted reconstruction, while the scientifically meaningful leakage-free method is decisively dominated by an under-specified baseline. The absence of independent labels, portable evaluation, complete ablations, and reproducible method details leaves the central contribution below the bar of a selective conference.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A valuable paper could emerge by recasting the work around benchmark leakage and evidence-accounting methodology, then adding independent adjudication, fully specified baselines, complete structural ablations, and genuinely held-out evaluations. Those changes alter the empirical foundation and require a new review cycle rather than an ordinary revision.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

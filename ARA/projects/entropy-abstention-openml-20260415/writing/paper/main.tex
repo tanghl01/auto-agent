@@ -1,0 +1,64 @@
+\documentclass{article}
+\usepackage{analemma,times}
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{subfigure}
+\usepackage{booktabs}
+\usepackage{adjustbox}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+\usepackage{multirow}
+\usepackage{color}
+\usepackage{colortbl}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{xspace}
+
+\graphicspath{{figures/}}
+
+\title{Calibration Effects on Entropy-Based Abstention in a Selected OpenML Multiclass Benchmark}
+
+\author{}
+
+\analemmafinalcopy
+
+\begin{document}
+
+\maketitle
+
+% Remove header logo
+\fancyhead{}
+\renewcommand{\headrulewidth}{0pt}
+\pagestyle{fancy}
+\thispagestyle{fancy}
+
+\begin{abstract}
+Selective classification is useful only when the uncertainty score tracks downstream error well enough to justify abstention. We study this question on a selected OpenML multiclass benchmark that is mostly numeric and therefore not broadly representative of all deployment-style tabular settings. The main study covers 15 datasets, four base learners, and five repeated stratified 60/20/20 train/calibration/test splits, yielding 300 dataset-model-seed runs; we also include a validation sweep with LightGBM on the same benchmark. We compare raw probabilities with temperature scaling, vector scaling, isotonic one-vs-rest calibration, and a Dirichlet-style logistic calibrator, and we compare entropy with maximum predicted probability, top-2 margin, and a calibration-set learned error detector. On the four-model benchmark, vector scaling gives the largest paired improvement in mean AURC among the calibration methods we tested (\(-1.22\times10^{-3}\)), while temperature scaling also lowers mean AURC (\(-4.32\times10^{-4}\)) and ECE. At the aggregate level, calibration improves probability quality, but the effect on entropy-based abstention is modest and heterogeneous across datasets and models rather than universal. Isotonic one-vs-rest lowers ECE while worsening NLL, and the Dirichlet-style calibrator performs substantially worse for entropy on this benchmark. In the LightGBM sweep, calibrated probabilities are better calibrated, but entropy still trails maximum predicted probability and the learned rejector on the abstention metrics we report. The supported claim is therefore narrow: on this selected benchmark, calibration can improve probability estimates and sometimes improve entropy-based abstention, but entropy is not consistently the strongest abstention rule.
+\begin{quote}
+We study calibration-aware abstention on a selected OpenML multiclass benchmark with 15 mostly numeric tasks, four base learners, and five repeated 60/20/20 train/calibration/test splits. We compare raw probabilities with temperature scaling, vector scaling, isotonic one-vs-rest, and a Dirichlet-style logistic calibrator and evaluate entropy against maximum confidence, top-2 margin, and a lightweight learned rejector.
+\end{quote}
+On this frozen analysis set, temperature scaling lowers mean ECE and NLL and has a descriptive entropy-AURC gain (\(\Delta\)AURC \(=-8.9\times 10^{-4}\)); vector scaling improves probability quality similarly but does not deliver a reliable entropy-AURC gain (\(\Delta\)AURC \(=-3.0\times 10^{-4}\), interval including 0). Isotonic one-vs-rest lowers ECE while worsening NLL, and the Dirichlet-style calibrator materially degrades entropy AURC on this benchmark. In the LightGBM sweep, calibration improves probability quality but does not overturn the fixed-score ranking: entropy remains weaker than maximum probability and the learned rejector. The supported claim is narrow: on this selected benchmark, calibration can improve probability estimates and modestly narrow entropy’s gap to alternatives, but it does not make entropy the dominant abstention rule.
+\end{abstract}
+
+\input{sections/introduction}
+
+\input{sections/related_work}
+
+\input{sections/method}
+
+\input{sections/experiments}
+
+\input{sections/discussion}
+
+\input{sections/conclusion}
+
+\bibliography{references}
+\bibliographystyle{analemma}
+
+\end{document}

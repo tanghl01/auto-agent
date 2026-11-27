@@ -1,0 +1,166 @@
+{
+  "project_title": "Top-2 Margin Calibration for Multiclass Selective Classification on Public Tabular Benchmarks",
+  "research_question": "For multiclass tabular classification, does a calibrated top-2 margin score provide better selective classification performance than calibrated probability-based confidence scores such as max-softmax across public benchmarks and model families?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Dataset Curation and Split Generation",
+      "type": "data",
+      "description": "Fetch public multiclass tabular datasets, filter them by inclusion criteria, standardize features/labels, and create reproducible train/validation/test splits sized for stable selective-risk evaluation under the local compute budget.",
+      "dependencies": [],
+      "inputs": [
+        "Dataset candidate list from OpenML public multiclass tabular tasks",
+        "Optional additional public datasets from UCI or TableShift-compatible public sources",
+        "Inclusion rules: at least 3 classes, tabular features, public access, enough samples for train/validation/test splits"
+      ],
+      "outputs": [
+        "Curated dataset registry JSON with dataset metadata",
+        "Per-dataset train/validation/test split files",
+        "Standardized feature schema files indicating numeric/categorical columns",
+        "Summary table of dataset properties: sample count, class count, imbalance ratio, feature types"
+      ],
+      "success_criteria": "At least 8 eligible datasets are successfully downloaded and split, each with reproducible train/validation/test partitions and complete metadata needed by downstream scripts.",
+      "estimated_compute": "low",
+      "code_hint": "Use openml and pandas to fetch candidate datasets, drop datasets that violate constraints, stratify splits with sklearn, cap training rows at 10000 and evaluation rows at 2000 per task when necessary, and save each dataset in a unified parquet or CSV format with a registry manifest."
+    },
+    {
+      "id": "task_02",
+      "name": "Gradient-Boosted Tree Baseline Training and Score Extraction",
+      "type": "baseline",
+      "description": "Train a strong non-deep multiclass baseline on each curated dataset and seed, then save predictions and raw class-score outputs needed for selective-score construction.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Curated dataset registry and split files from task_01",
+        "Fixed hyperparameter template for multiclass gradient-boosted trees",
+        "Random seeds list, e.g. [0, 1, 2]"
+      ],
+      "outputs": [
+        "Trained tree-model artifacts per dataset and seed",
+        "Validation and test per-example class probabilities or raw scores",
+        "Per-run metadata including training time, memory usage estimate, and dataset hash"
+      ],
+      "success_criteria": "The baseline trains successfully on at least 90% of dataset-seed runs and produces class-score outputs for all validation and test examples in a standardized format.",
+      "estimated_compute": "low",
+      "code_hint": "Use LightGBM or XGBoost multiclass models with fixed conservative settings, label-encode targets, handle categorical variables via encoding if needed, and save val/test arrays containing predicted label, class probabilities, and raw margins when exposed."
+    },
+    {
+      "id": "task_03",
+      "name": "Neural Tabular Model Training",
+      "type": "training",
+      "description": "Train two real neural multiclass tabular models on the same splits: a compact MLP baseline and a small transformer-style tabular model, then export logits and probabilities for validation and test sets.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Curated dataset registry and split files from task_01",
+        "Fixed model configs for MLP and FT-Transformer or TabTransformer-style model",
+        "Random seeds list, e.g. [0, 1, 2]"
+      ],
+      "outputs": [
+        "Trained neural model checkpoints per dataset, model family, and seed",
+        "Validation and test logits, probabilities, and predicted labels",
+        "Training logs with epoch metrics and runtime"
+      ],
+      "success_criteria": "Both neural model families complete training within the local GPU budget, each single run stays under 30 minutes, and standardized logits/probabilities are saved for downstream calibration.",
+      "estimated_compute": "medium",
+      "code_hint": "Use PyTorch with one script supporting both MLP and a small FT-Transformer or TabTransformer-style architecture; early-stop on validation loss, use mixed precision on the RTX 5070, batch numeric and categorical features appropriately, and keep parameter counts small enough for 12GB VRAM."
+    },
+    {
+      "id": "task_04",
+      "name": "Selective Score Calibration and Control Comparisons",
+      "type": "experiment",
+      "description": "Construct selective scores from saved model outputs, fit post-hoc calibrators on validation data, and generate calibrated and uncalibrated acceptance scores for all control and main methods.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Validation and test predictions from baseline and neural models",
+        "Correctness labels on validation sets",
+        "Score definitions: max-softmax, temperature-scaled max-softmax, predictive entropy, raw top-2 margin, calibrated top-2 margin"
+      ],
+      "outputs": [
+        "Per-example calibrated acceptance scores on test sets for every model-method-seed combination",
+        "Saved calibrator objects and calibration diagnostics on validation data",
+        "Method manifest describing score computation and calibration settings"
+      ],
+      "success_criteria": "All comparison methods are produced in a common format, calibrators fit without leakage using only validation data, and every run includes both baseline probability-derived controls and the main top-2 margin method.",
+      "estimated_compute": "low",
+      "code_hint": "Implement temperature scaling on logits, compute entropy from probabilities, compute top-2 margin from logits or score vectors, fit isotonic regression and logistic calibration on validation correctness vs score, and emit calibrated acceptance estimates plus ranking scores for the test set."
+    },
+    {
+      "id": "task_05",
+      "name": "Calibration Ablation by Method and Data Regime",
+      "type": "ablation",
+      "description": "Test whether observed gains depend on the calibration method or validation-data regime by comparing isotonic versus Platt-style calibration and by subsampling validation data.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Saved model outputs from tasks_02 and task_03",
+        "Validation-set correctness labels and scores",
+        "Ablation settings for calibration method and validation subset fractions"
+      ],
+      "outputs": [
+        "Ablation results table for calibration method and validation-size sensitivity",
+        "Per-dataset summaries indicating where top-2 margin is stable or unstable",
+        "Optional class-conditional calibration results for larger datasets only"
+      ],
+      "success_criteria": "The ablation quantifies whether margin-based gains persist across at least two calibration strategies and identifies failure modes tied to small validation sets or dataset imbalance.",
+      "estimated_compute": "low",
+      "code_hint": "Reuse saved predictions rather than retraining; loop over calibrator type and validation subset fractions, skip class-conditional calibration when class counts are too small, and save aggregated deltas relative to temperature-scaled max-softmax."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Selective-Risk Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Compute final metrics, perform paired statistical comparisons across datasets, and generate publication-ready tables and figures summarizing selective classification performance and calibration behavior.",
+      "dependencies": [
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "Per-example test acceptance scores from task_04",
+        "Ablation outputs from task_05",
+        "Dataset metadata from task_01"
+      ],
+      "outputs": [
+        "Final metrics table including AURC, normalized AURC, selective risk at fixed coverage, coverage at target risk, and rank-correlation diagnostics",
+        "Bootstrap confidence intervals and paired dataset-level comparisons",
+        "Win-rate summary by method and model family",
+        "Figures: risk-coverage curves, reliability plots, method comparison scatterplots, and meta-analysis plots by dataset properties",
+        "Machine-readable summary JSON for the paper or report"
+      ],
+      "success_criteria": "The script produces a single reconciled results package showing whether calibrated top-2 margin beats calibrated probability-based controls overall, by model family, and by dataset subtype, with figures and statistical summaries saved to disk.",
+      "estimated_compute": "low",
+      "code_hint": "Use numpy, pandas, scipy, and matplotlib/seaborn to compute risk-coverage curves, AURC and normalized AURC, bootstrap confidence intervals over test examples, paired sign or Wilcoxon tests across datasets, and grouped plots by class count, imbalance, and sample size."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "openml",
+      "pyarrow",
+      "lightgbm",
+      "xgboost",
+      "torch",
+      "torchmetrics",
+      "pytorch-tabular"
+    ],
+    "data_sources": [
+      "OpenML public multiclass tabular datasets filtered to at least 3 classes",
+      "Optional supplementary public datasets from UCI Machine Learning Repository when OpenML coverage is insufficient",
+      "All datasets fetched programmatically from public sources and cached locally"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 210
+  }
+}

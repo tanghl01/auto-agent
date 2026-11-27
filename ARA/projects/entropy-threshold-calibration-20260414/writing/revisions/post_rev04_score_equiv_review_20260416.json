@@ -1,0 +1,112 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 6,
+    "significance": 5,
+    "novelty": 5,
+    "overall": 6
+  },
+  "strengths": [
+    "The paper is unusually clear about its intended scope: it frames itself as a narrow case study of target-coverage threshold fitting in binary selective prediction rather than overselling a broad new theory or algorithm.",
+    "The fixed-model audit is a strong design choice because it cleanly isolates threshold-selection noise from model-training noise, calibration noise, and test-set redraw noise.",
+    "The order-statistic/Beta-law interpretation is intuitive and useful, and the empirical alignment between observed coverage drift and the theoretical baseline makes the main phenomenon easy to understand.",
+    "The comparison among naive quantile thresholding, Wilson, exact Clopper-Pearson, and DKW gives a concrete undercoverage versus conservatism frontier that is practically relevant.",
+    "The paper includes several thoughtful diagnostic analyses, especially the test-noise decomposition and the score-equivalence audit for entropy, margin, and max-probability."
+  ],
+  "weaknesses": [
+    "The main scientific contribution is limited in novelty: much of the core behavior is a direct consequence of standard finite-sample quantile uncertainty, and the paper does not yet establish a substantially new method or a deeper theoretical result beyond that reframing.",
+    "The empirical scope is still narrow for a top-tier conference paper: most of the evidence is concentrated on one operating point (target coverage 0.90), a small number of datasets/settings, and a restricted class of monotone binary confidence scores.",
+    "Several headline summaries in the exploratory artifact rely on only three split seeds and range-based summaries, which are too weak statistically for strong claims about instability or deployment reliability.",
+    "The paper compares only simple conservative lower-confidence-bound rules; it does not evaluate stronger practical alternatives for finite-sample threshold calibration such as bootstrap-based quantile procedures, Bayesian/shrinkage rules, or more directly related selective-risk/conformal-style operating rules.",
+    "Important uncertainty reporting is missing: aggregated means across settings are presented without confidence intervals or variability estimates across settings/repeats, making it hard to judge how stable the reported method ordering really is."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is well written and motivates the problem effectively. The strongest aspect is the explicit narrowing of scope to target-coverage thresholding for monotone binary scores. However, it would benefit from a sharper statement of why this is more than an application of existing quantile uncertainty facts. Right now, the paper motivates the problem well, but it does not fully articulate what is genuinely new beyond importing order-statistic reasoning into selective prediction. I would also tighten the contribution bullets so that they distinguish more clearly between a conceptual reframing, an empirical case study, and a baseline comparison.",
+    "related_work": "The related-work section covers reject-option classification, calibration, and selective prediction appropriately, but it is missing a stronger connection to literature on finite-sample quantile inference, tolerance/confidence intervals for quantiles, and finite-sample operating-point calibration. Since the main technical lens is an order-statistic one, the paper should more directly situate itself relative to prior work on quantile confidence bounds rather than relying mostly on selective prediction citations. It would also help to discuss more explicitly how the presented baselines differ from conformal or selective-risk-control procedures and why those are not the main object here.",
+    "method": "The core formulation is clear and mostly sound. The order-statistic interpretation of target-coverage thresholding is the cleanest part of the paper. Still, several implementation details need to be specified more precisely for reproducibility and for scientific interpretation: exact model choices and hyperparameters by dataset, calibration protocol details, how prevalence-controlled subsets are drawn under feasibility constraints, how ties are handled in all experiments, and how selective risk is aggregated when coverage differs across runs. The rationale for fixing the target coverage at 0.90 and using a one-sided 80% confidence level for Wilson/CP/DKW should also be justified more explicitly, since these design choices materially affect the trade-off frontier.",
+    "experiments": "This section contains the paper's strongest evidence, especially the fixed-model audits and the noise decomposition. The main weakness is breadth and statistical completeness rather than the central qualitative finding. The exploratory Adult analysis is based on only three seeds and uses max-minus-min coverage range, which is not a robust instability summary. The cleaner six-setting audit is more convincing, but the paper should report uncertainty around the aggregated method comparisons and test whether the same qualitative ranking holds at additional target coverages. I also think the paper needs at least one stronger practical baseline beyond binomial lower-confidence-bound rules. As written, the experiments support the existence of the phenomenon, but not yet the broader recommendation that practitioners should adopt the specific mitigation framing presented here.",
+    "discussion": "The discussion is thoughtful and mostly appropriately cautious. The best part is the repeated emphasis that threshold estimation is part of the deployed statistical procedure. That said, some passages move from a narrow fixed-model binary case study to fairly broad claims about selective prediction deployment in general. I would separate more explicitly what is directly established here from what is plausible but not demonstrated, especially for multiclass settings, non-monotone scores, distribution shift, and richer uncertainty estimators. The discussion would also benefit from a more concrete statement of when the observed effect is large enough to matter operationally.",
+    "conclusion": "The conclusion is coherent and aligned with the evidence, and it does a good job not claiming a new entropy-specific phenomenon. The main issue is that it still ends with a fairly broad recommendation about how selective prediction deployments should be evaluated. That recommendation is reasonable, but the current evidence base is narrower than the wording suggests. I would keep the conclusion, but tie the final takeaway more explicitly to binary target-coverage thresholding with finite validation sets and present the broader recommendation as a hypothesis or agenda rather than a settled standard."
+  },
+  "required_changes": [
+    "Strengthen the scope framing so that the title, abstract, and conclusion consistently present the work as a narrow empirical study of binary target-coverage threshold fitting, not a general statement about selective prediction as a whole.",
+    "Report stronger statistical summaries for the main empirical claims, including uncertainty estimates for aggregate comparisons and more robust repeated-sampling summaries than three-seed ranges.",
+    "Evaluate whether the main qualitative conclusions hold beyond the single target coverage of 0.90.",
+    "Add at least one stronger practical baseline for finite-sample threshold calibration beyond Wilson/Clopper-Pearson/DKW lower-confidence-bound rules, or provide a convincing scope-based justification for excluding such methods.",
+    "Clarify methodological details needed for reproducibility, especially model/calibration choices, prevalence-controlled subset construction, tie handling, and exact evaluation protocol."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, introduction, and conclusion so that the paper consistently presents itself as an empirical case study of finite-sample target-coverage thresholding for monotone binary confidence scores, and explicitly avoids implying general conclusions for selective prediction broadly.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current paper is generally careful, but some framing still reads more broadly than the evidence supports. Tightening scope would make the claims better matched to the experiments and improve reviewer confidence.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the related-work section to cover finite-sample quantile inference/confidence bounds more directly, and explain more explicitly how the presented operating rules relate to quantile confidence intervals, conformal approaches, and selective-risk-control methods.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "Because the main conceptual move is to cast threshold fitting as a quantile problem, the paper should be situated relative to the literature that already studies finite-sample quantile uncertainty rather than primarily relative to selective prediction alone.",
+      "text_only": true
+    },
+    {
+      "request": "Add precise methodological detail for the full pipeline: per-dataset model classes and hyperparameters, calibration fitting procedure, subset-drawing protocol under prevalence constraints, tie-breaking behavior in all experiments, and pseudo-code for each threshold-selection rule.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The core idea is understandable, but important implementation choices materially affect the results and are currently underspecified for full reproducibility and interpretation.",
+      "text_only": true
+    },
+    {
+      "request": "Report uncertainty estimates for the main aggregate results, and replace or supplement the three-seed range summaries with more statistically stable summaries such as repeated resampling distributions, confidence intervals, or quantiles.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Several central claims are supported by weak summary statistics, especially in the exploratory artifact. A top-tier empirical paper should quantify variability more rigorously.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate the naive, Wilson, exact Clopper-Pearson, and DKW rules at at least one additional target coverage value (for example 0.80 or 0.95) and report whether the method ordering and undercoverage-overcoverage trade-offs persist.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The paper's main quantitative claims are currently tied to a single operating point, but the severity of finite-sample quantile noise depends directly on the target quantile. Without this check, the generality of the conclusions is unclear.",
+      "text_only": false
+    },
+    {
+      "request": "Include at least one stronger practical baseline for finite-sample threshold calibration, such as a bootstrap quantile procedure, a Bayesian/credible-bound rule, or another principled shrinkage-based operating rule, and compare it against Wilson/CP/DKW.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current baseline set shows a conservatism frontier among simple lower-confidence-bound rules, but it does not yet demonstrate that these are the most relevant or competitive mitigation strategies practitioners would use.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is clear and carefully scoped, but the empirical evidence is still too narrow and underpowered statistically for a top-tier venue, especially given the modest novelty of the core quantile-based insight."
+  }
+}

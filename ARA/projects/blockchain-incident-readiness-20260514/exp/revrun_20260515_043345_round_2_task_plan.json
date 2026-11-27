@@ -1,0 +1,127 @@
+{
+  "project_title": "Targeted Revision Remediation for Two-Axis Replay-Readiness",
+  "research_question": "Can the replay-readiness claim be repaired into a credible, auditable two-axis analysis by rebuilding the case-level evidence table, replacing weak baselines with stronger artifact-backed controls, and reporting uncertainty-aware results for the 12-case local corpus?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Corpus Audit and Per-Case Appendix Builder",
+      "type": "experiment",
+      "description": "Reconstruct the 12-case analysis corpus from existing local readiness, replay, and verification artifacts; produce a complete auditable per-case appendix with raw implementation indicators, raw executability indicators, scalar scores, outcome labels, provenance hashes/paths, and explicit flags for missing or contradictory counterfactual inputs. This task also determines whether the empirical corpus remains usable or must be reframed as a negative-result corpus.",
+      "dependencies": [],
+      "inputs": [
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_03/per_case_replay_readiness_scores.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_03/replay_readiness_rubric_spec.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_04/counterfactual_threshold_coverage_summary.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/task_05/final_comparison_table.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_122352_r01_task_01/linkage_audit.json",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_01/linkage_manifest.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_05/final_case_evidence_table.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/task_04/evidence_transition_table.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/revrun_20260514_233850_r01_task_01/exp/remediation_task_01/corpus_evidence_table.csv",
+        "projects/blockchain-local-replay-ara-20260514/exp/revrun_20260514_233850_r01_task_01/exp/remediation_task_01/corpus_inconsistency_report.csv",
+        "projects/blockchain-replay-verification-20260514/exp/results_summary.json"
+      ],
+      "outputs": [
+        "audited_case_appendix.csv with one row per case and all raw indicators/weights/outcomes/provenance",
+        "counterfactual_availability_audit.csv identifying present vs missing staged inputs",
+        "corpus_consistency_report.json summarizing contradictions, dropped cases, and whether the corpus collapses to a degenerate score cell",
+        "negative_result_gate.json stating whether downstream claims must be rewritten as descriptive/negative"
+      ],
+      "success_criteria": "All 12 shortlisted cases are either matched to auditable inputs or explicitly marked unresolved; every scalar/two-axis field is traceable to a source artifact; missing counterfactual inputs are enumerated; the script emits a deterministic verdict on whether confirmatory claims remain supportable.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas/json/hashlib/pathlib to join existing case tables by normalized case ID, expand rubric fields into raw implementation and executability columns, attach provenance file paths and content hashes, detect conflicting labels or absent staged artifacts, and write a single appendix table plus machine-readable audit summaries.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Uncertainty-Aware Baseline and Two-Axis Comparison",
+      "type": "baseline",
+      "description": "Using the audited corpus from task 01, compute the minimal high-leverage comparative evidence: existing scalar readiness, implementation-only axis, executability-only axis, missing-artifact-count baseline, provenance-completeness baseline, and the proposed two-axis representation. Report exact or bootstrap confidence intervals, exhaustive threshold sensitivity, leave-one-positive/leave-one-case diagnostics where defined, and paired descriptive comparisons that are honest about the one-positive regime.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "audited_case_appendix.csv from task_01",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_122352_r01_task_02/robustness_summary.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_02/baseline_comparison.csv",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_02/uncertainty_summary.json",
+        "projects/blockchain-local-readiness-ara-20260514/exp/revrun_20260514_224925_r01_task_02/weight_threshold_sensitivity.csv"
+      ],
+      "outputs": [
+        "baseline_comparison_repaired.csv with scalar, one-axis, stronger-control, and two-axis results",
+        "uncertainty_intervals.json with exact/binomial or bootstrap intervals for all reportable metrics",
+        "threshold_sensitivity_repaired.csv covering all admissible score cutoffs",
+        "casewise_diagnostics.csv showing which cases drive metric collapse and whether Euler-type leverage dominates",
+        "descriptive_vs_confirmatory_flags.json labeling which findings are confirmatory, descriptive, or unsupported"
+      ],
+      "success_criteria": "At least one stronger baseline beyond attack family is computed from existing artifacts; every reported metric includes an uncertainty treatment appropriate to n=12 and one positive case; the output explicitly shows whether two-axis evidence survives only descriptively or meaningfully outperforms the stronger controls.",
+      "estimated_compute": "low",
+      "code_hint": "Implement deterministic score extraction from the appendix, derive simple control baselines such as missing-artifact counts and provenance completeness, compute ROC/AUC only with caveats, exact contingency summaries, bootstrap intervals where valid, exhaustive threshold sweeps, and leverage diagnostics that isolate dependence on the single positive example.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Tables and Claim Ledger",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final paper-ready tables and figures: a main comparison table, a full appendix table, a failure-locus figure for implementation vs executability, and a concise claim ledger that rewrites unsupported mechanism/counterfactual claims as removed or descriptive. This is the final reconciliation step that turns the repair outputs into directly usable manuscript artifacts.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "audited_case_appendix.csv from task_01",
+        "counterfactual_availability_audit.csv from task_01",
+        "corpus_consistency_report.json from task_01",
+        "baseline_comparison_repaired.csv from task_02",
+        "uncertainty_intervals.json from task_02",
+        "threshold_sensitivity_repaired.csv from task_02",
+        "descriptive_vs_confirmatory_flags.json from task_02"
+      ],
+      "outputs": [
+        "table_main_repaired.csv for the paper’s empirical section",
+        "table_appendix_case_audit.csv for the full per-case appendix",
+        "figure_failure_locus_matrix.png or .svg showing implementation vs executability positions",
+        "figure_baseline_comparison.png or .svg with uncertainty-aware comparisons",
+        "claim_ledger_repaired.json mapping each major claim to supported/descriptive/remove",
+        "revision_summary.md summarizing the narrowed benchmark-conditional paper claim"
+      ],
+      "success_criteria": "The task produces a self-contained figure/table set that can replace the current empirical section, and the claim ledger clearly distinguishes supported findings from descriptive or removed claims, including staged counterfactual claims if inputs remain missing.",
+      "estimated_compute": "low",
+      "code_hint": "Read repaired outputs, format compact publication tables, generate simple matplotlib/seaborn figures, and build a machine-readable claim ledger that ties every retained claim to a concrete table/figure cell or marks it for downgrade/removal.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts under projects/blockchain-local-readiness-ara-20260514/exp",
+      "Existing local ARA artifacts under projects/blockchain-local-replay-ara-20260514/exp",
+      "Existing local ARA artifacts under projects/blockchain-replay-verification-20260514/exp"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

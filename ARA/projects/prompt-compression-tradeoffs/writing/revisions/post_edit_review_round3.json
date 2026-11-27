@@ -1,0 +1,149 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 5,
+    "significance": 4,
+    "novelty": 4,
+    "overall": 5
+  },
+  "strengths": [
+    "The paper is unusually candid about scope mismatch between earlier drafts and the released artifact, and it makes a serious effort to align claims with auditable evidence.",
+    "The emphasis on realized token ratios, matched-budget comparisons, and simple baselines is methodologically valuable and addresses a common weakness in prompt-compression evaluations."
+  ],
+  "weaknesses": [
+    "The empirical basis is too narrow for a top-tier conference paper: one 0.5B model, two task families, 48 prompts, uneven cells, and effectively a single seed.",
+    "Key experimental details remain underspecified or internally ambiguous, especially around the exact scoring definitions, bootstrap procedure, compressor implementations, and the relation between the manuscript tables and the residual broader-design artifact files."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately scoped, and the explicit correction of earlier overclaiming is a strength. However, it spends substantial space defending the paper's narrower scope rather than motivating a strong scientific question. The paper would benefit from stating a sharper contribution upfront: is the main contribution an empirical case study of compression behavior on a small model, or an evaluation methodology paper about how prompt-compression studies should be audited? Right now it is between the two. The introduction should also more explicitly state what is learned beyond the obvious conclusion that compression is task-dependent.",
+    "related_work": "The related work is competent and reasonably positioned, but it remains mostly descriptive. It should engage more directly with evaluation methodology in prompt compression and context pruning, especially work that compares retrieval/selective-context baselines against learned compressors. As written, the section cites prompt-compression and long-context papers, but it does not clearly articulate what concrete gap this paper fills relative to prior empirical comparisons. The paper's claimed novelty seems to be auditability and realized-budget evaluation; that distinction should be framed more precisely against existing benchmark practices.",
+    "method": "This section is honest and readable, but it needs more operational detail for reproducibility and for evaluating validity. The paper should precisely define the 'released QA score field' and the 'summarization metric' instead of partially abstracting them away. It should specify how each compressor family is implemented, which models or heuristics are used for compression, whether compression itself uses external models, and whether compressor token costs are included or excluded from the budget. The bootstrap interval construction is also underspecified: unit of resampling, number of bootstrap replicates, and whether intervals are percentile/basic/BCa should be stated. Finally, the manuscript should explicitly explain why sample counts differ by method within the same task/bin and how binning interacts with nominal target ratios.",
+    "experiments": "This is the core section and currently the main source of both value and weakness. The authors do a good job resisting overinterpretation, and the matched-budget framing is sensible. However, the experiments are too small and too uneven to support strong conclusions, especially for summarization where several cells have tiny n. The paper should include more complete tables or plots showing all cells, not only 'selected auditable results,' because selection risks narrative bias. It should also clarify whether the reported normalized mean score for summarization corresponds to ROUGE-1, ROUGE-L, an average, or another transformation; some values in the text/table appear to reflect a derived score, while the JSON artifact exposes separate ROUGE fields. The relation between the manuscript's narrowed claims and the still-present broader `results_summary.json` should be directly addressed in the experiments section, since readers will reasonably worry about cherry-picking from a larger non-auditable design. Stronger statistical analysis is also needed: paired prompt-level comparisons, effect sizes, and a clearer explanation of multiple comparisons or the absence thereof.",
+    "discussion": "The discussion is appropriately cautious and arguably the strongest-written section. It correctly avoids broad takeaways and emphasizes uncertainty, matched-budget baselines, and task dependence. That said, it currently reads partly as a post-hoc correction of prior overclaiming rather than a forward-looking scientific synthesis. It would be stronger if it extracted 2-3 concrete methodological lessons that generalize beyond this artifact, each tied to specific evidence. The paper should also discuss possible mechanisms for why extractive compression helps QA more than abstractive compression in this setup, and why summarization appears inconclusive; even if speculative, a disciplined mechanism-oriented discussion would add insight.",
+    "conclusion": "The conclusion is consistent with the evidence and admirably restrained. However, it mostly restates limitations and narrow scope rather than ending on a strong, memorable contribution. It would benefit from a clearer final sentence on what the field should change in evaluation practice because of this case study. As written, the conclusion is defensible but not especially impactful."
+  },
+  "required_changes": [
+    "Fully specify the experimental protocol and metrics, including compressor implementations, scoring definitions, bootstrap procedure, and token-accounting choices.",
+    "Resolve ambiguity between the narrowed two-task artifact and the residual four-task/ANOVA-style artifact files, and make clear which results are considered valid evidence.",
+    "Strengthen the quantitative analysis with prompt-level paired comparisons and clearer uncertainty reporting; the current descriptive summaries are not sufficient for stronger claims.",
+    "Reduce any remaining narrative selection by presenting complete result coverage or a principled rationale for why only certain cells are foregrounded.",
+    "Add broader empirical support if the paper is intended for a top-tier venue; otherwise the contribution should be reframed more explicitly as a workshop-style audit note."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title and abstract to emphasize that this is an audit-oriented case study of one small model and two tasks, and avoid any phrasing that could still be read as evidence for general prompt-compression behavior.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The manuscript is mostly careful, but the current presentation still risks being interpreted as more generally informative than the evidence warrants. Tightening the framing is necessary for fairness to readers and reviewers.",
+      "text_only": true
+    },
+    {
+      "request": "Define the downstream evaluation metrics exactly, including the construction of the QA aggregate score and the summarization score used in tables and text, and reconcile these with the ROUGE fields visible in the artifact.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "At present, the reader cannot tell exactly what quantity is being compared across methods, which limits interpretability and reproducibility.",
+      "text_only": true
+    },
+    {
+      "request": "Provide a precise description of each compression and baseline method, including whether compression uses another model, what prompts/instructions are used, and whether compressor overhead is counted in the realized budget.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Methodological validity depends on understanding the transformation pipeline; without this, the comparison is difficult to assess scientifically.",
+      "text_only": true
+    },
+    {
+      "request": "Add a complete result table or figure covering all task-method-bin cells, not only selected cells, and mark low-n cells prominently.",
+      "category": "new_figure",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Selective presentation risks narrative bias. Full visibility into all realized cells is important given the small and uneven dataset.",
+      "text_only": false
+    },
+    {
+      "request": "Add prompt-level paired analyses for matched-budget comparisons, including effect sizes and confidence intervals computed on paired examples rather than only aggregate descriptive summaries.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Because the paper's main comparative claims are about matched-budget method differences, paired prompt-level analysis is the most appropriate statistical view.",
+      "text_only": false
+    },
+    {
+      "request": "Clarify the bootstrap interval methodology: resampling unit, number of replicates, interval type, and whether resampling was stratified by task/method/bin.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Uncertainty claims are central to the paper's cautionary message, so the uncertainty computation itself must be fully specified.",
+      "text_only": true
+    },
+    {
+      "request": "Explain why sample counts differ across methods within the same task and target compression setting, and quantify how much this is due to realized-ratio bin reassignment versus failures or exclusions.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Uneven counts are repeatedly cited as a limitation, but the source of the imbalance is not analyzed clearly; understanding this is important for interpreting the results.",
+      "text_only": false
+    },
+    {
+      "request": "Directly discuss the residual broad-design artifact (`results_summary.json`) and state whether it should be ignored, treated as non-auditable historical residue, or moved out of the main artifact to avoid confusion.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Readers will reasonably question whether unsupported broader results influenced the manuscript narrative. This ambiguity should be addressed explicitly.",
+      "text_only": true
+    },
+    {
+      "request": "Include at least one additional model and, ideally, rerun with multiple seeds to test whether the observed QA advantage of extractive compression is robust beyond a single small-model single-seed setting.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current evidence is too narrow for a top-tier conference paper. Without broader empirical support, the scientific contribution remains limited.",
+      "text_only": false
+    },
+    {
+      "request": "Expand the related work discussion to more sharply position the paper's evaluative contribution relative to prior prompt-compression studies that use nominal budgets, selective baselines, or incomplete accounting of compression overhead.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work",
+        "introduction"
+      ],
+      "rationale": "The paper's main novelty is not algorithmic but evaluative; the literature framing should reflect that more explicitly.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is well written and appropriately cautious, but the evidence base is too small and underspecified to support a top-tier conference publication without stronger analysis and broader empirical validation."
+  }
+}

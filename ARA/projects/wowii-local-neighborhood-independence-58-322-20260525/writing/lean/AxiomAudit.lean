@@ -1,0 +1,10 @@
+import AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture58
+import AmraLibrary.Combinatorics.SimpleGraph.GraphConjectures.WowiiConjecture322
+
+#print axioms SimpleGraph.wowii_conjecture58_counterexample_certified
+#print axioms SimpleGraph.Wowii58Vertex.l_avg_eq
+#print axioms SimpleGraph.locally_clique_of_indepNeighborsCard_le_one
+#print axioms SimpleGraph.isTotalDominatingSet_pair_of_adj_of_indepNeighborsCard_compl_le_one
+#print axioms SimpleGraph.card_eq_two_of_isMinimalTotalDominatingSet_of_indepNeighborsCard_compl_le_one
+#print axioms SimpleGraph.isWellTotallyDominated_of_indepNeighborsCard_compl_le_one
+#print axioms SimpleGraph.conjecture322

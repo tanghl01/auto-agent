@@ -1,0 +1,168 @@
+{
+  "project_title": "Boundary Instability Auditing for Automated Paper Self-Review with Public Peer-Review Data",
+  "research_question": "Are accept/reject flips induced by small rubric perturbations concentrated in a narrow region around the decision threshold in an automated paper self-review system, and can flip risk be predicted primarily from pre-perturbation margin and perturbation magnitude?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Setup and Public Peer-Review Dataset Builder",
+      "type": "setup",
+      "description": "Create the experiment workspace, download a public peer-review dataset, normalize paper text and review targets, and produce train/validation/test splits plus a threshold-adjacent evaluation subset. Prefer PeerRead or OpenReview public submissions with abstracts, decisions, and overall recommendation scores; fall back to whichever public source yields the cleanest score-plus-decision records.",
+      "dependencies": [],
+      "inputs": [
+        "Public peer-review dataset source such as PeerRead and/or OpenReview API",
+        "Experiment configuration specifying venue filters, max examples, and score threshold definition"
+      ],
+      "outputs": [
+        "Normalized parquet/jsonl files for train/validation/test",
+        "Schema report with available fields: abstract/title/full text if present, decision, overall score, aspect scores if present",
+        "Threshold metadata file defining the accept/reject cutoff and signed margin formula",
+        "Filtered near-threshold evaluation split"
+      ],
+      "success_criteria": "At least 3,000 train examples and 500 evaluation examples contain usable paper text plus decision labels; at least 300 held-out examples have numeric score data sufficient to compute signed distance to threshold.",
+      "estimated_compute": "low",
+      "code_hint": "Use datasets or requests to fetch public data, map venue-specific decision labels to binary accept/reject, standardize numeric recommendation scores to a common scale, compute signed margin to threshold, and save deterministic splits with a fixed random seed."
+    },
+    {
+      "id": "task_02",
+      "name": "LoRA Fine-Tuning of a Small Rubric-Conditioned Self-Reviewer",
+      "type": "training",
+      "description": "Fine-tune a small HuggingFace causal LM to act as an automated self-reviewer that reads paper text plus a rubric and outputs a structured review containing an overall score and accept/reject decision. Use a compact prompt format with rubric criteria, score definitions, and a JSON output schema. Train with LoRA and 4-bit quantization to fit within 12GB VRAM.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Normalized train/validation splits from task_01",
+        "Canonical review rubric template and output schema",
+        "Training config for model choice, max sequence length, batch size, LoRA rank, and max steps"
+      ],
+      "outputs": [
+        "Fine-tuned adapter weights",
+        "Tokenizer and prompt template files",
+        "Validation prediction file with generated score and decision",
+        "Training log with runtime and memory usage"
+      ],
+      "success_criteria": "Training completes within 30 minutes on the local GPU, validation generations are parseable for at least 95% of examples, and the model predicts accept/reject better than a majority-class baseline on the validation set.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers, peft, bitsandbytes, and trl or Trainer; fine-tune a small model such as Qwen2.5-0.5B or TinyLlama-1.1B with prompt-completion pairs and constrained JSON-style outputs containing score and decision."
+    },
+    {
+      "id": "task_03",
+      "name": "Canonical Inference and Margin Calibration",
+      "type": "experiment",
+      "description": "Run the fine-tuned self-reviewer on the held-out set using the canonical rubric, parse predicted scores and decisions, calibrate the decision threshold if needed, and compute each paper's original pre-perturbation margin to the threshold. This establishes the baseline boundary location used by all later instability analyses.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Held-out split from task_01",
+        "Fine-tuned model artifacts from task_02",
+        "Canonical rubric and threshold definition"
+      ],
+      "outputs": [
+        "Held-out canonical predictions with score, decision, confidence proxy, and parse status",
+        "Per-paper signed margin file",
+        "Subset of threshold-adjacent papers selected for perturbation replay"
+      ],
+      "success_criteria": "A canonical prediction is produced for at least 90% of held-out papers, margins are computed for all parseable predictions, and the threshold-adjacent subset contains enough papers to support replay analysis without exhausting compute.",
+      "estimated_compute": "low",
+      "code_hint": "Batch-generate structured outputs, parse them into numeric scores and binary decisions, optionally fit a simple score-to-decision threshold on validation data, then compute signed margin = predicted_score minus decision_threshold and filter papers by absolute margin."
+    },
+    {
+      "id": "task_04",
+      "name": "Rubric Perturbation Replay Experiment",
+      "type": "experiment",
+      "description": "Construct a compact library of local rubric perturbations and rerun self-review on each threshold-adjacent paper under each perturbation. Include wording paraphrases, criterion reordering, and small weight adjustments that preserve total weight. Record perturbed scores, decisions, score deltas, perturbation magnitude, and flip indicators.",
+      "dependencies": [
+        "task_03"
+      ],
+      "inputs": [
+        "Threshold-adjacent paper subset from task_03",
+        "Fine-tuned self-reviewer from task_02",
+        "Canonical rubric from task_03",
+        "Perturbation configuration defining templates and magnitudes"
+      ],
+      "outputs": [
+        "Per-run replay table with paper_id, perturbation_id, perturbation_family, perturbation_magnitude, canonical_margin, perturbed_score, perturbed_decision, score_delta, and flip label",
+        "Perturbation manifest documenting exact rubric edits"
+      ],
+      "success_criteria": "Each selected paper is evaluated under all configured perturbations, replay outputs are parseable for at least 90% of runs, and a non-trivial number of decision flips is observed or explicitly documented as rare.",
+      "estimated_compute": "medium",
+      "code_hint": "Programmatically generate rubric variants, re-run inference for each paper-perturbation pair, parse outputs into structured fields, and save a flat results table. Keep total replay size modest, for example 200 to 500 papers times 6 to 10 perturbations."
+    },
+    {
+      "id": "task_05",
+      "name": "Flip-Risk Baselines and Boundary Models",
+      "type": "baseline",
+      "description": "Fit control models and the main boundary models for flip prediction. Baselines should include a uniform-instability model, a non-threshold linear score-only model, and a random ranking baseline. Main models should include logistic regression on absolute margin plus perturbation magnitude, a spline or piecewise logistic variant for a sharp boundary zone, and an optional mixed-effects approximation if sample size permits.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Replay table from task_04",
+        "Canonical margins from task_03",
+        "Optional aspect-score dispersion features from task_01 if available"
+      ],
+      "outputs": [
+        "Trained baseline model artifacts",
+        "Trained boundary model artifacts",
+        "Cross-validated prediction tables for flip probability",
+        "Estimated critical-band-width summary"
+      ],
+      "success_criteria": "At least one boundary-aware model outperforms the uniform and random baselines on AUROC or AUPRC, and the learned relationship between smaller absolute margin and higher flip risk is monotonic or near-monotonic.",
+      "estimated_compute": "low",
+      "code_hint": "Use scikit-learn for logistic and spline features; evaluate models with grouped cross-validation by paper or perturbation template; estimate the smallest margin band capturing a target fraction such as 80% of flips."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Analysis, Robustness Checks, and Figures",
+      "type": "analysis",
+      "description": "Compute final metrics, reconcile results across tasks, run robustness checks, and generate publication-ready figures and tables. Report flip concentration near the boundary, calibration of flip-risk predictions, perturbation-family consistency, far-from-threshold sanity checks, and sensitivity of the estimated instability band to threshold choice and venue split.",
+      "dependencies": [
+        "task_05"
+      ],
+      "inputs": [
+        "Replay table from task_04",
+        "Model predictions from task_05",
+        "Canonical predictions and margins from task_03"
+      ],
+      "outputs": [
+        "Metrics JSON with flip rate, AUROC, AUPRC, Brier score, calibration error, concentration-in-band, and critical-band-width estimates",
+        "Figures such as flip probability versus absolute margin, cumulative share of flips captured by margin band, calibration curve, and perturbation-family comparison plots",
+        "Final summary table comparing baselines and boundary models"
+      ],
+      "success_criteria": "All required metrics and figures are produced from a single script, results are reproducible from saved artifacts, and the analysis clearly states whether flips are concentrated near the threshold and how much predictive value margin provides.",
+      "estimated_compute": "low",
+      "code_hint": "Aggregate run-level results, bootstrap confidence intervals, generate seaborn or matplotlib figures, and write a compact report-ready summary JSON plus CSV tables for downstream use."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "python>=3.10",
+      "datasets",
+      "transformers",
+      "peft",
+      "trl",
+      "accelerate",
+      "bitsandbytes",
+      "torch",
+      "scikit-learn",
+      "pandas",
+      "numpy",
+      "scipy",
+      "statsmodels",
+      "matplotlib",
+      "seaborn",
+      "pyarrow",
+      "orjson",
+      "requests"
+    ],
+    "data_sources": [
+      "PeerRead public peer-review dataset or equivalent public HuggingFace mirror containing paper text, recommendations, and accept/reject outcomes",
+      "OpenReview public API submissions/reviews for venues with public decisions, used as a supplement or fallback if PeerRead fields are incomplete",
+      "Synthetic rubric perturbations generated locally from a canonical rubric template"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 120
+  }
+}

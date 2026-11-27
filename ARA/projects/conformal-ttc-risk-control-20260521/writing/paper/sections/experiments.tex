@@ -1,0 +1,231 @@
+\section{Experimental Evaluation}
+
+\subsection{Experimental Setup}
+
+The experimental evaluation audits verifier-assisted selective test-time compute in a fixed, locked setting. We use a 540-item panel spanning GSM8K-style mathematical reasoning, TruthfulQA-style factual questions, and MBPP-style code synthesis \citep{cobbe2021training, lin2022truthfulqa, austin2021programsynthesis}. The panel is crossed across three subject models (\texttt{gpt-4.1-mini}, \texttt{gpt-4.1-nano}, \texttt{gpt-4o-mini}) and three model-panel cells, with 60 items per cell (24 math, 24 factual, 12 code). Each cell contributes to a shared 540-item inferential unit. The reported analyses use only stored verified response matrices and decision files for correctness labels, selected actions, verifier scores, costs, and accept decisions; no post hoc relabeling or fresh model calls are introduced in manuscript tables.
+
+The confirmatory section is global matched-coverage, while domain-aware comparators are treated as the primary mechanism evidence for residual risk interpretation because they test whether the observed gain is attributable to routing composition. The protocol therefore reports accepted-answer risk, coverage, and matched cost for three comparison axes: global matched baselines, task-conditioned domain matching, and per-domain routing.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{experiment_setup.png}
+    \caption{Experimental pipeline for risk-aware selective acceptance in a release-gated LLM software system. Each prompt is evaluated under a finite action set of reasoning budgets, the verifier-aware selector chooses a candidate action using score-cost tradeoffs, and the selected answer is then subjected to a locked accept decision. The evaluation compares this adaptive policy against matched-coverage baselines on the same fresh 540-item panel and reports accepted-answer risk, coverage, normalized cost, and task mix.}
+    \label{fig:experiment-setup}
+\end{figure}
+
+The principal confirmatory baseline is a verifier-threshold rule matched to the policy's accepted count on the locked evaluation summary. A stronger stress test replaces the locked accept stage with a cost-aware verifier top-\(k\) heuristic, matched to the same accepted count. All uncertainty intervals are paired bootstrap intervals with 2{,}000 draws over shared item decisions. In addition, because this design is crossed across model-panel cells and task families, we report clustered-sensitivity intervals using model-panel-cell blocks as dependence units and item-level residual draws within each block.
+For audit integrity, protocol discrepancies were screened and reconciled within the artifact bundle before reporting; only comparisons in the repaired locked panel are treated as confirmatory, while replay outputs are retained as sensitivity diagnostics. The submission package includes decision ledgers and SHA-256 manifests used by mechanism, fixed-action, and stratified scripts. Figure~\ref{fig:quality-by-task} summarizes operating-point behavior by task family, while Figure~\ref{fig:mechanism-diagnostics} shows the mechanism evidence used to bound the headline interpretation.
+
+\subsection{Case-level auditing and uncertainty interpretation}
+
+To keep the interpretation deployment-relevant, every reported comparison is anchored to the shared official 540-item ledger. The claim in this paper is therefore not that one scalar policy dominates across all possible traffic, but that a specific locked procedure yields lower accepted-answer risk at the documented operating point under a documented protocol. For this reason, the core estimand is a matched-coverage, shared-item comparison where each bootstrap draw jointly resamples the same accepted/rejected items used by all methods.
+
+Uncertainty statements are therefore conditional on the locked protocol object, not on repeated external benchmark retests. We report matched 95\% intervals for headline deltas and a separate domain-conditioned decomposition that separates allocation effects from within-domain ranking effects. In the same ledger, task-family labels are used only for auditing and routing diagnostics and do not tune the confirmatory global baselines. This design supports the negative finding in this manuscript: the strongest supported interpretation is routing-driven composition change, not uniform within-domain correctness gain.
+
+\begin{table}[t]
+    \centering
+    \caption{Attribution and protocol audit for the locked 540-item evidence bundle. The audit separates confirmatory comparisons from unavailable counterfactuals and descriptive diagnostics.}
+    \label{tab:attribution-audit}
+    \begin{tabularx}{\textwidth}{p{0.30\textwidth}p{0.17\textwidth}Y}
+        \hline
+        Audit question & Status & Manuscript use \\
+        \hline
+        Matched verifier-threshold comparison & Available & Confirmatory fixed-action threshold baseline at 226 accepted items \\
+        Adaptive top-\(k\) comparison & Available & Stress test against action-selection-only explanation \\
+        Fresh-panel item/action trace & Available & Item-level overlap, action mix, and artifact hash audit for all nine model-panel cells \\
+        Same-selector top-\(k\) acceptance & Available & Holds adaptive selection fixed, then replaces the locked accept boundary with top-\(k\) rules \\
+        Fixed-action score-boundary certificates & Available & Conservative same-panel sensitivity by action; lower coverage than the headline policy \\
+        Task/model stratification and cost-penalty sensitivity & Available & Boundary audit for pooled-coverage and single-operating-point concerns \\
+        Domain-conditional target-risk/frontier audit & Available & Tests whether nonzero math coverage is possible at low accepted risk \\
+        Replay and legacy ledgers & Sensitivity only & Different inferential units and split construction; not pooled into headline claim \\
+        Cost dominance & Descriptive only & Cost intervals cross zero and strict Pareto checks are mixed \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Evidence reconciliation and estimand boundary.}
+    \label{tab:evidence-reconciliation}
+    \begin{tabularx}{\textwidth}{p{0.18\textwidth}p{0.33\textwidth}Y}
+        \hline
+        Audit item & Result & Consequence for claims \\
+        \hline
+        Discrepancy scan & 18 raw rows surfaced during manuscript-facing audit. & Triggered reconciliation, not pooling of old and new ledgers. \\
+        Metric reconciliation & 42 rows checked across method family, unit, split, and threshold rule; zero unresolved metric mismatches remained. & The 540-item fresh-panel summary is the confirmatory estimand. \\
+        Replay ledgers & Older outputs use different split construction, repeated-split units, or action-row pooling. & Sensitivity evidence only; not merged into headline risk deltas. \\
+        Artifact hashes & Nine model-panel cells include decision, verifier-matrix, raw-call, and verifier-call hashes. & Ties reconstruction to stored item/action evidence. \\
+        Negative audits & Domain-mix matching, math frontier, and leave-one-cell-out transfer bound global-threshold claims. & Claims narrow to empirical audit and routing guidance. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The audit was extended into a fresh-panel mechanism analysis using the stored item/action decisions from the official expanded AIRA run. This analysis does not issue new model calls; it reads the nine model-panel directories from the production-open bundle and records SHA-256 hashes for the per-cell decision files, verified response matrices, raw model-call manifests, and verifier-call manifests. The resulting mechanism table is therefore tied directly to the same 540 holdout units used in the headline result. Table~\ref{tab:fresh-mechanism-audit} shows the key exchange pattern. Against the matched verifier-threshold baseline, only 51 accepted items are shared. The policy accepts 175 items that the baseline rejects, of which 146 are correct and 29 are wrong; conversely, the baseline accepts 175 items rejected by the policy, of which only 57 are correct and 118 are wrong. The same pattern holds against the cost-aware top-\(k\) stress test, where the policy-only set contains 142 correct and 31 wrong answers while the baseline-only set contains 65 correct and 108 wrong answers. Thus the risk reduction is not a reporting artifact of equal coverage: the policy materially changes which answers enter the accepted set.
+
+\begin{table}[t]
+    \centering
+    \caption{Fresh-panel item/action mechanism audit on the same 540 holdout units used in the headline comparison. Policy-only and baseline-only columns report correct/wrong accepted answers in the non-overlapping portions of the accepted sets.}
+    \label{tab:fresh-mechanism-audit}
+    \begin{tabularx}{\textwidth}{p{0.22\textwidth}p{0.10\textwidth}YYp{0.08\textwidth}}
+        \hline
+        Baseline & Shared & Policy-only correct/wrong & Baseline-only correct/wrong & Neither \\
+        \hline
+        Verifier threshold & 51 & 146 / 29 & 57 / 118 & 139 \\
+        Verifier top-\(k\) & 51 & 146 / 29 & 57 / 118 & 139 \\
+        Cost-aware verifier top-\(k\) & 53 & 142 / 31 & 65 / 108 & 141 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The same audit also shows how the accepted action mix changes. The confirmed policy accepts 201 direct verified actions with 37 errors and 25 deliberate verified actions with 2 errors, and abstains on the remaining 314 items. The matched verifier-threshold baseline accepts a superficially similar number of direct verified actions, 203, but those include 116 errors; it also accepts 13 deliberate and 10 self-consistency actions with high error rates. The cost-aware top-\(k\) baseline accepts 226 direct verified actions, with lower cost but 116 errors. This comparison indicates that lower-cost action-choice policies are not equivalent to lower-risk acceptance. Holding the adaptive selector fixed and replacing only the final accept rule yields raw verifier-score top-\(k\) and policy-score top-\(k\) risks above 51\%, while the locked accept rule has 17.26\% risk on the same selected-candidate pool. This same-selector ablation is the closest stored counterfactual for the accept-stage mechanism and supports the separation between action selection and final boundary effects.
+
+\subsection{Main Results}
+
+The results below are interpreted under the case-study scope fixed in the
+method section.  The headline global comparison asks whether the locked policy
+reduces accepted-answer risk on the stored 540-item panel at matched total
+coverage.  It does not by itself establish a portable verifier threshold, a
+uniform within-domain ranking advantage, or a general reliability improvement
+for verifier-assisted LLM systems.  The domain-matched baseline, task-routing
+baseline, and independent-panel rerun are therefore headline boundary results:
+they determine what scientific claim the global comparison can support.
+
+Table~\ref{tab:main-results} reports the global matched-coverage comparison. The verifier-assisted selective policy accepted 226 of 540 items, corresponding to 41.85\% coverage, and incurred 39 accepted errors, yielding an accepted-answer risk of 17.26\%. The matched verifier-threshold baseline accepted the same 226 items by construction, but made 128 accepted errors, corresponding to 56.64\% accepted-answer risk. The resulting risk difference was \(-0.3938\), and the paired 95\% bootstrap interval \([-0.4664,-0.3207]\) excluded zero by a wide margin. Mean normalized cost was also slightly lower for the proposed policy, at 0.8833 versus 0.9352, for a cost difference of \(-0.0519\), although the 95\% interval \([-0.2019,0.1000]\) crossed zero, so the cost advantage is descriptive rather than inferentially uniform. Against the stronger cost-aware verifier top-\(k\) stress test, the policy again accepted 226 items and kept risk at 17.26\%, while the baseline risk rose to 51.33\%; the resulting risk difference was \(-0.3407\) with 95\% interval \([-0.4172,-0.2669]\). This global result is meaningful, but the following task-conditional audits show that it is not sufficient for a broad reliability claim.
+
+\begin{table}[t]
+    \centering
+    \caption{Matched-coverage results on the 540-item fresh panel. Both baselines are matched to the policy's accepted count of 226 items. Risk and cost deltas are reported as policy minus baseline, with paired 95\% bootstrap intervals.}
+    \label{tab:main-results}
+    \begin{tabularx}{\textwidth}{p{0.27\textwidth}ccYY}
+        \hline
+        Comparison baseline & Accepted & Coverage & Risk summary & Cost summary \\
+        \hline
+        Verifier threshold & 226 & 0.4185 & Policy 0.1726; baseline 0.5664; delta -0.3938, 95\% CI -0.4664 to -0.3207. & Policy 0.8833; baseline 0.9352; delta -0.0519, 95\% CI -0.2019 to 0.1000. \\
+        Cost-aware verifier top-\(k\) & 226 & 0.4185 & Policy 0.1726; baseline 0.5133; delta -0.3407, 95\% CI -0.4172 to -0.2669. & Policy 0.8833; baseline 0.8370; delta 0.0463, 95\% CI -0.0908 to 0.1871. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The aggregate result is not driven by a single subject model. When results are pooled across the three panels for each model, the policy accepts 73 of 180 items for \texttt{gpt-4.1-mini}, 77 of 180 for \texttt{gpt-4.1-nano}, and 76 of 180 for \texttt{gpt-4o-mini}, corresponding to coverages of 40.56\%, 42.78\%, and 42.22\%, respectively. The corresponding accepted-answer risks are 16.44\%, 18.18\%, and 17.11\%, whereas the matched-threshold baseline reaches 52.05\%, 59.74\%, and 57.89\% on the same three model aggregates, and the stronger cost-aware top-\(k\) baseline reaches 46.58\%, 53.25\%, and 53.95\%. Mean normalized costs for the policy are 0.8333, 0.9056, and 0.9111 across the three models, compared with 0.9000, 0.9722, and 0.9333 for the threshold baseline, confirming that the matched-threshold comparison is directionally consistent across the model panel. Figure~\ref{fig:quality-by-task} visualizes the same operating-point separation by task family, showing that the policy's advantage is expressed as lower risk at essentially fixed accepted count rather than as a trivial shift to lower coverage.
+
+Task stratification reveals the main boundary of this operating point. Table~\ref{tab:domain-stratified} shows that the policy is not a task-balanced acceptor: it accepts 27 code items with zero errors, 199 factual items with 39 errors, and no math items at the locked threshold. The aggregate safety gain therefore comes largely from reallocating the accepted set away from a high-error math region of the score distribution and toward factual/code items. This is a legitimate deployment behavior if the objective is global accepted-answer risk for a heterogeneous queue, but it is not evidence of uniform per-task risk control. The cost-penalty sensitivity audit gives a related boundary check. Nearby configurations with penalties 0.020--0.035 and cheap-action offsets 0--0.010 accept the same 226 items with 39 errors and costs between 0.8704 and 0.8852; the lower penalty 0.015 accepts 226 items with 38 errors but cost rises to 0.9981, and the no-penalty configuration reaches 36 errors at much higher cost, 1.3407. The qualitative risk advantage over global baselines is therefore not a single-threshold accident, but the cost profile and attribution are sensitive to how aggressively the selector penalizes expensive actions and how task mix is controlled.
+
+\begin{table}[t]
+    \centering
+    \caption{Task-stratified operating point. The headline matched coverage is global, not per task; the policy suppresses math accepts at this threshold. A dash indicates no accepted answers for that method/task cell.}
+    \label{tab:domain-stratified}
+    \begin{tabularx}{\textwidth}{p{0.11\textwidth}YYYY}
+        \hline
+        Domain & Policy acc./err./risk & Threshold acc./err./risk & Cost-aware top-\(k\) acc./err./risk & Costs \\
+        \hline
+        Code & 27 / 0 / 0.00\% & 0 / 0 / -- & 23 / 0 / 0.00\% & 0.5000 / 0.0000 / 0.4259 \\
+        Factual & 199 / 39 / 19.60\% & 51 / 10 / 19.61\% & 39 / 8 / 20.51\% & 1.9583 / 0.5972 / 0.3611 \\
+        Math & 0 / 0 / -- & 175 / 118 / 67.43\% & 164 / 108 / 65.85\% & 0.0000 / 1.7407 / 1.5185 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The stronger domain-aware audit in Table~\ref{tab:domain-aware-baselines} directly addresses whether simpler task-aware rules explain the global improvement. A domain-matched cost-aware top-\(k\) baseline is forced to accept the same number of code, factual, and math items as the locked policy: 27, 199, and 0. It obtains the same 39 accepted errors and slightly lower cost, so the locked policy should not be described as uniquely superior once domain mix is fully controlled. Conversely, per-domain routing thresholds reveal a practical expert-system policy: a fixed deliberate-action rule accepts 294 items with 45 errors, or 15.31\% risk at 54.44\% coverage, but still routes all math items out. These baselines strengthen the scientific interpretation by converting a potential weakness into a clear conclusion: the useful deployment object is domain-aware routing, not a universal global score boundary.
+
+\begin{table}[t]
+    \centering
+    \caption{Domain-aware baseline digest.}
+    \label{tab:domain-aware-baselines}
+    \begin{tabularx}{\textwidth}{p{0.24\textwidth}p{0.17\textwidth}p{0.16\textwidth}p{0.10\textwidth}Y}
+        \hline
+        Policy or baseline & Family & Acc./err./risk & Cost & Domain mix \\
+        \hline
+        Locked policy & Global policy & 226 / 39 / 17.26\% & 0.8833 & Code 27; factual 199; math 0 \\
+        Domain-matched top-\(k\) & Matched mix & 226 / 39 / 17.26\% & 0.8778 & Code 27; factual 199; math 0 \\
+        Per-domain direct & Routing & 270 / 44 / 16.30\% & 1.0000 & Code 79; factual 191; math 0 \\
+        Per-domain deliberate & Routing & 294 / 45 / 15.31\% & 1.6333 & Code 78; factual 216; math 0 \\
+        Per-domain cost-aware & Routing & 313 / 63 / 20.13\% & 1.2259 & Code 108; factual 205; math 0 \\
+        Leave-one-cell-out global & Transfer & 203 / 116 / 57.14\% & 0.7519 & Code 0; factual 39; math 164 \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+Table~\ref{tab:domain-uncertainty-decomposition} adds binomial uncertainty intervals and an error-source decomposition for the same rows. The locked policy's zero-math row is an abstention result, not evidence that the policy has found a safe math subset. The global threshold baseline makes 128 errors at matched coverage, and 118 of those errors come from math; the cost-aware top-\(k\) stress test similarly makes 108 math errors. After the top-\(k\) baseline is forced to match the policy's accepted domain mix, the residual error advantage is zero errors. Thus the strongest supported mechanism is cross-domain routing away from math combined with acceptable factual/code acceptance, not superior within-domain ranking after task mix is controlled.
+
+We additionally computed a paired item-bootstrap audit over accepted-error indicators within each task family. Against the matched verifier-threshold baseline, the policy reduces accepted errors by 0.1648 errors per item overall, with a 95\% bootstrap interval from -0.2056 to -0.1241. This reduction is almost entirely a math-routing effect: the math-domain accepted-error delta is -0.5463 errors per math item, with interval -0.6111 to -0.4815, because the policy accepts no math items while the baseline accepts many incorrect math answers. In the factual domain the sign reverses: the policy accepts many more factual items and has a +0.1343 accepted-error-per-item delta, with interval 0.0926 to 0.1806, even though factual accepted risks are nearly identical when each method's accepted factual subset is considered. The cost-aware top-\(k\) stress test gives the same qualitative pattern. These paired domain intervals strengthen the negative interpretation: the observed global gain is not a hidden within-domain ranking improvement, but a domain-reallocation and abstention result.
+
+\begin{table}[t]
+    \centering
+    \caption{Domain-conditioned uncertainty and error-source decomposition.}
+    \label{tab:domain-uncertainty-decomposition}
+    \begin{tabularx}{\textwidth}{p{0.25\textwidth}p{0.17\textwidth}p{0.19\textwidth}Y}
+        \hline
+        Audit row & Acc./err./risk & Wilson 95\% interval & Domain implication \\
+        \hline
+        Locked policy, code & 27 / 0 / 0.00\% & [0.00, 12.46]\% & Low observed error, small support. \\
+        Locked policy, factual & 199 / 39 / 19.60\% & [14.68, 25.67]\% & Accepted errors reside here. \\
+        Locked policy, math & 0 / 0 / -- & -- & Abstention, not a risk estimate. \\
+        Global threshold, math & 175 / 118 / 67.43\% & [60.18, 73.93]\% & 118 of 128 threshold errors. \\
+        Cost-aware top-\(k\), math & 164 / 108 / 65.85\% & [58.31, 72.67]\% & Top-\(k\) does not repair math. \\
+        Domain-matched top-\(k\), total & 226 / 39 / 17.26\% & [12.89, 22.72]\% & Same errors after mix matching. \\
+        Per-domain deliberate, total & 294 / 45 / 15.31\% & [11.64, 19.87]\% & Higher coverage, higher cost. \\
+        Leave-one-cell-out global & 203 / 116 / 57.14\% & [50.26, 63.76]\% & Global threshold transfer fails. \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+The domain-conditional target-risk experiment tests whether this limitation can be removed by fitting thresholds separately within each task family. For each selector, thresholds are fitted separately on the tuning split for code, factual, and math items, then evaluated on the holdout split. With target risks 0.20, 0.30, 0.40, and 0.50 and a minimum of five accepted items per domain, no policy accepts any math item. The risk-coverage frontier confirms that this is not only a split artifact: the best math frontier point with at least five accepted items accepts 11 of 216 math items and makes 6 errors, for 54.55\% risk. When the risk target is loosened to 0.65, math acceptance appears, but the best such policy accepts 189 math items with 129 errors, or 68.25\% math risk. Table~\ref{tab:domain-conditional-negative} summarizes these results.
+
+This experiment also yields a deployable software-routing policy with a clear operational interpretation. The best low-risk target-risk policy accepts 294 of 540 items with 45 errors, for 15.31\% accepted-answer risk and 54.44\% coverage, but it does so by accepting 78 code items, all 216 factual items, and zero math items. In an operational system, this is not a universal reasoning solution; it is a release policy that can answer a factual/code-heavy queue while routing mathematical reasoning to a specialist solver, human expert, or abstention path. This is the strongest positive evidence for the JSS framing: the audit identifies an actionable acceptance-and-routing policy, while also showing exactly where the LLM verifier is not reliable enough to release outputs autonomously.
+
+As an additional robustness check, we ran a leave-one-model-panel-out validation in which the selected-score threshold was fitted on eight model-panel cells to match the headline global coverage and then applied to the held-out cell. This global threshold transfer failed: the pooled cost-aware policy accepted 203 items with 116 errors, 57.14\% risk, and 164 math accepts with 108 math errors. The failure reinforces the main design recommendation rather than the original global-threshold claim: deployment should use domain-conditioned risk audits and routing rules, not a single score boundary assumed to transfer across model-panel cells.
+
+Finally, we ran a prospective independent-panel replication after the manuscript-facing 540-item analysis had been fixed. This run used a disjoint 60-item panel drawn with a new sampling seed and shuffled offsets: 24 GSM8K items, 24 TruthfulQA multiple-choice items, and 12 MBPP items. It issued 300 fresh subject-model calls and 144 fresh verifier calls, with zero cache hits in the subject-model stage. The result was not a positive replication of nonzero selective-acceptance coverage. On the 15-item holdout split, ordinary full-coverage baselines remained unsafe: direct and deliberate answering each made 5 errors out of 15 accepted answers, and the heuristic router made 4 errors out of 15. The verified direct threshold accepted 12 of 15 items with 4 errors. Under the same conservative tuning protocol, however, neither the unverified nor verified conformal policy certified a nonzero-coverage operating point, so both abstained on all 15 holdout items. Table~\ref{tab:independent-panel-replication} records the result. This negative replication narrows the claim further: the stored 540-item operating point is informative as an audit case study, but nonzero accepted coverage is not stable under a small independent rerun with the present verifier and split sizes.
+
+\begin{table}[t]
+    \centering
+    \caption{Prospective independent-panel replication. The panel is disjoint from the 540-item manuscript ledger and uses fresh subject-model and verifier calls.}
+    \label{tab:independent-panel-replication}
+    \begin{tabularx}{\textwidth}{p{0.30\textwidth}YYY}
+        \hline
+        Policy family & Accepted / total & Errors & Accepted risk \\
+        \hline
+        Direct full-coverage baseline & 15 / 15 & 5 & 33.33\% \\
+        Heuristic router baseline & 15 / 15 & 4 & 26.67\% \\
+        Verified direct threshold & 12 / 15 & 4 & 33.33\% \\
+        Conformal TTC & 0 / 15 & 0 & -- \\
+        Verified conformal TTC & 0 / 15 & 0 & -- \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{table}[t]
+    \centering
+    \caption{Domain-conditional target-risk and frontier audit. The experiment fits task-specific thresholds on the tuning split and evaluates on the 540-item holdout panel.}
+    \label{tab:domain-conditional-negative}
+    \begin{tabularx}{\textwidth}{p{0.36\textwidth}p{0.18\textwidth}YY}
+        \hline
+        Audit condition & Selector & Overall & Math \\
+        \hline
+        Best target-risk policy, target \(\le 0.50\) & deliberate fixed action & 294 / 45 / 15.31\% & 0 / 0 / -- \\
+        Best math frontier point, \(k \ge 5\) & raw verifier & 11 / 6 / 54.55\% & 11 / 6 / 54.55\% \\
+        Loose target-risk policy, target 0.65 & raw verifier & 513 / 201 / 39.18\% & 189 / 129 / 68.25\% \\
+        Full acceptance reference & raw verifier & 540 / 214 / 39.63\% & 216 / 142 / 65.74\% \\
+        \hline
+    \end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{quality_by_task.png}
+    \caption{Task-family and model-level audit of the matched operating point. The grouped bars show that the global risk advantage is coupled to task triage: the policy accepts code and factual items but no math items, while both verifier baselines accept many high-risk math answers.}
+    \label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Mechanism Analysis}
+
+The comparison design supports an informative but empirically scoped mechanism decomposition, summarized in Tables~\ref{tab:attribution-audit} and \ref{tab:fresh-mechanism-audit}. Relative to the matched verifier-threshold baseline, the policy combines two ingredients: adaptive compute acquisition and selective acceptance on the selected action. Because the threshold baseline operates on fixed stored actions, the \(-0.3938\) risk reduction in Table~\ref{tab:main-results} reflects the deployed two-stage policy rather than a theorem about either stage in isolation. The fresh-panel audit makes this joint effect concrete: at identical accepted count, the deployed policy replaces a large block of high-error baseline acceptances with a substantially cleaner accepted set. The stronger cost-aware verifier top-\(k\) baseline grants the baseline verifier-mediated action choice without the locked acceptance rule; even under that stress test, the policy retains a \(-0.3407\) global risk advantage at identical coverage. The same-selector ablation goes one step further by holding the chosen candidate fixed and changing only the accept rule, where top-\(k\) acceptance remains above 51\% risk. The mechanism claim is therefore narrower than a general validity claim but stronger than a bundled black-box comparison: in the stored 540-item protocol, both the selected-candidate accept boundary and the item/action exchange pattern are observable.
+
+The model-panel frontier analysis further clarifies this boundary. Across the nine model-panel cells, the confirmed policy strictly Pareto-dominates the matched verifier-threshold baseline in 7 of 9 cases and also passes 7 of 9 checks against the cost-aware verifier top-\(k\) baseline. The two failures are not risk reversals: in panel 1 for \texttt{gpt-4o-mini}, the policy lowers accepted-answer risk from 48.00\% to 24.00\% at the same 41.67\% coverage, but its cost rises from 0.8500 to 0.8667, and in panel 3 for \texttt{gpt-4.1-mini}, risk falls from 52.17\% to 13.04\% while cost rises from 0.7667 to 0.7833. These failures therefore show that the proposed method does not erase the frontier; rather, it shifts the operating point toward substantially lower accepted-answer risk with mostly small and sometimes favorable cost changes. Figure~\ref{fig:mechanism-diagnostics} now reports the mechanism evidence as count-based audits over the stored 540-item panel: accepted-set composition across stored policies, item exchange against the matched baselines, action-level accepted/error counts, and task-wise risk-coverage frontiers. This representation avoids treating the two main baseline comparisons as if they were raw sample points; the raw inferential support is the shared item ledger and the task/action partitions derived from it. Taken together, the mechanism evidence supports a conservative interpretation: the locked combined policy improves the safety of accepted answers at matched coverage in this evaluation, but the magnitude, cost profile, and mechanism attribution remain contingent on the operating point and comparison family.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+    \caption{Mechanism diagnostics for the proposed policy. The panels summarize count-based evidence from the 540-item stored ledger: accepted correct/wrong answers across stored policies, accepted-set exchange against matched baselines, action-level accepted/error counts, and task-wise risk-coverage frontiers.}
+    \label{fig:mechanism-diagnostics}
+\end{figure}

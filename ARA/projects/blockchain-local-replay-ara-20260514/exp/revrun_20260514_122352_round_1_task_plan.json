@@ -1,0 +1,133 @@
+{
+  "project_title": "Targeted Revision Remediation: Incremental Evidentiary Value of Archive-Backed DeFi Exploit Replay",
+  "research_question": "What additional scientific evidence does archive-backed replay provide beyond metadata-only validation and harness-only reconstruction in DeFi exploit studies, and are those evidentiary conclusions stable under the locally observed infrastructure drift?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Audit Corpus And Replay Stability Signatures",
+      "type": "experiment",
+      "description": "Build the auditable per-incident evidence table for the 12-case corpus and quantify the stability of replay outcomes using only existing local artifacts. The script should normalize L1/L2/L3 assignments, extract first-stop reasons from blocker tables and replay logs, and produce a compact infrastructure-drift analysis centered on the Euler, BonqDAO, and Lendf.Me contrast set.",
+      "dependencies": [],
+      "inputs": [
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "../blockchain-security/reports/27_replay_verification_results.md",
+        "../blockchain-security/reports/replay_runs/20260513_152704/euler-finance.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/bonqdao-allianceblock.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/lendf-me.replay.log",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv",
+        "Any existing local ARA blocker or evidence tables needed to recover chain, protocol, source provenance, and normalized metadata fields"
+      ],
+      "outputs": [
+        "exp/.../task_01/per_incident_evidence_table.csv with one row per tracked incident",
+        "exp/.../task_01/three_case_contrast_table.csv for Euler, BonqDAO, and Lendf.Me",
+        "exp/.../task_01/replay_signature_summary.json with counts of archive-state blockers, execution-divergence blockers, verified cases, and ambiguous cases",
+        "exp/.../task_01/infrastructure_drift_note.csv quantifying whether any case changed assumed evidentiary ceiling due to provider or historical-state availability changes in existing artifacts"
+      ],
+      "success_criteria": "All 12 incidents receive explicit L1/L2/L3 labels and stop reasons, the three focal cases are reconciled against logs without missing entries, and the output makes the infrastructure-drift issue concrete enough to cite as descriptive evidence rather than anecdote.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas plus deterministic regex/log parsing. Join replay_results, blocker matrices, and report-derived metadata into a canonical incident table. Implement rule-based extraction for archive-state failures and execution-divergence failures from replay logs. Emit both machine-readable summaries and publication-ready CSV tables.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "per_incident_evidence_table.csv",
+          "three_case_contrast_table.csv",
+          "replay_signature_summary.json",
+          "infrastructure_drift_note.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline Ladder Comparison",
+      "type": "baseline",
+      "description": "Construct the explicit baseline comparison requested by review: metadata-only versus harness-only versus archive-backed replay. The script should quantify how analytic conclusions change across levels, including how many incidents would be counted as supported under each protocol, which incidents are reclassified downward by replay, and what blocker classes prevent progression to the next level.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Output tables from task_01",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "exp/.../task_02/evidence_ladder_baseline_metrics.json with counts, proportions, and reclassification deltas for L1, L2, and L3",
+        "exp/.../task_02/evidence_ladder_transition_table.csv showing per-incident status under metadata-only, harness-only, and replay-backed protocols",
+        "exp/.../task_02/blocker_ceiling_summary.csv summarizing why incidents stop at L1, L2, or L3",
+        "exp/.../task_02/descriptive_claim_guardrails.json specifying which conclusions are confirmatory versus descriptive under the repaired evidence base"
+      ],
+      "success_criteria": "The script produces a direct quantitative baseline showing how conclusions differ if the study stopped at metadata-only or harness-only evidence, including at least one explicit reclassification or evidentiary ceiling change tied to the reviewer's missing-baseline concern.",
+      "estimated_compute": "low",
+      "code_hint": "Read task_01 outputs and compute a simple evidence-ladder accounting. Treat each evidence protocol as a decision rule over the same 12 incidents. Report counts, percentages, and a small set of deterministic deltas rather than inferential modeling. Separate confirmatory findings from descriptive findings in the outputs so the paper can narrow claims cleanly if needed.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "evidence_ladder_baseline_metrics.json",
+          "evidence_ladder_transition_table.csv",
+          "blocker_ceiling_summary.csv",
+          "descriptive_claim_guardrails.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis Tables And Figures",
+      "type": "analysis",
+      "description": "Aggregate the remediation outputs into the minimal figure and table set needed for the paper revision. This final script should generate the complete auditable 12-case table, one compact baseline-comparison figure, one focused three-case contrast figure or table, and a machine-readable summary of the revised evidence-bound claims.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All outputs from task_01",
+        "All outputs from task_02",
+        "../blockchain-security/reports/27_replay_verification_results.md for label wording and consistency checks"
+      ],
+      "outputs": [
+        "exp/.../task_03/table_corpus_audit.csv as the final 12-case paper table",
+        "exp/.../task_03/figure_evidence_ladder.png visualizing L1/L2/L3 counts and drop-offs",
+        "exp/.../task_03/table_three_case_contrast.csv for Euler, BonqDAO, and Lendf.Me",
+        "exp/.../task_03/revision_summary.json with key metrics, evidentiary limits, and narrowed claim text anchors"
+      ],
+      "success_criteria": "The task emits a self-contained table/figure package that directly addresses the high-priority auditability and baseline-review items and can be inserted into the paper without additional recomputation.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas plus matplotlib/seaborn to create one simple figure and export final tables. Validate that counts in the figure match the baseline metrics JSON. Produce a concise revision summary that distinguishes stable verified evidence from infrastructure-limited or divergence-limited cases.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "table_corpus_audit.csv",
+          "figure_evidence_ladder.png",
+          "table_three_case_contrast.csv",
+          "revision_summary.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "pathlib",
+      "json",
+      "re"
+    ],
+    "data_sources": [
+      "Existing local replay results CSVs, blocker matrices, replay logs, and paper report artifacts already present in the workspace and adjacent blockchain-security repository"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

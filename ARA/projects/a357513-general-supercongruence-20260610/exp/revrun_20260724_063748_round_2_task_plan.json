@@ -1,0 +1,125 @@
+{
+  "project_title": "Targeted Revision Remediation for Reciprocal-Weight Apéry Kernels",
+  "research_question": "Can the manuscript's OEIS specialization be extended to a symbolically certified one-parameter family of reciprocal weights, and, if not, can exact scope evidence and conservative artifact reporting support a publishable specialized short-note framing?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Exact reproduction and controls",
+      "type": "baseline",
+      "description": "Implement the manuscript's Apéry kernel, summation support, original reciprocal weight, and claimed closed form using exact arithmetic. Reproduce every paper-reported value and extend the check through n=60. Include the unweighted kernel and a neighboring reciprocal weight as controls so later recurrence discovery is not validated only on the target specialization.",
+      "dependencies": [],
+      "inputs": [
+        "Existing manuscript definition of the exact kernel K(n,k), its admissible summation range, and the original reciprocal-weight parameter",
+        "Existing paper tables, CSV/JSON outputs, or OEIS values already stored in the repository",
+        "Existing experiment manifests or logs identifying the parameter conventions used in the manuscript"
+      ],
+      "outputs": [
+        "artifacts/remediation/baseline_values.csv containing direct exact sums, claimed values, controls, and exact residuals for n=0 through 60",
+        "artifacts/remediation/baseline_summary.json containing reproduction counts, zero-residual counts, control differences, timings, and input hashes",
+        "artifacts/remediation/kernel_spec.json recording the precise kernel, support, weight convention, and parameter mapping used by subsequent tasks"
+      ],
+      "success_criteria": "Every published value is reproduced exactly; the direct sum and manuscript formula have zero rational residual for all tested n; at least one control differs from the target sequence; and the script records all 61 extended checks without floating-point comparisons.",
+      "estimated_compute": "low",
+      "code_hint": "Create one script, remediation_baseline.py. Encode or import the existing kernel, evaluate sums with fractions.Fraction or SymPy Rational, validate the original formula and controls, and write tidy CSV plus JSON provenance. Exit nonzero on any mismatch in a published baseline value.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/baseline_values.csv",
+          "artifacts/remediation/baseline_summary.json",
+          "artifacts/remediation/kernel_spec.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Reciprocal-family theorem search",
+      "type": "experiment",
+      "description": "Test the natural family S_r(n)=sum_k K(n,k)/(k+r) for r=1 through 8 using exact arithmetic. Predeclare a bounded recurrence search of order 1 through 4 and polynomial degree 0 through 6, fit only on n=0 through 35, and validate on n=36 through 60. Interpolate any common recurrence in symbolic r and attempt an exact telescoping certificate after clearing denominators. Promote a result to a broader theorem candidate only when the symbolic identity, boundary terms, and admissible parameter conditions verify exactly; otherwise retain the finite family results as descriptive scope evidence and select the specialized-short-note route.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "artifacts/remediation/kernel_spec.json",
+        "artifacts/remediation/baseline_values.csv",
+        "The existing proof transformation or summand-ratio structure from the manuscript"
+      ],
+      "outputs": [
+        "artifacts/remediation/reciprocal_family_values.csv with exact values for 8 weights and 61 n values",
+        "artifacts/remediation/recurrence_search.json with fixed search bounds, fitted candidates, held-out residuals, recurrence orders, degrees, and coverage counts",
+        "artifacts/remediation/symbolic_certificate.json containing the cleared symbolic identity, boundary checks, admissible domain, and exact verification status",
+        "artifacts/remediation/scope_decision.json selecting exactly one outcome: broader_theorem_candidate or specialized_short_note"
+      ],
+      "success_criteria": "All 488 family values are computed exactly and every searched candidate is evaluated on the held-out range. The task must return an unambiguous decision: broader_theorem_candidate only if a symbolic zero-residual certificate and all boundary checks pass, or specialized_short_note otherwise. Finite-grid agreement alone must never be labeled a theorem.",
+      "estimated_compute": "medium",
+      "code_hint": "Create one script, reciprocal_family_certificate.py. Use exact linear algebra to discover minimal recurrences under the fixed bounds, reserve the stated holdout range, interpolate coefficient dependence on r, and verify a rational telescoping identity symbolically. Record unsuccessful candidates and exact counterexamples instead of widening the search post hoc.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/reciprocal_family_values.csv",
+          "artifacts/remediation/recurrence_search.json",
+          "artifacts/remediation/symbolic_certificate.json",
+          "artifacts/remediation/scope_decision.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-ready synthesis and artifact audit",
+      "type": "analysis",
+      "description": "Aggregate the exact baseline and reciprocal-family results into paper-ready tables and a compact scope figure. Audit local Lean sources for placeholders and extra axiom declarations, and measure coverage of any existing no-sorry and axiom-dependency reports for every declaration named by the manuscript. If complete reports are unavailable, automatically recommend describing the Lean artifact only as an unaudited compilation record. Generate claim language consistent with the scope decision: state a broader theorem only when the symbolic certificate passed; otherwise explicitly retarget the manuscript as a specialized short note and label the family sweep descriptive.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "All JSON and CSV artifacts from task_01 and task_02",
+        "Current manuscript sources and the list of named Lean declarations",
+        "Existing Lean source files, compilation logs, no-sorry reports, and axiom-dependency outputs available locally"
+      ],
+      "outputs": [
+        "artifacts/remediation/table_scope_extension.csv summarizing exact reproduction, family coverage, recurrence complexity, held-out residuals, and certificate status",
+        "artifacts/remediation/figure_reciprocal_scope.png visualizing recurrence or certificate status across reciprocal-weight parameters",
+        "artifacts/remediation/table_lean_audit.csv listing each named declaration, placeholder findings, axiom-report coverage, and audit status",
+        "artifacts/remediation/paper_revision_packet.md containing table captions, artifact wording, scope-qualified claims, and the selected positioning",
+        "artifacts/remediation/self_review_evidence.json mapping the two reviewer blockers to quantitative evidence and the target overall score of at least 7.0"
+      ],
+      "success_criteria": "The final tables contain all baseline and family conditions, the figure is generated, and each reviewer blocker is mapped to a quantitative result or an explicit conservative resolution. Every named Lean declaration has a recorded audit status. The artifact is described as audited only when both placeholder and axiom-dependency evidence are complete; otherwise it is demoted to an unaudited compilation record. Exactly one manuscript positioning is selected, and no descriptive or finite-grid result is presented as confirmatory.",
+      "estimated_compute": "low",
+      "code_hint": "Create one script, synthesize_remediation.py. Load and validate upstream artifacts, compute coverage and exact-residual summaries, scan Lean text for sorry, admit, axiom, and unsafe markers, parse existing dependency reports without invoking uncertain external commands, generate the CSV tables and matplotlib figure, and render decision-conditioned revision text.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/remediation/table_scope_extension.csv",
+          "artifacts/remediation/figure_reciprocal_scope.png",
+          "artifacts/remediation/table_lean_audit.csv",
+          "artifacts/remediation/paper_revision_packet.md",
+          "artifacts/remediation/self_review_evidence.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "sympy",
+      "pandas",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local manuscript, exact kernel implementation or formula, paper tables, experiment outputs, and manifests",
+      "Existing local Lean sources, compilation logs, and dependency reports",
+      "Synthetic exact-arithmetic evaluations of the manuscript kernel; no external dataset or model download"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 65
+  }
+}

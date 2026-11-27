@@ -1,0 +1,185 @@
+{
+  "project_title": "Finite-Sample Calibration of Entropy Thresholds for Abstaining Binary Classifiers",
+  "research_question": "How does finite-sample uncertainty in entropy-threshold calibration affect the selective risk and coverage of abstaining binary classifiers, and can smoothed threshold estimators improve robustness when validation data are limited or imbalanced?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Public Data and Synthetic Benchmark Builder",
+      "type": "setup",
+      "description": "Fetch small public binary datasets, generate matched synthetic datasets, and create standardized train/validation/test splits with multiple validation-size and prevalence regimes for downstream threshold-calibration experiments.",
+      "dependencies": [],
+      "inputs": [
+        "Public binary datasets from OpenML/UCI or HuggingFace Datasets: Adult income, Breast Cancer Wisconsin, Default of Credit Card Clients, and one small text dataset such as imdb or ag_news converted to binary",
+        "User-defined split seeds",
+        "Validation sizes (for example 50, 100, 250, 500, 1000)",
+        "Class prevalence settings for subsampling (for example 0.5, 0.2, 0.1, 0.05)",
+        "Synthetic generator configs: Gaussian overlap, logistic single-index, nonlinear boundary, mixture heteroscedasticity, label noise"
+      ],
+      "outputs": [
+        "Versioned dataset registry JSON",
+        "Processed tabular feature matrices and labels",
+        "Processed text dataset splits for transformer fine-tuning",
+        "Synthetic datasets with oracle posterior values",
+        "Saved split manifests for repeated resampling"
+      ],
+      "success_criteria": "All datasets can be loaded from disk with reproducible split IDs, each regime has valid train/validation/test partitions, and synthetic datasets include ground-truth posterior probabilities for oracle reject analysis.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script that downloads public datasets via sklearn/openml/datasets, performs preprocessing, creates repeated split manifests, generates synthetic datasets with known posterior functions, and saves everything to a common data directory."
+    },
+    {
+      "id": "task_02",
+      "name": "Tabular Baseline Classifiers and Probability Calibration",
+      "type": "baseline",
+      "description": "Train lightweight tabular classifiers and post-hoc calibrators on both public tabular data and synthetic benchmarks to produce calibrated class probabilities and entropy scores for abstention.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Processed tabular and synthetic splits from task_01",
+        "Classifier configs for logistic regression, random forest, and gradient-boosted trees",
+        "Calibration configs for none, Platt scaling, isotonic regression, and temperature scaling where applicable"
+      ],
+      "outputs": [
+        "Per-split trained classifier artifacts",
+        "Calibration model artifacts",
+        "Validation and test predicted probabilities",
+        "Predictive entropy scores",
+        "Base calibration metrics such as ECE, Brier score, ROC-AUC"
+      ],
+      "success_criteria": "For every requested split and model family, the script saves calibrated probabilities and entropy scores without failure, and calibration metrics are computed on validation and test sets.",
+      "estimated_compute": "medium",
+      "code_hint": "Use scikit-learn models and calibrators, fit on train data, calibrate using the designated calibration subset, compute probabilities on validation/test, convert to binary entropy, and persist outputs in a tidy long-format table."
+    },
+    {
+      "id": "task_03",
+      "name": "Real-Model Binary Transformer Fine-Tuning",
+      "type": "training",
+      "description": "Fine-tune a small HuggingFace transformer on a real binary text classification dataset, then export calibrated probabilities and entropy scores to test whether the threshold-calibration findings hold beyond tabular models.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Prepared binary text dataset from task_01 with at most 10000 training examples and 2000 evaluation examples",
+        "Model choice such as distilbert-base-uncased or a small causal LM adapted for classification",
+        "Training config with max runtime under 30 minutes",
+        "Optional PEFT/LoRA and 8-bit or 4-bit quantization config if using a causal LM"
+      ],
+      "outputs": [
+        "Fine-tuned model checkpoint",
+        "Validation and test logits/probabilities",
+        "Optional temperature-scaling parameters",
+        "Entropy scores and calibration metrics",
+        "Training log with runtime and memory usage"
+      ],
+      "success_criteria": "The model completes training within the hardware budget, achieves better-than-majority baseline accuracy on the real dataset, and exports probabilities and entropy scores for the same downstream threshold-estimation pipeline used in the tabular experiments.",
+      "estimated_compute": "medium",
+      "code_hint": "Use transformers plus Trainer or a lightweight custom loop, prefer a small sequence-classification model for stability, cap dataset size and epochs, optionally apply temperature scaling on validation logits, and save per-example probabilities and entropy."
+    },
+    {
+      "id": "task_04",
+      "name": "Naive and Smoothed Threshold Estimator Benchmark",
+      "type": "experiment",
+      "description": "Estimate abstention thresholds under fixed target coverage, fixed maximum selective risk, and abstention-cost utility using naive empirical plug-in, curve-smoothed, bootstrap-smoothed, and Bayesian-smoothed estimators, then compare them to oracle thresholds on synthetic data.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Validation and test probabilities or entropy scores from tasks 02 and 03",
+        "Synthetic oracle posterior probabilities from task_01",
+        "Target coverage levels, risk caps, and abstention costs",
+        "Bootstrap replication count and smoothing hyperparameters"
+      ],
+      "outputs": [
+        "Chosen threshold per split, estimator, target, and model",
+        "Oracle threshold for synthetic conditions",
+        "Threshold bias, variance proxy, and RMSE tables",
+        "Achieved test selective risk, coverage, utility, and violation indicators"
+      ],
+      "success_criteria": "All threshold estimators run across the requested conditions, synthetic runs include oracle comparisons, and downstream test metrics are recorded for each estimator-target-model combination.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement entropy-threshold search routines, empirical plug-in selection, kernel or isotonic smoothing over risk-coverage curves, bootstrap resampling of validation sets, and a simple Bayesian beta-binomial or posterior-smoothing approximation for conditional risk estimates."
+    },
+    {
+      "id": "task_05",
+      "name": "Finite-Sample Scaling and Ablation Sweep",
+      "type": "ablation",
+      "description": "Run repeated resampling sweeps over validation size, class prevalence, label noise, calibration method, and model family to quantify when threshold estimators fail and which interactions dominate downstream selective performance.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Threshold-estimation pipeline from task_04",
+        "Split manifests spanning validation size and prevalence regimes from task_01",
+        "Model predictions from tasks 02 and 03",
+        "Ablation grid over calibration method, model family, and synthetic difficulty settings"
+      ],
+      "outputs": [
+        "Aggregated multi-run results table",
+        "Constraint-violation frequencies",
+        "Stability metrics across repeats",
+        "Interaction summaries for validation size x prevalence x calibration method"
+      ],
+      "success_criteria": "The sweep completes across all planned regimes, produces enough repeated runs to estimate sampling variability, and shows stable aggregated statistics for threshold variance and downstream selective metrics.",
+      "estimated_compute": "high",
+      "code_hint": "Create a driver script that iterates over seeds and ablation conditions, loads saved predictions instead of retraining where possible, parallelizes safely across 3 CPU cores, and writes one append-only results file per condition."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Reconcile all experiment outputs into publication-ready tables and figures that compare threshold estimators, visualize sampling distributions, and summarize practical recommendations for small validation sets and imbalanced data.",
+      "dependencies": [
+        "task_05"
+      ],
+      "inputs": [
+        "All result tables from tasks 02 through 05",
+        "Metadata about datasets, models, and target criteria",
+        "Figure configuration for paper-style plots"
+      ],
+      "outputs": [
+        "Final summary CSV files",
+        "Figures for threshold bias/RMSE versus validation size",
+        "Risk-coverage and utility plots",
+        "Constraint-violation heatmaps",
+        "Synthetic oracle-gap plots and real-data sanity-check plots",
+        "A concise machine-readable summary of key findings"
+      ],
+      "success_criteria": "The script produces all final metrics and figures without manual intervention, and the generated summaries clearly identify which threshold estimators are most robust by regime.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas/seaborn/matplotlib to aggregate results, compute confidence intervals over repeats, generate faceted figures by dataset and model, and export both raw tables and figure assets to a results directory."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "xgboost",
+      "matplotlib",
+      "seaborn",
+      "statsmodels",
+      "openml",
+      "datasets",
+      "torch",
+      "transformers",
+      "accelerate",
+      "peft",
+      "bitsandbytes",
+      "pyarrow",
+      "joblib",
+      "tqdm"
+    ],
+    "data_sources": [
+      "OpenML or UCI Adult income dataset",
+      "OpenML or sklearn Breast Cancer Wisconsin dataset",
+      "OpenML or UCI Default of Credit Card Clients dataset",
+      "HuggingFace Datasets binary text dataset such as imdb or ag_news reduced to binary labels",
+      "Synthetic binary generators implemented locally with known posterior probabilities"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 210
+  }
+}

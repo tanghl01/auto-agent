@@ -1,0 +1,101 @@
+{
+  "project_title": "Calibration-Aware Entropy Abstention for Multiclass Tabular Classification on Public OpenML Benchmarks",
+  "research_question": "In multiclass tabular classification on public OpenML benchmarks, is the main limitation of entropy-based abstention poor probability calibration rather than poor ranking of ambiguous examples?",
+  "tasks": [
+    {
+      "id": "task_04",
+      "name": "Post-hoc Calibration Sweep",
+      "type": "experiment",
+      "description": "Fit post-hoc multiclass calibrators on the held-out calibration split for all trained models and compare calibrated versus raw abstention behavior while holding model weights fixed. Include robust methods first, such as temperature scaling and isotonic-style one-vs-rest calibration, and add vector scaling or Dirichlet calibration only if implementation is stable.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Uncalibrated calibration-split and test-split probabilities from task_02 and task_03",
+        "Calibration method configurations",
+        "Coverage grid and target risk thresholds"
+      ],
+      "outputs": [
+        "Per-dataset, per-model calibrated probability files",
+        "Calibration metrics including NLL, Brier score, and multiclass ECE before and after calibration",
+        "Selective prediction metrics for raw and calibrated entropy, max probability, and margin"
+      ],
+      "success_criteria": "Calibrators fit without using test labels, produce valid probability distributions, and generate paired raw-versus-calibrated metrics for the majority of model-dataset combinations.",
+      "estimated_compute": "low",
+      "code_hint": "Implement temperature scaling on logits when available, otherwise optimize over log-probabilities; use sklearn isotonic regression in one-vs-rest fashion with renormalization; optionally use dirichletcal if available. Compute AURC, selective risk at fixed coverage, coverage at fixed risk, AUROC, and AUPRC for error detection."
+    },
+    {
+      "id": "task_05",
+      "name": "Heterogeneity and Failure-Mode Ablations",
+      "type": "ablation",
+      "description": "Characterize when calibration helps and when ranking failure dominates by stratifying results by model family, class count, class imbalance, dataset size, and baseline calibration quality. Quantify whether selective-risk gains occur mainly without large ranking gains, which is the key operational signature of the hypothesis.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "Raw and calibrated prediction metrics from task_04",
+        "Dataset metadata from task_01",
+        "Model family labels and training summaries from task_02 and task_03"
+      ],
+      "outputs": [
+        "Ablation tables by model family and dataset regime",
+        "Per-regime effect-size summaries for calibrated versus raw entropy",
+        "Failure-case lists where calibration metrics improve but selective metrics do not"
+      ],
+      "success_criteria": "The script produces interpretable subgroup summaries that distinguish calibration-driven gains from ranking-driven gains and identifies at least one regime boundary or failure pattern.",
+      "estimated_compute": "low",
+      "code_hint": "Merge metrics with dataset meta-features, bin datasets by class count and imbalance, compute deltas for AURC and ranking metrics, and summarize whether entropy gains co-occur with stable or unchanged ranking quality."
+    },
+    {
+      "id": "task_06",
+      "name": "Final Statistical Analysis and Figure Generation",
+      "type": "analysis",
+      "description": "Aggregate all per-dataset results into publication-ready tables and figures. Compute paired statistical tests comparing calibrated and uncalibrated entropy, reconcile results across model families, and generate risk-coverage plots, calibration plots, and summary figures that directly address the hypothesis.",
+      "dependencies": [
+        "task_05"
+      ],
+      "inputs": [
+        "All per-dataset metrics and ablation outputs from prior tasks",
+        "Figure and table configuration settings",
+        "Significance-testing settings"
+      ],
+      "outputs": [
+        "Final summary CSV/JSON tables",
+        "Figures for risk-coverage curves, reliability diagrams, and paired improvement plots",
+        "Statistical test results including Wilcoxon signed-rank p-values and effect sizes",
+        "A concise machine-readable results summary indicating whether the hypothesis is supported, partially supported, or not supported"
+      ],
+      "success_criteria": "The script produces a complete reconciled result package with final figures and statistics, and the outputs are sufficient to determine whether calibration is the dominant driver of entropy abstention improvements.",
+      "estimated_compute": "low",
+      "code_hint": "Load all metric files, aggregate by dataset and model, run paired Wilcoxon tests on calibrated-minus-raw entropy AURC and selective-risk deltas, create seaborn/matplotlib figures, and export a final JSON summary with key claims supported by numeric evidence."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "python",
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "openml",
+      "xgboost",
+      "lightgbm",
+      "torch",
+      "transformers",
+      "datasets",
+      "peft",
+      "accelerate",
+      "bitsandbytes"
+    ],
+    "data_sources": [
+      "Public OpenML multiclass tabular classification tasks and datasets fetched via the OpenML API",
+      "Pretrained small HuggingFace models downloaded from the Hugging Face Hub for the supplementary transformer control"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 240
+  }
+}

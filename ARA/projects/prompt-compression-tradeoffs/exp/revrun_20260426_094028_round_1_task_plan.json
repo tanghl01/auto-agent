@@ -1,0 +1,83 @@
+{
+  "project_title": "Prompt Compression Tradeoffs Revision Remediation",
+  "research_question": "Which prompt compression strategies remain competitive at matched realized retained-token budgets on the auditable QA and summarization portions of the released artifact, and how stable are those comparisons under paired uncertainty analysis?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact inventory and protocol lock-down",
+      "type": "setup",
+      "description": "Scan the existing prompt-compression-tradeoffs experiment outputs, identify the reusable prediction/log tables, and build a compact manifest of auditable conditions for QA and summarization only. Record the exact columns available for realized budgets, per-example outcomes, seeds, and baseline/control methods so later analysis can reuse local artifacts without rerunning generation.",
+      "dependencies": [],
+      "inputs": [
+        "Existing local artifacts under projects/prompt-compression-tradeoffs/exp/",
+        "Existing summary tables and per-example logs (CSV/JSONL)"
+      ],
+      "outputs": [
+        "Local manifest of reusable files and conditions",
+        "Protocol note describing the audited task subset and available baseline/control columns"
+      ],
+      "success_criteria": "Manifest lists all reusable QA/summarization artifacts and confirms that matched-budget comparisons can be computed locally without new model inference.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that walks the experiment directories, validates required files, extracts column schemas, and emits a manifest JSON/CSV for downstream scripts."
+    },
+    {
+      "id": "task_02",
+      "name": "Matched-budget baseline and uncertainty recomputation",
+      "type": "baseline",
+      "description": "Recompute the core comparisons on QA and summarization using realized retained-token budgets, comparing the main compression methods against at least one strong local control/baseline already present in the artifact (e.g. truncation/select-first and the score-based extractive control). Compute paired bootstrap confidence intervals, per-condition deltas, and seed aggregation summaries at the matched-budget level. Keep the scope compact and restricted to the released auditable subset.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Protocol manifest from task_01",
+        "Per-example predictions and logs for QA and summarization",
+        "Existing baseline/control predictions for truncation, select-first, and score-based extractive methods"
+      ],
+      "outputs": [
+        "Matched-budget comparison table",
+        "Paired bootstrap confidence interval table",
+        "Per-seed and per-example delta summaries"
+      ],
+      "success_criteria": "Produces statistically annotated comparisons for each task type and compression strategy with no missing matched-budget rows for the audited subset.",
+      "estimated_compute": "low",
+      "code_hint": "Load local prediction tables, align examples by task and budget bin, compute paired deltas, bootstrap CIs, and write compact CSV summaries suitable for publication tables."
+    },
+    {
+      "id": "task_03",
+      "name": "Figure and table reconciliation",
+      "type": "analysis",
+      "description": "Aggregate the recomputed evidence into final paper-ready tables and figures: performance-vs-budget plots, confidence-interval bars, and a compact claim-support table that distinguishes confirmatory findings from descriptive ones. Include explicit notes where the evidence supports a narrower benchmark-conditional claim rather than a broad generalization.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Matched-budget comparison table",
+        "Paired bootstrap confidence interval table",
+        "Per-seed and per-example delta summaries"
+      ],
+      "outputs": [
+        "Final summary table(s)",
+        "Paper-ready figure(s)",
+        "Claim reconciliation table with confirmatory vs descriptive status"
+      ],
+      "success_criteria": "Generates a coherent final artifact set that directly addresses the statistical uncertainty and baseline-comparison gaps raised in review.",
+      "estimated_compute": "minimal",
+      "code_hint": "Read the recomputed CSVs, aggregate by task/method/budget, render concise matplotlib/seaborn figures, and export publication-ready tables/CSVs."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Local prompt-compression-tradeoffs experiment artifacts already present under projects/prompt-compression-tradeoffs/exp/"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 45
+  }
+}

@@ -1,0 +1,64 @@
+\section{Experiments}
+
+\subsection{Experimental Setup}
+
+\paragraph{Benchmark suite and predictive models.}
+The empirical study evaluates selective classification on 15 multiclass tabular datasets drawn from OpenML, following the reproducibility-oriented benchmark tradition established by OpenML-based comparative work \citep{vanschoren2014openml}. The suite is intentionally in-distribution and computationally light, rather than designed around distribution shift, so that the effect of score transformation can be isolated from retraining cost or shift adaptation \citep{gardner2023tableshift, erickson2025tabarena}. All requested datasets were processed successfully, yielding 30 successful model runs and no failures. The base predictors were chosen to be strong yet inexpensive, reflecting prior evidence that tree-based and compact neural tabular models remain highly competitive on public benchmarks \citep{gorishniy2021revisiting, ke2017lightgbm, prokhorenkova2018catboost, arik2021tabnet, huang2020tabtransformer, chen2022danets, gorishniy2024tabr, popov2020node}. Across the benchmark suite, predictive quality was already high before any abstention rule was applied: mean test accuracy was 0.915 and mean test macro-F1 was 0.891, with median values of 0.961 and 0.947, respectively. Validation performance closely tracked test performance, with mean validation accuracy of 0.908 and mean validation macro-F1 of 0.886. Training cost was modest as well, with mean training time of 3.154 seconds and median training time of 0.432 seconds. These characteristics make the experiments well suited to a post-hoc study of score manipulation, but they also delimit the scope of the claims: the analysis concerns benchmark-conditional selective behavior rather than a broad deployment study.
+
+\paragraph{Selective protocol and compared scores.}
+Selective prediction is evaluated under a reconciled protocol grounded in classical abstention theory and later risk--coverage analyses \citep{chow1970optimum, herbei2006classification, bartlett2008classification, elyaniv2010foundations, cortes2016learning, geifman2017selective}. For each fitted model, validation data are used to estimate thresholds, and test-set behavior is reported at target coverages of 0.50, 0.70, 0.80, 0.90, 0.95, and 0.99, together with target-risk operating points of 0.01, 0.02, 0.05, and 0.10. The compared scores are raw margin and raw maximum class probability as direct baselines, temperature scaling and vector scaling as global calibration baselines, and predicted-class $z$-score normalization and predicted-class quantile normalization as class-conditional transformations \citep{platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}. The base classifiers are fixed across methods, so any difference in selective performance comes from the score transformation and abstention rule rather than from changes to the underlying predictor. The normalization is applied post hoc to the winning-class score using the empirical score distribution of the predicted class on the validation split; because some predicted classes are small, this choice makes the method sensitive to class frequency and to the stability of the classwise validation CDF estimate. Figure~\ref{fig:experiment-pipeline} summarizes the pipeline from preprocessing through validation-set threshold estimation to test-time selective evaluation. Figure~\ref{fig:quality-by-task} shows that predictive quality varies substantially across datasets, which makes a single raw confidence scale difficult to interpret in multiclass tabular settings \citep{hendrycks2017baseline, jiang2018trust}. The main methodological point is therefore not that normalization improves the classifier itself, but that it changes how scores are aligned to operating points across classes.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{experiment_setup.png}
+\caption{Experimental pipeline for multiclass selective classification on the public tabular benchmark suite. Each dataset is split into training, validation, and test partitions; the base predictor is fit once; score transformations are estimated on held-out validation data; and the resulting selective rules are evaluated on the test set under matched coverage and target-risk operating points.}
+\label{fig:experiment-pipeline}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{quality_by_task.png}
+\caption{Task-level predictive and selective-quality variation across the benchmark suite. The figure highlights that the base models are consistently strong but not homogeneous, motivating score transformations that can be compared across classes and datasets rather than interpreted through a single raw-probability scale.}
+\label{fig:quality-by-task}
+\end{figure}
+
+\subsection{Main Results}
+
+\paragraph{Aggregate performance across methods.}
+Table~\ref{tab:experiments-main} reports aggregate selective metrics averaged over dataset-model pairs. The central pattern is a trade-off: class-conditional normalization improves coverage control more reliably than it improves ranking quality, and on average it worsens ranking-oriented metrics relative to the strongest raw and globally calibrated baselines. Mean AURC is 0.0540 for raw margin, 0.0547 for raw maximum probability, 0.0547 for temperature scaling, and 0.0548 for vector scaling, whereas predicted-class quantile normalization and predicted-class $z$-score normalization are worse at 0.0607 and 0.0656, respectively. The paired tests reinforce this ordering: quantile normalization loses to raw margin on AURC in 42 of 45 matched pairs, with a mean effect of $-0.0065$ and an FDR-adjusted $p$-value of $5.18\times 10^{-8}$, while $z$-score normalization loses to raw margin in 41 of 45 pairs, with a mean effect of $-0.0094$ and adjusted $p=3.84\times 10^{-7}$. At matched coverage, the best average ranks remain with the raw or globally calibrated scores: temperature scaling is best at 0.70 coverage, raw margin is best at 0.80 and 0.90 coverage, and raw maximum probability is best at 0.95 coverage. In this sense, class-conditional normalization is not a better uncertainty ranking rule on average; its value lies in operating-point control rather than in improving the underlying ranking.
+
+\paragraph{Coverage control at fixed operating targets.}
+The effect is more favorable when the operating goal is to hit a prescribed coverage level. Predicted-class quantile normalization achieves the best average rank at every reported target-coverage level from 0.50 through 0.95, with average ranks of 2.14, 2.16, 2.29, 2.28, and 1.89. The paired comparisons show that this is not a rank-only artifact. At 0.95 target coverage, quantile normalization beats raw margin in 29 of 45 matched pairs, ties in the remaining 16, and never loses, with a mean improvement in attained coverage of 0.00237 and adjusted $p=5.99\times 10^{-6}$; the same direction holds against raw maximum probability, temperature scaling, and vector scaling. The absolute gain is small, but it is consistent across the evaluated benchmark pairs. The resulting interpretation is therefore narrow: class-conditional normalization behaves more like a threshold-alignment device than a new uncertainty estimator. It improves controllability of the acceptance set more reliably than it improves global error ranking, so its practical value depends on whether a deployment prioritizes operating-point fidelity or ranking quality.
+
+\begin{table}[t]
+\centering
+\caption{Aggregate selective-classification performance averaged over the benchmark suite. Lower AURC and lower risk at fixed coverage are better, while higher coverage at fixed target risk is better.}
+\label{tab:experiments-main}
+\begin{tabular}{lccccc}
+\hline
+Method & AURC $\downarrow$ & Risk@0.80 $\downarrow$ & Risk@0.90 $\downarrow$ & Cov@0.01 $\uparrow$ & Cov@0.05 $\uparrow$ \\
+\hline
+Raw margin & 0.0540 & 0.0711 & 0.0836 & 0.7161 & 0.7995 \\
+Raw max probability & 0.0547 & 0.0702 & 0.0833 & 0.7158 & 0.7992 \\
+Temperature scaling & 0.0547 & 0.0698 & 0.0827 & 0.7168 & 0.7994 \\
+Vector scaling & 0.0548 & 0.0702 & 0.0838 & 0.7157 & 0.8006 \\
+Classwise $z$-score & 0.0656 & 0.0730 & 0.0845 & 0.5413 & 0.7947 \\
+Classwise quantile & 0.0607 & 0.0747 & 0.0862 & 0.5602 & 0.7870 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Mechanism Analysis}
+
+\paragraph{Ranking quality versus threshold alignment.}
+The mechanism diagnostics make the asymmetry explicit. When the normalization methods are pooled against the baselines, the mean gain in AURC is $-0.00548$, the mean gain in risk at 0.80 coverage is $-0.00367$, and the mean gain in risk at 0.90 coverage is $-0.00206$, where negative values indicate worse performance for the normalized method. By contrast, the same pooled comparison yields positive mean gains in attained coverage at every target-coverage operating point, including $+0.00162$ at target 0.50, $+0.00063$ at target 0.80, and $+0.00080$ at target 0.95. These numbers suggest that class-conditional normalization reduces score-scale discrepancies enough to make a fixed threshold land closer to its intended acceptance rate, but it does not preserve the fine-grained ranking of hard versus easy examples as effectively as the best raw or globally calibrated scores. This distinction matters because selective classification combines two different tasks: ordering likely errors and translating that ordering into a stable operating threshold \citep{chow1970optimum, bartlett2008classification, cortes2016learning}. The present results indicate that classwise normalization helps more with the second task than with the first. Figure~\ref{fig:mechanism-diagnostics} visualizes this trade-off directly by contrasting ranking-oriented and threshold-oriented diagnostics.
+
+\paragraph{Heterogeneity across dataset conditions.}
+The same mechanism appears across different imbalance regimes, although its strength varies. In the balanced subset, comprising 120 matched method pairs, normalization produces a mean AURC change of $-0.00552$ together with mean gains in attained target coverage of $+0.00166$ at 0.50 and $+0.00095$ at 0.95. In the moderate-imbalance subset, where only 12 matched pairs are available, the average AURC penalty is larger at $-0.01089$, and the average coverage loss at very strict target risk is also more severe, reaching $-0.1273$ at risk 0.01 and $-0.1220$ at risk 0.02. This pattern narrows the interpretation of the method: class-conditional normalization is most credible as a threshold-stabilization device when the goal is to hit a desired retention level, not when the goal is to maximize recoverable coverage under an extremely low admissible risk. The global calibration baselines behave more conservatively, leaving most fixed-coverage metrics close to the raw maximum-probability baseline while slightly improving some risk-at-coverage averages, especially at 0.70 and 0.80 coverage \citep{guo2017calibration, platt1999probabilistic}. Taken together, the evidence supports a restricted claim: on public multiclass tabular benchmarks, class-conditional score normalization is useful for aligning operating points, but it is not a universally stronger uncertainty ranking rule.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mechanism_diagnostics.png}
+\caption{Mechanism diagnostics for class-conditional normalization. The figure contrasts changes in ranking-oriented metrics such as AURC and selective risk with changes in threshold-oriented metrics such as target-coverage attainment, illustrating that the main empirical effect of normalization lies in operating-point alignment rather than universal risk reduction.}
+\label{fig:mechanism-diagnostics}
+\end{figure}

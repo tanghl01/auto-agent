@@ -1,0 +1,242 @@
+{
+  "project_title": "Deterministic False-Positive Boundaries for Static Smart-Contract Alerts in a Local DeFi Audit Corpus",
+  "research_question": "Can a compact, deterministic library of false-positive boundary rules derived from local DeFi audit rationales substantially reduce noisy static smart-contract alerts while preserving nearly all locally plausible or manually retained findings?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Corpus Inventory and Schema Normalization",
+      "type": "setup",
+      "description": "Validate local inputs, normalize scanner finding schema, standardize protocol/analyzer labels, and extract a reproducible contract/report inventory used by all downstream tasks.",
+      "dependencies": [],
+      "inputs": [
+        "../blockchain-security/data/processed/scanner_findings_latest.json",
+        "../blockchain-security/findings/summary.md",
+        "../blockchain-security/reports/01_lido_audit.md",
+        "../blockchain-security/reports/02_aave_audit.md",
+        "../blockchain-security/reports/03_uniswap_audit.md",
+        "../blockchain-security/reports/05_compound_audit.md",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_pair_metrics.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r01_task_03/claim_summary.json",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/claim_summary.json"
+      ],
+      "outputs": [
+        "normalized_findings.json with canonical fields such as alert_id, protocol, analyzer, category, title, file, function, line_start, line_end, severity",
+        "corpus_inventory.json summarizing files, row counts, protocols, analyzers, missing-field rates, and schema assumptions",
+        "normalization_log.json capturing field mappings, dropped/filled fields, and parse anomalies"
+      ],
+      "success_criteria": "All required source files are readable, normalized_findings.json is produced with stable unique alert identifiers for at least 95% of rows, and corpus_inventory.json reports protocol and analyzer coverage with explicit missing-data statistics.",
+      "estimated_compute": "low",
+      "code_hint": "Write a Python script that loads JSON, Markdown, and CSV inputs; inspects schema variants; maps raw fields into a canonical schema; infers protocol/analyzer labels from known fields and filenames; computes missingness; and emits machine-readable normalization metadata for downstream joins.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Audit Rationale Extraction and Rule Taxonomy Build",
+      "type": "data",
+      "description": "Parse the four audit reports and summary notes to extract explicit false-positive rationales, normalize them into a deterministic rule taxonomy, and attach local evidence references for each rule family.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "task_01/normalized_findings.json",
+        "../blockchain-security/findings/summary.md",
+        "../blockchain-security/reports/01_lido_audit.md",
+        "../blockchain-security/reports/02_aave_audit.md",
+        "../blockchain-security/reports/03_uniswap_audit.md",
+        "../blockchain-security/reports/05_compound_audit.md"
+      ],
+      "outputs": [
+        "rule_taxonomy.json defining rule ids, rationale text, target analyzers/categories, predicate signals, and evidence citations",
+        "audit_rationale_spans.json with extracted text spans, report locations, and normalized reason categories",
+        "rule_candidate_examples.json linking each proposed rule to representative alert patterns from normalized findings"
+      ],
+      "success_criteria": "At least one deterministic rule candidate is extracted for each major proposed family in the research proposal, each rule contains a local evidence citation, and rule_taxonomy.json is sufficiently structured to drive programmatic matching without manual editing.",
+      "estimated_compute": "low",
+      "code_hint": "Implement a Python parser that scans Markdown headings and nearby paragraphs for false-positive language, tags rationale spans using keyword and pattern heuristics, groups them into rule families such as public_erc20_entrypoint or constant_denominator, and records exact report references plus matching signals grounded in normalized finding fields.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Baseline Alert and Grouping Benchmark",
+      "type": "baseline",
+      "description": "Compute unfiltered baseline alert counts and reference control baselines using category-only and grouping-based reductions so later boundary filtering gains can be compared against simpler controls.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "task_01/normalized_findings.json",
+        "../blockchain-security/findings/summary.md",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_pair_metrics.csv"
+      ],
+      "outputs": [
+        "baseline_metrics.json with raw alert counts by protocol, analyzer, category, and severity",
+        "control_reductions.json with category-only, file_line, file_function, detector_label, and scanner_native reference reductions where derivable",
+        "baseline_tables.csv containing paper-ready baseline summaries"
+      ],
+      "success_criteria": "Baseline outputs reproduce the main local count structure for noisy analyzers, include at least one nontrivial control reduction baseline beyond raw counts, and provide a stable reference table for all downstream comparisons.",
+      "estimated_compute": "low",
+      "code_hint": "Write a Python script that aggregates normalized findings into baseline summaries, applies lightweight control filters such as category-only collapsing, joins local grouping benchmark CSVs for reference context, and exports comparable per-protocol and per-analyzer metrics.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_03/*.json",
+          "task_03/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "Deterministic Boundary Filtering and Ledger Generation",
+      "type": "experiment",
+      "description": "Materialize the rule taxonomy as executable predicates over normalized scanner findings, apply them to the corpus, and emit a complete boundary ledger for every filtered alert.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "task_01/normalized_findings.json",
+        "task_02/rule_taxonomy.json"
+      ],
+      "outputs": [
+        "filtered_findings.json containing retained alerts after cumulative rule application",
+        "boundary_ledger.jsonl with one record per removed alert including alert_id, matched_rule, analyzer, protocol, reason_category, and local evidence reference",
+        "rule_match_summary.json with per-rule match counts, overlaps, and unmatched candidate rates"
+      ],
+      "success_criteria": "The script deterministically filters alerts without external dependencies, every removed alert has an auditable ledger entry with rule and evidence reference, and retained plus removed counts exactly reconcile to the normalized input total.",
+      "estimated_compute": "low",
+      "code_hint": "Implement rule predicates as composable Python functions over alert fields and optional local text evidence. Support exact, substring, regex, and structural matches on protocol, analyzer, title, file, function, and line metadata. Resolve rule precedence, log overlaps, and produce both retained alerts and a line-delimited ledger for traceability.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_04/*.json",
+          "task_04/*.jsonl"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Rule Ablation and Retention Evaluation",
+      "type": "ablation",
+      "description": "Run per-rule and cumulative ablations to measure which boundary families drive reductions, and estimate plausible-finding retention using locally validated/manual anchors from reports and claim summaries.",
+      "dependencies": [
+        "task_01",
+        "task_02",
+        "task_04"
+      ],
+      "inputs": [
+        "task_01/normalized_findings.json",
+        "task_02/rule_taxonomy.json",
+        "task_04/filtered_findings.json",
+        "task_04/boundary_ledger.jsonl",
+        "../blockchain-security/reports/01_lido_audit.md",
+        "../blockchain-security/reports/02_aave_audit.md",
+        "../blockchain-security/reports/03_uniswap_audit.md",
+        "../blockchain-security/reports/05_compound_audit.md",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r01_task_03/claim_summary.json",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/claim_summary.json"
+      ],
+      "outputs": [
+        "ablation_metrics.json with per-rule, leave-one-out, and cumulative reduction metrics",
+        "plausible_retention.json with counts and rates for retained plausible/manual findings under explicit mapping assumptions",
+        "anchor_mapping_review.csv documenting how local plausible/manual anchors were matched to scanner alerts and where ambiguity remains"
+      ],
+      "success_criteria": "Ablation outputs quantify the marginal contribution of each rule family, plausible-retention estimates are computed under explicit mapping rules, and ambiguous mappings are surfaced rather than silently discarded.",
+      "estimated_compute": "low",
+      "code_hint": "Build a Python script that reruns filtering under single-rule and leave-one-out conditions, derives local anchors from report-retained findings and claim summaries, matches anchors to normalized/retained alerts using deterministic file-function-line heuristics, and reports retention with uncertainty flags for imperfect mappings.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_05/*.json",
+          "task_05/*.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_06",
+      "name": "Final Metrics Synthesis and Figure Generation",
+      "type": "analysis",
+      "description": "Reconcile baseline, filtering, and ablation outputs into final experiment metrics, generate paper-ready tables and figures, and produce a claim-bounded summary with threats-to-validity metadata.",
+      "dependencies": [
+        "task_03",
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "task_03/baseline_metrics.json",
+        "task_03/control_reductions.json",
+        "task_04/rule_match_summary.json",
+        "task_04/boundary_ledger.jsonl",
+        "task_05/ablation_metrics.json",
+        "task_05/plausible_retention.json"
+      ],
+      "outputs": [
+        "final_metrics.json with alert reduction, rule coverage, sharpness, stability, and retention results",
+        "table_1_raw_vs_filtered.csv",
+        "table_2_rule_library.csv",
+        "table_3_retention.csv",
+        "figure_1_analyzer_reduction.png",
+        "figure_2_boundary_waterfall.png",
+        "figure_3_protocol_rule_heatmap.png",
+        "threats_to_validity.json summarizing mapping limits, schema risks, protocol-scope limits, and failed assumptions"
+      ],
+      "success_criteria": "All final metrics reconcile with upstream task outputs, required tables and figures are generated, and the threats-to-validity file explicitly records evidence boundaries, matching assumptions, and reasons any metric could be biased.",
+      "estimated_compute": "low",
+      "code_hint": "Write a Python analysis script that merges upstream JSON/CSV artifacts, computes primary and secondary metrics, renders plots with matplotlib or seaborn, and exports compact CSV/JSON artifacts suitable for direct use in paper drafting.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "task_06/*.json",
+          "task_06/*.csv",
+          "task_06/*.png"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn",
+      "python-dateutil"
+    ],
+    "data_sources": [
+      "Local corpus: ../blockchain-security/data/processed/scanner_findings_latest.json",
+      "Local audit reports: ../blockchain-security/reports/01_lido_audit.md, ../blockchain-security/reports/02_aave_audit.md, ../blockchain-security/reports/03_uniswap_audit.md, ../blockchain-security/reports/05_compound_audit.md",
+      "Local summary and benchmark artifacts: ../blockchain-security/findings/summary.md, projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_grouping_baselines.csv, projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_02/artifact_level_pair_metrics.csv, projects/blockchain-security-pilot/exp/revrun_20260513_115409_r01_task_03/claim_summary.json, projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/claim_summary.json"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 35
+  }
+}

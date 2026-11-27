@@ -1,0 +1,221 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper addresses a real and under-discussed methodological problem: narrative documentation, harness availability, execution progress, and historically faithful replay support materially different claims.",
+    "The distinction between infrastructure-limited nonverification and execution divergence is useful and appropriately avoids treating every failed replay as evidence against the historical incident.",
+    "The manuscript is generally candid about the convenience sample, the three-case attempted subset, provider dependence, and the absence of population-level inference.",
+    "The incident-level ledger, stable case identifiers, fork blocks, named tests, and replay commands are good reproducibility-oriented design choices in principle.",
+    "The prose is readable, and the discussion usually maintains a suitably narrow interpretation of the observed replay outcomes."
+  ],
+  "weaknesses": [
+    "The central quantitative accounting is internally inconsistent. The abstract and introduction report 1 replay-verified, 1 execution-started-only, 1 execution-completed-but-unverified, 2 artifact-present-only, and 8 narrative/non-attempted cases, which sum to 13 rather than 12. The method table instead contains 9 L1, 1 L2b, 1 L2c, and 1 L3 cases, with no L2a cases.",
+    "The method text further states that the corpus contains 1 L2a, 2 L2b, 1 L2c, and 1 L3 case, contradicting both the incident table and the later flat aggregation. This invalidates the advertised five-level accounting in its current form.",
+    "The paper alternates between a five-level ladder and a three-level ladder. The experiments collapse all harness-supported failures into L2, while the method distinguishes L2a, L2b, and L2c. Consequently, key terms such as artifact-present, executable, execution-started, execution-completed, and replay-attemptable are not used consistently.",
+    "The reclassification analysis is mathematically defective. Equation (3) sums over an undefined set H and uses an undefined indicator h_i, while its prose says that it measures execution-completable cases. It reports 1/2, whereas the abstract, experiments, discussion, and conclusion emphasize a 2/3 drop over the harness-supported subset. Equation (4) gives Delta=1, but the conclusion reports Delta=2.",
+    "A passing harness-defined test is the sole semantic oracle for replay verification. The paper does not establish that the Euler test checks the historically relevant exploit postconditions, reproduces the original transaction effects, or would fail under meaningful negative controls. Thus, L3 currently demonstrates test passage on a fork, not necessarily faithful incident reproduction.",
+    "The empirical evidence is too thin for a top-tier full paper: only three cases are attempted, only two complete, there is no baseline labeling scheme, no alternative provider, no self-hosted archive validation, no repeated run, and no trace- or state-level comparison with historical ground truth.",
+    "The corpus selection process is explicitly unspecified. Without inclusion dates, source criteria, deduplication rules, artifact-discovery procedures, or outcome-blinded selection, the reader cannot determine why these 12 incidents or these artifacts constitute an informative evaluation.",
+    "The supplied evidence packet reports eight cross-artifact or denominator inconsistencies. Although the manuscript says that auxiliary denominator conventions are excluded, it does not present a complete reconciliation or immutable provenance bundle demonstrating that every manuscript value comes from the corrected ledger.",
+    "Provider-sensitive failure is diagnosed from one configured endpoint. The BonqDAO result therefore establishes failure of that setup at that time, but cannot support broader statements about Polygon archive-state availability or case replay feasibility.",
+    "The Lendf.Me failure is insufficiently diagnosed. A SafeMath underflow may result from an incorrect fork anchor, transaction ordering, balances, impersonation, dependency version, harness logic, or genuine semantic divergence; no execution trace or expected-versus-observed state analysis is shown.",
+    "The novelty is modest. An ordinal evidence/provenance ladder is sensible, but the paper neither compares it with established artifact-evaluation and computational-reproducibility frameworks nor validates that it improves inter-rater consistency or downstream scientific decisions.",
+    "The manuscript repeatedly cites vulnerability detection papers to motivate replay evidence calibration, but the relationship is mostly contextual. Relevant work on software artifact evaluation, reproducible computational experiments, blockchain data provenance, fork testing, and historical-state reconstruction is largely absent."
+  ],
+  "section_feedback": {
+    "introduction": "The motivation is clear, but the numerical summary is irreconcilable with the 12-row corpus: the five reported category counts sum to 13 and conflict with the incident ledger. The contributions also overstate the maturity of the evaluation protocol given that only three cases have harnesses and no external semantic oracle is used. Replace every count from one canonical ledger, define what proposition each tier establishes, and frame the work explicitly as a preliminary case-study protocol rather than a demonstrated general evaluation method.",
+    "related_work": "The coverage of smart-contract analyzers and DeFi attack surveys is competent but only indirectly related to the main contribution. The paper needs a sharper comparison with artifact badges and evaluation standards, empirical reproducibility studies, provenance and evidence-quality frameworks, historical blockchain-state access, transaction replay systems, and fork-testing practice. A comparison table should explain whether prior schemes distinguish artifact presence, execution start, completion, semantic correctness, and historical-state fidelity.",
+    "preliminaries": "The relevant setup appears in the method and experiments rather than a dedicated preliminaries section. The five-level ladder needs stable, mutually exclusive operational definitions. In particular, archive-state reachability should not reuse notation that resembles execution start, and execution completion must specify process exit, test completion, and test result separately. The paper must also state whether a failing test counts as command completion and how timeouts, RPC errors, compilation failures, and assertion failures are classified.",
+    "proof": "There is no theorem or main proof, which is appropriate for an empirical methods paper. However, the quantitative derivation serving the role of the central argument is not valid as written: Equation (3) uses undefined H and h_i and disagrees with its explanation, while the reported 1/2, 2/3, Delta=1, and Delta=2 values use different transitions or denominators without consistent naming. The authors should reconstruct all metrics from the incident ledger and provide a machine-checkable reconciliation test.",
+    "formalization": "The monotone relation r_i <= c_i <= s_i <= a_i <= n_i is reasonable as bookkeeping, but the manuscript overloads historical-state availability and execution progression, and L3 is defined entirely by a harness-authored pass predicate. Formalize separate dimensions for artifact completeness, infrastructure reachability, execution outcome, and semantic validation. Define the historical transaction or state-transition oracle and explain why a passing replay test supports the intended exploit claim. If the ladder remains categorical rather than ordinal evidence strength, avoid language implying that every higher tier is universally stronger absent oracle-quality assumptions.",
+    "sharpness": "The limitations are discussed more responsibly than in many pilot studies, but the title and repeated claim that archive-backed replay reduces confirmatory support remain sharper than the evidence permits. One case is blocked before semantic replay, so its downgrade is caused by one provider configuration rather than demonstrated failure under archive-backed replay generally. The strongest current result is an audit of three local harness outcomes. A publishable version should either narrow itself to a rigorously reconciled artifact note or expand the evaluation across more cases, providers, and semantic validation checks.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Create one authoritative 12-row ledger and regenerate every tier count, percentage, figure, abstract statement, equation result, discussion statement, and conclusion statement from it. Resolve all 13-versus-12, L2a/L2b/L2c, 1/2-versus-2/3, and Delta=1-versus-2 contradictions.",
+    "Repair the metric definitions by defining every set and variable, assigning distinct names to the harness-subset downgrade and completion-subset downgrade, and stating their denominators wherever reported.",
+    "Provide an auditable artifact package containing the exact harnesses, immutable dependency and compiler versions, RPC/provider metadata, fork configuration, raw logs, timestamps, commands, expected outcomes, and a generated evidence ledger.",
+    "Establish replay validity with explicit incident-specific postconditions and negative controls. For Euler, compare expected and observed balances, storage changes, events, or transaction-trace properties tied to the historical exploit rather than relying only on a test pass.",
+    "Investigate provider sensitivity by attempting BonqDAO with at least one independent archive source or a self-hosted historical node, while recording provider capability and block-state checks.",
+    "Diagnose Lendf.Me using traces and expected-versus-observed state comparisons to determine whether the arithmetic failure arises from the harness, fork anchor, dependencies, setup state, or exploit semantics.",
+    "Document a reproducible corpus construction and artifact-discovery protocol, including selection dates, sources, inclusion and exclusion rules, deduplication, combined-incident policy, and whether harness availability influenced selection.",
+    "Add an appropriate baseline or comparative evaluation, such as common binary reproducibility labels or an established artifact-evaluation framework, and demonstrate what decisions the proposed ladder changes beyond relabeling three cases.",
+    "Expand the replay-attempted sample substantially or reposition the submission as a short artifact/case-study paper whose contribution is limited to the three local executions.",
+    "Expand related work to cover computational reproducibility, artifact evaluation, blockchain replay/fork tooling, provenance, and historical-state availability, with an explicit comparison to the proposed dimensions."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile the complete evidence ledger and regenerate all reported counts and transition metrics from that single source.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The central empirical result is currently self-contradictory, including category totals that exceed the corpus size and incompatible drop metrics.",
+      "text_only": false
+    },
+    {
+      "request": "Correct and disambiguate the formal definitions of the evidence tiers, subset metrics, variables, and denominators.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Undefined notation and inconsistent transition denominators make the quantitative argument unverifiable.",
+      "text_only": true
+    },
+    {
+      "request": "Add explicit historical exploit postconditions, transaction/state comparisons, and negative controls for each replay-completable case.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A harness-defined pass alone does not demonstrate that the historically relevant exploit semantics were reproduced.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat the BonqDAO replay using an independent archive provider or self-hosted archive state and report endpoint capability checks.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current result confounds case replayability with the retention policy or transient behavior of one configured provider.",
+      "text_only": false
+    },
+    {
+      "request": "Perform trace-guided diagnosis of the Lendf.Me arithmetic failure and report the first divergent state relative to the intended historical execution.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present failure signature cannot distinguish a defective harness from an anchoring, dependency, setup, or semantic mismatch.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate a larger, systematically selected replay-attempted corpus, or explicitly narrow the title and contribution to a three-harness artifact audit.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Three convenience-selected harnesses cannot validate the utility or generality of the proposed methodological framework.",
+      "text_only": false
+    },
+    {
+      "request": "Compare the proposed ladder against at least one established artifact/reproducibility rubric or common binary replay labeling baseline.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without a comparator, the paper shows a relabeling exercise but not the incremental value, reliability, or decision impact of the new framework.",
+      "text_only": false
+    },
+    {
+      "request": "Add corpus selection, artifact-search, deduplication, combined-case, and temporal cutoff procedures.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "The unspecified convenience-inventory construction prevents replication and leaves substantial selection bias uncharacterized.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the title, abstract, and headline conclusions so that they describe a three-harness local audit and distinguish provider failure from completed replay failure.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current framing implies a more established replay-calibration result than the provider-dependent pilot supports.",
+      "text_only": true
+    },
+    {
+      "request": "Add a compact figure or table showing the canonical per-case progression through artifact presence, execution start, completion, semantic validation, and final tier.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A generated transition display would expose denominator changes and make future accounting contradictions easier to detect.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work to include reproducibility standards, artifact evaluation, provenance, blockchain fork replay, and historical-state infrastructure.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current citations establish smart-contract security context but do not adequately situate the actual evidence-calibration contribution.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The topic is worthwhile and the failure-mode distinction is promising, but the central accounting is internally contradictory, the strongest verification tier lacks an independent semantic oracle, and the empirical basis consists of only three convenience-selected harnesses with no baseline or cross-provider validation. These are scientific rather than editorial deficiencies and cannot be repaired within a fixed top-tier conference review cycle.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially redesigned study could become publishable, but it requires a reconciled evidence pipeline, stronger replay oracles, provider replication, failure diagnosis, systematic corpus construction, and a materially larger or more clearly scoped evaluation. Those changes amount to a new empirical review cycle rather than an ordinary revision.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The paper's central tier counts and replay-drop metrics contradict one another, and its three-case, harness-defined evaluation does not yet establish faithful or generalizable replay verification."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

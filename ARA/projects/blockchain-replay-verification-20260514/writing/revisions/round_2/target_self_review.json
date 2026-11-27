@@ -1,0 +1,232 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 3,
+    "novelty": 3,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper identifies a real reproducibility problem: a binary replay-success label conflates scope exclusions, missing implementations, infrastructure failures, semantic execution failures, and verified replays.",
+    "The staged accounting and explicit denominator changes are useful. Separating the 12-case shortlist, the 9 EVM-scope cases, and the 3 implemented cases prevents several misleading interpretations of the 1/12 result.",
+    "The latest-run precedence rule is a sensible response to status drift, and the discussion appropriately warns that historical blocker metadata should not override newer execution evidence.",
+    "The per-incident table is substantially more informative than an aggregate success rate and exposes the provenance basis for each label.",
+    "The manuscript is unusually candid about its small sample, shared-evidence action labels, absence of independent annotation, and inability to support ecosystem-wide conclusions.",
+    "The reported Clopper-Pearson intervals appear numerically plausible and appropriately convey the extreme uncertainty produced by the small denominators."
+  ],
+  "weaknesses": [
+    "The empirical contribution is too small and incomplete for a top-tier conference: only three cases contain implemented replay logic, only one is verified, and nine cases provide no replay execution evidence.",
+    "The benchmark construction is not independently reproducible. The source population is effectively defined as an existing local 12-case shortlist, without a documented search universe, search date, query procedure, exclusion log, or systematic account of why these incidents were selected.",
+    "The paper calls the audit reproducible but does not present the actual manifest, replay code, commands, dependency lockfiles, RPC configuration, logs, transaction hashes, fork blocks, assertions, or artifact identifiers needed to reproduce its central classifications.",
+    "Most labels for unimplemented cases are inherited from repository inventories rather than established through execution. Consequently, the study primarily audits artifact completeness, not historical exploit replayability.",
+    "The taxonomy is a straightforward workflow state machine whose categories follow directly from prerequisite ordering. The paper does not establish meaningful novelty over standard failure-stage classification, artifact auditing, or provenance/versioned-status practices.",
+    "The next-action comparison is circular and cannot demonstrate utility. Its reference labels and taxonomy predictions are derived from the same evidence and precedence rules, while the baseline is intentionally deprived of scope and infrastructure information.",
+    "There is unresolved inconsistency between the manuscript and the supplied evidence packet. For example, the packet maps Euler's reference action to exploit-anchor rechecking, whereas the manuscript maps it to post-verification recording. This undermines the claimed reconciled action table.",
+    "The archive-state diagnosis is under-specified. Failure with a configured endpoint does not establish that historical state is unavailable in general; it may reflect provider choice, configuration, rate limits, endpoint behavior, or an incorrect block/state request.",
+    "The verification criterion relies on manually determined trajectory and post-condition indicators, but the case-specific semantics, assertions, controls, and adjudication procedure are not shown. A successful test could therefore reproduce only a weak or incorrect proxy for the historical exploit.",
+    "The conditional 1/3 verification estimate is heavily selected: implementation is unlikely to be random, and easier or better-documented cases may be implemented first. The paper notes uncertainty but does not fully address selection bias.",
+    "The full-benchmark 1/12 verified rate mixes out-of-scope cases, unimplemented cases, and executed cases. Even with caveats, presenting a binomial confidence interval may imply a population-sampling interpretation that the fixed, non-random audit does not support.",
+    "The introduction repeats an entire long paragraph nearly verbatim, reducing clarity and indicating that the manuscript is not yet editorially ready.",
+    "There are apparent LaTeX errors in the introduction, including doubled backslashes before citation commands and percentages, which may produce line breaks or compilation problems.",
+    "Related work does not sufficiently engage with reproducible-execution datasets, smart-contract benchmark construction, blockchain state archival, artifact evaluation, or provenance/versioning literature, despite these being closer to the claimed contribution than vulnerability-discovery systems.",
+    "The action vocabulary conflates building a missing harness with repairing a failing harness, even though these activities have different effort, uncertainty, and evidence requirements."
+  ],
+  "section_feedback": {
+    "introduction": "The motivating distinction is clear, but the introduction contains a nearly verbatim duplicated paragraph and spends excessive space repeating the numerical result. Remove the duplication, correct the apparent LaTeX escaping errors, and state the research questions explicitly. The contribution language should be narrowed: this is currently a case-study audit protocol applied to one repository snapshot, not evidence that the framework improves replay research generally. Clarify whether the primary object of study is incident replayability, the maturity of a particular replay repository, or the reliability of status accounting; the present text shifts among all three.",
+    "related_work": "The discussion of DeFi attacks and vulnerability-detection tools is competent but not well targeted to the central contribution. Add direct comparison with work on reproducible security artifacts, historical blockchain execution, transaction replay and simulation platforms, benchmark curation, dataset versioning, provenance, and failure taxonomies. A comparison table should identify what prior approaches record, such as scope, implementation availability, state access, execution semantics, run-level provenance, and temporal status. Without this positioning, the claimed taxonomy appears to be an intuitive engineering checklist rather than a research contribution.",
+    "preliminaries": "The setup needs precise operational definitions. Define what counts as local-only, implemented replay logic, archive-state reachability, intended execution trajectory, semantic fidelity, latest compatible log, and fork-verified success. Explain whether external RPC services are compatible with the term local-only. Provide the audit snapshot identifier and all case-level anchor fields. Distinguish state unavailable from state unavailable through the tested backend. The benchmark-admission rule is also ambiguous: the text says all cases need an explicit scope flag to enter taxonomy accounting, then says only nine satisfy the EVM-harness condition while all twelve remain accounted for.",
+    "proof": "No theorem or main proof is claimed, so a formal proof is not required. However, the deterministic decision rule does require a completeness and exclusivity argument. As written, the verified branch is expressed only as v_i = 1 and does not explicitly require scope, implementation, and reachable state, leaving invalid state combinations formally possible. State the invariants relating the variables, define behavior for missing or contradictory evidence, and show that every admitted case receives exactly one label.",
+    "formalization": "The four binary variables are too coarse for the provenance claims. Reachability and verification can be unknown rather than false when no run exists; representing unknown as zero risks confusing absent evidence with observed failure. Use an explicit multi-valued state or partial order, and model run identity and timestamp so latest-run status is separate from historical blocker traces. The verification indicator also contains subjective quantities phi and psi without operational case-level definitions. Publish the exact predicates and assertions used for each implemented incident. The taxonomy names should consistently separate construction, repair, infrastructure, semantic failure, and scope extension.",
+    "sharpness": "The limitations are candid, but several central claims remain insufficiently sharp. The study can support the statement that staged labels produce a more informative description of this repository snapshot than one binary label. It cannot yet support improved triage utility, general replay-failure mechanisms, or benchmark-level replayability estimates. Treat the action comparison only as an illustrative worked example unless independent labels are collected. Report the verified rate primarily for the runnable cases and describe 1/12 as artifact-coverage accounting. Resolve the supplied evidence inconsistency for Euler and clearly version all labels by run.",
+    "method": "",
+    "experiments": "",
+    "discussion": "",
+    "conclusion": ""
+  },
+  "required_changes": [
+    "Release or include a complete, immutable artifact for all 12 incidents: manifest, inclusion rationale, evidence provenance, snapshot identifier, replay code where present, commands, dependency versions, RPC/backend class, fork blocks, transaction anchors, logs, and case-specific verification assertions.",
+    "Reconcile every manuscript table against the evidence packet, especially the conflicting Euler next-action label, and provide a machine-checkable derivation from run-level records to final labels.",
+    "Replace the self-referential benchmark definition with a documented candidate universe and selection protocol, including search sources, cutoff date, inclusion and exclusion decisions, and an exclusion log; otherwise explicitly frame the work solely as an audit of a pre-existing repository snapshot.",
+    "Substantially expand executable evidence by implementing and attempting more EVM-scope cases, or narrow the contribution to an artifact-status case study without making empirical claims about replayability or triage effectiveness.",
+    "Operationalize semantic verification for each implemented replay using explicit exploit-path checks, state-transition assertions, financial post-conditions, and negative controls that would fail if the exploit were not faithfully reproduced.",
+    "Validate the taxonomy and action routing with independent, preferably blinded, multi-analyst annotation and report agreement and adjudication, or remove all language implying demonstrated decision-support or triage utility.",
+    "Separate unknown, untested, and observed-failure states in the formal model, and make run timestamps and status histories first-class provenance rather than free-text notes.",
+    "Clarify archive-state testing by reporting providers or backend classes, requested blocks and state, repeated attempts, error outputs, and the exact meaning of unavailable.",
+    "Revise the statistical presentation so confidence intervals are not interpreted as population inference from a fixed, purposively selected corpus; emphasize raw counts and selection-conditioned denominators.",
+    "Remove the duplicated introduction text, fix LaTeX citation and percentage escaping, and perform a full consistency and compilation pass."
+  ],
+  "change_requests": [
+    {
+      "request": "Publish a self-contained, immutable reproduction package containing the normalized manifest, code, commands, environment versions, fork blocks, transaction anchors, RPC requirements, logs, and assertions for every case.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The central contribution is provenance-aware reproducibility, but the manuscript currently provides descriptions of artifacts rather than the artifacts required to verify the classifications.",
+      "text_only": false
+    },
+    {
+      "request": "Implement and execute replay harnesses for a materially larger fraction of the six currently unimplemented EVM cases, using a predeclared protocol and reporting all outcomes.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "With only three runnable cases, the study cannot meaningfully assess the usefulness or stability of its execution-stage taxonomy, and its dominant result merely reflects missing implementation.",
+      "text_only": false
+    },
+    {
+      "request": "Construct a transparent incident sampling frame with a search cutoff, public sources, candidate list, and reasons for inclusion and exclusion.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Defining the source population as the retained local shortlist prevents independent replication and makes selection bias impossible to assess.",
+      "text_only": false
+    },
+    {
+      "request": "Collect independent action labels from multiple analysts who are blinded to the taxonomy output, report inter-annotator agreement, adjudication, and comparison against meaningful baselines.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current shared-evidence comparison is tautological and cannot validate decision-support or triage utility.",
+      "text_only": false
+    },
+    {
+      "request": "Add case-specific semantic validation and negative controls for the implemented replays, demonstrating that the verification predicates detect an omitted or perturbed exploit step.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A successful command and asserted post-condition do not establish faithful exploit reproduction unless the assertions are discriminative and tied to the historical incident.",
+      "text_only": false
+    },
+    {
+      "request": "Reconcile the Euler and Lendf.Me records across the manuscript and evidence packet and generate final tables from a single versioned run-level ledger.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The supplied materials contain conflicting action and blocker lineage, directly threatening the claimed provenance guarantees.",
+      "text_only": false
+    },
+    {
+      "request": "Revise the formal state model to represent unknown, untested, observed failure, and success separately, and include run identity and temporal precedence explicitly.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "Binary variables currently collapse missing evidence into false values and do not formally capture the status drift that motivates the paper.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the title, abstract, introduction, and conclusion to describe a repository-specific case-study audit unless broader empirical validation is added.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current title and framework language suggest broader validation than can be supported by one purposively selected 12-case snapshot with three runnable cases.",
+      "text_only": true
+    },
+    {
+      "request": "Add a targeted comparison to prior work on transaction replay, blockchain simulation, archival-state reproducibility, artifact evaluation, benchmark provenance, and versioned failure diagnosis.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The present comparison focuses mainly on vulnerability discovery and does not establish novelty relative to the closest methodological literature.",
+      "text_only": true
+    },
+    {
+      "request": "Report archive-state outcomes as backend-conditioned observations and document endpoint class, requested historical block, attempts, and errors.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current label overstates a configured-provider failure as historical-state unavailability.",
+      "text_only": true
+    },
+    {
+      "request": "Remove the duplicated introduction paragraph, correct malformed LaTeX escapes, and consolidate repeated numerical explanations.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "introduction"
+      ],
+      "rationale": "These editorial errors impair readability and may prevent clean compilation.",
+      "text_only": true
+    },
+    {
+      "request": "Replace or contextualize binomial population-style intervals with fixed-corpus descriptive counts and an explicit selection-bias analysis.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The cases are not a random sample, and implementation selection further conditions the 1/3 result, so interval estimates alone do not capture the dominant uncertainty.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The paper has a useful methodological observation and commendably careful caveats, but the evidence is insufficient for a selective conference. Only three cases are runnable, benchmark selection is not independently reproducible, the central artifacts and semantic checks are unavailable, and the action comparison is circular. The current contribution is closer to an internal artifact audit and reporting template than a validated research framework.",
+        "source": "reviewer_provided"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially expanded version could become publishable, but the required work exceeds ordinary revision: it needs a reproducible sampling frame and artifact, more implemented replays, explicit semantic controls, run-level provenance reconciliation, and independent annotation or removal of utility claims. These changes would produce a materially new empirical study requiring a fresh review cycle.",
+      "source": "reviewer_provided"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central claims rest on only three executable cases, an incompletely reproducible benchmark and artifact, and a circular action evaluation with unresolved provenance inconsistencies."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  }
+}

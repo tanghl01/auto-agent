@@ -1,0 +1,138 @@
+{
+  "project_title": "Targeted Revision Remediation for Replay-Readiness Metric",
+  "research_question": "Can the replay-readiness metric remain informative after repairing linkage provenance, separating replay outcomes into distinct states, and testing robustness against stronger fixed-score baselines and reasonable weight/threshold alternatives?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Deterministic Linkage And Provenance Audit",
+      "type": "data",
+      "description": "Reconstruct and document the exact linkage between the 12 replay-scored incidents and the 2,036-row normalized incident corpus, including canonical ID recovery, heuristic matching steps, ambiguity checks, and an auditable manifest of matched and unmatched records.",
+      "dependencies": [],
+      "inputs": [
+        "../blockchain-security/data/processed/incidents_normalized_latest.csv",
+        "../blockchain-security/data/processed/protocols_normalized_latest.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv",
+        "../blockchain-security/reports/17_phase1_data_quality.md"
+      ],
+      "outputs": [
+        "linkage_manifest.csv with one row per replay-scored incident and matched corpus row IDs",
+        "linkage_audit.json capturing exact matching fields, fallback heuristics, ambiguity counts, and manual audit flags",
+        "linkage_summary.csv with counts for exact matches, heuristic matches, unresolved cases, and duplicate candidates"
+      ],
+      "success_criteria": "All 12 replay-scored incidents are either deterministically linked to a unique corpus row or explicitly flagged unresolved with an auditable reason; the script emits a machine-readable manifest and ambiguity summary suitable for a reproducibility subsection.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pandas to normalize protocol names, dates, chains, exploit labels, and incident descriptors; implement staged matching from exact stable keys to conservative heuristic joins; record each decision path, candidate count, and any manual-review flag; write both tabular and JSON provenance artifacts.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_01/linkage_manifest.csv",
+          "outputs/task_01/linkage_audit.json",
+          "outputs/task_01/linkage_summary.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Robustness And Strong-Baseline Reanalysis",
+      "type": "baseline",
+      "description": "Recompute the main evidence with three distinct outcome states (verified, attempted-unreplayable, not-implemented), add one stronger fixed-score baseline family plus simple attack-family and artifact-count comparators, and run sensitivity analyses over feature weights, threshold choice, and the lone verified case.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "outputs/task_01/linkage_manifest.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv",
+        "../blockchain-security/data/processed/incidents_normalized_latest.csv"
+      ],
+      "outputs": [
+        "robustness_metrics.csv with multiclass and ordinal discrimination metrics",
+        "baseline_comparison.csv comparing replay-readiness to artifact-count, attack-family, and ordinal heuristic baselines on the same endpoints",
+        "weight_threshold_sensitivity.csv covering alternative reasonable weight vectors and thresholds around 0.80",
+        "uncertainty_summary.json with leave-one-out, bootstrap, permutation, and drop-the-verified-case results",
+        "counterfactual_scope_check.csv separating real observed-blocker evidence from synthetic/counterfactual blocker groups"
+      ],
+      "success_criteria": "The script produces a reproducible table showing whether ordering and bucket separation survive reasonable perturbations, clearly distinguishes baseline families on the same task, and quantifies instability from the 12-case sample and the single verified case.",
+      "estimated_compute": "low",
+      "code_hint": "Build a single analysis dataframe with replay features and 3-class outcomes; evaluate the original score plus comparators such as raw artifact count, required-field count, attack-family majority/ordinal mapping, and equal-weight heuristic; report rank correlation, pairwise separation, macro-F1 or balanced accuracy for coarse bins, and ordinal concordance; run leave-one-out, bootstrap resampling, permutation tests, threshold sweep, weight perturbation grid, and an analysis that excludes the lone verified incident; explicitly tag rows derived from observed replay results versus synthetic counterfactual blocker groups.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_02/robustness_metrics.csv",
+          "outputs/task_02/baseline_comparison.csv",
+          "outputs/task_02/weight_threshold_sensitivity.csv",
+          "outputs/task_02/uncertainty_summary.json",
+          "outputs/task_02/counterfactual_scope_check.csv"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis Tables And Figures",
+      "type": "analysis",
+      "description": "Aggregate the audit and robustness outputs into compact paper-ready tables and figures, and produce a claim-discipline summary that separates confirmatory findings from descriptive or scope-limited findings.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "outputs/task_01/linkage_manifest.csv",
+        "outputs/task_01/linkage_audit.json",
+        "outputs/task_01/linkage_summary.csv",
+        "outputs/task_02/robustness_metrics.csv",
+        "outputs/task_02/baseline_comparison.csv",
+        "outputs/task_02/weight_threshold_sensitivity.csv",
+        "outputs/task_02/uncertainty_summary.json",
+        "outputs/task_02/counterfactual_scope_check.csv"
+      ],
+      "outputs": [
+        "final_tables.csv containing manuscript-ready comparison tables",
+        "figure_data_score_vs_outcome.csv for the main score-by-outcome visualization",
+        "figure_data_sensitivity.csv for threshold/weight robustness plots",
+        "figure_data_linkage_audit.csv for provenance/accounting visuals",
+        "remediation_summary.json with revised headline claims, descriptive-only claims, residual risks, and whether the blocker items are addressed"
+      ],
+      "success_criteria": "The task emits a compact set of reusable tables and plotting data that directly map to the review blockers, with explicit text fields indicating which claims are confirmatory, which are descriptive, and how the counterfactual benchmark should be framed.",
+      "estimated_compute": "minimal",
+      "code_hint": "Read prior task outputs, format one main evidence table, one baseline table, one provenance table, and plotting datasets; include a JSON claim ledger that narrows unsupported deployment claims, demotes synthetic-benchmark conclusions to mechanism illustration when required, and records whether the repaired evidence plausibly lifts overall self-review to at least 5.0.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "outputs/task_03/final_tables.csv",
+          "outputs/task_03/figure_data_score_vs_outcome.csv",
+          "outputs/task_03/figure_data_sensitivity.csv",
+          "outputs/task_03/figure_data_linkage_audit.csv",
+          "outputs/task_03/remediation_summary.json"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib"
+    ],
+    "data_sources": [
+      "Existing local blockchain-security CSV and Markdown artifacts only",
+      "Existing local replay result and blocker CSV artifacts only",
+      "No external datasets, no RPC calls, no model downloads, no training"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

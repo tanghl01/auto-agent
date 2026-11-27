@@ -1,0 +1,15 @@
+# Protocol Note
+
+Audited subset: local experiment outputs under `projects/prompt-compression-tradeoffs/exp/`.
+Reusable artifacts were limited to summary/comparison tables and per-example logs in CSV/JSONL/JSON format.
+
+Matched-budget comparisons can be computed locally when artifacts expose example identifiers, method/strategy labels, and realized budget columns.
+Local audit found `yes` evidence that matched-budget comparisons are computable without new inference.
+
+Observed audited column families:
+- Realized budgets: achieved_retention, baseline_budget_summary, baseline_mean_realized_retention_ratio, best_retention, best_target_ratio, budget_bin, budget_enforcement, budgeted_methods, compressed_tokens, kept_tokens, matched_budget_computable_locally, mean_kept_tokens, mean_realized_ratio, mean_realized_retention_ratio, mean_total_input_tokens, mean_total_output_tokens, orig_tokens, original_tokens, realized_budget_summary, realized_ratio, realized_ratio_ci_high, realized_ratio_ci_low, realized_ratio_percent, realized_ratio_summary, realized_retention_ratio, retention, retention_auc, retention_ratio, target_budget_tokens, target_ratio, target_ratios, target_retention, total_input_tokens, total_output_tokens
+- Per-example outcomes: accuracy, accuracy_ci_high, accuracy_ci_low, accuracy_mean, answer_in_tokens, answer_input_tokens, answer_latency_sec, answer_out_tokens, answer_output_tokens, artifact_schema_inspection, attempt, attempts_total, best_accuracy, budget_enforcement, compress_error, compress_latency_sec, em, example_id, f1, latency_proxy, latency_proxy_ci_high, latency_proxy_ci_low, latency_proxy_mean, latency_sec, mean_accuracy, mean_latency, mean_latency_sec, mean_qa_f1, mean_quality_scalar, mean_rouge1, mean_rougeL, mean_total_latency_sec, n_prediction_rows, prediction, prediction_score_columns, prediction_source, qa_f1, quality_scalar, question, raw_prediction, reference, reference_answers, reference_count, reference_text, rouge1, rouge1_f1, rouge2, rouge2_f1, rougeL, rougel, rougel_f1, schema, schema_error, schema_type, total_latency_sec
+- Seed-related fields: n_seeds, research_seeds
+- Baseline/control fields: baseline_budget_summary, baseline_comparison_mean_score, baseline_comparison_n, baseline_comparison_score_summary, baseline_mean_input_tokens, baseline_mean_output_tokens, baseline_mean_realized_retention_ratio, baseline_mean_retained_performance_ratio, baseline_mean_score, baseline_mean_total_token_cost, baseline_n, best_cost_saving_vs_baseline, compressed_better_than_baseline, compressed_better_than_baseline_bool, cost_saving_vs_baseline, delta_vs_baseline_score, delta_vs_baseline_tokens, matched_baseline_ratio, matched_baseline_ratio_percent
+
+The manifest records only files that can be reused for QA/summarization auditing and downstream table synthesis.

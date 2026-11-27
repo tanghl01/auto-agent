@@ -1,0 +1,96 @@
+{
+  "project_title": "Targeted Revision Remediation for Class-Conditional Score Normalization in Multiclass Selective Classification",
+  "research_question": "Can the paper's core claims be repaired with a minimal, reproducible re-analysis that reconciles the implemented protocol, adds a valid threshold-transfer evaluation, restores a strong multiclass calibration baseline, and measures whether the reported effects remain stable under lightweight split/seed variation without any new training?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Protocol-Reconciled Baseline Recompute",
+      "type": "baseline",
+      "description": "Reconstruct the exact executed evaluation protocol from existing artifacts and code, then rerun only the affected post-hoc scoring comparisons on cached model outputs. This task must resolve the reviewer-blocking inconsistencies: total successful evaluations, minimum per-class count threshold, fallback-vs-skip behavior, and paired statistical test choice. It must also restore the missing strong multiclass baseline by running a working vector-scaling implementation or a clearly justified replacement on the same cached logits/probabilities. Quantile normalization must be recomputed with a tie-aware protocol so that ranking-based metrics are not distorted by deterministic row-order tie breaking.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment config files and manuscript tables",
+        "Cached per-example model outputs on train/calibration/test splits for all previously run datasets/models",
+        "Existing evaluation code and logs showing dataset/model completion status",
+        "Dataset metadata including class counts and split definitions"
+      ],
+      "outputs": [
+        "Machine-readable reconciliation report listing the final protocol actually used and any corrected choices",
+        "Updated per-dataset per-model metrics for raw max-probability, margin, global temperature scaling, classwise normalization methods, and restored vector scaling or replacement baseline",
+        "Tie-aware recomputed quantile-normalization AURC/selective-risk results",
+        "Recomputed paired significance results using one declared statistical test",
+        "CSV/JSON manifest explaining which runs were included, skipped, or fallback-handled and why"
+      ],
+      "success_criteria": "All reported counts and method settings are internally consistent and traceable to one executable protocol; the missing baseline is present with quantitative results; tie-aware quantile metrics are regenerated without row-order dependence; the script reproduces corrected summary numbers used in later tasks.",
+      "estimated_compute": "medium",
+      "code_hint": "Write a single script that loads cached prediction artifacts, infers eligible runs under configurable protocol flags, applies post-hoc score transforms, implements tie-aware ranking via mid-ranks or averaged random tie permutations, fits vector scaling on the calibration split if logits are available, computes AURC/selective risk/coverage-balance metrics, runs one paired test consistently across datasets, and emits corrected tables plus an audit log."
+    },
+    {
+      "id": "task_02",
+      "name": "Threshold-Transfer and Split-Robustness Check",
+      "type": "experiment",
+      "description": "Produce the minimal new quantitative evidence directly tied to the main blocking claim. For each retained method from task_01, choose thresholds on the calibration split for a small grid of target coverages, freeze those thresholds, and evaluate achieved test coverage and selective risk on the held-out test split. In the same script, add a lightweight robustness check by repeating only the post-hoc fitting and threshold-transfer evaluation over a small number of alternative stratified calibration/test resamples or existing random seeds using the same cached model predictions, avoiding any retraining. Neural-model results should be separated if their calibration split was also used for early stopping.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Corrected inclusion protocol and method implementations from task_01",
+        "Cached per-example prediction artifacts for calibration and test splits",
+        "Original split assignments and dataset labels",
+        "Optional existing alternative seeds/splits if already available"
+      ],
+      "outputs": [
+        "Per-method threshold-transfer table with target coverage, calibration-selected threshold, achieved test coverage, coverage error, and test selective risk",
+        "Lightweight robustness summary over a small number of resamples or existing seeds with mean and variability for core metrics",
+        "Separate pooled summaries for non-neural models and neural models if split contamination cannot be removed",
+        "Serialized per-run results for downstream plotting"
+      ],
+      "success_criteria": "The script yields direct evidence about whether calibration-time thresholds transfer to test-time coverage, quantifies coverage error and selective risk under frozen thresholds, and reports variability across a small but defensible set of resamples/seeds without any model retraining.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement threshold selection on the calibration split for target coverages such as 60%, 70%, 80%, and 90%; apply fixed thresholds to test predictions; compute achieved coverage, absolute coverage error, selective risk, and retained-class balance; repeat post-hoc fitting and evaluation over 3-5 stratified resamples or existing seeds using cached outputs only; tag neural runs separately when calibration leakage is present."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Remediation Synthesis",
+      "type": "analysis",
+      "description": "Aggregate the corrected recomputation and new threshold-transfer evidence into concise figures and tables that can directly replace the paper's disputed claims. This final analysis should generate a protocol summary table, a main comparative results table, a threshold-transfer table, and compact figures showing corrected risk-coverage performance, coverage-transfer calibration, and robustness variability. It should also produce a short machine-readable claim-status summary marking which original claims are supported, weakened, or should be removed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Corrected metric outputs and audit manifest from task_01",
+        "Threshold-transfer and robustness outputs from task_02",
+        "Current paper table/figure identifiers to match formatting"
+      ],
+      "outputs": [
+        "Final CSV/LaTeX tables for manuscript insertion",
+        "Paper-ready figures in PDF/PNG format",
+        "Claim-status JSON summarizing supported vs unsupported conclusions",
+        "One consolidated results file for archival reproducibility"
+      ],
+      "success_criteria": "The analysis produces publication-ready tables/figures that reconcile the methodology, quantify the repaired evidence, and clearly indicate whether the threshold-stabilization claim survives, must be narrowed, or should be removed.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single aggregation script that ingests prior task outputs, builds compact summary tables, creates risk-coverage and coverage-transfer plots with confidence intervals or variability bands, separates neural from non-neural pooled results where needed, and exports manuscript-ready assets plus a claim-status summary."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "statsmodels",
+      "jsonschema"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts: cached logits/probabilities, split assignments, configs, and logs from the original public tabular benchmark runs",
+      "Original public benchmark datasets only if metadata or split reconstruction is needed; no new dataset collection"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 80
+  }
+}

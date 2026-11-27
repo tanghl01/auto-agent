@@ -1,0 +1,22 @@
+\section{Method: Support-Core Reduction}
+We use the following definitions.  A pendant vertex is a vertex of degree one.  A support vertex is adjacent to a pendant vertex.  A total dominating set is inclusion-minimal if no proper subset remains a total dominating set.  The graph is well totally dominated if any two minimal total dominating sets have equal cardinality.
+
+\begin{theorem}\label{thm:main}
+Let \(G\) be a finite connected simple graph, and let \(P\) be the set of pendant vertices of \(G\).  If
+\[
+  \alpha(G)=|P|,
+\]
+then \(G\) is well totally dominated.
+\end{theorem}
+
+The Lean declaration verified for this theorem is:
+\begin{quote}\footnotesize
+\begin{verbatim}
+theorem conjecture315 (G : SimpleGraph \u03b1) [DecidableRel G.Adj]
+    (hG : G.Connected)
+    (h : G.indepNum = (pendantVertices G).card) :
+    IsWellTotallyDominated G
+\end{verbatim}
+\end{quote}
+
+The proof route has five steps.  First, equality \(\alpha(G)=|P|\) makes the pendant set a maximum independent set.  Second, if a non-pendant vertex had no pendant neighbor, the pendant set could be enlarged or locally exchanged, contradicting maximality at the equality threshold.  Third, every total dominating set must contain the support neighbor of each pendant vertex, because a leaf can only be dominated by its unique neighbor.  Fourth, when the support core has at least two vertices, this forced support core is itself the unique inclusion-minimal total dominating set.  Finally, in the degenerate small-core case, every minimal total dominating set has cardinality two.

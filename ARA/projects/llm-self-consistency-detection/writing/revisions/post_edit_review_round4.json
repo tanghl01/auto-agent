@@ -1,0 +1,138 @@
+{
+  "scores": {
+    "clarity": 8,
+    "soundness": 4,
+    "significance": 3,
+    "novelty": 4,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper is unusually transparent about the limits of the released artifact, clearly separating simulation evidence from the much weaker real-output pilot and explicitly reframing the contribution as an audit/pilot rather than a validated detector.",
+    "The manuscript does a good job explaining metric behavior under severe class imbalance and partial labeling, and the stratum-level coverage analysis is useful for preventing readers from over-interpreting pooled results."
+  ],
+  "weaknesses": [
+    "The empirical basis is too weak for strong scientific conclusions: only 180 automatically labeled rows are evaluated, labels are heuristic, class balance is highly skewed, and multiple related rows arise from the same questions, undermining independence and external validity.",
+    "The paper's claimed methodological contribution is limited because the core comparison is among fairly standard agreement operators and lightweight baselines, without sufficiently strong factuality-verification baselines, manual validation, or repeated-run robustness checks."
+  ],
+  "section_feedback": {
+    "introduction": "The introduction is clear and appropriately cautious, and it does a good job narrowing the scope. However, it still spends noticeable space motivating a broader SCP agenda while the actual contribution is a very small artifact audit. The introduction would be stronger if it stated earlier and more sharply what the paper can uniquely establish beyond 'agreement operators differ,' and if it previewed the main threats to validity more concretely (automatic labels, only 180 labeled rows, dependence across rows, and stratum imbalance).",
+    "related_work": "The related work is broad and generally competent, but it is somewhat overextended relative to the paper's actual evidence. The discussion of hallucination detection, self-consistency, and calibration is useful, yet the paper should more directly position itself against the most relevant reference-free factuality methods and stronger verification-based baselines that are missing from the experiments. As written, the related work sometimes reads as if the paper contributes a new methodological study of broad relevance, while the actual contribution is narrower: an audit of a partially completed evaluation artifact.",
+    "method": "The method section is readable and honest about attrition, which is a strength. Still, several crucial details remain underspecified for a top-tier paper. The automatic labeling procedure needs more formal definition, including exact matching/alias rules, failure modes, and examples of false positives/false negatives. The aggregation rule A_m for each SCP variant is left abstract, which makes the methods hard to reproduce or critically assess. The section also does not adequately address dependence structure: rows derived from the same question across models and temperatures are treated as separate ranking instances without a clear statistical handling strategy.",
+    "experiments": "This section is the main weakness scientifically, despite being clearly written. The central reported AUROCs are only marginally above chance and have wide confidence intervals that heavily overlap across methods, so the evidence for meaningful method differences is weak. Because evaluation is restricted to 180 automatically labeled rows with 76.7% positives, the pooled table is difficult to interpret as evidence of hallucination detection performance. The per-stratum analysis is helpful, but it also highlights instability, especially for multi-hop. The paper also lacks stronger baselines, repeated seeds, question-level uncertainty estimates, and any manual validation of the heuristic labels. If the intended contribution is an audit, the experiments should lean further into auditing the label pipeline and selection/attrition effects rather than presenting these metrics as quasi-benchmark results.",
+    "discussion": "The discussion is appropriately conservative and in many ways the strongest section. It correctly emphasizes that the work is more informative about metric behavior under skew and attrition than about detector readiness. That said, some claims could be sharpened further: for example, the statement that operators are 'measurably different' somewhat overstates what can be inferred given overlapping intervals and small labeled support. The discussion should also say more explicitly that pooled row-level metrics may be optimistic or misleading if the unlabeled subset is systematically different from the labeled subset.",
+    "conclusion": "The conclusion is well calibrated and mostly matches the evidence. It appropriately avoids claiming detector validation and instead frames the work as a pilot audit. However, it would benefit from one more sentence making the acceptance case explicit: what is the durable scientific lesson for the community beyond the specific artifact? Right now the conclusion is honest, but it also leaves open whether the paper's main contribution is primarily corrective/editorial rather than a sufficiently strong standalone research advance."
+  },
+  "required_changes": [
+    "Formally specify the automatic labeling pipeline, including exact rules, alias handling, unresolved cases, and representative labeling errors, so readers can judge validity of the 180-row evaluated subset.",
+    "Clarify the statistical unit of analysis and account for dependence across rows derived from the same underlying question; at minimum, report question-aware uncertainty or grouped analysis rather than only pooled row-level metrics.",
+    "Reduce any residual implication that the paper demonstrates hallucination detection effectiveness; keep title, abstract, and body consistently scoped to artifact audit/pilot evidence.",
+    "Add stronger factuality-detection baselines or clearly justify why the current lightweight baselines are sufficient for the paper's stated scientific question.",
+    "Provide robustness analysis beyond a single run configuration, such as repeated seeds or sensitivity to sampling randomness, since agreement-based methods are inherently sample-dependent.",
+    "Validate the heuristic labels on a manually inspected subset or otherwise provide evidence that automatic labeling quality is adequate for ranking comparisons."
+  ],
+  "change_requests": [
+    {
+      "request": "Revise the title, abstract, and opening of the introduction so the paper is consistently framed as an artifact audit and partially labeled pilot, with no residual suggestion of validated hallucination detection performance.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript is mostly cautious, but the paper still trades on a broader hallucination-detection framing that the evidence does not support. Tightening scope is necessary for scientific honesty and reader calibration.",
+      "text_only": true
+    },
+    {
+      "request": "Add a precise, reproducible description of the automatic labeling procedure, including normalization, alias matching, handling of ambiguous answers, and concrete examples of both successful and failed label assignments.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Since all main quantitative conclusions rest on only 180 automatically labeled rows, label construction is central to validity and cannot remain high level.",
+      "text_only": true
+    },
+    {
+      "request": "Report analysis at the question level or otherwise account for clustered dependence among rows coming from the same question across model and temperature settings.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Treating related rows as independent can distort uncertainty estimates and overstate evidential strength.",
+      "text_only": false
+    },
+    {
+      "request": "Add a manual validation study on a subset of the automatically labeled rows, reporting agreement between heuristic labels and human judgment.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Without at least limited human validation, it is unclear whether the reported ranking metrics track hallucination detection at all versus idiosyncrasies of the heuristic labeler.",
+      "text_only": false
+    },
+    {
+      "request": "Include stronger comparison baselines, especially claim-level or retrieval-backed factuality verification methods, or explicitly motivate why the paper's intended question can be answered without them.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "The current baselines are lightweight internal comparators and do not establish whether SCP variants are meaningful relative to stronger existing approaches.",
+      "text_only": false
+    },
+    {
+      "request": "Add robustness results across multiple random seeds or repeated sampling runs for the real-output pilot.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Agreement-based methods are inherently stochastic, and conclusions based on a single sampled artifact may not be stable.",
+      "text_only": false
+    },
+    {
+      "request": "Add a figure or table explicitly comparing labeled versus unlabeled rows by stratum and other available attributes to assess whether evaluation attrition is plausibly systematic.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The paper acknowledges attrition but does not sufficiently characterize whether the 180 labeled rows are representative of the 600 scored rows.",
+      "text_only": false
+    },
+    {
+      "request": "Tighten claims in the discussion around methods being 'measurably different' unless supported by direct statistical comparisons on the real pilot.",
+      "category": "text_only",
+      "priority": "medium",
+      "targets": [
+        "discussion"
+      ],
+      "rationale": "Given overlapping confidence intervals and weak absolute performance, some wording still slightly overstates the strength of comparative evidence.",
+      "text_only": true
+    },
+    {
+      "request": "State the exact aggregation rule used for each SCP variant rather than leaving A_m abstract, and clarify how scores are transformed into thresholded predictions.",
+      "category": "method_clarification",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Reproducibility and interpretability require concrete scoring definitions, especially because threshold behavior is a major part of the paper's story.",
+      "text_only": true
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The paper is clearly written and responsibly scoped, but the scientific evidence is too weak and insufficiently validated to support a top-tier conference contribution without stronger label validation, dependence-aware analysis, and more substantive baselines/robustness checks."
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Clarify the provenance of the three-state replay labels and the binary verified-versus-non-verified reduction, or remove purity and other label-based evaluation results that cannot be independently audited from the available artifacts.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The paper currently claims specific replay labels in the method section while also stating that replay artifacts are missing in the experiments section. This undermines the validity of the evaluation target itself.",
+      "text_only": true
+    },
+    {
+      "request": "Narrow the paper's framing throughout to a methodological pilot and benchmark-validity audit unless the authors can restore incident-specific replay artifacts that support actual model validation.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript is strongest as a careful negative-result audit of benchmark collapse. Presenting it as an empirical evaluation of a replay-readiness model overstates what the recovered evidence supports.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Narrow the paper's framing throughout to a methodological pilot and benchmark-validity audit unless the authors can restore incident-specific replay artifacts that support actual model validation.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript is strongest as a careful negative-result audit of benchmark collapse. Presenting it as an empirical evaluation of a replay-readiness model overstates what the recovered evidence supports.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Run a sensitivity analysis over the scoring rubric, including alternative weights, removal of duplicated features across axes, and ablations of the hard gating rules.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current operationalization is ad hoc, and because the model is intended as a measurement framework, readers need evidence that its conclusions are not artifacts of one arbitrary weighting and gating design.",
+      "text_only": false
+    },
+    {
+      "request": "Add a meaningful baseline centered on provenance and artifact completeness, such as a provenance-integrity or manifest-completeness baseline, and remove the attack-family purity comparison if it is effectively using case-unique labels.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The attack-family baseline is not a credible comparator for replay readiness because its singleton grouping is mechanically pure. A baseline should test whether the proposed representation adds value beyond simpler artifact-quality signals.",
+      "text_only": false
+    },
+    {
+      "request": "Repair or expand the corpus so that at least some cases have incident-specific provenance, linkage, and replay-side artifacts, and then re-run the evaluation on that non-degenerate corpus.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without case-level variation, the paper cannot support claims about discriminative value, model comparison, or even basic usefulness of the proposed axes for empirical benchmarking.",
+      "text_only": false
+    },
+    {
+      "request": "Add a case-level evidence table or figure listing, for each incident, chain, transaction anchor, contract/source linkage, manifest status, replay harness status, and provenance URL/hash status.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A central claim of the paper is about evidentiary separation and provenance quality. Readers need per-case visibility into the actual evidence inventory to assess that claim.",
+      "text_only": false
+    }
+  ],
+  "publishability_summary": {
+    "text_ready": true,
+    "scientific_ready": false,
+    "blocking_reason": "The core empirical evaluation is degenerate and internally inconsistent about label provenance, so the paper does not currently validate its proposed replay-readiness model."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 5.0,
+    "current_overall": 4.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

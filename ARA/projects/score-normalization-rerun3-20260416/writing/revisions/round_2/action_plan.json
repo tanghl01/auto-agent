@@ -1,0 +1,211 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Add a complete dataset/model/protocol table with OpenML IDs, sizes, features, classes, imbalance, splits, seeds, preprocessing, hyperparameters, calibration fitting, and fallback rules.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current experiment cannot be independently reproduced or assessed for benchmark representativeness.",
+      "text_only": true
+    },
+    {
+      "request": "Revise the framing to state that normalization has broadly similar aggregate coverage error to the baselines, produces at most small and target-dependent differences, and worsens ranking and stringent-risk performance.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current coverage-control framing is stronger than the numerical evidence, particularly because raw maximum probability and temperature scaling have comparable or better mean absolute coverage error.",
+      "text_only": true
+    },
+    {
+      "request": "Expand the literature discussion to include group-conditional selective prediction, Mondrian conformal methods, conformal risk control, classwise calibration, and fairness-aware abstention.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These areas are more directly related to class-conditional threshold and coverage control than several of the general tabular-model citations currently emphasized.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Revise the framing to state that normalization has broadly similar aggregate coverage error to the baselines, produces at most small and target-dependent differences, and worsens ranking and stringent-risk performance.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current coverage-control framing is stronger than the numerical evidence, particularly because raw maximum probability and temperature scaling have comparable or better mean absolute coverage error.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Audit and reconcile the experimental population and all reported numbers, producing one traceable table mapping each dataset, model, split, method, and metric to the aggregate results.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The 30-versus-45 run discrepancy and conflicting AURC summaries prevent verification of the main findings.",
+      "text_only": false
+    },
+    {
+      "request": "Replace coverage-at-target comparisons as the primary control metric with absolute target deviation, signed deviation, tolerance violation rates, and confidence intervals at each target.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "Higher realized coverage is not necessarily closer to the target, and the current aggregate mean absolute errors do not demonstrate an advantage for normalization.",
+      "text_only": false
+    },
+    {
+      "request": "Report per-predicted-class acceptance, selective risk, validation count, and accepted-label mixture before and after normalization, stratified by imbalance and class frequency.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed mechanism concerns cross-class comparability, but it is currently inferred only from aggregate coverage.",
+      "text_only": false
+    },
+    {
+      "request": "Add a classwise threshold baseline that directly estimates one raw-score threshold per predicted class, along with a randomized boundary rule that attains exact validation coverage in the presence of ties.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These controls are needed to determine whether the proposed CDF transform offers value beyond class-balanced thresholding and tie resolution.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate all methods over repeated split seeds and report dataset-clustered or hierarchical confidence intervals and paired effects.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claimed coverage differences are around 0.001 to 0.002 and cannot be distinguished reliably from split, validation-CDF, or threshold noise using a single split.",
+      "text_only": false
+    },
+    {
+      "request": "Add a figure showing target minus realized test coverage with uncertainty across all target levels and methods, alongside per-class acceptance dispersion.",
+      "category": "new_figure",
+      "priority": "medium",
+      "targets": [
+        "experiments"
+      ],
+      "rationale": "A direct visualization would make the small effect size, variability, direction of deviations, and proposed classwise mechanism interpretable.",
+      "text_only": false
+    },
+    {
+      "request": "Correct the target-risk optimization and add finite-sample risk-control baselines or confidence-bound variants.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Empirical selective risk is nonmonotone and validation risk below a target does not guarantee test risk control; the current threshold definition is ambiguous and potentially incorrect.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The idea is simple and potentially useful, but the present paper does not provide reliable evidence for its central coverage-control framing. Experimental counts and AURC values are inconsistent, the benchmark protocol is insufficiently documented, the statistical unit is unclear, and tiny effects are evaluated without repeated splits. Moreover, aggregate coverage errors are essentially indistinguishable from—or slightly worse than—simple baselines, while ranking and stringent-risk performance degrade. These issues require substantial new experiments and analysis rather than a camera-ready correction.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt empirical paper could be viable if it reconciles the artifacts, repeats the evaluation across splits, formalizes the threshold objectives, adds direct classwise diagnostics and appropriate controls, and narrows the claims. Because these repairs affect the central evidence and would require a new review cycle, major revision within the current version is insufficient.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The central empirical claim is undermined by inconsistent run and metric accounting, negligible baseline-relative coverage gains, incomplete reproducibility details, and the absence of repeated-split uncertainty analysis."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

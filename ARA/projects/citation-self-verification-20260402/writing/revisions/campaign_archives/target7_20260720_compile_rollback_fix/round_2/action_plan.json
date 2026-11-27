@@ -1,0 +1,202 @@
+{
+  "text_edit_requests": [
+    {
+      "request": "Document all model, retrieval, prompting, scoring, tuning, seed, and compute details needed to reproduce every regime.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current description is too abstract to determine what was implemented or whether comparisons are controlled.",
+      "text_only": true
+    },
+    {
+      "request": "Replace the abstract and title claims with metric-correct, benchmark-conditional language after the result audit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present headline uses a potentially incorrect strict-support value and does not adequately reflect domination by the reranking control.",
+      "text_only": true
+    },
+    {
+      "request": "Correct the duplicated related-work paragraph, unmatched brace, absent bibliography entries, and unsupported references to nearby systems.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "These errors harm readability and compilation, while missing treatment of the closest work prevents a reliable novelty assessment.",
+      "text_only": true
+    }
+  ],
+  "main_tex_requests": [
+    {
+      "request": "Replace the abstract and title claims with metric-correct, benchmark-conditional language after the result audit.",
+      "category": "title_abstract_scope",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "conclusion"
+      ],
+      "rationale": "The present headline uses a potentially incorrect strict-support value and does not adequately reflect domination by the reranking control.",
+      "text_only": true
+    }
+  ],
+  "scientific_gap_requests": [
+    {
+      "request": "Recompute and correct all strict-support and ordinary-support values from the canonical slot labels.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The supplied artifact indicates that several headline values labeled strict support are actually ordinary support. This directly affects the central quantitative claim.",
+      "text_only": false
+    },
+    {
+      "request": "Report results separately for Machine Learning, Biomedical NLP, and Software Engineering, with paired uncertainty and sample counts.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The claim of broad cross-domain improvement cannot be evaluated from aggregate results or an undocumented distribution figure.",
+      "text_only": false
+    },
+    {
+      "request": "Run paired head-to-head analyses against support-enforced reranking at matched thresholds and report risk-coverage curves.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The strongest control appears to dominate the focal method at almost the same coverage, challenging both significance and practical relevance.",
+      "text_only": false
+    },
+    {
+      "request": "Provide a slot-transition analysis from retrieval-only outputs to each verified output, separating retained, correctly replaced, incorrectly replaced, and suppressed citations.",
+      "category": "new_analysis",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "This is necessary to support claims that evidence-aware verification works through evidence-conditioned pruning and replacement rather than conservatism.",
+      "text_only": false
+    },
+    {
+      "request": "Add blinded duplicate annotation with adjudication and report agreement for existence, strict support, partial support, and unsupported-real judgments.",
+      "category": "new_data_or_model",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Human support labels are the ground truth for every central result, and their reliability is currently unknown.",
+      "text_only": false
+    },
+    {
+      "request": "Add compute-matched and context-matched controls, including passage context without a distinct self-verification step and the same enforcement policy with metadata-only inputs.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The current design does not isolate evidence access from extra context, computation, prompting, or replacement-policy strength.",
+      "text_only": false
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The topic is important and the proposed decomposition is potentially useful, but the submission is not scientifically reliable in its present form. The apparent confusion between strict and ordinary support affects the central result, the strongest control outperforms the focal method, benchmark and annotation validity are insufficiently documented, and the experiment does not isolate evidence access from context, computation, or policy differences. These are central empirical issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A substantially rebuilt paper could be publishable, but repair requires a fresh result audit, stronger annotation, complete reproducibility materials, controlled ablations, and a direct analysis of the dominating reranking baseline. These changes would materially alter the evidence and possibly the paper's central claim, warranting a new review cycle rather than ordinary revision.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The headline metric conflicts with the supplied evaluation artifact, and the study neither validates its annotations nor explains why the proposed method is useful relative to a substantially stronger matched control."
+  },
+  "score_uplift_strategy": {
+    "plateau_mode": true,
+    "target_score": 7.0,
+    "current_overall": 3.0,
+    "blocker_types": [
+      "inferential_incoherence",
+      "missing_baseline",
+      "scope_external_validity",
+      "implementation_ambiguity",
+      "overclaim"
+    ],
+    "priority_ladder": [
+      {
+        "blocker_type": "inferential_incoherence",
+        "title": "Lock down the inferential unit before adding breadth",
+        "instruction": "First repair repeated-split or multi-seed stability, confidence intervals, multiplicity control, and any theory-to-protocol mismatch. A 5-point paper usually does not move to 6 if the statistical unit of inference is still ambiguous."
+      },
+      {
+        "blocker_type": "missing_baseline",
+        "title": "Add one genuinely strong baseline, not another cosmetic comparison",
+        "instruction": "Prefer one established or stronger baseline that can falsify the main claim over many weak score variants. Separate fixed-score baselines from learned rejectors or conformal-style methods in the narrative."
+      },
+      {
+        "blocker_type": "scope_external_validity",
+        "title": "Use one compact scope extension when narrowness remains the blocker",
+        "instruction": "If the paper is bottlenecked by narrow benchmark scope, add one high-leverage extension such as multiple operating targets, one extra modern model family, or a cleaner multi-dataset audit instead of a broad rerun."
+      },
+      {
+        "blocker_type": "implementation_ambiguity",
+        "title": "Make the protocol auditable",
+        "instruction": "Spell out the exact split protocol, fitting objective, tie handling, and dataset/accounting details so the repaired evidence is actually credible."
+      },
+      {
+        "blocker_type": "overclaim",
+        "title": "Downgrade unsupported positives instead of defending them",
+        "instruction": "When a positive effect is weak or non-confirmatory, mark it descriptive and move the main claim to the more defensible benchmark-conditional guidance."
+      }
+    ],
+    "claim_policy": [
+      "Do not turn borderline or post-hoc positive effects into headline claims.",
+      "When a result survives only descriptively, label it descriptive and move the main claim to the stronger, narrower finding.",
+      "Prefer benchmark-conditional practical guidance over broad deployment claims when scope remains limited.",
+      "Separate fixed-score baselines from supervised or conformal-style baselines so readers can see which regime actually wins.",
+      "If only one compact scope extension fits the budget, make the paper explicitly conditional on that repaired benchmark rather than pretending breadth."
+    ],
+    "task_blueprint": [
+      "Task 1: produce inferential evidence tied directly to the blocker, usually repeated-split robustness, approximation error, or uncertainty summaries.",
+      "Task 2: add one genuinely stronger baseline or operating-control method that can falsify the current recommendation.",
+      "Task 3: aggregate the repaired evidence into one table/figure set and rewrite the claims to make confirmatory versus descriptive findings explicit."
+    ],
+    "preferred_scientific_categories": [
+      "new_analysis",
+      "missing_baseline",
+      "new_data_or_model",
+      "new_experiment",
+      "new_figure"
+    ]
+  }
+}

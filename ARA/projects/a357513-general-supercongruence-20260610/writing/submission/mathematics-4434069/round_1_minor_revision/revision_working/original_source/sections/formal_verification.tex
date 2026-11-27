@@ -1,0 +1,56 @@
+\section{Formal Verification}
+The argument is backed by a Lean 4 formalization in the AMRA library, written in the Lean/mathlib environment of \citep{deMoura2021lean,mathlib2020}.  The formal proof support package is
+\begin{quote}\footnotesize
+\url{https://github.com/chainstart/formal_proof/tree/main/a357513_general_supercongruence}
+\end{quote}
+at formal-proof repository commit
+\begin{quote}\footnotesize
+\texttt{b7351db516d97340a8b967a5330eef9e80d5fbf5}.
+\end{quote}
+The support package contains the Lean source tree, reproduction instructions, verified-declaration manifest, build report, original FormalConjectures source file, source-status audit, and source archive.  The source archive SHA256 checksum is
+\begin{quote}\footnotesize
+\texttt{0a4b5f568528eaf2fcdc781788f16f73aaf16ff6aa649d9537ab9c9a75fd497d}.
+\end{quote}
+The target module is
+\begin{quote}\footnotesize
+\path{AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/04_general_supercongruence_zmod_cast.lean}.
+\end{quote}
+The archived target-file SHA256 checksum is
+\begin{quote}\footnotesize
+\texttt{eec4e116aa4e1c8083868b6f3ccb25100be59cffffe1b328ca514cfb1064e654}.
+\end{quote}
+For artifact review, the support package above is the intended supplementary
+object.  A reader can verify the archive by running \(\texttt{sha256sum}\) on
+the zip file and can check the Lean source directly from the package root with
+the command below.  The theorem names quoted in \Cref{thm:a357513} are the
+declarations checked by that command.
+The recorded verification command is
+\begin{quote}\footnotesize
+\path{timeout 1200s prlimit --as=22000000000 -- env LEAN_NUM_THREADS=1 OMP_NUM_THREADS=1 lake env lean AmraLibrary/OpenProblemBatches/TrueOpenNextRound20260606/04_general_supercongruence_zmod_cast.lean}.
+\end{quote}
+The corresponding build report records status \(\texttt{passed}\), and the ARA support manifest classifies the target declarations as \(\texttt{verified}\).  The placeholder scan reports zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{constant}, and other placeholder markers in the target file.  The checked toolchain is:
+\begin{quote}\footnotesize
+Lean 4.26.0, Lean commit \(\texttt{d8204c9fd894f91bbb2cdfec5912ec8196fd8562}\);\\
+Lake \(\texttt{5.0.0-src+d8204c9}\);\\
+mathlib \(\texttt{v4.26.0}\), revision \(\texttt{2df2f0150c275ad53cb3c90f7c98ec15a56a1a67}\);\\
+AMRA git head \(\texttt{e4e339e5b380375cf1c7838251966d0fc3c06929}\).
+\end{quote}
+The AMRA checkout observed during extraction was not clean, so the source archive checksum above is the immutable reproduction identifier.
+
+The formal development separates the effective theorem from the source-facing wrapper.  The declaration
+\begin{quote}\footnotesize
+\texttt{OeisA357513NextRound20260606.general\_supercongruence\_eventual}
+\end{quote}
+has an existential theorem type, but its proof body supplies the explicit witness
+\begin{quote}\footnotesize
+\texttt{Finset.Icc 0 (2 * m + 6)}.
+\end{quote}
+Thus the bound \(E_m=\{0,1,\ldots,2m+6\}\) is formalized as the witness used to prove the effective Lean theorem, even though the printed theorem type follows the existential finite-exception shape.  By contrast,
+\begin{quote}\footnotesize
+\texttt{OeisA357513NextRound20260606.general\_supercongruence\_source\_statement}
+\end{quote}
+is the wrapper matching the FormalConjectures source format: it asserts only the existence of a finite exception set for each \(m\), and obtains that statement by exact specialization of the effective theorem.  This is the same convention used in the statement section: the public theorem type is existential, while the explicit set in \Cref{thm:a357513} is the witness constructed in the Lean proof.
+
+The main formal lemmas mirror the handwritten proof.  They carry out, respectively, the reduction of the Apery-type summand modulo \(p^4\), the cancellation of the inverse-power sums, and the transfer from the rational hypergeometric sum to the numerator \(u_m(p-1)\).  The final theorem in the manuscript is therefore aligned with a concrete Lean proof object rather than only with an informal source annotation.
+
+The formal theorem matches the manuscript at the level relevant to the source problem: it proves the finite-exception congruence for the same \(u_m(p-1)\) family and supplies the explicit witness \(\texttt{Finset.Icc 0 (2 * m + 6)}\).  The theorem is not a sharp-exception classifier, and the Lean statement deliberately retains the source-facing existential wrapper so that it remains aligned with the FormalConjectures interface.

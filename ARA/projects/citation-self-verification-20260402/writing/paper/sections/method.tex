@@ -1,0 +1,75 @@
+\section{Method}
+
+We study citation-grounded scientific writing as a controlled generation problem. Given a topic prompt, the model drafts related-work prose and inserts citation slots that must be bibliographically valid and substantively supported by retrieved evidence. The method is designed to answer a narrow causal question: whether post-generation self-verification reduces fabricated citations, and whether any reduction depends on exposing the verifier to external evidence rather than only to the generated claim and citation string. Accordingly, the benchmark, prompt set, candidate-generation interface, and retrieval pool are held fixed, and only the information available to the verifier and the retain/revise/suppress rule are varied. The benchmark contains 60 prompts spanning Machine Learning, Biomedical NLP, and Software Engineering, with 300 annotated citation slots in total, yielding five evaluation opportunities per prompt on average. Because citation failures often cluster within a prompt, we report both slot-level labels and prompt-level aggregates for inference. Figure~\ref{fig:method-architecture} summarizes the full pipeline: prompt conditioning, retrieval, candidate draft construction, regime-specific verification, and final citation-slot adjudication.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall method pipeline. A prompt first triggers retrieval over a scientific corpus and bibliographic index, after which a draft related-work paragraph is produced with candidate citations. The verification stage then operates under one of four regimes that differ only in whether the verifier has access to retrieved passages, bibliographic metadata, both, or neither. The final output is the verified paragraph together with retained, revised, or suppressed citations for each slot.}
+\label{fig:method-architecture}
+\end{figure}
+
+\subsection{Benchmark Formulation and Evidence Representation}
+
+Each benchmark instance consists of a prompt $x$ describing a target scientific topic, a retrieved evidence set $E(x)=\{e_1,\ldots,e_K\}$, and a target output space of related-work paragraphs containing one or more citation slots. Each evidence item $e_k$ contains two fields: a passage text $p_k$ extracted from a retrieved document and a metadata tuple $m_k=(\text{title}, \text{authors}, \text{venue}, \text{year})$. We keep passage text and bibliographic metadata separate because the paper asks whether verification gains come from semantic support, bibliographic consistency, or both. For a generated paragraph $y$, we index citation slots by $s \in \{1,\ldots,S_y\}$ and denote the local claim text associated with slot $s$ as $c_s$ and its attached citation string as $r_s$. The verifier therefore operates on a structured slot object $(c_s, r_s, E(x))$, with the exposed fields determined by the regime under study.
+
+Operationally, the label space distinguishes three outcomes. A slot is supported if the cited work exists and the cited evidence substantively backs the claim. It is unsupported-but-real if the citation refers to a real, bibliographically valid work but that work does not substantiate the local claim. It is fabricated if the citation is nonexistent, bibliographically invalid, or otherwise not traceable as written. This separation matters because the two error types have different causes and different remedies. Fabrication is a bibliographic failure; unsupported-but-real is an attribution failure. Throughout the paper, the reported support and fabrication metrics are computed against these definitions, while coverage tracks whether the system emits a citation-bearing slot at all.
+
+The evidence score and retention equations below should be read as the implemented decision abstraction, not as learned end-to-end predictors. The system combines a bibliographic compatibility signal and a claim-passage relevance signal, then applies a fixed acceptance threshold to decide whether to keep a citation, revise it, or suppress it. Let $\mathcal{M}(r_s, e_k)$ denote a bibliographic match indicator that returns 1 when the citation string is compatible with the metadata of evidence item $e_k$ after canonicalization, and 0 otherwise; let $\mathrm{Rel}(c_s, p_k)$ denote the claim-passage relevance score used by the verifier. We define the slot-level evidence score as
+\begin{equation}
+\mathrm{Score}(s) = \max_{e_k \in E(x)} \left[ \lambda \, \mathcal{M}(r_s, e_k) + (1-\lambda)\,\mathrm{Rel}(c_s, p_k) \right].
+\label{eq:evidence_score}
+\end{equation}
+The max operator reflects the fact that a slot needs only one retrieved item to supply a plausible citation candidate. The interpolation parameter $\lambda$ controls the relative weight assigned to metadata agreement and passage-level support. In the experiments reported here, $\lambda$ is treated as a tunable operating parameter rather than a learned model weight, and the paper reports sensitivity over the examined grid.
+
+\subsection{Generation and Verification Regimes}
+
+We compare four regimes that share the same prompt set and retrieval interface but differ in how the final citation decision is made. The retrieval-only baseline generates related-work text from the prompt and retrieved context and directly emits citation strings without post hoc verification, following the broad logic of retrieval-augmented generation systems that condition on retrieved documents to improve groundedness \citep{lewis2020rag, shuster2021retrieval, gao2023alce}. The intrinsic self-verification regime adds a second-pass checker that inspects the generated claim and citation for internal plausibility, drawing on the broader literature on self-consistency, self-refinement, and reflective correction \citep{wang2023selfconsistency, manakul2023selfcheckgpt, madaan2023selfrefine, shinn2023reflexion}. Because this checker does not receive external evidence, it can only exploit internal coherence cues; it cannot determine whether a convincing but nonexistent citation is actually fabricated. The metadata-aware regime gives the verifier access to bibliographic fields but not supporting passages, testing whether fabricated citations can be reduced through title-author-year consistency alone. The evidence-aware regime exposes the verifier to both passages and metadata, matching the attribution-centric setting in which outputs are checked against retrievable source evidence \citep{menick2022gophercite, bohnet2022attributedqa, asai2024selfrag}.
+
+For each slot $s$, the verifier estimates a retention probability
+\begin{equation}
+P(z_s=1 \mid c_s, r_s, E(x)) = \sigma\!\left(\alpha \, u_s + \beta \, v_s + \gamma \, q_s \right),
+\label{eq:retain_prob}
+\end{equation}
+where $u_s$ denotes an intrinsic coherence signal, $v_s$ denotes metadata compatibility, $q_s$ denotes passage-based support, and $\sigma(\cdot)$ is the logistic function. The coefficients $\alpha$, $\beta$, and $\gamma$ are not interpreted as separate scientific claims; they are the fixed weights used by the verifier to combine available signals under each regime. When a signal is unavailable, its term is zeroed. In the intrinsic regime, only $u_s$ is active; in the metadata-aware regime, $u_s$ and $v_s$ are active; and in the evidence-aware regime, all three signals are active. This shared parameterization ensures that the comparison is between increasingly informed variants of the same verification architecture rather than between unrelated pipelines.
+
+At inference time, the system applies a retain/revise/suppress policy slot by slot. If the retention score exceeds the acceptance threshold, the slot is retained. If the score falls below threshold but an alternative retrieved citation attains the highest evidence score under Equation~\ref{eq:evidence_score}, the slot is revised to that candidate. If no retrieved candidate clears the threshold, the slot is suppressed. This policy is intentionally conservative: the benchmark prioritizes minimizing fabricated citations over maximizing citation density, and the practical cost of emitting an unsupported reference is high in scientific and medical settings \citep{gravel2023medical, bhattacharyya2023highrates, wagner2024radiology}. The threshold is treated as an explicit operating knob, so the method can express different abstention tolerances without changing the underlying verification regime.
+
+\begin{table}[t]
+\centering
+\caption{Summary of the four experimental regimes used in the method. All regimes are evaluated on the same 60 prompts, 300 citation slots, and five random seeds; they differ only in the information available to the verifier.}
+\label{tab:regimes}
+\small
+\begin{tabular}{p{2.3cm}p{4.2cm}p{3.3cm}}
+\hline
+Regime & Verifier input & Expected capability \\
+\hline
+Retrieval-only & No explicit verification stage & Baseline grounded generation from retrieved context \\
+Intrinsic verification & Claim text and citation string & Detects internal inconsistency but not external unsupportedness \\
+Metadata-aware verification & Claim text, citation string, and bibliographic metadata & Filters implausible or mismatched references \\
+Evidence-aware verification & Claim text, citation string, bibliographic metadata, and retrieved passages & Tests both bibliographic validity and substantive support \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Protocol and Statistical Estimation}
+
+The evaluation protocol measures citation quality at the slot level and summarizes outcomes at the prompt level to avoid overstating significance from within-prompt dependence. For each citation slot $s$, annotators assign one of three labels: supported, fabricated, or unsupported-but-real. Here, fabricated denotes a citation that is bibliographically invalid, nonexistent, or otherwise not traceable as the cited work, while unsupported-but-real denotes an existing citation that does not substantiate the local claim. This distinction is essential because the two error types have different causes and different remedies.
+
+Let $\mathbb{I}_{\mathrm{sup}}(s)$, $\mathbb{I}_{\mathrm{fab}}(s)$, and $\mathbb{I}_{\mathrm{cov}}(s)$ denote indicators for support, fabrication, and citation coverage, respectively. We then compute prompt-level rates as
+\begin{equation}
+\begin{aligned}
+\mathrm{Support}(x) &= \frac{1}{S_x}\sum_{s=1}^{S_x}\mathbb{I}_{\mathrm{sup}}(s),\\
+\mathrm{Fabrication}(x) &= \frac{1}{S_x}\sum_{s=1}^{S_x}\mathbb{I}_{\mathrm{fab}}(s),\\
+\mathrm{Coverage}(x) &= \frac{1}{S_x}\sum_{s=1}^{S_x}\mathbb{I}_{\mathrm{cov}}(s).
+\end{aligned}
+\label{eq:metrics}
+\end{equation}
+These metrics are reported jointly because a system could reduce fabrication by deleting citations wholesale, or preserve coverage by attaching many unsupported references. The main comparison is therefore only interpretable when support, fabrication, and coverage are considered together.
+
+To estimate uncertainty, we aggregate Equation~\ref{eq:metrics} over the 60 prompts and report prompt-level bootstrap confidence intervals together with five-seed robustness summaries. Prompt-level resampling follows directly from the benchmark design: prompts are the independent experimental units, whereas citation slots within a prompt share topic, retrieval set, and stylistic context. For pairwise comparisons between regimes, we compute the average prompt-level difference
+\begin{equation}
+\Delta_{A,B}^{(m)} = \frac{1}{60}\sum_{i=1}^{60} \left[m_A(x_i) - m_B(x_i)\right],
+\label{eq:paired_delta}
+\end{equation}
+where $m \in \{\mathrm{Support}, \mathrm{Fabrication}, \mathrm{Coverage}\}$ denotes the metric of interest. Each prompt therefore serves as its own control, which reduces variance when comparing verification regimes on heterogeneous topics from Machine Learning, Biomedical NLP, and Software Engineering. This protocol is consistent with the broader literature on grounded generation and reflective correction, where gains are often sensitive to retrieval quality, decoding variability, and domain shift \citep{lewis2020rag, gao2023alce, manakul2023selfcheckgpt, madaan2023selfrefine, shinn2023reflexion, asai2024selfrag}. By fixing the benchmark and varying only verification access, the method isolates whether fabricated citation reduction is primarily an evidence problem rather than an introspection problem.

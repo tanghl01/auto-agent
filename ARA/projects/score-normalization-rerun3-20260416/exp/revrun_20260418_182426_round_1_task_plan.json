@@ -1,0 +1,93 @@
+{
+  "project_title": "Targeted Revision Remediation for Class-Conditional Score Normalization in Multiclass Selective Classification",
+  "research_question": "Can the paper's main claims be made publishably reliable by minimally repairing the evaluation protocol with tie-aware selective metrics, a functioning strong multiclass calibration baseline, and a true threshold-transfer analysis using existing model outputs and compact re-evaluation?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Tie-Aware Metric Recompute and Mechanism Diagnostics",
+      "type": "experiment",
+      "description": "Recompute selective-classification results from existing prediction artifacts using a tie-aware AURC/risk-coverage protocol, quantify tie frequency per method, and add direct diagnostics for cross-class score comparability and within-class ranking resolution. Restrict to existing dataset-model outputs and exclude any need for retraining.",
+      "dependencies": [],
+      "inputs": [
+        "Existing per-example prediction outputs or score files for all evaluated dataset-model-method combinations",
+        "Dataset metadata including class labels and split identifiers",
+        "Current result tables for cross-checking reproducibility"
+      ],
+      "outputs": [
+        "Recomputed tie-aware AURC, selective risk, and coverage metrics per dataset-model-method",
+        "Tie-frequency summary table per method, with emphasis on classwise quantile normalization",
+        "Mechanism diagnostics table with measures such as per-class score percentile overlap, class-conditional score spread, and unique-score resolution statistics",
+        "A machine-readable CSV/JSON artifact for downstream aggregation"
+      ],
+      "success_criteria": "The script reproduces the prior metric table structure, replaces row-order-sensitive AURC with a tie-aware version, reports tie frequency for every method, and produces quantitative diagnostics that directly support or weaken the proposed mechanism claims.",
+      "estimated_compute": "low",
+      "code_hint": "Load cached predictions, group examples by dataset/model/method, sort by confidence with tie-aware aggregation over unique score levels or average tie ordering, compute AURC and achieved risk/coverage summaries, then derive diagnostics such as retained-class balance, unique-score counts, within-class rank resolution, and between-class score comparability statistics."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Strong Baseline and Threshold-Transfer Evaluation",
+      "type": "baseline",
+      "description": "Add one functioning strong multiclass post-hoc calibration baseline, preferably vector scaling if available in the current environment or a comparably expressive multinomial logistic calibration fallback, and evaluate it under the same paired protocol. In the same script, run a true threshold-transfer experiment by selecting thresholds on the calibration split for target coverages and measuring realized test coverage and selective risk.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing validation/calibration and test logits or class-score outputs from trained models",
+        "Model predictions for raw max-probability, margin, temperature scaling, and class-conditional normalization methods",
+        "Target coverage grid, such as 0.6, 0.7, 0.8, 0.9"
+      ],
+      "outputs": [
+        "Results for the repaired strong multiclass calibration baseline on the same dataset-model pairs",
+        "Threshold-transfer table with calibration-chosen thresholds, realized test coverage error, and selective risk at each target coverage",
+        "Paired comparison table between raw scores, temperature scaling, class-conditional normalization, and the new baseline",
+        "Optional sensitivity table excluding neural-family results if leakage-free separation is unavailable"
+      ],
+      "success_criteria": "At least one strong class-aware baseline runs successfully across the intended cached outputs, threshold-transfer metrics are computed on held-out test data using thresholds fit only on calibration data, and any unsupported deployment-style claims can now be either defended quantitatively or explicitly downgraded.",
+      "estimated_compute": "medium",
+      "code_hint": "Fit a multiclass calibrator on stored calibration logits and labels without retraining base models, transform test logits to calibrated probabilities, compute selective scores for all methods, choose thresholds on calibration data for each target coverage, then evaluate realized test coverage and selective risk. If neural outputs have split leakage, add a flag to exclude them from the main confirmatory table and keep them in sensitivity output only."
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregate Remediation Tables, Figures, and Claim-Safe Summary",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into paper-ready tables and figures that distinguish confirmatory from descriptive findings, summarize whether class-conditional normalization survives under tie-aware metrics and threshold transfer, and provide compact uncertainty-aware reporting over the available benchmark units.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Metric artifacts from task_01",
+        "Baseline and threshold-transfer artifacts from task_02",
+        "Existing manuscript table schema or expected figure formats"
+      ],
+      "outputs": [
+        "Final summary table of primary metrics across methods",
+        "Figure set including tie-frequency comparison, threshold-transfer coverage deviation, and paired AURC deltas",
+        "A concise JSON/CSV manuscript-ready summary marking claims as confirmatory versus descriptive",
+        "A dataset-accounting table noting any exclusions such as neural sensitivity-only conditions"
+      ],
+      "success_criteria": "The script produces publication-usable figures/tables that directly answer the review blockers, makes the protocol auditable, and yields a narrowed evidence-backed conclusion suitable for raising local overall review confidence toward 6.0.",
+      "estimated_compute": "minimal",
+      "code_hint": "Merge per-task result files, compute paired deltas and simple uncertainty summaries over dataset-model units, generate plots with matplotlib/seaborn, emit LaTeX/CSV tables, and include a structured summary that explicitly labels which conclusions are supported under the repaired protocol."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyyaml"
+    ],
+    "data_sources": [
+      "Existing local prediction/logit artifacts and result caches from the current ARA experiment framework",
+      "Public benchmark datasets already used in the paper, only if metadata or split reconstruction is needed",
+      "No new dataset collection; reuse prior OpenML/TableShift-compatible benchmark assets already present locally whenever possible"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

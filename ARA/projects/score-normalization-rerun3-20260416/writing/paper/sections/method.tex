@@ -1,0 +1,116 @@
+\section{Method}
+
+This section formalizes multiclass selective classification for tabular prediction and introduces the class-conditional score normalization procedure studied in this paper. The method is deliberately post hoc: it leaves the base predictor unchanged and modifies only the confidence score used for abstention. Its goal is not to improve ranking or calibration globally, but to make acceptance decisions more comparable across classes when different classes induce systematically different score scales. This motivation is consistent with prior observations that tabular classifiers and boosted-tree systems can be accurate yet differently calibrated across classes \citep{platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}. A single global threshold on the raw maximum class probability can therefore accept some classes too readily and others too conservatively. The procedure below addresses that mismatch by estimating class-specific score transformations on validation data and then applying a shared threshold at test time. Because the intervention is model-agnostic, it can be paired with standard tabular learners, including gradient-boosted trees and recent deep tabular models \citep{ke2017lightgbm, prokhorenkova2018catboost, arik2021tabnet, huang2020tabtransformer, popov2020node, chen2022danets, gorishniy2021revisiting, gorishniy2024tabr}.
+
+\subsection{Problem Setup and Selective Prediction Objective}
+
+Let $X \in \mathcal{X}$ denote a tabular feature vector and $Y \in \{1,\dots,K\}$ denote a multiclass label with $K \geq 3$. A trained classifier produces a score vector $p(x) = (p_1(x),\dots,p_K(x)) \in [0,1]^K$ satisfying $\sum_{k=1}^K p_k(x)=1$, where $p_k(x)$ is interpreted as a class confidence or posterior proxy for class $k$. The induced prediction rule is the usual argmax classifier,
+\begin{equation}
+\hat{y}(x) = \arg\max_{k \in \{1,\dots,K\}} p_k(x).
+\end{equation}
+In safety-relevant or cost-sensitive settings, it is often preferable to abstain on uncertain cases rather than force a label assignment \citep{chow1970optimum, herbei2006classification, bartlett2008classification, elyaniv2010foundations, cortes2016learning, geifman2017selective}. A selective classifier therefore augments $\hat{y}(x)$ with a selection function $g(x) \in \{0,1\}$, where $g(x)=1$ indicates acceptance and $g(x)=0$ indicates abstention.
+
+Following the standard selective prediction framework, the quality of a selection rule is summarized by coverage and selective risk. For a data distribution over $(X,Y)$, coverage is the probability of issuing a prediction,
+\begin{equation}
+\mathrm{Cov}(g) = \mathbb{P}\big(g(X)=1\big),
+\end{equation}
+and selective risk is the conditional error among accepted examples,
+\begin{equation}
+\mathrm{Risk}(\hat{y},g) = \mathbb{P}\big(\hat{y}(X)\neq Y \mid g(X)=1\big).
+\end{equation}
+The central trade-off is immediate: lowering the acceptance threshold generally decreases selective risk but also decreases coverage. In this paper, the empirical protocol examines this trade-off on 15 public multiclass tabular benchmarks using fixed train/validation/test splits and multiple model families, so the method must operate reliably in both conservative and near-complete prediction regimes.
+
+To instantiate a selective rule, one typically begins with a scalar confidence score $s(x)$ and accepts an example whenever $s(x)$ exceeds a threshold $\tau$,
+\begin{equation}
+g_{\tau}(x)=\mathbb{I}\big[s(x)\geq \tau\big].
+\end{equation}
+A common default is the maximum predicted class probability,
+\begin{equation}
+s_{\max}(x)=\max_{k} p_k(x),
+\end{equation}
+which is attractive because it is simple and model-agnostic \citep{hendrycks2017baseline, jiang2018trust}. Its limitation in the present setting is that the numerical scale of $p_k(x)$ need not be comparable across classes. If class $a$ is routinely assigned sharp posteriors while class $b$ is assigned diffuse posteriors, then a global threshold on $s_{\max}(x)$ can preferentially accept predictions of class $a$ even when the two classes have similar actual correctness probabilities. The method proposed below is designed to address this comparability problem without retraining the predictor.
+
+\subsection{Class-Conditional Score Normalization}
+
+The proposed method decomposes confidence into a predicted label and a within-label score. For any input $x$, define $\hat{y}(x)$ as in Equation (1), and let the associated winning-class score be
+\begin{equation}
+r(x)=p_{\hat{y}(x)}(x)=\max_{k} p_k(x).
+\end{equation}
+Rather than thresholding $r(x)$ directly, we transform it using a class-specific normalization map. For each class $k$, let $T_k:[0,1]\rightarrow\mathbb{R}$ denote a monotone transformation estimated from validation examples whose predicted label is $k$. The normalized confidence is then
+\begin{equation}
+s_{\mathrm{cc}}(x)=T_{\hat{y}(x)}\big(r(x)\big).
+\end{equation}
+The transformation does not recalibrate the full posterior vector jointly; instead, it asks a narrower question: when the model predicts class $k$ with raw confidence $r$, how exceptional is that score relative to the empirical distribution of class-$k$ predictions on held-out data? Conditioning on the predicted class absorbs systematic differences in score scale, margin sharpness, and class prevalence that are otherwise hidden when all predictions are pooled together.
+
+The main instantiation used in this paper is empirical quantile normalization on the validation split. Let $\mathcal{V}_k=\{r_i : \hat{y}(x_i)=k,\ (x_i,y_i)\in \mathcal{V}\}$ be the multiset of winning-class scores for validation examples predicted as class $k$. The estimator is formed using in-sample predicted labels only on the validation split. If $\mathcal{V}_k$ is empty, class $k$ is not normalized separately and the method falls back to the pooled validation score distribution; if $\mathcal{V}_k$ is very small, the same fallback is used unless otherwise specified by the implementation. This choice avoids unstable per-class estimates for rare predicted classes and makes the procedure reproducible on finite validation sets.
+
+Define the empirical cumulative distribution function
+\begin{equation}
+\hat{F}_k(t)=\frac{1}{|\mathcal{V}_k|}\sum_{r_i \in \mathcal{V}_k}\mathbb{I}[r_i \leq t].
+\end{equation}
+When ties occur, the empirical CDF assigns them their usual cumulative mass; as a result, all tied scores receive the same normalized value. We then use
+\begin{equation}
+T_k(t)=\hat{F}_k(t),
+\end{equation}
+so that the normalized score becomes the within-class percentile of the raw confidence,
+\begin{equation}
+s_{\mathrm{cc}}(x)=\hat{F}_{\hat{y}(x)}\big(r(x)\big).
+\end{equation}
+Here $x$ is the input, $\hat{y}(x)$ is the predicted class, $r(x)$ is the raw winning-class confidence, and $\hat{F}_{\hat{y}(x)}$ is the empirical CDF fitted for that predicted class.
+This choice has two consequences. First, it maps all classes onto a common $[0,1]$ scale, making a threshold such as $0.90$ interpretable as retaining the top decile of predictions relative to each predicted class. Second, because each $T_k$ is monotone, it preserves the ordering of examples within a class while changing only cross-class comparability. The method therefore alters which predictions compete at the selection stage, not the relative ordering of confidence within the same predicted label.
+
+A z-score variant can also be defined by standardizing $r(x)$ within each predicted class using the validation mean and standard deviation. In this paper, that variant is treated as an auxiliary comparison rather than the primary method; the main claims concern the quantile-normalized score above. The two transformations are intentionally distinct: quantile normalization yields a rank-based score with bounded support, whereas z-scoring produces an unbounded affine rescaling and therefore different tail behavior at stringent thresholds.
+
+An equivalent perspective is to interpret the selection rule as a class-aware rank filter. Under a global score such as $s_{\max}(x)$, an example from a class with compressed confidence values may rarely survive a stringent threshold, even when its estimated correctness rate is high conditional on class. Under Equation (9), acceptance is determined by how exceptional the score is within the corresponding predicted class. This is particularly appropriate for multiclass tabular tasks, where class imbalance, heterogeneous feature quality, and architecture-dependent calibration behavior are common \citep{guo2017calibration, gorishniy2021revisiting, gorishniy2024tabr}. In practice, empirical CDF estimation is computationally negligible relative to model fitting, which makes the approach compatible with standard tabular pipelines.
+
+To make the procedure concrete, Figure~\ref{fig:method_pipeline} illustrates the full prediction and selection pipeline. The base learner first produces a multiclass score vector, after which the winning class and its raw confidence are extracted. The raw confidence is then normalized by the transformation associated with the predicted class, and the resulting normalized score is thresholded to achieve either a target coverage or a target risk on the validation split. Because the method operates after standard training, it can be coupled without modification to a wide range of tabular classifiers, including tree ensembles and neural architectures that differ substantially in their score geometry \citep{ke2017lightgbm, prokhorenkova2018catboost, arik2021tabnet, huang2020tabtransformer, popov2020node, chen2022danets, gorishniy2024tabr}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{system_architecture.png}
+\caption{Overall pipeline for class-conditional score normalization in multiclass selective classification. A base tabular classifier produces class scores, the winning class and its raw confidence are extracted, a class-specific normalization map converts that raw confidence into a comparable normalized score, and a global threshold on the normalized score determines whether the prediction is accepted or rejected.}
+\label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Threshold Selection, Evaluation Protocol, and Implementation Details}
+
+Thresholds are selected on a held-out validation split and then frozen for test evaluation. For target coverage $\kappa \in (0,1)$, the threshold is chosen as the empirical $(1-\kappa)$-quantile of normalized scores on the validation set,
+\begin{equation}
+\tau_{\kappa} = \inf \left\{ t \in [0,1] : \frac{1}{|\mathcal{V}|}\sum_{(x_i,y_i)\in\mathcal{V}} \mathbb{I}\big[s_{\mathrm{cc}}(x_i)\geq t\big] \leq \kappa \right\}.
+\end{equation}
+The resulting selector $g_{\tau_{\kappa}}$ targets the desired acceptance rate up to sampling error. The empirical focus of the study is on coverage control, since the method is intended to make coverage targets easier to hit in a class-aware way. For target risk $\rho$, the threshold is instead selected as the smallest value whose empirical validation selective risk does not exceed $\rho$,
+\begin{equation}
+\tau_{\rho} = \inf \left\{ t \in [0,1] : 
+\frac{\sum_{(x_i,y_i)\in\mathcal{V}} \mathbb{I}[s_{\mathrm{cc}}(x_i)\geq t]\mathbb{I}[\hat{y}(x_i)\neq y_i]}
+{\sum_{(x_i,y_i)\in\mathcal{V}} \mathbb{I}[s_{\mathrm{cc}}(x_i)\geq t]}
+\leq \rho \right\}.
+\end{equation}
+This rule is useful when the application is constrained by tolerable error rather than prediction volume, and it aligns with classical reject-option formulations in statistical decision theory \citep{chow1970optimum, herbei2006classification, bartlett2008classification}. In all cases, the validation threshold is applied unchanged to the test split, so test-time acceptance is determined entirely by the validation-derived normalization maps and threshold.
+
+The empirical protocol is intentionally kept consistent across datasets and models to isolate the effect of score normalization rather than confound it with inconsistent evaluation settings. Each dataset is partitioned into train, validation, and test splits; the predictive model is fit on the training split; class-conditional normalization maps and thresholds are estimated exclusively on the validation split; and final coverage-risk curves are reported on the untouched test split. The underlying predictive layer is deliberately heterogeneous, reflecting current tabular learning practice rather than a single favored architecture. Public tabular benchmarks have repeatedly shown that tree ensembles remain highly competitive, while specialized neural methods can excel on selected datasets depending on sample size, feature types, and distributional structure \citep{ke2017lightgbm, prokhorenkova2018catboost, arik2021tabnet, huang2020tabtransformer, popov2020node, chen2022danets, gorishniy2021revisiting, gorishniy2024tabr}. The purpose of this paper is therefore not to argue for a universal predictor, but to test whether a common class-aware post-processing rule improves coverage control across such predictors.
+
+Table~\ref{tab:method_symbols} summarizes the principal quantities used by the method. These quantities are intentionally few, because the practical appeal of the approach lies in its low operational overhead. No auxiliary rejector network is trained, no additional loss term is introduced into the predictor, and no pairwise class-coupling optimization is required. Relative to methods that learn selection jointly with prediction \citep{geifman2017selective, cortes2016learning}, the present approach trades modeling flexibility for easier deployment and clearer diagnostics. That trade-off is appropriate for the study's target regime, where the base models already achieve strong validation accuracy and the central question is whether abstention quality can be improved by making class-conditioned confidence scores more comparable rather than by redesigning the predictor itself.
+
+\begin{table}[t]
+\centering
+\caption{Summary of notation and hyperparameters used in the class-conditional normalization procedure.}
+\label{tab:method_symbols}
+\begin{tabular}{ll}
+\hline
+Symbol / quantity & Meaning \\
+\hline
+$K$ & Number of classes in the multiclass task \\
+$p_k(x)$ & Model score or posterior proxy for class $k$ \\
+$\hat{y}(x)$ & Predicted label $\arg\max_k p_k(x)$ \\
+$r(x)$ & Winning-class raw confidence $\max_k p_k(x)$ \\
+$\hat{F}_k$ & Empirical CDF of validation scores for predicted class $k$ \\
+$s_{\mathrm{cc}}(x)$ & Normalized class-conditional confidence score \\
+$\tau_{\kappa}$ & Threshold chosen to target coverage $\kappa$ \\
+$\tau_{\rho}$ & Threshold chosen to target risk $\rho$ \\
+$\kappa$ & Target coverage in $\{0.50,0.70,0.80,0.90,0.95,0.99\}$ \\
+$\rho$ & Target risk beginning at $\{0.01,0.02,0.05,0.10\}$ \\
+\hline
+\end{tabular}
+\end{table}
+
+Finally, it is worth clarifying what the method does and does not assume. It does not require perfect probability calibration, nor does it assume that posterior estimates are globally comparable across classes; the motivation is precisely that such comparability often fails in practice \citep{platt1999probabilistic, zadrozny2002transforming, niculescumizil2005predicting, guo2017calibration}. It does assume that the validation split is large enough to estimate stable within-class score distributions for the predicted labels that actually occur. When some predicted classes are rare, empirical CDF estimates can be noisy, so the resulting normalized scores should be interpreted as approximate rank statistics rather than exact probabilities. In the empirical analysis, this limitation is reflected directly in the coverage-at-target summaries and in the AURC calculation, which integrates the selective-risk curve over coverage from zero to one after sorting examples by decreasing score and using the standard area-normalized discretization over the observed acceptance grid. This limitation is one reason the method is best viewed as a lightweight structural correction to the confidence axis used by selective classification, aimed specifically at the multiclass tabular setting where class heterogeneity and unevenly calibrated predictors coexist.

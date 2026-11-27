@@ -1,0 +1,199 @@
+{
+  "project_title": "Quantifying the Incremental Evidentiary Value of Archive-Backed DeFi Exploit Replay",
+  "research_question": "What additional scientific evidence does archive-backed replay provide beyond metadata-only validation and harness-only executability in DeFi exploit studies?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Input inventory and normalization — validate and unify local evidence artifacts",
+      "type": "setup",
+      "description": "Validate the required local CSV, Markdown, and replay-log artifacts; extract structured fields into a single normalized case table for the 12-case corpus and a file manifest with provenance.",
+      "dependencies": [],
+      "inputs": [
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_results.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "../blockchain-security/reports/27_replay_verification_results.md",
+        "../blockchain-security/reports/replay_runs/20260513_152704/euler-finance.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/bonqdao-allianceblock.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/lendf-me.replay.log",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv",
+        "Any additional local blocker tables already generated in the workspace"
+      ],
+      "outputs": [
+        "normalized_cases.csv with one row per tracked incident",
+        "artifact_manifest.json with absolute/relative paths, hashes, and presence checks",
+        "provenance_notes.json capturing field mappings from each source"
+      ],
+      "success_criteria": "All required artifacts are located and readable, the normalized table contains 12 tracked incidents with consistent identifiers, and the manifest records provenance for every derived field.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use pathlib, pandas, csv, hashlib, and regex/Markdown parsing to validate files, normalize incident names, map source columns into a canonical schema, and emit a provenance manifest.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_01/*.csv",
+          "artifacts/task_01/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_02",
+      "name": "Metadata-only baseline — compute L1 evidence states and baseline credibility counts",
+      "type": "baseline",
+      "description": "Construct the metadata-only baseline by assigning L1 evidence states from normalized fields and summarizing how many cases appear credible if replay evidence is ignored.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "artifacts/task_01/normalized_cases.csv",
+        "artifacts/task_01/provenance_notes.json"
+      ],
+      "outputs": [
+        "baseline_metadata_table.csv with L1 labels and metadata-pass indicators",
+        "baseline_metadata_summary.json with counts, rates, and baseline case sets",
+        "table_evidence_ladder.csv defining L1/L2/L3 semantics"
+      ],
+      "success_criteria": "Every tracked case receives an L1 classification, implemented cases have a metadata-pass determination, and the baseline summary reproduces the expected metadata-pass count for implemented cases.",
+      "estimated_compute": "minimal",
+      "code_hint": "Derive metadata_complete from fields such as metadata_status and related normalized columns, then calculate case counts and rates for tracked and implemented subsets.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_02/*.csv",
+          "artifacts/task_02/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_03",
+      "name": "Harness and replay evidence extraction — classify L2/L3 outcomes and failure loci",
+      "type": "experiment",
+      "description": "Assign harness-present and archive-backed replay evidence states, parse replay logs for deterministic failure signatures, and classify first failure locus and evidentiary ceiling for each implemented case.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "artifacts/task_01/normalized_cases.csv",
+        "../blockchain-security/reports/replay_runs/20260513_152704/euler-finance.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/bonqdao-allianceblock.replay.log",
+        "../blockchain-security/reports/replay_runs/20260513_152704/lendf-me.replay.log",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_152704_r01_task_01/replay_blocker_matrix.csv",
+        "projects/blockchain-security-pilot/exp/revrun_20260513_115409_r03_task_03/table_replay_blockers_counterfactual.csv"
+      ],
+      "outputs": [
+        "implemented_case_evidence.csv with L2/L3 labels",
+        "log_signature_classification.csv with success, archive-state blocker, and execution-divergence signatures",
+        "three_case_contrast_table.csv for Euler, BonqDAO, and Lendf.Me",
+        "failure_semantics.json with rule matches and extracted evidence snippets"
+      ],
+      "success_criteria": "All implemented cases receive deterministic L2/L3 outcome labels, each replay log is classified into a success or blocker category, and the three-case contrast reproduces the expected pattern of verified, infrastructure-blocked, and logic-blocked outcomes.",
+      "estimated_compute": "minimal",
+      "code_hint": "Use rule-based regex/string matching over replay logs and blocker tables to detect historical state access failures, fork-created-then-revert failures, and successful replay completion; join these classifications back to the normalized case table.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_03/*.csv",
+          "artifacts/task_03/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_04",
+      "name": "Incremental evidentiary comparison — quantify separation beyond metadata and harness baselines",
+      "type": "experiment",
+      "description": "Compute the incremental evidentiary value of replay by comparing metadata-only, harness-present, and replay-verified interpretations; measure the drop from L1 to L3 and count cases whose interpretation changes under stricter evidence requirements.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "artifacts/task_02/baseline_metadata_table.csv",
+        "artifacts/task_02/baseline_metadata_summary.json",
+        "artifacts/task_03/implemented_case_evidence.csv",
+        "artifacts/task_03/log_signature_classification.csv",
+        "artifacts/task_03/three_case_contrast_table.csv"
+      ],
+      "outputs": [
+        "incremental_value_metrics.json",
+        "evidence_transition_table.csv",
+        "blocker_frequency_table.csv",
+        "case_interpretation_changes.csv"
+      ],
+      "success_criteria": "The task outputs all primary metrics: metadata-pass rate among implemented cases, replay-verified rate among implemented cases, L1-to-L3 evidentiary drop, interpretation-change count, and blocker-class frequencies; results cleanly distinguish baseline and replay-based interpretations.",
+      "estimated_compute": "minimal",
+      "code_hint": "Model evidence as an ordered ladder, compare case sets accepted under L1 versus L2 versus L3, and compute counts/rates plus explicit interpretation changes for each implemented incident.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_04/*.csv",
+          "artifacts/task_04/*.json"
+        ]
+      }
+    },
+    {
+      "id": "task_05",
+      "name": "Final analysis and figure generation — produce archive-ready tables, charts, and claim checks",
+      "type": "analysis",
+      "description": "Reconcile results into paper-ready outputs: evidence ladder table, 12-case evidence-state table, three-case contrast table, summary figures, and a machine-readable claim check linking each result to source artifacts.",
+      "dependencies": [
+        "task_04"
+      ],
+      "inputs": [
+        "artifacts/task_01/normalized_cases.csv",
+        "artifacts/task_02/table_evidence_ladder.csv",
+        "artifacts/task_03/three_case_contrast_table.csv",
+        "artifacts/task_04/incremental_value_metrics.json",
+        "artifacts/task_04/evidence_transition_table.csv",
+        "artifacts/task_04/blocker_frequency_table.csv",
+        "artifacts/task_04/case_interpretation_changes.csv"
+      ],
+      "outputs": [
+        "final_case_evidence_table.csv",
+        "figure_counts_by_evidence_level.png",
+        "figure_implemented_case_transitions.png",
+        "figure_blocker_type_comparison.png",
+        "results_summary.json",
+        "claim_traceability.json"
+      ],
+      "success_criteria": "All requested final tables and figures are generated without manual intervention, values in the figures match the computed metrics exactly, and the claim traceability file links each major conclusion to one or more local artifacts.",
+      "estimated_compute": "low",
+      "code_hint": "Use pandas and matplotlib/seaborn to generate deterministic tables and static figures; include a consistency check that recomputes plotted values from source tables before saving outputs.",
+      "execution": {
+        "kind": "python",
+        "success_returncodes": [
+          0
+        ],
+        "artifact_globs": [
+          "artifacts/task_05/*.csv",
+          "artifacts/task_05/*.json",
+          "artifacts/task_05/*.png"
+        ]
+      }
+    }
+  ],
+  "expected_total_tasks": 5,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Local workspace artifacts listed in the proposal, including replay CSVs, blocker tables, report markdown, and replay logs",
+      "No external APIs, no model training data, and no new RPC or chain-state queries"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 20
+  }
+}

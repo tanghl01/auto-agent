@@ -1,0 +1,260 @@
+{
+  "scores": {
+    "clarity": 5,
+    "soundness": 4,
+    "significance": 4,
+    "novelty": 3,
+    "overall": 4
+  },
+  "strengths": [
+    "The paper studies an important distinction that is often overlooked: improved probabilistic calibration does not necessarily improve the ranking needed for selective classification.",
+    "The train/calibration/test separation, repeated stratified splits, paired comparisons, and attempt to use datasets rather than seeds as inferential units are sensible design choices.",
+    "The evaluation includes several calibration methods, multiple fixed abstention scores, a supervised rejector, proper scoring rules, selective metrics, model-stratified results, an interface ablation, and a LightGBM extension.",
+    "The discussion is unusually candid about the selected numeric-heavy benchmark, model interactions, the different operating regime of a supervised rejector, and the non-canonical Dirichlet-style implementation.",
+    "The negative empirical conclusion is generally scoped conservatively and could be useful if the numerical provenance and metric implementation are repaired."
+  ],
+  "weaknesses": [
+    "The abstract contains two near-complete and mutually inconsistent result summaries. One reports temperature and vector-scaling AURC changes of -4.32e-4 and -1.22e-3, while the second and the experiments report -8.9e-4 and -3.0e-4. The quote block also duplicates the abstract. These are not cosmetic discrepancies because they change which calibration method appears best.",
+    "The supplied evidence packet contains multiple result generations with different aggregate values, status-only files, and an unrelated failed DistilBERT run. It does not establish which artifact generated the submitted tables and claims.",
+    "A supplied calibration-size artifact reports E-AURC = -0.0734 even though E-AURC is defined as observed AURC minus the minimum oracle AURC. Such a value should be nonnegative apart from negligible numerical error. The same row reports AURC 0.379 despite selective risks around 0.84-0.90 at the listed coverages. This indicates either mislabeled columns or a substantive metric-implementation inconsistency.",
+    "Stable sorting is not a satisfactory treatment of tied abstention scores. It makes AURC depend on arbitrary input order, especially for random forests and isotonic calibration, where ties can be frequent. Tie-group averaging or randomized tie-breaking sensitivity is needed.",
+    "For vector, isotonic, and Dirichlet-style calibration, the predicted class can change. Consequently, raw-versus-calibrated AURC differences conflate changes in base error with changes in error ranking. E-AURC is secondary, and no adequate decomposition of prediction switches versus ranking improvement is presented.",
+    "The learned rejector is trained on calibrated probabilities evaluated on the same calibration observations used to fit the calibrator. Although the final test set remains disjoint, this creates an in-sample stacking feature distribution that can differ from the test distribution. Cross-fitted calibrated features or a separate rejector-fitting split are needed for a clean baseline.",
+    "The benchmark population is underdefined. The origin of the 18-task candidate pool is unexplained, active OpenML versions are mutable, data IDs and retrieval dates are absent, and three mfeat datasets are different representations of the same underlying task. Treating those representations as independent dataset-level observations weakens the Wilcoxon and bootstrap inference.",
+    "The statement that the primary family was defined before inspecting results cannot support a confirmatory interpretation without preregistration or a timestamped analysis plan. The study itself describes dataset curation as post hoc, and the provided sequence of revised result directories further requires careful provenance.",
+    "The Dirichlet-style method is not a canonical Dirichlet calibrator and lacks ODIR-style regularization. The manuscript acknowledges this, but still describes it as a stronger multiclass calibration baseline and uses its poor result rhetorically. That conclusion is not supported without a faithful baseline.",
+    "Important implementation details are missing, including calibration optimizer and convergence handling, parameter constraints, random states, software versions, LightGBM score and preprocessing interfaces, and exact Wilcoxon/bootstrap settings.",
+    "Claims that the learned rejector is the strongest baseline and that probability quality improves reliably are stronger than the evidence shown. Several mean AURC differences between the rejector and fixed scores are extremely small, and NLL/ECE tests are explicitly outside the confirmatory family.",
+    "The contribution is primarily a narrow empirical comparison on 15 mostly legacy, numeric recognition tasks. There is no new method, theory, metric, or benchmark construction principle, and the current evidence is too restricted for the significance expected at NeurIPS, ICML, or ACL."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The introduction clearly motivates the distinction between calibration and selective ranking and appropriately limits the intended domain. It should define the primary estimand more sharply: whether success means lower total AURC, better ranking conditional on unchanged predictions, or a practically meaningful improvement at a target coverage. The contribution list should not call the hypothesis family confirmatory or imply it was prospectively specified unless a timestamped plan exists. The origin of the 18-task pool should also be motivated here, since the paper's general relevance depends heavily on that choice.",
+    "method": "",
+    "related_work": "The discussion of calibration is useful, particularly the qualification concerning Dirichlet calibration, but the selective-prediction review is too brief for the central question. It should cover prior work on AURC/E-AURC, learned selection functions, selective calibration, and risk- or coverage-controlled prediction, and explain more precisely what is new relative to existing observations that calibration and ranking are different objectives. The bibliography also needs cleanup: it contains duplicate entries under misspelled keys and at least one incorrectly typed venue entry."
+  },
+  "required_changes": [
+    "Freeze one authoritative analysis snapshot and regenerate the abstract, tables, figures, experiments, discussion, and conclusion from it; remove the duplicate abstract and reconcile every reported effect size.",
+    "Audit and validate the AURC/E-AURC implementation, resolve the negative E-AURC and risk-curve inconsistency in the supplied artifact, and recompute affected results.",
+    "Replace arbitrary stable tie-breaking with tie-aware AURC or report randomized tie-breaking sensitivity, especially for isotonic calibration and random forests.",
+    "Separate ranking effects from calibration-induced prediction changes using accuracy-switch counts, E-AURC, and a comparison based on common correctness labels.",
+    "Cross-fit the calibrated features used by the learned rejector or allocate a separate fitting subset, then repeat its comparison with fixed scores.",
+    "Provide exact OpenML IDs, versions, retrieval date, candidate-pool construction, dataset metadata, software versions, random states, and complete run-level artifacts.",
+    "Repeat the dataset-level inference with shared-source datasets clustered together, fully specify the statistical procedure, and remove unsupported prospective or confirmatory wording.",
+    "Either evaluate a canonical regularized Dirichlet calibration baseline or restrict all conclusions to the particular log-probability logistic map implemented here."
+  ],
+  "change_requests": [
+    {
+      "request": "Create a single frozen results manifest mapping every manuscript number and figure to one run-level artifact, rerun report generation, remove the duplicated abstract, and reconcile the two incompatible temperature/vector AURC summaries.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current manuscript presents incompatible headline results, so readers cannot determine which empirical conclusion was actually obtained.",
+      "text_only": false
+    },
+    {
+      "request": "Publish the exact finite-sample AURC and oracle-AURC formulas, add synthetic unit tests, investigate the negative E-AURC and AURC/risk-at-coverage inconsistency, and recompute all selective metrics from audited code.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "A negative excess over a true oracle and disagreement between AURC and reported curve values suggest that the central metric may be mislabeled or incorrectly computed.",
+      "text_only": false
+    },
+    {
+      "request": "Recompute AURC using tie groups or expected AURC under randomized within-tie order, and report how often conclusions change relative to stable mergesort.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Arbitrary input-order tie-breaking can materially affect methods that produce discrete or piecewise-constant scores.",
+      "text_only": false
+    },
+    {
+      "request": "For each calibrator, report argmax-switch rates and changes in test accuracy, and make E-AURC or a fixed-correctness-label ranking analysis a primary companion to raw AURC.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Otherwise the claimed entropy-ranking effect is confounded with calibration-induced changes to which examples are classified correctly.",
+      "text_only": false
+    },
+    {
+      "request": "Train the learned rejector using out-of-fold calibrated probabilities or a calibration/rejector split, then compare it with the current same-split procedure and all fixed scores using paired uncertainty.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "A meta-model trained on in-sample calibrator outputs can experience an avoidable feature-distribution shift and does not provide the cleanest supervised baseline.",
+      "text_only": false
+    },
+    {
+      "request": "Repeat inference after grouping the three mfeat views as one source cluster; specify the dataset-level estimand, Wilcoxon alternative and zero handling, bootstrap construction, and multiplicity policy.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current dataset-level tests assume independence that is implausible for multiple feature views of the same examples.",
+      "text_only": false
+    },
+    {
+      "request": "Add a reproducibility table with OpenML data IDs and versions, retrieval date, target column, rows, features, class count, minimum class frequency, missingness, calibration-set size, and the documented reason each candidate was included or excluded.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Task names and an active-version query are insufficient to reproduce a curated benchmark or assess selection bias.",
+      "text_only": false
+    },
+    {
+      "request": "Evaluate canonical Dirichlet calibration with its established structured regularization and a calibration-only hyperparameter-selection protocol, or remove language presenting the current logistic map as a stronger Dirichlet-family baseline.",
+      "category": "missing_baseline",
+      "priority": "medium",
+      "targets": [
+        "related_work",
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Poor performance of the present standardized log-probability logistic regression cannot establish that expressive Dirichlet calibration is harmful.",
+      "text_only": false
+    },
+    {
+      "request": "Specify optimizer, initialization, parameter constraints, clipping, convergence and failure handling, internal random states, package versions, categorical treatment, and the score interface used for LightGBM.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method"
+      ],
+      "rationale": "These details can materially change vector scaling, isotonic calibration, tree preprocessing, and the reproducibility of the reported interactions.",
+      "text_only": true
+    },
+    {
+      "request": "Replace unsupported superiority language with exact statements about aggregate means and paired uncertainty, label all non-primary analyses as secondary, and describe the primary family as manuscript-designated rather than prospectively confirmatory unless preregistration is supplied.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current wording overstates very small mean differences and the evidentiary status of post hoc analyses.",
+      "text_only": true
+    },
+    {
+      "request": "Evaluate the claim on a reproducibly defined OpenML benchmark containing mixed numeric/categorical tasks, meaningful imbalance variation, and multiple calibration-set sizes, with moderator analyses for class count and calibration sample size.",
+      "category": "new_data_or_model",
+      "priority": "medium",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current selected suite is adequate for a scoped diagnostic but too narrow to support the significance expected at a broad top-tier venue.",
+      "text_only": false
+    },
+    {
+      "request": "Expand related work on AURC/E-AURC, learned selection functions, selective calibration, and coverage-constrained risk control, and clean duplicate or incorrectly typed bibliography entries.",
+      "category": "related_work",
+      "priority": "low",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The novelty claim needs to be positioned against the closest selective-prediction literature, and the current bibliography contains avoidable inconsistencies.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The calibration-versus-ranking question is worthwhile and the paper is commendably cautious, but the submitted version has incompatible headline results, an unresolved selective-metric anomaly, dependency and tie-handling concerns, and incomplete analysis provenance. Even if those issues are repaired, the contribution remains a modest empirical observation on a small selected benchmark rather than a sufficiently novel or broadly evidenced top-tier contribution.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "major_revision",
+      "label": "Major Revision",
+      "confidence": "medium",
+      "rationale": "The paper could become a useful scoped empirical study if the analysis is frozen and audited, AURC validity is demonstrated, dependency and stacking issues are addressed, reproducibility is substantially improved, and claims are aligned with paired uncertainty. Broader benchmark evidence and a faithful multiclass calibration baseline would be needed for a selective general-purpose journal.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "Conflicting result versions and an unresolved AURC/E-AURC validity anomaly prevent the central empirical evidence from being trusted."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 5,
+      "soundness": 4,
+      "significance": 4,
+      "novelty": 3,
+      "overall": 4
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The calibration-versus-ranking question is worthwhile and the paper is commendably cautious, but the submitted version has incompatible headline results, an unresolved selective-metric anomaly, dependency and tie-handling concerns, and incomplete analysis provenance. Even if those issues are repaired, the contribution remains a modest empirical observation on a small selected benchmark rather than a sufficiently novel or broadly evidenced top-tier contribution.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "major_revision",
+        "label": "Major Revision",
+        "confidence": "medium",
+        "rationale": "The paper could become a useful scoped empirical study if the analysis is frozen and audited, AURC validity is demonstrated, dependency and stacking issues are addressed, reproducibility is substantially improved, and claims are aligned with paired uncertainty. Broader benchmark evidence and a faithful multiclass calibration baseline would be needed for a selective general-purpose journal.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

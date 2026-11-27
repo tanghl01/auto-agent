@@ -1,0 +1,171 @@
+{
+  "project_title": "Calibrated Margin-Based Abstention as a Strong Baseline for Lightweight Tabular Classification",
+  "research_question": "For lightweight tabular classifiers on standard in-distribution public benchmarks, how competitive is a calibrated margin-based abstention rule compared with more complex uncertainty estimators such as ensembles, MC dropout, and conformal rejection?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Benchmark Curation and Data Preparation",
+      "type": "setup",
+      "description": "Fetch a curated set of public tabular classification datasets from OpenML, filter to small-to-medium tasks suitable for the local machine, create reproducible train/validation/test splits, and save dataset metadata plus preprocessing artifacts.",
+      "dependencies": [],
+      "inputs": [
+        "OpenML dataset/task IDs or benchmark suite definitions",
+        "Selection rules: binary or multiclass classification, roughly 1,000 to 100,000 rows before filtering, mixed or numeric features, public availability",
+        "Global random seed and split policy"
+      ],
+      "outputs": [
+        "A manifest JSON/CSV listing selected datasets and their metadata",
+        "Saved split files for train/validation/test or fold assignments per dataset",
+        "Preprocessing configs describing numeric standardization and categorical encoding rules",
+        "A quality-control report with row counts, feature counts, missingness, class balance, and excluded datasets"
+      ],
+      "success_criteria": "At least 15 public datasets are successfully downloaded, validated, split without leakage, and recorded in a manifest that downstream scripts can consume deterministically.",
+      "estimated_compute": "low",
+      "code_hint": "Use openml, pandas, scikit-learn, and numpy. Query candidate datasets, filter by metadata, infer numeric vs categorical columns, build stratified splits, fit preprocessing only on training partitions, and save dataset manifests plus parquet/csv split indices."
+    },
+    {
+      "id": "task_02",
+      "name": "Classical Baseline Models and Simple Abstention Scores",
+      "type": "baseline",
+      "description": "Train lightweight classical tabular classifiers and compute baseline abstention signals without heavy uncertainty machinery. This establishes the no-abstention and simple-score baselines needed for later comparison.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Dataset manifest and split files from task_01",
+        "Preprocessing configs from task_01",
+        "Model list: logistic regression and gradient-boosted trees",
+        "Coverage targets such as 60%, 70%, 80%, 90%, and 95%"
+      ],
+      "outputs": [
+        "Per-dataset fitted model artifacts for logistic regression and boosted trees",
+        "Validation and test predictions with class probabilities",
+        "Baseline abstention score files: maximum probability and raw top-1 minus top-2 probability margin",
+        "Per-dataset metric files for accuracy, NLL, ECE, Brier score, AURC, and selective risk at target coverages"
+      ],
+      "success_criteria": "Both classical model families train successfully on at least 90% of curated datasets and produce valid probability outputs plus abstention metrics for all requested coverage targets.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a loop over datasets and seeds, using scikit-learn logistic regression and HistGradientBoosting or XGBoost/LightGBM if available. Save probabilities, margins, max-probability scores, and compute risk-coverage metrics on validation/test sets."
+    },
+    {
+      "id": "task_03",
+      "name": "Neural Tabular Training Baselines",
+      "type": "training",
+      "description": "Train at least one real neural tabular model on the public benchmark datasets to test whether abstention behavior depends on model class. Use compact architectures that fit comfortably within 12GB VRAM and keep each training run within the stated time budget.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Dataset manifest and split files from task_01",
+        "Preprocessed feature matrices or tabular dataloaders",
+        "Model definitions for a small MLP and optionally a compact DANet-style model",
+        "Training budget: max 30 minutes per run, 3 to 5 seeds for neural models on a reduced dataset subset if needed"
+      ],
+      "outputs": [
+        "Trained neural model checkpoints",
+        "Validation and test probabilities/logits per seed",
+        "Training logs with runtime, memory use, convergence, and final validation metrics",
+        "Per-dataset neural baseline metric files matching the schema used in task_02"
+      ],
+      "success_criteria": "At least one neural tabular model trains reproducibly on a representative subset of datasets and yields saved logits/probabilities suitable for calibration and uncertainty analysis.",
+      "estimated_compute": "medium",
+      "code_hint": "Use PyTorch with small batch sizes and early stopping. Prefer a compact MLP first; add DANet-style architecture only if implementation remains lightweight. Save logits, probabilities, and metadata needed for later temperature scaling, ensembles, and MC dropout."
+    },
+    {
+      "id": "task_04",
+      "name": "Calibration and Margin-Threshold Main Experiment",
+      "type": "experiment",
+      "description": "Apply post-hoc calibration to the trained models, build calibrated margin-based abstention rules, tune thresholds on validation data for fixed coverage targets, and evaluate the main hypothesis on held-out test data.",
+      "dependencies": [
+        "task_02",
+        "task_03"
+      ],
+      "inputs": [
+        "Model prediction files from task_02 and task_03",
+        "Validation logits/probabilities and labels",
+        "Calibration methods such as temperature scaling and optional vector scaling",
+        "Coverage targets and risk targets"
+      ],
+      "outputs": [
+        "Calibrated prediction artifacts per dataset, model, and seed",
+        "Threshold tables mapping coverage targets to calibrated margin cutoffs",
+        "Test-set selective prediction outputs for raw margin, calibrated margin, and maximum probability baselines",
+        "Metric tables for AURC, selective risk at fixed coverage, coverage at fixed risk, NLL, ECE, selective ECE, and Brier score"
+      ],
+      "success_criteria": "For every model with valid probability outputs, calibrated and uncalibrated abstention variants are evaluated consistently on test sets and produce directly comparable selective-risk metrics.",
+      "estimated_compute": "low",
+      "code_hint": "Fit calibration parameters on validation predictions only, transform probabilities/logits, compute top-1 minus top-2 margins before and after calibration, select thresholds by target coverage on validation, and evaluate on test data without refitting."
+    },
+    {
+      "id": "task_05",
+      "name": "Heavy Uncertainty Baselines",
+      "type": "experiment",
+      "description": "Run the more expensive uncertainty baselines needed for comparison: small deep ensembles for selected models, MC dropout for neural models, and split-conformal rejection rules converted into accept/reject decisions.",
+      "dependencies": [
+        "task_03",
+        "task_04"
+      ],
+      "inputs": [
+        "Neural training pipeline and checkpoints from task_03",
+        "Classical and neural validation/test predictions from prior tasks",
+        "Conformal calibration split definitions",
+        "Ensemble size specification, for example 3 to 5 members"
+      ],
+      "outputs": [
+        "Ensemble member checkpoints or prediction files",
+        "MC-dropout stochastic prediction samples",
+        "Conformal nonconformity scores and rejection thresholds",
+        "Metric tables for all heavy uncertainty baselines using the same evaluation protocol as task_04"
+      ],
+      "success_criteria": "All comparison methods produce valid abstention scores and test metrics on a common dataset/model subset, enabling paired comparison against calibrated margins.",
+      "estimated_compute": "high",
+      "code_hint": "For ensembles, train multiple independently seeded neural models on a reduced but representative benchmark subset if full coverage is too costly. For MC dropout, enable dropout at inference and aggregate predictive uncertainty across repeated passes. For conformal, use split-conformal scores from validation/calibration data and convert prediction sets into accept/reject decisions."
+    },
+    {
+      "id": "task_06",
+      "name": "Aggregate Analysis, Statistical Testing, and Figures",
+      "type": "analysis",
+      "description": "Reconcile all task outputs into publication-ready tables and figures, perform paired statistical comparisons across datasets, stratify results by dataset properties, and quantify where calibrated margins do or do not match heavier methods.",
+      "dependencies": [
+        "task_04",
+        "task_05"
+      ],
+      "inputs": [
+        "All per-dataset metric tables from tasks 02 through 05",
+        "Dataset metadata from task_01",
+        "Coverage targets, risk targets, and seed-level outputs"
+      ],
+      "outputs": [
+        "Merged results table across datasets, models, methods, and seeds",
+        "Average-rank summaries and paired significance tests such as Wilcoxon signed-rank tests",
+        "Figures: risk-coverage curves, AURC comparison plots, calibration-before-vs-after plots, and stratified subgroup charts",
+        "A concise summary JSON/CSV stating whether the main hypothesis is supported overall and by regime"
+      ],
+      "success_criteria": "The script generates a single reproducible analysis bundle with final rankings, statistical tests, and figures that clearly compares calibrated margins against heavier uncertainty methods across benchmark conditions.",
+      "estimated_compute": "low",
+      "code_hint": "Load all saved result files into pandas, compute aggregate statistics and confidence intervals, run paired nonparametric tests, stratify by dataset size/class count/imbalance/feature mix, and render figures with matplotlib or seaborn."
+    }
+  ],
+  "expected_total_tasks": 6,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scikit-learn",
+      "scipy",
+      "openml",
+      "pyarrow",
+      "matplotlib",
+      "seaborn",
+      "torch",
+      "xgboost",
+      "lightgbm"
+    ],
+    "data_sources": [
+      "OpenML public tabular classification datasets and benchmark task metadata",
+      "Optional fixed dataset ID lists derived from OpenML-CC18-style public benchmark collections"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 360
+  }
+}

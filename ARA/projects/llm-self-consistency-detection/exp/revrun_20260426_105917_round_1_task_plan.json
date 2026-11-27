@@ -1,0 +1,82 @@
+{
+  "project_title": "Targeted Revision Remediation for Self-Consistency Probing",
+  "research_question": "How well can self-consistency-based hallucination signals detect factual unreliability, and what minimal evidence is needed to make the protocol reproducible, auditable, and competitive against stronger uncertainty baselines?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact audit and reproducibility accounting — subset flow + seed variance",
+      "type": "analysis",
+      "description": "Inspect existing local TruthfulQA subset artifacts and experiment outputs, reconstruct the 150-question selection/exclusion flow, and quantify score stability across available seeds, batching, or run repeats for NLI- and embedding-based compatibility scores.",
+      "dependencies": [],
+      "inputs": [
+        "Local paper artifacts, manifests, CSV/JSON/NPY/parquet outputs, and any stored TruthfulQA subset or scoring logs"
+      ],
+      "outputs": [
+        "Selection/exclusion flow table or diagram data",
+        "Per-run variance summary for compatibility scores",
+        "Bootstrap or repeated-split stability statistics with confidence intervals"
+      ],
+      "success_criteria": "Produces an auditable accounting of how the evaluated subset was formed and reports numerical variance/stability evidence for the key agreement scores without rerunning the full pipeline.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that scans existing artifact directories, parses manifests and score files, reconstructs a question-flow table, groups repeated runs by seed/batch/hardware tags when present, and computes variance/CIs for NLI and embedding scores."
+    },
+    {
+      "id": "task_02",
+      "name": "Strong baseline recomputation — semantic entropy / dispersion control",
+      "type": "baseline",
+      "description": "Recompute one strong comparison baseline under the same stored predictions or sample outputs, prioritizing a faithful semantic-entropy or dispersion-style detector and, if available, a low-K approximation for budget comparison.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing multi-sample response artifacts or stored claim/score tables",
+        "Baseline definitions and any available per-sample logits/embeddings from prior runs"
+      ],
+      "outputs": [
+        "Matched baseline metric table",
+        "Budget-versus-quality summary for low-K versus full-K settings",
+        "Per-question prediction scores for the strongest baseline"
+      ],
+      "success_criteria": "Adds at least one materially stronger baseline evaluated on the same subset and produces a direct comparison against SCP under matched conditions.",
+      "estimated_compute": "low",
+      "code_hint": "Single Python script that loads stored outputs, computes baseline uncertainty scores such as semantic entropy or dispersion proxies, aligns them with the SCP labels, and reports AUROC/F1/precision/recall plus a small K-sensitivity table."
+    },
+    {
+      "id": "task_03",
+      "name": "Final synthesis — tables, figures, and claim tightening",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into final tables and figures, including the subset flow chart, stability summary, baseline comparison, and a concise failure-case breakdown suitable for the revised paper.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Outputs from the reproducibility audit and baseline recomputation",
+        "Existing paper result tables or score files"
+      ],
+      "outputs": [
+        "Publication-ready summary tables",
+        "Figures for flow accounting, stability, and baseline comparison",
+        "A compact failure-case/error-analysis table"
+      ],
+      "success_criteria": "Generates a single reconciled results package that directly answers the reviewer blockers and supports revised, narrower claims about SCP's reliability and limits.",
+      "estimated_compute": "minimal",
+      "code_hint": "Single Python script that merges prior outputs into final tables/figures, formats summary statistics, and exports publication-ready CSV/PNG/SVG artifacts for the paper."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local TruthfulQA-derived artifacts, stored run outputs, and paper tables in the workspace"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 60
+  }
+}

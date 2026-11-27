@@ -1,0 +1,84 @@
+{
+  "project_title": "Targeted Revision Remediation for Calibration-Aware Entropy Abstention",
+  "research_question": "Does a faithful multiclass calibration baseline and calibration-set sensitivity analysis change the conclusion that entropy-based abstention improves after post-hoc calibration on tabular OpenML benchmarks?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Artifact audit and prediction inventory",
+      "type": "setup",
+      "description": "Locate existing local experiment artifacts, manifests, logits/probabilities, labels, and split files; build a dataset-model-run inventory so later scripts can reuse stored outputs instead of retraining or refetching data.",
+      "dependencies": [],
+      "inputs": [
+        "Local experiment directories containing saved predictions, logits, labels, and split manifests",
+        "Any paper-run metadata or configuration files"
+      ],
+      "outputs": [
+        "Normalized inventory CSV/JSON of available datasets, models, splits, and artifact paths",
+        "A machine-readable list of usable runs for calibration and abstention re-analysis"
+      ],
+      "success_criteria": "All relevant stored prediction artifacts are discovered, indexed, and validated for shape/label consistency without any model retraining.",
+      "estimated_compute": "minimal",
+      "code_hint": "Walk the experiment tree, parse manifests/configs, verify each run has probabilities/logits plus y_true and split ids, and write a compact inventory file."
+    },
+    {
+      "id": "task_02",
+      "name": "Calibration-size and stronger-baseline sensitivity re-evaluation",
+      "type": "baseline",
+      "description": "Recompute selective-risk metrics from stored predictions for the current calibrator and one stronger multiclass post-hoc baseline, then sweep calibration-set sizes and class count K to test whether the entropy ordering and AURC gains are stable or flip under tighter/looser calibration budgets.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Indexed prediction artifacts from task_01",
+        "Stored validation/test splits and labels",
+        "Current calibrator outputs",
+        "Raw logits or probabilities needed to fit post-hoc calibration maps"
+      ],
+      "outputs": [
+        "Per-run tables of ECE, NLL, AURC, E-AURC, AUROC/AUPRC for error detection, risk@90, and coverage-at-fixed-risk",
+        "Calibration-size sensitivity tables for 10%, 20%, and 30% calibration splits",
+        "K-stratified summary tables comparing raw entropy, calibrated entropy, max-probability, and the stronger calibration baseline"
+      ],
+      "success_criteria": "The script produces paired comparisons on the same stored runs, includes at least one stronger multiclass calibration baseline, and reports whether gains persist or reverse as calibration size and K vary.",
+      "estimated_compute": "low",
+      "code_hint": "Load stored logits/probabilities, refit only lightweight post-hoc calibrators on validation folds, recompute abstention curves and fixed-risk/coverage metrics, and save tidy result tables."
+    },
+    {
+      "id": "task_03",
+      "name": "Aggregated tables and revision-ready figures",
+      "type": "analysis",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Metric tables from task_02",
+        "Run inventory from task_01"
+      ],
+      "outputs": [
+        "Final summary table with confirmatory versus descriptive results marked explicitly",
+        "Figures for calibration-size sensitivity, K-sensitivity, and risk-coverage comparisons",
+        "A compact dataset-stratified appendix table suitable for the revision"
+      ],
+      "success_criteria": "Produces publication-ready tables/figures that make the repaired claim narrower and auditable, with all key comparisons traceable back to the stored runs.",
+      "estimated_compute": "minimal",
+      "code_hint": "Aggregate paired results across datasets and models, compute confidence intervals or bootstrap summaries if available from stored splits, generate compact plots, and write final CSV/PNG/PDF outputs."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn"
+    ],
+    "data_sources": [
+      "Existing local experiment artifacts, saved predictions, and split manifests",
+      "Public OpenML benchmark identifiers only if a missing manifest must be resolved from metadata"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

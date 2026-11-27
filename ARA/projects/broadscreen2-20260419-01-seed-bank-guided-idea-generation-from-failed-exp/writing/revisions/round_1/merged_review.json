@@ -1,0 +1,248 @@
+{
+  "scores": {
+    "clarity": 6,
+    "soundness": 3,
+    "significance": 4,
+    "novelty": 5,
+    "overall": 3
+  },
+  "strengths": [
+    "The paper reports a negative result rather than selectively emphasizing a favorable condition, and it repeatedly limits its interpretation to the ESOL benchmark and the particular representation studied.",
+    "The compression-matched summary is an important control: its strong performance suggests that compression and schema imposition should be disentangled.",
+    "The use of paired per-query comparisons, confidence intervals, permutation tests, and sign tests is directionally appropriate for comparing retrieval systems on a shared query set.",
+    "The manuscript openly acknowledges that the success-query relevance judgments are degenerate and that similarity-based novelty and utility scores are only proxies.",
+    "The field-only and drop-field analyses are useful initial attempts to diagnose why the structured representation performs poorly."
+  ],
+  "weaknesses": [
+    "The central scientific framing is questionable: ESOL contains molecular structures and measured solubilities, not experimental logs, failure explanations, causal diagnoses, reactivation conditions, or hypothesis-generation episodes. Calling low-solubility molecules failed experiments and generating causal fields from these records requires a much stronger justification and provenance audit.",
+    "The operational definition of failure as logS below -2.86 is not scientifically motivated. Low aqueous solubility is a molecular property, not inherently an experimental failure, and threshold sensitivity is not evaluated.",
+    "The archive composition is internally contradictory. The experiments section says retrieval uses an archive of 563 failed records, the discussion says the same archive contains 563 failures and 565 successes, and the method defines each archive as 904 training episodes with successful episodes retained. If records outside the training split enter retrieval, this also creates leakage.",
+    "The relevance judgments are too vague to validate. Statements such as matching the same operational grouping and satisfying the same query-side slice do not define qrels reproducibly, and the complete absence of positives for 56 success queries indicates a broken or incomplete evaluation task.",
+    "The construction of the structured fields is inconsistent across sections: it is described both as a lightweight human-in-the-loop formatting pass and as a deterministic mapping without per-record rewriting. The annotators, instructions, source information, quality control, agreement, and examples are missing.",
+    "Causal guesses and reactivation conditions may be unsupported synthetic content because the original ESOL records do not ordinarily provide experimental failure narratives. This makes it impossible to tell whether the experiment evaluates structure, hallucinated annotations, normalization, or loss of molecular information.",
+    "Core implementation details are absent: exact query text, raw-record format, summary procedure, token-length distributions, sparse retriever, dense encoder, score normalization, lambda, K, tie handling, qrel grades, generator, prompts, decoding settings, random seeds, and context budgets are not reported.",
+    "Reported statistics conflict across the manuscript and supplied results. For all-query MRR, the abstract reports a confidence interval of [-0.243, -0.104] and permutation p=2.50e-4, while the experiments section reports [-0.246, -0.102] and p=5.0e-5. The sign convention is also confusing because a quantity called raw-versus-structured is negative even though raw performs better.",
+    "The all-query significance analysis is diluted by 56 structurally zero queries and should not be presented as independent corroboration of the failure-query result. The primary inferential analysis should be defined prospectively on valid queries.",
+    "The downstream generation evaluation is not scientifically validated. Hypothesis count is not inherently beneficial, novelty is defined relative to condition-specific retrieved contexts, and utility is a similarity difference whose chemical validity and calibration are not established.",
+    "Comparisons of mean proxy scores are potentially confounded by unequal numbers of hypotheses per query. The paper does not report paired query-level uncertainty or significance for generation outcomes.",
+    "The mechanism claims exceed the evidence. Strong summary performance is consistent with lexical preservation, but it does not establish that compactness or lexical concentration is the causal mechanism without measurements of lexical retention, controlled representation ablations, or retriever-component analyses.",
+    "The study is limited to one small, homogeneous dataset and one unspecified retriever/generator configuration, substantially limiting significance for NeurIPS, ICML, or ACL."
+  ],
+  "section_feedback": {
+    "conclusion": "",
+    "discussion": "",
+    "experiments": "",
+    "introduction": "The motivation is readable and the negative-result framing is welcome, but the introduction moves too quickly from low solubility to experimental failure. It should distinguish an undesirable property label from a failed experimental procedure and explain what a follow-up hypothesis means for a static molecule-property record. The claim that the benchmark isolates failure-memory representation is not currently justified because annotations, qrels, and archive composition may change more than representation alone. Contribution 2 overstates the artifact as a controlled benchmark while half its test qrels are unusable.",
+    "method": "",
+    "related_work": "The discussion of provenance, negative results, and RAG is broad but not sufficiently connected to the actual task. It should engage with molecular retrieval, scaffold-aware molecular similarity, chemical language representations, ESOL evaluation practice, and automatic evaluation of scientific hypotheses. Several uncited claims about graph retrieval, uncertainty-aware retrieval, dynamic control, cooperative reranking, and multi-agent synthesis should either receive precise citations or be removed. The paper should also distinguish Reflexion-style textual feedback from experimentally grounded failure records."
+  },
+  "required_changes": [
+    "Resolve the archive and split contradictions and demonstrate that retrieval candidates, annotation construction, tuning, and proxy reference sets use training data only.",
+    "Provide a complete, auditable qrel definition and repair the success-query task or remove it from aggregate evaluation. Recompute the primary statistics on queries with valid positive judgments.",
+    "Justify the failure definition scientifically and run sensitivity analyses over reasonable thresholds or formulate the task continuously rather than treating low solubility as experimental failure.",
+    "Document the complete construction pipeline for raw, structured, and summarized records, including examples, prompts or rules, annotator involvement, quality control, token-length distributions, and whether any information unavailable in ESOL was introduced.",
+    "Specify the retriever and generator sufficiently for reproduction, including models, versions, parameters, prompts, normalization, K, lambda, budgets, seeds, and decoding settings.",
+    "Correct all inconsistent confidence intervals, p-values, comparison labels, archive counts, and representation descriptions from a single authoritative results table.",
+    "Reanalyze generation at the query level under an equal-output protocol and report uncertainty. Validate novelty and utility against expert judgments or substantially narrow claims to unvalidated similarity behavior.",
+    "Add chemically meaningful retrieval baselines, such as fingerprint or scaffold similarity and a molecular encoder, to determine whether text-format effects persist against appropriate domain methods.",
+    "Support the proposed lexical-loss mechanism with direct analyses of retained descriptors, exact identifiers, lexical versus dense retrieval components, and controlled hybrid raw-plus-structured representations.",
+    "Release or fully describe splits, qrels, transformed memories, per-query outputs, and evaluation code so the central result can be independently checked."
+  ],
+  "change_requests": [
+    {
+      "request": "Reconcile whether each archive contains training failures only, all training episodes, or all 1,128 records, and provide split-specific counts and leakage checks.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The current descriptions are mutually incompatible and may imply test or validation records entered the retrieval archive.",
+      "text_only": false
+    },
+    {
+      "request": "Publish an executable or mathematically exact qrel construction and rebuild the evaluation so every included query has at least one eligible positive candidate.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "Without valid and reproducible relevance judgments, retrieval metrics do not establish retrieval quality; the degenerate success slice invalidates the advertised 112-query benchmark.",
+      "text_only": false
+    },
+    {
+      "request": "Explain and empirically test the designation of logS below -2.86 as failure, including threshold sensitivity and preferably a continuous or task-grounded alternative.",
+      "category": "new_experiment",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Low solubility is not inherently a failed experiment, so the central construct currently lacks validity.",
+      "text_only": false
+    },
+    {
+      "request": "Provide representative raw, summarized, and structured records side by side, together with annotation rules, annotator details, prompts if applicable, and audits for unsupported causal content.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "The study cannot isolate schema effects until readers can determine what information was copied, removed, normalized, or invented.",
+      "text_only": false
+    },
+    {
+      "request": "Add molecular-domain retrieval baselines using standard fingerprints or scaffold similarity and at least one suitable molecular encoder.",
+      "category": "missing_baseline",
+      "priority": "high",
+      "targets": [
+        "related_work",
+        "experiments"
+      ],
+      "rationale": "Text-only baselines are insufficient for a molecular benchmark and may mainly measure serialization artifacts.",
+      "text_only": false
+    },
+    {
+      "request": "Report the exact sparse and dense retrievers, encoder checkpoint, preprocessing, score normalization, tuned K and lambda, validation search space, prompts, generator, decoding parameters, random seeds, and context budgets.",
+      "category": "method_clarification",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments"
+      ],
+      "rationale": "These details are required to assess confounding and reproduce the central result.",
+      "text_only": true
+    },
+    {
+      "request": "Recompute generation comparisons with a fixed number of outputs per query, paired query-level uncertainty, and either expert chemical evaluation or a validation study establishing that the proxies track expert judgments.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "method",
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "Unequal output counts and unvalidated, condition-dependent similarity proxies do not support claims about hypothesis quality.",
+      "text_only": false
+    },
+    {
+      "request": "Test the information-loss explanation using raw-plus-structured hybrids, label-stripped templates, explicit lexical-retention measurements, and separate sparse-only and dense-only retrieval results.",
+      "category": "new_experiment",
+      "priority": "medium",
+      "targets": [
+        "experiments",
+        "discussion"
+      ],
+      "rationale": "The present results identify a performance difference but do not identify its mechanism.",
+      "text_only": false
+    },
+    {
+      "request": "Replace all statistical values with a consistent authoritative analysis, state the delta direction explicitly, identify the confidence-interval procedure and permutation count, and address multiple metrics.",
+      "category": "new_analysis",
+      "priority": "high",
+      "targets": [
+        "introduction",
+        "experiments",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "Conflicting intervals and p-values undermine confidence in the quantitative record.",
+      "text_only": false
+    },
+    {
+      "request": "Narrow the title, abstract, contributions, and conclusions to describe an ESOL-derived textual representation experiment rather than established scientific failure memory or hypothesis quality unless construct validity is repaired.",
+      "category": "title_abstract_scope",
+      "priority": "medium",
+      "targets": [
+        "introduction",
+        "discussion",
+        "conclusion"
+      ],
+      "rationale": "The current scientific language is broader than what static solubility records and unvalidated proxies support.",
+      "text_only": true
+    },
+    {
+      "request": "Add precise citations for molecular retrieval and hypothesis-evaluation methods, and either cite or remove the uncited discussion of graph retrieval, uncertainty-aware retrieval, dynamic control, cooperative reranking, and multi-agent synthesis.",
+      "category": "related_work",
+      "priority": "medium",
+      "targets": [
+        "related_work"
+      ],
+      "rationale": "The current literature coverage does not adequately position the empirical task and includes unsupported general claims.",
+      "text_only": true
+    }
+  ],
+  "recommendations": {
+    "schema_version": "ara.review_recommendations.v1",
+    "conference": {
+      "seven_point": {
+        "decision": "reject",
+        "label": "Reject",
+        "confidence": "high",
+        "rationale": "The negative finding and compression control are potentially useful, but the present submission does not establish a valid or reproducible test of failure memory. The failure construct is questionable, archive composition and annotation procedures conflict, half the qrels are degenerate, implementation details are absent, statistical values disagree, and downstream quality relies on unvalidated proxies. These are central scientific issues rather than presentation defects.",
+        "source": "merged_conservative"
+      }
+    },
+    "journal": {
+      "decision": "reject_and_resubmit",
+      "label": "Reject and Resubmit",
+      "confidence": "high",
+      "rationale": "A publishable study could emerge after reconstructing the benchmark and qrels, auditing the structured annotations, adding chemically meaningful baselines, validating generation outcomes, and rerunning the analyses. Those changes require a new experimental and review cycle rather than an ordinary revision of the current evidence.",
+      "source": "merged_conservative"
+    }
+  },
+  "publishability_summary": {
+    "text_ready": false,
+    "scientific_ready": false,
+    "blocking_reason": "The benchmark construct, archive composition, qrels, annotation provenance, and downstream evaluation are insufficiently valid and internally consistent to support the central claim."
+  },
+  "review_metadata": {
+    "reviewer_role": "cs_top_tier",
+    "reviewer_role_config": "auto",
+    "score_kind": "ara_llm_self_review",
+    "score_label": "LLM self-review",
+    "score_label_zh": "LLM自评",
+    "score_description": "ARA RevisionAgent LLM reviewer-prompt self-review; not a deterministic formal-readiness score and not external peer review.",
+    "not_external_peer_review": true,
+    "recommendation_schema_version": "ara.review_recommendations.v1",
+    "recommendation_views": [
+      "conference_seven_point",
+      "journal_five_point"
+    ]
+  },
+  "target_self_review": {
+    "enabled": true,
+    "target_score": 7.0,
+    "scores": {
+      "clarity": 6,
+      "soundness": 3,
+      "significance": 4,
+      "novelty": 5,
+      "overall": 3
+    },
+    "recommendations": {
+      "schema_version": "ara.review_recommendations.v1",
+      "conference": {
+        "seven_point": {
+          "decision": "reject",
+          "label": "Reject",
+          "confidence": "high",
+          "rationale": "The negative finding and compression control are potentially useful, but the present submission does not establish a valid or reproducible test of failure memory. The failure construct is questionable, archive composition and annotation procedures conflict, half the qrels are degenerate, implementation details are absent, statistical values disagree, and downstream quality relies on unvalidated proxies. These are central scientific issues rather than presentation defects.",
+          "source": "reviewer_provided"
+        }
+      },
+      "journal": {
+        "decision": "reject_and_resubmit",
+        "label": "Reject and Resubmit",
+        "confidence": "high",
+        "rationale": "A publishable study could emerge after reconstructing the benchmark and qrels, auditing the structured annotations, adding chemically meaningful baselines, validating generation outcomes, and rerunning the analyses. Those changes require a new experimental and review cycle rather than an ordinary revision of the current evidence.",
+        "source": "reviewer_provided"
+      }
+    }
+  }
+}

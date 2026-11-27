@@ -1,0 +1,64 @@
+\section{Method}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{System view of the retrospective local-review stability workflow, from historical review artifacts through aggregation-based routing decisions.}
+    \label{fig:system_architecture}
+\end{figure}
+
+\subsection{Retrospective Corpus}
+
+The study analyzes existing local-review artifacts from ARA. The corpus contains 50 local reviews across 10 projects, and every project has repeated local reviews. One repeated same-batch group is available, which provides only a limited case study of repeatability under closely matched conditions. Because the dataset is workflow-derived rather than benchmark-designed, the analysis is explicitly descriptive and should not be read as validation against external ground truth.
+
+For reproducibility and to make exchangeability assumptions explicit, each review is indexed by project and all available acquisition metadata including batch, prompt identifier, model/version, random seed, temperature, manuscript revision, and timestamp. The analysis does not randomize these factors; it conditions on project as the unit of observation and reports within-project stability only. Consequently, reviews are treated as exchangeable draws only after conditioning on these recorded attributes, and all inferences are presented as in-workflow stability properties for this finite corpus.
+
+\subsection{Instability Measures}
+
+Let $s_{ij}$ denote the overall score assigned to project $i$ on review draw $j$. Project-level score instability is summarized with the standard deviation
+\[
+\sigma_i = \sqrt{\frac{1}{n_i-1}\sum_{j=1}^{n_i}(s_{ij}-\bar{s}_i)^2},
+\]
+where $n_i$ is the number of reviews for project $i$ and $\bar{s}_i$ is the within-project mean score.
+
+The pipeline's acceptance threshold is $T=6$, and the single-review continue decision is
+\[
+d_{ij} = \mathbb{I}[s_{ij} \ge T].
+\]
+For each project, the reference decision used for analysis is the thresholded median of the observed review scores, held fixed throughout estimation:
+\[
+d_i^\star = \mathbb{I}[\mathrm{median}(s_{i1}, \ldots, s_{in_i}) \ge T].
+\]
+This reference is derived from the same finite review pool used for resampling. As a result, flip rates measure self-referential stability relative to an empirical anchor, not disagreement with latent ground truth. That choice is appropriate for a retrospective workflow study, but it also means aggregation rules that approximate the observed median can appear favored by construction, so the results should be interpreted as descriptive properties of the corpus rather than causal comparisons among decision policies.
+
+\subsection{Aggregation Rules}
+
+We compare single-review decisions against repeated-review aggregation at $k=3$ and, as a secondary robustness check, at $k=5$ for projects with enough reviews. For score-median aggregation,
+\[
+\tilde{s}_i^{\mathrm{med}} = \mathrm{median}(s_{i1}, \ldots, s_{ik}),
+\]
+and the resulting decision is $\mathbb{I}[\tilde{s}_i^{\mathrm{med}} \ge T]$. Threshold equality is treated as acceptance, consistent with the routing rule above. For mean-score aggregation,
+\[
+\tilde{s}_i^{\mathrm{mean}} = \frac{1}{k}\sum_{j=1}^{k} s_{ij},
+\]
+with decision $\mathbb{I}[\tilde{s}_i^{\mathrm{mean}} \ge T]$. For majority voting, we aggregate binary accept/reject outcomes with the standard majority threshold,
+\[
+\tilde{d}_i^{\mathrm{maj}} = \mathbb{I}\!\left[\sum_{j=1}^{k}\mathbb{I}[s_{ij} \ge T] > k/2\right].
+\]
+For odd and even $k$, ties are rejected because the strict inequality requires more than half the votes to be positive. We also evaluate a workflow baseline that escalates only when the first review falls in the ambiguity band $[T-1,T]$.
+
+All flip-rate results are estimated by nested resampling:
+\begin{enumerate}
+\item Outer bootstrap over projects: draw $B$ project indices with replacement from the 10 projects.
+\item Inner bootstrap within project: for each sampled project $i$, draw $k$ local-review scores with replacement from that project's empirical score multiset and apply the selected rule.
+\item Decision comparison: compare each aggregate decision to the fixed $d_i^\star$ defined above.
+\item Aggregate: average project-level flip indicators to form a macro flip estimate for each outer replicate; the reported interval summaries are computed across the $B$ outer replicates.
+\end{enumerate}
+The manuscript reports 2{,}000 outer bootstrap replicates, with fixed replication settings in the released analysis artifacts. Unequal cluster sizes are handled by sampling within each project using its observed $n_i$, then averaging project-level flip rates (macro averaging) so larger review counts do not dominate the stability estimate.
+
+The adaptive policy is:
+\[
+\text{Review one score }s_{i1}.\quad \text{if }s_{i1}\in[T-1,T],\ \text{sample }k-1\text{ additional scores and apply the }k=3\text{ rule;} \text{otherwise stop at }k=1.
+\]
+
+Boundary projects are defined by median overall score in $[T-1,T]$, since these are the cases where threshold crossings are most plausible under stochastic variation. We report results for both $T=6$ and a sensitivity analysis at $T=5$. For $k=5$, analyses are restricted to projects with at least five observed reviews; projects with fewer reviews are excluded from that robustness check rather than padded or imputed.

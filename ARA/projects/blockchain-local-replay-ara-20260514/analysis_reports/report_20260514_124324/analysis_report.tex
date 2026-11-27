@@ -1,0 +1,377 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{ragged2e}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[strings]{underscore}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parskip}{0.65em}
+\setlength{\parindent}{0pt}
+\setlist{nosep,leftmargin=*}
+\sloppy
+\emergencystretch=2em
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\title{Experiment Analysis Report: Quantifying the Incremental Evidentiary Value of Archive-Backed DeFi Exploit Replay}
+\author{ARA Experiment Analysis Report}
+\date{2026-05-14 12:46:50 UTC}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Report Metadata}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.26\linewidth}L{0.68\linewidth}@{}}
+\toprule
+Field & Value \\
+\midrule
+Project title & Quantifying the Incremental Evidentiary Value of Archive-Backed DeFi Exploit Replay \\
+Execution project name & blockchain-local-replay-ara-20260514 \\
+Research question & What additional scientific evidence does archive-backed replay provide beyond metadata-only validation and harness-only executability in DeFi exploit studies? \\
+Tasks planned & 5 \\
+Tasks completed & 5 \\
+Tasks failed & 0 \\
+Run start & 2026-05-14T12:23:52+00:00 \\
+Run end & 2026-05-14T12:43:24+00:00 \\
+Results summary & \path{exp/results_summary.json} \\
+Execution report & \path{exp/execution_report.json} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\section{Executive Summary}
+
+This experiment set evaluated the incremental evidentiary value of archive-backed DeFi exploit replay using a fixed local corpus of 12 tracked incidents. The evidence ladder was operationalized as metadata-complete baseline evidence (L1), harness-present evidence (L2), and archive-backed replay verification (L3). Across the 12-case corpus, task-level normalization completed successfully with no recorded anomalies, and all 12 incidents were matched against the local report corpus.
+
+The central quantitative result is that metadata-only validation materially overstates evidentiary strength for implemented cases. Among the 3 implemented cases, all 3 passed the metadata baseline (\(3/3 = 1.0\)), all 3 had harnesses present (\(3/3 = 1.0\)), but only 1 case was replay-verified under archive-backed historical state (\(1/3 = 0.333333\)). The L1-to-L3 evidentiary drop was therefore 2 cases, or \(0.666667\) of implemented cases. The observed three-case contrast was consistent with the proposal: one replay-verified case, one infrastructure-blocked case, and one execution-divergence case.
+
+The strongest verified claim from this run is narrow: archive-backed replay separated one historically faithful reproduction from two cases that remained non-verifying for distinct reasons despite passing weaker baselines. The experiment does not support broader claims about the full 12-case corpus beyond the fact that 9 cases remain unimplemented as replay tests and therefore cannot be elevated above metadata-only evidence in this pipeline.
+
+\section{Experiment Set Covered}
+
+The experiment set covered five executed tasks in the project \texttt{\detokenize{blockchain-local-replay-ara-20260514}}, starting at 2026-05-14T12:23:52+00:00 and completing at 2026-05-14T12:43:24+00:00. All 5 tasks completed, no task failed, and no task was reused from prior runs. The executed tasks were \texttt{\detokenize{task_01}}, \texttt{\detokenize{task_02}}, \texttt{\detokenize{task_03}}, \texttt{\detokenize{task_04}}, and \texttt{\detokenize{task_05}}. The work remained within the stated scope: local artifact validation, normalization, metadata baseline construction, replay evidence extraction, evidentiary comparison, and final table/figure generation. No external APIs, model training, new RPC calls, or new replay executions were reported as part of this experiment set.
+
+The protocol scope was a 12-incident DeFi security corpus assembled from local CSV, Markdown, and replay-log artifacts. Within that corpus, only 3 incidents had implemented replay harnesses. The threat model implicit in this experiment is evidentiary rather than exploit-development oriented: can a historically disclosed incident be supported at progressively stronger evidence levels, and where does the evidence fail first when replay does not verify?
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{p{0.12\textwidth}p{0.24\textwidth}p{0.12\textwidth}p{0.12\textwidth}X}
+\hline
+Task ID & Purpose & Status & Time Completed & Evidence Produced \\
+\hline
+\texttt{\detokenize{task_01}} & Input inventory and normalization & success & 2026-05-14T12:28:09+00:00 & Normalized 12-case table, artifact manifest, provenance notes \\
+\texttt{\detokenize{task_02}} & Metadata-only baseline & ok & 2026-05-14T12:31:35+00:00 & L1 labels, metadata summary, evidence ladder table \\
+\texttt{\detokenize{task_03}} & Harness and replay evidence extraction & ok & 2026-05-14T12:35:26+00:00 & Implemented-case evidence table, log signature classifications, failure semantics \\
+\texttt{\detokenize{task_04}} & Incremental evidentiary comparison & success & 2026-05-14T12:38:17+00:00 & Transition table, blocker frequencies, interpretation-change table, incremental metrics \\
+\texttt{\detokenize{task_05}} & Final analysis and figure generation & partial\_success & 2026-05-14T12:43:24+00:00 & Final case table, figures, claim traceability, consistency checks \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+\section{Data and Artifact Inventory}
+
+The input side was dominated by local replay results, blocker tables, a report-level verification summary, and three replay logs. The normalization stage reported 4 expected artifacts present out of 4 tracked outputs, with no anomalies. The normalized table contained 12 tracked incidents and matched 12 incident entries in the local Markdown report.
+
+The most decision-relevant derived artifacts were:
+
+\begin{itemize}
+\item \path{exp/task_01/normalized_cases.csv}: canonical 12-case table used as the join point for all downstream tasks.
+\item \path{exp/task_01/artifact_manifest.json} and \path{exp/task_01/provenance_notes.json}: provenance and presence checks for derived fields.
+\item \path{exp/task_02/baseline_metadata_table.csv} and \path{exp/task_02/baseline_metadata_summary.json}: L1 evidence-state assignment and baseline counts.
+\item \path{exp/task_03/implemented_case_evidence.csv}, \path{exp/task_03/log_signature_classification.csv}, and \path{exp/task_03/failure_semantics.json}: implemented-case L2/L3 labels and rule-based replay outcome classification.
+\item \path{exp/task_04/incremental_value_metrics.json}, \path{exp/task_04/evidence_transition_table.csv}, \path{exp/task_04/blocker_frequency_table.csv}, and \path{exp/task_04/case_interpretation_changes.csv}: primary quantitative outputs for evidentiary separation.
+\item \path{exp/task_05/final_case_evidence_table.csv}, \path{exp/task_05/claim_traceability.json}, and the three PNG figures: archive-ready synthesis artifacts.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{p{0.29\textwidth}p{0.16\textwidth}p{0.10\textwidth}X}
+\hline
+Artifact & Type & Size & Role in analysis \\
+\hline
+\path{exp/task_05/final_case_evidence_table.csv} & CSV & 3700 bytes & Final per-case evidence-state table spanning L1, L2, and L3 fields \\
+\path{exp/task_03/three_case_contrast_table.csv} & CSV & 742 bytes & Compact contrast for the three implemented incidents and their distinct replay outcomes \\
+\path{exp/task_04/incremental_value_metrics.json} & JSON & 1647 bytes & Primary source for implemented-case counts, rates, and evidentiary drop metrics \\
+\path{exp/task_05/claim_traceability.json} & JSON & 2450 bytes & Machine-readable linkage from report claims to local evidence paths \\
+\path{exp/task_03/failure_semantics.json} & JSON & 12287 bytes & Rule matches and evidence snippets used for deterministic failure classification \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+Artifact provenance was internally consistent enough to support the main claims, but not perfect. Task \texttt{\detokenize{task_05}} reported 5 claim checks, and most figure consistency checks passed; however, \texttt{\detokenize{transition_counts_match_source_table}} was reported as false. That inconsistency limits how strongly the transition figure can be treated as a fully validated presentation layer, even though the underlying task-level metrics remained available.
+
+\section{Task-by-Task Results}
+
+\subsection*{Task 01: Input Inventory and Normalization}
+
+Task \texttt{\detokenize{task_01}} validated and unified local artifacts into a normalized case table. It completed successfully, recorded 0 anomalies, and produced 4 output artifacts. The normalized corpus contained 12 tracked incidents, with 1 verified case, 2 failed cases, and 9 cases without implemented replay tests. The blocker distribution at normalization time was 1 \texttt{\detokenize{archive_state_unavailable}}, 1 \texttt{\detokenize{replay_assertion_or_execution_failure}}, 1 \texttt{\detokenize{none}}, and 9 \texttt{\detokenize{replay_test_not_implemented}}.
+
+This task established the principal evidentiary constraint for the entire study: only 3 of 12 incidents were in scope for implemented replay-based comparison. Any statement about replay verification rates must therefore be read as applying to the implemented subset unless explicitly stated otherwise.
+
+\subsection*{Task 02: Metadata-Only Baseline}
+
+Task \texttt{\detokenize{task_02}} constructed the L1 baseline from the normalized table. It loaded 12 normalized cases and produced the baseline table, summary, and evidence-ladder definition. The baseline results were:
+
+\begin{itemize}
+\item 12 tracked cases total.
+\item 3 implemented cases and 9 non-implemented cases.
+\item 3 tracked cases classified as metadata-pass, giving a tracked metadata-pass rate of \(0.25\).
+\item All 3 implemented cases classified as metadata-pass, giving an implemented metadata-pass rate of \(1.0\).
+\item 0 non-implemented cases classified as metadata-pass.
+\end{itemize}
+
+The key implication is that a metadata-only read would treat all implemented cases as credible. That creates a strong baseline against which replay evidence can demonstrate incremental value.
+
+\subsection*{Task 03: Harness and Replay Evidence Extraction}
+
+Task \texttt{\detokenize{task_03}} classified implemented cases at the L2 and L3 layers and extracted failure semantics from logs. It completed without anomalies. All implemented cases were successfully labeled, and the expected three-case pattern was observed: one verified replay, one infrastructure-blocked replay, and one logic-blocked replay.
+
+Quantitatively, Task \texttt{\detokenize{task_03}} found 3 implemented cases, 3 harness-present cases, 1 replay-verified case, 1 archive-state blocker, and 1 execution-divergence case. Attained evidence levels among implemented cases were 2 at L2 and 1 at L3. Signature classes were exactly 1 \texttt{\detokenize{success}}, 1 \texttt{\detokenize{archive_state_blocker}}, and 1 \texttt{\detokenize{execution_divergence}}.
+
+The distinction between the two non-verifying implemented cases matters. One case failed before historically faithful execution due to archive-state unavailability, which is an infrastructure limitation. The other reached execution but diverged, which is stronger negative evidence against the replay implementation or its assumptions than a pure infrastructure block.
+
+\subsection*{Task 04: Incremental Evidentiary Comparison}
+
+Task \texttt{\detokenize{task_04}} quantified how case interpretation changes as the evidence threshold is raised. It loaded 12 baseline rows, 3 implemented evidence rows, and 3 signature rows, then computed evidentiary ladder metrics for the implemented subset.
+
+The primary results were:
+
+\begin{itemize}
+\item Metadata-pass count among implemented cases: 3, rate \(1.0\).
+\item Harness-present count among implemented cases: 3, rate \(1.0\).
+\item Replay-verified count among implemented cases: 1, rate \(0.333333\).
+\item L1-to-L3 evidentiary drop count: 2, rate \(0.666667\).
+\item Interpretation-change counts: 3 for L1 to L2, 3 for L2 to L3, and 3 for L1 to L3.
+\item Blocker frequencies among implemented cases: 1 archive-state blocker and 1 execution-divergence blocker.
+\end{itemize}
+
+This task directly supports the main research question. The separation between \(3/3\) metadata-pass and \(1/3\) replay-verified is the clearest measurable gain provided by archive-backed replay in this corpus.
+
+\subsection*{Task 05: Final Analysis and Figure Generation}
+
+Task \texttt{\detokenize{task_05}} generated archive-ready tables, figures, and claim checks. The task status was \texttt{\detokenize{partial_success}}. The output log states that final analysis and figure generation completed, and the task produced the expected summary artifacts, including \path{final_case_evidence_table.csv} and \path{claim_traceability.json}.
+
+The main issue in this stage was not missing outputs but a consistency warning: \texttt{\detokenize{transition_counts_match_source_table}} was false, while the other named consistency checks passed. Reported figure data were: counts by evidence level of L1 = 9, L2 = 2, L3 = 1; implemented-case transitions of L1 metadata-only = 3, L2 harness-present = 3, L3 replay-verified = 1; and blocker comparison counts of 1 archive-state blocker and 1 execution-divergence blocker. These figures are usable as descriptive summaries, but the transition-figure inconsistency should be treated as an unresolved presentation-layer defect until reconciled against \path{exp/task_04/evidence_transition_table.csv}.
+
+\section{Quantitative Analysis}
+
+\subsection*{System-Generated Metric Tables}
+
+\addcontentsline{toc}{subsection}{System-Generated Metric Tables}
+
+The following tables are generated deterministically from task result files before the analyst narrative is assembled.
+
+\subsubsection*{Task Execution Status}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.14\linewidth}L{0.48\linewidth}L{0.16\linewidth}L{0.14\linewidth}@{}}
+\toprule
+Task & Name & Status & Source \\
+\midrule
+task\_01 & Input inventory and normalization — validate and unify local evidence artifacts & completed &  \\
+task\_02 & Metadata-only baseline — compute L1 evidence states and baseline credibility counts & completed &  \\
+task\_03 & Harness and replay evidence extraction — classify L2/L3 outcomes and failure loci & completed &  \\
+task\_04 & Incremental evidentiary comparison — quantify separation beyond metadata and harness baselines & completed &  \\
+task\_05 & Final analysis and figure generation — produce archive-ready tables, charts, and claim checks & completed &  \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\subsection*{Data Figures}
+
+\addcontentsline{toc}{subsection}{Data Figures}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_blocker_type_comparison.png}}
+
+\caption{Figure Blocker Type Comparison}
+
+\label{fig:analysis-report-1}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_counts_by_evidence_level.png}}
+
+\caption{Figure Counts By Evidence Level}
+
+\label{fig:analysis-report-2}
+
+\end{figure}
+
+\begin{figure}[H]
+
+\centering
+
+\includegraphics[width=0.88\linewidth]{\detokenize{figures/figure_implemented_case_transitions.png}}
+
+\caption{Figure Implemented Case Transitions}
+
+\label{fig:analysis-report-3}
+
+\end{figure}
+
+Table \ref{tab:primary-metrics} summarizes the primary metrics supported by the recorded task outputs. All rates below come from explicitly reported task metrics rather than reconstructed counts, except where the count-rate pairing is directly present in the same artifact.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Primary quantitative metrics for the evidence ladder analysis}
+\label{tab:primary-metrics}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{p{0.45\textwidth}p{0.16\textwidth}p{0.16\textwidth}X}
+\hline
+Metric & Count & Rate & Source artifact \\
+\hline
+Tracked incidents in normalized corpus & 12 & -- & \path{exp/task_01/normalized_cases.csv} \\
+Implemented incidents & 3 & -- & \path{exp/task_04/incremental_value_metrics.json} \\
+Verified replay incidents & 1 & -- & \path{exp/task_01/results.json} \\
+Tracked metadata-pass cases & 3 & 0.25 & \path{exp/task_02/baseline_metadata_summary.json} \\
+Implemented metadata-pass cases & 3 & 1.0 & \path{exp/task_02/baseline_metadata_summary.json} \\
+Implemented harness-present cases & 3 & 1.0 & \path{exp/task_04/incremental_value_metrics.json} \\
+Implemented replay-verified cases & 1 & 0.333333 & \path{exp/task_04/incremental_value_metrics.json} \\
+L1-to-L3 evidentiary drop among implemented cases & 2 & 0.666667 & \path{exp/task_04/incremental_value_metrics.json} \\
+Archive-state blockers among implemented cases & 1 & -- & \path{exp/task_04/blocker_frequency_table.csv} \\
+Execution-divergence blockers among implemented cases & 1 & -- & \path{exp/task_04/blocker_frequency_table.csv} \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+The evidence ladder can be read in two complementary ways.
+
+First, across the full 12-case corpus, the final evidence-state distribution reported in Task \texttt{\detokenize{task_05}} was L1 = 9, L2 = 2, and L3 = 1. This is an exclusive state distribution, not a cumulative one. It shows that most cases remain stranded at the weakest evidence level because replay tests were not implemented.
+
+Second, within the implemented subset, the cumulative acceptance picture is sharper: 3 cases satisfy L1, 3 cases satisfy L2, and only 1 case satisfies L3. The incremental value of replay is therefore not that it increases coverage, but that it reduces false confidence inherited from weaker baselines.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\caption{Observed three-case contrast among implemented incidents}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabularx}{\textwidth}{p{0.19\textwidth}p{0.13\textwidth}p{0.17\textwidth}p{0.17\textwidth}X}
+\hline
+Incident role & Status pattern & Signature class & Evidentiary ceiling & Interpretation \\
+\hline
+Verified replay case & verified & \texttt{\detokenize{success}} & L3 & Strongest available evidence in this corpus: historical replay completed successfully \\
+Infrastructure-blocked case & failed & \texttt{\detokenize{archive_state_blocker}} & L2 & Harness exists, but archive-state access prevented historical verification \\
+Logic-blocked case & failed & \texttt{\detokenize{execution_divergence}} & L2 & Harness reached execution path but diverged, so metadata plausibility did not survive replay \\
+\hline
+\end{tabularx}
+\end{adjustbox}
+\end{table}
+
+A further quantitative signal is the interpretation-change count. All 3 implemented cases changed interpretation across each threshold comparison (L1 to L2, L2 to L3, and L1 to L3). This does not mean all three became invalid; rather, it means the evidentiary label attached to each case materially changed when stricter criteria were applied. For internal review, that is a useful measure because it captures not only failures but also the movement from descriptive credibility to mechanically grounded evidence.
+
+\section{Robustness, Failures, and Caveats}
+
+Several aspects of the run support robustness. All 5 planned tasks executed to completion, no task failed, Task \texttt{\detokenize{task_01}} reported 0 anomalies, and the normalized 12-case table matched 12 incidents in the local report source. Task \texttt{\detokenize{task_02}} also reported that the derived implemented metadata-pass count matched the expected source count, which reduces concern that the L1 baseline was miscomputed.
+
+The main substantive failure modes were exactly the ones the study intended to separate. One implemented case was blocked by archive-state unavailability, and one implemented case failed by replay assertion or execution divergence. Those failures are analytically useful because they demonstrate that non-verification is not monolithic. An infrastructure blocker should not be conflated with a logic blocker, and neither should be conflated with a verified replay.
+
+There are also important caveats:
+
+\begin{itemize}
+\item The replay-based conclusions are based on only 3 implemented incidents. That is adequate for a controlled contrast but not for broad prevalence claims across DeFi incidents.
+\item Nine of the 12 tracked incidents had no replay test implemented. They remain limited to weaker evidence states by construction, not by demonstrated replay failure.
+\item The report can distinguish raw status, triaged blocker class, and replay-verified evidence, but it cannot infer undisclosed causal mechanisms beyond the rule-based signatures recorded in \path{exp/task_03/failure_semantics.json}.
+\item Task \texttt{\detokenize{task_05}} reported \texttt{\detokenize{partial_success}} because \texttt{\detokenize{transition_counts_match_source_table}} was false. This weakens confidence in one presentation artifact and should be resolved before reusing the transition figure externally.
+\item A research seed recorded a contradiction between an earlier deeper replay plan and the observed Euler replay outcome, indicating that infrastructure assumptions can drift within the same study pipeline. This is evidence of environment sensitivity, not evidence against the observed verified replay itself.
+\end{itemize}
+
+The evidence confidence hierarchy for this report is therefore: highest confidence for counts and rates drawn directly from task JSON outputs; high but slightly lower confidence for blocker semantics derived from deterministic log classification; and lower confidence for any broader interpretation that depends on unimplemented cases or on unresolved figure-consistency issues.
+
+\section{Evidence Gaps and Follow-up Experiments}
+
+The largest evidence gap is implementation coverage. Because 9 of 12 incidents are still labeled \texttt{\detokenize{replay_test_not_implemented}}, the current corpus mostly measures the separation power of replay on a narrow implemented subset rather than the ecosystem-wide prevalence of replay-verifiable incidents. The next experiment should prioritize converting additional metadata-complete incidents into harness-present cases so that the L1-to-L3 drop can be estimated on more than \(n=3\) implemented cases.
+
+A second gap is infrastructure reproducibility. The contrast between the recorded research seed and the observed Euler result suggests that archive availability assumptions may drift across planning and execution windows. A concrete follow-up is to version-control RPC provider identity, block-access checks, and archive-read audit results as first-class artifacts alongside each replay log. That would allow future runs to distinguish protocol-level non-reproducibility from infrastructure drift more cleanly.
+
+A third gap is failure localization depth. For the execution-divergence case, the present pipeline records a blocker class and evidentiary ceiling, but the report does not yet quantify where divergence first appears in the execution trace beyond the rule-based failure signature. A follow-up experiment should add structured trace-diff artifacts for logic-blocked cases, with invariant checkpoints tied to fork block, transaction ordering assumptions, and replay harness assertions.
+
+Finally, the final-analysis stage needs one immediate validation pass. Before using \path{exp/task_05/figure_implemented_case_transitions.png} or any derived transition summary as stable evidence, reconcile Task \texttt{\detokenize{task_05}}'s failed transition consistency check against \path{exp/task_04/evidence_transition_table.csv} and \path{exp/task_04/incremental_value_metrics.json}. This is a narrow, low-cost fix and should happen before any further interpretation or reuse of the presentation artifacts.
+
+\appendix
+\section{Key Artifact Paths}
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{longtable}{@{}L{0.22\linewidth}L{0.70\linewidth}@{}}
+\toprule
+Artifact & Project-relative path \\
+\midrule
+claim\_traceability.json & \path{exp/task_05/claim_traceability.json} \\
+research\_seeds.json & \path{exp/task_05/research_seeds.json} \\
+results.json & \path{exp/task_05/results.json} \\
+archive\_evidence\_ladder\_table.csv & \path{exp/task_05/archive_evidence_ladder_table.csv} \\
+archive\_three\_case\_contrast\_table.csv & \path{exp/task_05/archive_three_case_contrast_table.csv} \\
+final\_case\_evidence\_table.csv & \path{exp/task_05/final_case_evidence_table.csv} \\
+.ara\_codex\_status.json & \path{exp/task_05/.ara_codex_status.json} \\
+blocker\_frequency\_table.csv & \path{exp/task_04/blocker_frequency_table.csv} \\
+case\_interpretation\_changes.csv & \path{exp/task_04/case_interpretation_changes.csv} \\
+evidence\_transition\_table.csv & \path{exp/task_04/evidence_transition_table.csv} \\
+incremental\_value\_metrics.json & \path{exp/task_04/incremental_value_metrics.json} \\
+results.json & \path{exp/task_04/results.json} \\
+.ara\_codex\_status.json & \path{exp/task_04/.ara_codex_status.json} \\
+failure\_semantics.json & \path{exp/task_03/failure_semantics.json} \\
+implemented\_case\_evidence.csv & \path{exp/task_03/implemented_case_evidence.csv} \\
+log\_signature\_classification.csv & \path{exp/task_03/log_signature_classification.csv} \\
+research\_seeds.json & \path{exp/task_03/research_seeds.json} \\
+results.json & \path{exp/task_03/results.json} \\
+three\_case\_contrast\_table.csv & \path{exp/task_03/three_case_contrast_table.csv} \\
+.ara\_codex\_status.json & \path{exp/task_03/.ara_codex_status.json} \\
+baseline\_metadata\_summary.json & \path{exp/task_02/baseline_metadata_summary.json} \\
+baseline\_metadata\_table.csv & \path{exp/task_02/baseline_metadata_table.csv} \\
+results.json & \path{exp/task_02/results.json} \\
+table\_evidence\_ladder.csv & \path{exp/task_02/table_evidence_ladder.csv} \\
+.ara\_codex\_status.json & \path{exp/task_02/.ara_codex_status.json} \\
+provenance\_notes.json & \path{exp/task_01/provenance_notes.json} \\
+results.json & \path{exp/task_01/results.json} \\
+artifact\_manifest.json & \path{exp/task_01/artifact_manifest.json} \\
+normalized\_cases.csv & \path{exp/task_01/normalized_cases.csv} \\
+.ara\_codex\_status.json & \path{exp/task_01/.ara_codex_status.json} \\
+execution\_report.json & \path{exp/execution_report.json} \\
+results\_summary.json & \path{exp/results_summary.json} \\
+task\_events.jsonl & \path{exp/task_events.jsonl} \\
+task\_plan.json & \path{exp/task_plan.json} \\
+figure\_blocker\_type\_comparison.png & \path{exp/task_05/figure_blocker_type_comparison.png} \\
+figure\_counts\_by\_evidence\_level.png & \path{exp/task_05/figure_counts_by_evidence_level.png} \\
+figure\_implemented\_case\_transitions.png & \path{exp/task_05/figure_implemented_case_transitions.png} \\
+\bottomrule
+\end{longtable}
+\endgroup
+
+\end{document}

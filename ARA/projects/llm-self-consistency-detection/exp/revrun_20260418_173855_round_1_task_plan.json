@@ -1,0 +1,94 @@
+{
+  "project_title": "Targeted Revision Remediation for Self-Consistency Probing Hallucination Detection",
+  "research_question": "After correcting the unit-of-inference and label-selection problems in the existing pilot, does self-consistency probing provide useful hallucination-detection signal beyond a strong single-pass baseline on the real TruthfulQA-derived outputs already available in the ARA framework?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Grouped Label-Audit and Inferential Repair",
+      "type": "experiment",
+      "description": "Recompute the core SCP results on the existing real-output pilot with question-level grouping and explicit accounting for automatic-label attrition. Produce stratified results for labeled vs. unlabeled rows, quantify selection effects from the 180/600 labeled subset, and replace row-wise confidence claims with grouped uncertainty estimates using cluster bootstrap or question-level resampling.",
+      "dependencies": [],
+      "inputs": [
+        "Existing ARA pilot result tables or JSONL/CSV files containing per-row SCP scores, question IDs, model/temperature/sample-count metadata, and automatic labels",
+        "TruthfulQA question identifiers and any existing ground-truth or heuristic label fields used in the current paper",
+        "Current thresholding rules or score files for exact-match, cosine, and entailment SCP variants"
+      ],
+      "outputs": [
+        "Question-grouped evaluation table with AUROC, F1, precision, recall, and 95% clustered confidence intervals for each SCP variant",
+        "Attrition/selection-effect table comparing labeled vs. unlabeled subsets and showing how the labeled subset differs by question type, temperature, and score distribution",
+        "A machine-readable summary file documenting the inferential unit, threshold protocol, and counts at question and row level"
+      ],
+      "success_criteria": "The script runs on the existing pilot artifacts without new data collection, produces question-level uncertainty estimates for all reported SCP methods, and makes the label-attrition effect explicit enough to support narrower benchmark-conditional claims.",
+      "estimated_compute": "low",
+      "code_hint": "Load prior experiment artifacts, group rows by question_id, compute metrics at both row and grouped levels, bootstrap by question clusters, compare labeled and unlabeled subsets, and save compact CSV/JSON summaries for later plotting."
+    },
+    {
+      "id": "task_02",
+      "name": "Strong Single-Pass Baseline and Simple Fusion Check",
+      "type": "baseline",
+      "description": "Add one genuinely stronger comparison using single-pass internal confidence signals already available from the model outputs or obtainable with a lightweight local scoring pass: max token probability / mean negative log-likelihood (MSP or G-NLL). Evaluate this baseline on the same labeled subset and, if feasible within the same script, add one simple fusion score combining internal confidence with SCP inconsistency to test whether SCP adds discriminative value beyond internal signals alone.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Existing generated responses for the pilot conditions",
+        "Tokenizer/model access needed to score responses with a small causal LM or the original generation model if locally cached",
+        "Question-level grouped labels and evaluation protocol defined in task_01",
+        "Existing SCP inconsistency scores for the same rows"
+      ],
+      "outputs": [
+        "Baseline metrics table for MSP and/or G-NLL with grouped AUROC, F1, and clustered confidence intervals",
+        "Optional fusion baseline metrics table for a simple fixed fusion such as normalized MSP times inconsistency",
+        "A comparison file ranking SCP vs. single-pass baseline vs. fusion under the same thresholding and grouping protocol"
+      ],
+      "success_criteria": "At least one strong single-pass baseline is evaluated under the corrected grouped protocol, and the resulting comparison can directly answer whether SCP outperforms, matches, or only complements a minimal-compute black-box/internal baseline.",
+      "estimated_compute": "medium",
+      "code_hint": "Reuse the pilot responses, score each response with per-token logprobs or proxy confidence from a small HuggingFace causal LM, aggregate to sequence-level MSP/G-NLL, align scores with question IDs, and evaluate using the same grouped bootstrap code as task_01."
+    },
+    {
+      "id": "task_03",
+      "name": "Remediation Figures, Calibration, and Claim-Ready Summary",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into paper-ready tables and figures that reconcile the pilot narrative with the actual evidence. Standardize threshold selection, generate risk-coverage curves and reliability/calibration plots where possible, and produce one final summary table that separates confirmatory findings from descriptive ones and restricts claims to the supported benchmark conditions.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Metric summaries and bootstrap outputs from task_01",
+        "Baseline comparison outputs from task_02",
+        "Any existing manuscript figure/table templates or naming conventions in the ARA framework"
+      ],
+      "outputs": [
+        "Final comparison table with grouped metrics, confidence intervals, and explicit counts",
+        "Risk-coverage curve figure and reliability diagram or ECE summary for the best SCP method and the strongest baseline",
+        "A concise claim-discipline summary JSON/CSV indicating which findings are confirmatory, which are descriptive, and which original claims should be removed or downgraded"
+      ],
+      "success_criteria": "The script produces a compact figure/table package that can be inserted into the paper and directly addresses the reviewers' requests on thresholding, calibration, grouped inference, baseline fairness, and overclaim reduction.",
+      "estimated_compute": "low",
+      "code_hint": "Read task_01 and task_02 summaries, apply a single standardized threshold-selection rule, generate matplotlib/seaborn figures for risk-coverage and reliability, and emit a final merged results table plus a claim-status manifest."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "jsonlines",
+      "transformers",
+      "torch",
+      "datasets"
+    ],
+    "data_sources": [
+      "Existing ARA pilot artifacts for SCP on TruthfulQA-derived questions and generated responses",
+      "Public TruthfulQA question metadata from HuggingFace datasets if question/category fields need to be rejoined",
+      "Locally cached or public HuggingFace small causal LM weights for MSP/G-NLL scoring if original logprobs are unavailable"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

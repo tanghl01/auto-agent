@@ -1,0 +1,101 @@
+{
+  "project_title": "Targeted Revision Remediation for Self-Consistency Probing",
+  "research_question": "Can the paper’s main claim be repaired with a compact, auditable real-output benchmark that documents the missing pilot, compares SCP against strong reference-free baselines, and quantifies when SCP fails under self-consistent hallucinations and realistic end-to-end cost assumptions?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Documented Real-Output Pilot Build",
+      "type": "data",
+      "description": "Create the missing reproducible real-output pilot on a compact TruthfulQA subset by sampling public small instruction models with fully specified decoding settings, exclusion rules, annotation mapping, and per-example metadata. Reuse existing paper prompts and any prior cached outputs when available, but regenerate missing outputs deterministically so the pilot is auditable.",
+      "dependencies": [],
+      "inputs": [
+        "TruthfulQA validation questions and labels from the public dataset",
+        "Existing SCP prompts, claim-extraction code, and any cached simulation or pilot artifacts from the ARA framework",
+        "Public HuggingFace models suitable for local inference, e.g. TinyLlama-1.1B-Chat and Qwen2.5-0.5B-Instruct",
+        "A fixed pilot spec: 150-300 questions total with stratified coverage across factual, biographical, numerical, and multi-hop style categories when available"
+      ],
+      "outputs": [
+        "A versioned pilot manifest JSON with model names, prompt template, temperatures, sample counts, max tokens, seeds, exclusion criteria, and annotation source",
+        "Per-question raw generations for each model and sampling configuration",
+        "Claim-level extracted facts and response-level truthfulness labels aligned to TruthfulQA annotations",
+        "A clean evaluation table with confidence intervals and exact counts of included/excluded examples"
+      ],
+      "success_criteria": "A single script reproduces the full pilot from public inputs, writes an auditable manifest plus per-example outputs, and produces a non-empty real-output evaluation set with enough labeled examples to compute AUROC/F1 and bootstrap confidence intervals.",
+      "estimated_compute": "medium",
+      "code_hint": "Load TruthfulQA, select a compact stratified subset, run batched generation for N in {5} and T in {0.7} plus one lower-temperature control if needed, save all generations with seeds, map TruthfulQA labels to binary hallucination targets, apply explicit exclusion rules, and emit manifest/results files under a timestamped experiment directory."
+    },
+    {
+      "id": "task_02",
+      "name": "Baseline, Sensitivity, and Cost Benchmark",
+      "type": "baseline",
+      "description": "Run the paper’s SCP metrics and the closest reference-free baselines on the real-output pilot, then add the minimal stress tests reviewers asked for: controlled injection or selection of self-consistent hallucination cases to find metric ranking breakdown points, and an operational cost model that includes claim extraction, pairwise agreement scaling, NLI overhead, response length, and threshold-triggered escalation.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Real-output pilot artifacts from task_01",
+        "Existing SCP metric implementations if present in ARA",
+        "Baseline implementations or lightweight reimplementations for SelfCheckGPT-style agreement, semantic entropy or token-level uncertainty proxy, majority vote, response self-confidence or logprob proxy where available",
+        "Optional local NLI model for entailment scoring, e.g. MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
+      ],
+      "outputs": [
+        "Metric-by-metric benchmark table on real outputs with AUROC, F1, precision, recall, and 95% confidence intervals",
+        "Direct comparison table versus SelfCheckGPT-style, semantic-entropy or uncertainty proxy, majority vote, and random baseline",
+        "Sensitivity sweep results showing performance as the fraction of self-consistent hallucinations increases, including the breakpoint where SCP metric ranking changes",
+        "End-to-end cost table reporting estimated wall-clock cost, GPU time, pairwise-comparison counts, NLI calls, and threshold-dependent escalation cost by method"
+      ],
+      "success_criteria": "The script produces a reviewer-facing real-data comparison where SCP is directly benchmarked against strong baselines, identifies at least one quantified breakdown region for self-consistent hallucinations, and reports an end-to-end cost model sufficient to justify or revise the N=5 recommendation.",
+      "estimated_compute": "medium",
+      "code_hint": "Consume task_01 outputs, compute exact-match, embedding-cosine, and NLI-based SCP scores, add baseline scores in the same evaluation loop, bootstrap CIs, then run a controlled stress test by progressively replacing inconsistent hallucination cases with high-agreement hallucination cases or by filtering to naturally occurring high-agreement false answers; finally compute runtime and operation-count based cost estimates per method."
+    },
+    {
+      "id": "task_03",
+      "name": "Revision Figures and Paper-Ready Synthesis",
+      "type": "analysis",
+      "description": "Aggregate the new real-output benchmark with existing simulation outputs into the minimal set of paper-ready tables and figures needed for the revision: explicit side-by-side simulated versus real results, a baseline comparison table, a sensitivity breakdown figure, and an operational cost summary. This task should also emit a concise structured summary of which review blockers were addressed and any residual limitations.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Benchmark outputs from task_02",
+        "Existing simulation result files from the current paper or ARA experiment directories",
+        "Reviewer gap list and paper table or figure naming conventions if available"
+      ],
+      "outputs": [
+        "Side-by-side simulated-versus-real results table suitable for the manuscript",
+        "Paper-ready baseline comparison table with confidence intervals",
+        "Sensitivity figure or table showing metric ranking breakdown under self-consistent hallucinations",
+        "Operational cost summary table for SCP variants and baselines",
+        "A machine-readable revision summary JSON mapping each blocking review item to the new evidence artifact"
+      ],
+      "success_criteria": "The script writes the final tables and figures needed to update the manuscript and clearly separates simulated from real-output evidence, with every high-priority reviewer concern linked to a concrete quantitative artifact.",
+      "estimated_compute": "low",
+      "code_hint": "Load result JSON/CSV files from prior tasks and existing simulation outputs, standardize metric names and confidence intervals, generate publication-ready CSV tables and static figures with clear labels for simulated versus real evidence, and emit a compact review-response summary keyed by blocker id."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "datasets",
+      "transformers",
+      "accelerate",
+      "torch",
+      "sentence-transformers",
+      "scikit-learn",
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "tqdm"
+    ],
+    "data_sources": [
+      "TruthfulQA from HuggingFace datasets",
+      "Public HuggingFace causal LM checkpoints for local generation",
+      "Public HuggingFace NLI checkpoint for entailment scoring",
+      "Existing ARA experiment outputs and cached simulation artifacts if present locally"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 120
+  }
+}

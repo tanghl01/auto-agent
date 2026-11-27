@@ -1,0 +1,92 @@
+{
+  "project_title": "Targeted Revision Remediation: Compressed Chain-of-Thought for Sub-1B Models",
+  "research_question": "Does compressed chain-of-thought prompting improve reasoning performance in sub-1B language models relative to direct prompting, standard verbose CoT, and a budget-parity few-shot control, when evaluated through a repaired and auditable generation pipeline?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Evaluation stack smoke test and loader repair — verify non-empty generations",
+      "type": "setup",
+      "description": "Repair or bypass the legacy dataset loader schema issue and run a minimal smoke test on one public reasoning dataset with one small model to confirm the generation/evaluation pipeline produces non-empty outputs and valid metric inputs.",
+      "dependencies": [],
+      "inputs": [
+        "Existing repository evaluation scripts and artifacts",
+        "One public benchmark split or a tiny held-out subset from GSM8K or SVAMP",
+        "One small HuggingFace causal LM such as Qwen2.5-0.5B or TinyLlama-1.1B"
+      ],
+      "outputs": [
+        "A validated dataset adapter or patched loader script",
+        "Smoke-test logs showing prompt, generation, and parsed answer fields are non-empty",
+        "A small JSON or CSV artifact with per-example generations and parsed predictions"
+      ],
+      "success_criteria": "The script completes locally, generates non-empty model outputs for at least 20 examples, and the evaluator parses predictions without schema errors.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write a single Python script that loads the repaired dataset interface, runs a short generation batch, checks output fields, and saves a compact debug artifact plus any loader fix diagnostics."
+    },
+    {
+      "id": "task_02",
+      "name": "Controlled prompt comparison — direct vs verbose vs compressed vs budget-parity few-shot",
+      "type": "baseline",
+      "description": "Run the main comparison on one representative benchmark subset with fixed compute budget: direct prompting, standard verbose CoT, compressed CoT, and a budget-parity few-shot control that reinvests token savings from compression into additional demonstrations while keeping total prompt length or context budget matched.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Validated dataset adapter from task_01",
+        "One representative benchmark subset under 2,000 examples, preferably GSM8K or SVAMP",
+        "The same small model used in task_01",
+        "Prompt templates for direct, verbose CoT, compressed CoT, and budget-parity few-shot control"
+      ],
+      "outputs": [
+        "Per-condition predictions and exact prompt/token counts",
+        "Accuracy or task-specific score for each condition",
+        "Per-example comparison table with matched-budget metadata"
+      ],
+      "success_criteria": "All four conditions run successfully on the same evaluation subset, budget accounting is explicit, and the output includes a direct comparison showing whether compression helps beyond the few-shot control.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a single evaluation script that loops over prompt conditions, enforces a prompt-budget ledger, optionally expands few-shot demos in the control condition, and writes a unified results table with token usage and scores."
+    },
+    {
+      "id": "task_03",
+      "name": "Result reconciliation and publication figures — robustness table, CI, and claim-ready summary",
+      "type": "analysis",
+      "description": "Aggregate the repaired evaluations into final tables and figures, including confidence intervals or repeated-split uncertainty if available, a condition-by-condition metric table, and a compact figure that makes the repaired conclusion auditable.",
+      "dependencies": [
+        "task_02"
+      ],
+      "inputs": [
+        "Per-example outputs and scores from task_02",
+        "Any repeated-split or bootstrap resamples produced during evaluation",
+        "Task metadata including dataset, model, and prompt budget"
+      ],
+      "outputs": [
+        "A final metrics table ready for the paper",
+        "One or two figures summarizing condition comparisons and budget tradeoffs",
+        "A short machine-readable summary of confirmatory versus descriptive findings"
+      ],
+      "success_criteria": "The script produces publication-ready CSV/LaTeX tables and at least one figure, with uncertainty estimates and budget-parity accounting clearly reflected in the outputs.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single analysis script that reads the unified results, computes aggregate metrics, bootstrap confidence intervals or split-wise summaries, generates a comparison plot, and exports a concise claim-summary JSON."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "transformers",
+      "datasets",
+      "torch",
+      "pandas",
+      "numpy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "accelerate",
+      "bitsandbytes"
+    ],
+    "data_sources": [
+      "Public reasoning benchmarks such as GSM8K or SVAMP from HuggingFace Datasets",
+      "Existing repository artifacts and evaluation outputs from the prior run"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 90
+  }
+}

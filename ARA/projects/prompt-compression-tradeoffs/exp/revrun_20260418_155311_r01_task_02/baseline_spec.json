@@ -1,0 +1,120 @@
+{
+  "task": "compact_strong_baseline_matched_budget_evaluation",
+  "project_root": "/home/biostar/work/projects/auto-research-agent/projects/prompt-compression-tradeoffs/exp",
+  "artifact_manifest": "/home/biostar/work/projects/auto-research-agent/projects/prompt-compression-tradeoffs/exp/rev01_task_02/prompt_manifest.jsonl",
+  "model_name": "Qwen/Qwen2.5-0.5B-Instruct",
+  "device": "cuda",
+  "compact_slice": {
+    "max_examples_per_task": 8,
+    "selected_task_types": [
+      "qa",
+      "summarization"
+    ],
+    "selected_example_ids": [
+      "56bf1ae93aeaaa14008c951b",
+      "570953a7efce8f15003a7e02",
+      "572684365951b619008f7540",
+      "572759665951b619008f8884",
+      "57296de03f37b3190047839e",
+      "5730b255396df919000962b4",
+      "56f86966aef2371900626053",
+      "572843304b864d1900164848",
+      "36297780",
+      "30778887",
+      "27414205",
+      "38614824",
+      "40141511",
+      "37607248",
+      "33066007",
+      "39240422"
+    ],
+    "selection_rule": "Evenly spaced by source token length within each supported task family."
+  },
+  "budget_enforcement": {
+    "target_ratios": [
+      0.35,
+      0.55
+    ],
+    "realized_budget_definition": "Compressed source token count divided by original source token count, clipped not to exceed original length.",
+    "matched_budget_rule": "Every compressor receives the same target source-token budget per example for each target ratio."
+  },
+  "methods": {
+    "extractive": {
+      "type": "paper_baseline",
+      "chunking_unit": "sentence",
+      "model_usage": "no generative compression model; same answer model downstream",
+      "hyperparameters": {
+        "ranking_key": "saliency_budgeted sentence score",
+        "min_budget_tokens": 16
+      }
+    },
+    "abstractive": {
+      "type": "paper_baseline",
+      "chunking_unit": "full source text",
+      "model_usage": "same local causal LM for compression and task inference",
+      "hyperparameters": {
+        "compression_max_new_tokens": "min(128, budget+16) with floor 24"
+      }
+    },
+    "hybrid": {
+      "type": "paper_baseline",
+      "chunking_unit": "sentence then abstractive rewrite",
+      "model_usage": "same local causal LM for compression and task inference",
+      "hyperparameters": {
+        "preliminary_budget_multiplier": 1.5
+      }
+    },
+    "saliency_budgeted": {
+      "type": "modern_public_lightweight_baseline",
+      "description": "LLMLingua-style lightweight saliency compressor reimplemented with sentence saliency ranking plus token-aware within-sentence pruning under a hard realized budget.",
+      "chunking_unit": "sentence with within-sentence word pruning",
+      "model_usage": "no generative compression model; same local causal LM only for downstream task inference",
+      "hyperparameters": {
+        "sentence_score": "4*query_overlap + 0.65*idf_mass + 0.20*position_bias + 0.10*sqrt(sentence_tokens)",
+        "word_score": "3*query_term_match + inverse_position",
+        "min_budget_tokens": 16
+      }
+    },
+    "score_control": {
+      "type": "explicit_non_generative_control",
+      "description": "Deterministic score-based sentence selector with full lexical scoring details.",
+      "chunking_unit": "sentence",
+      "model_usage": "no generative compression model; same local causal LM only for downstream task inference",
+      "hyperparameters": {
+        "sentence_score": "3*query_overlap + 0.35*idf_mass + 0.15*position_bias",
+        "selection": "greedy by descending score under token budget, then restore source order",
+        "min_budget_tokens": 16
+      }
+    },
+    "uncompressed": {
+      "type": "reference_control",
+      "chunking_unit": "none",
+      "model_usage": "same local causal LM only for downstream task inference",
+      "hyperparameters": {}
+    }
+  },
+  "artifact_schema_inspection": {
+    "manifest_keys": [
+      "benchmark_key",
+      "dataset_name",
+      "dataset_split",
+      "example_id",
+      "prompt_id",
+      "prompt_text",
+      "reference_text",
+      "task_type"
+    ],
+    "skipped_by_task": {},
+    "row_count": 48
+  },
+  "runtime": {
+    "python": "3.12.3",
+    "packages": {
+      "torch": "2.10.0",
+      "transformers": "5.3.0",
+      "datasets": "4.6.1",
+      "numpy": "2.3.4",
+      "pandas": "2.3.3"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "project_title": "Targeted Revision Remediation for LoRA Rank as Regularization in Few-Shot Text Classification",
+  "research_question": "Can the paper repair its core evidential gap by (1) making the canonical benchmark auditable and reproducible, and (2) producing one compact, quantitatively defensible benchmark slice that compares low-rank LoRA against a matched baseline under the canonical DistilBERT few-shot protocol?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Canonical Protocol Reconciliation and Run Manifest",
+      "type": "data",
+      "description": "Build a provenance reconciliation table from existing split-generation artifacts, configs, logs, and result files. The script should enumerate the canonical grid actually claimed by the paper, compute expected runs via an explicit formula, mark observed/missing/partial runs, detect backbone or dataset mismatches, and define a strict 'gold row' criterion based on full provenance.",
+      "dependencies": [],
+      "inputs": [
+        "Saved split generator artifacts and manifests from the existing ARA framework",
+        "Experiment config files, rank lists, seed lists, dataset identifiers, and backbone settings",
+        "Existing result files, training logs, checkpoint metadata, and artifact directory structure"
+      ],
+      "outputs": [
+        "CSV/JSON manifest listing every expected run with status: complete, partial, missing, mismatched",
+        "Provenance reconciliation table mapping claimed canonical protocol to concrete artifacts",
+        "Summary JSON with expected-run formula, missing-run count, backbone/dataset mismatches, and gold-tier eligibility flags",
+        "Environment smoke-test report identifying the earliest commit/configuration that can launch a 1-dataset/1-shot/2-rank/3-seed slice"
+      ],
+      "success_criteria": "The script deterministically reconstructs the claimed canonical grid, explains the missing-run count with an explicit formula, and produces a machine-readable manifest in which every row has a status and provenance source.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single Python script that crawls artifact directories, parses config JSON/YAML and log files, normalizes dataset/backbone/seed/rank fields, computes the Cartesian product of the canonical benchmark dimensions, joins against observed artifacts, and emits reconciliation tables plus a reproducibility smoke-test summary."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Canonical Benchmark Slice with Matched Baseline",
+      "type": "baseline",
+      "description": "Run or recover one compact end-to-end benchmark slice under the reconciled canonical protocol using the canonical DistilBERT backbone on one representative dataset and one few-shot setting, across 3 matched seeds. Compare at minimum low-rank LoRA (r=2), standard-rank LoRA (r=8), and one strong matched baseline under the same splits and training budget; prefer full fine-tuning if it fits locally, otherwise IA3 or another non-LoRA PEFT baseline already supported by the framework.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Gold-tier canonical split definition from task_01",
+        "Pinned environment or dependency lockfile compatible with the local ARA framework",
+        "Public dataset already used by the paper or recoverable from Hugging Face datasets",
+        "Canonical DistilBERT checkpoint and tokenizer",
+        "Existing training/evaluation scripts in the ARA framework"
+      ],
+      "outputs": [
+        "Seed-level metrics JSON/CSV for all methods on the chosen benchmark slice",
+        "Mean, standard deviation, and 95% confidence intervals for the primary metric",
+        "Train-test gap statistics for each method",
+        "Per-run config hashes and metadata proving split/method/backbone consistency"
+      ],
+      "success_criteria": "All planned runs for the compact slice finish end-to-end with matched seeds and produce valid evaluation metrics. The output must show whether low-rank LoRA outperforms or fails against standard-rank LoRA and the matched baseline under the same protocol.",
+      "estimated_compute": "medium",
+      "code_hint": "Implement a single Python driver that reads the gold canonical slice from task_01, launches or resumes ARA training/evaluation jobs for DistilBERT on one dataset and one shot count with seeds x methods = 3 x 3, enforces identical splits and comparable budgets, logs config hashes, and writes one tidy results table. Keep max sequence length and training epochs modest so the full slice stays within local GPU memory and under roughly 45-55 minutes."
+    },
+    {
+      "id": "task_03",
+      "name": "Inferential Repair Analysis and Paper-Ready Tables/Figures",
+      "type": "analysis",
+      "description": "Aggregate the reconciliation outputs and compact benchmark results into paper-ready evidence. Produce the final provenance table, gold-tier accounting table, seed-level uncertainty summaries, paired comparisons between methods, and one figure that makes confirmatory versus descriptive claims explicit. The script should also emit a short claim-discipline summary that narrows unsupported statements to benchmark-conditional guidance.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Manifest and reconciliation outputs from task_01",
+        "Seed-level benchmark results from task_02",
+        "Current paper metric definitions and reviewer blocking items"
+      ],
+      "outputs": [
+        "Final CSV/JSON tables for provenance reconciliation, run-status accounting, and benchmark metrics",
+        "One publication-ready figure comparing methods with error bars across matched seeds",
+        "Statistical summary including confidence intervals and paired significance or permutation tests where feasible",
+        "Claim-discipline summary labeling findings as confirmatory or descriptive"
+      ],
+      "success_criteria": "The script produces a compact evidence package that directly answers the key blockers: what was actually run, what remains missing, whether low-rank LoRA helps on a canonical slice, and how the paper's claims should be narrowed or maintained based on that evidence.",
+      "estimated_compute": "low",
+      "code_hint": "Write a single analysis script that loads the manifest and result tables, computes grouped means/variance/CIs, runs paired tests across matched seeds, generates a reconciliation table and a method-comparison figure, and exports a concise JSON summary keyed to the reviewer items so the outputs can be pasted directly into the revision."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "pandas",
+      "numpy",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "pyyaml",
+      "datasets",
+      "transformers",
+      "peft",
+      "accelerate",
+      "evaluate",
+      "torch"
+    ],
+    "data_sources": [
+      "Existing local ARA artifacts, logs, manifests, and configs",
+      "The paper's public few-shot text classification dataset as hosted on Hugging Face datasets or another public source already used by the project",
+      "Pretrained DistilBERT checkpoint from Hugging Face"
+    ],
+    "gpu_required": true,
+    "estimated_runtime_minutes": 80
+  }
+}

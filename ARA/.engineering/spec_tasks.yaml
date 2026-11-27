@@ -1,0 +1,937 @@
+{
+  "schema_version": "ara.spec_tasks.v1",
+  "updated_at": "2026-05-21T05:35:26Z",
+  "source_spec": "docs/ara_ecosystem_refactor_spec.zh.md",
+  "status_matrix": "docs/ara_ecosystem_implementation_status.zh.md",
+  "status_doc": "docs/ara_ecosystem_implementation_status.zh.md",
+  "decision_log_dir": "docs/decisions",
+  "status_values": [
+    "pending",
+    "in_progress",
+    "completed",
+    "blocked",
+    "superseded"
+  ],
+  "requirements": [
+    {
+      "id": "REQ-GOV-001",
+      "title": "Spec governance",
+      "status": "done"
+    },
+    {
+      "id": "REQ-NAME-001",
+      "title": "ARA ecosystem naming",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ARA-LIT-001",
+      "title": "ARA literature and novelty gate",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ARA-LAB-001",
+      "title": "ARA lab manifest discovery and dispatch",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-ARA-BUNDLE-001",
+      "title": "ARA bundle validation and evidence boundary",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-ARA-PIPE-001",
+      "title": "ARA bundle-backed pipeline",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-ARA-DRAFT-001",
+      "title": "Public drafting scaffold",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ARA-REPRO-001",
+      "title": "Independent reproduction gate",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ARA-DASH-001",
+      "title": "Unified dashboard and catalog",
+      "status": "done"
+    },
+    {
+      "id": "REQ-COMPAT-001",
+      "title": "Legacy compatibility paths",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ABRA-001",
+      "title": "ABRA security lab",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-AMRA-001",
+      "title": "AMRA proof lab",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-AIRA-001",
+      "title": "AIRA local AI/ML experiment lab split",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-AIRA-PROD-001",
+      "title": "AIRA production AI/ML experiment migration",
+      "status": "mvp_done"
+    },
+    {
+      "id": "REQ-MANUSCRIPT-001",
+      "title": "Private manuscript writer plugin",
+      "status": "done"
+    },
+    {
+      "id": "REQ-ARA-TOPVENUE-001",
+      "title": "ARA top-tier venue research quality control",
+      "status": "done"
+    },
+    {
+      "id": "REQ-MANUSCRIPT-TOPVENUE-001",
+      "title": "Private top-tier formal manuscript workspace and review loop",
+      "status": "done"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "SPEC-GOV-KEEPALIVE",
+      "title": "Keep spec, implementation matrix, and task ledger synchronized",
+      "requirement_ids": [
+        "REQ-GOV-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_cli.py tests/test_pipeline_contract.py",
+          "required": true
+        }
+      ],
+      "notes": "Initial governance documents and task ledger were created on 2026-05-19."
+    },
+    {
+      "id": "PIPE-EXEC-001",
+      "title": "Implement non-dry-run bundle-backed pipeline execution",
+      "requirement_ids": [
+        "REQ-ARA-PIPE-001",
+        "REQ-ARA-LAB-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [],
+      "acceptance": [
+        {
+          "command": "python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode smoke --json",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_orchestrator_bundle_path.py tests/test_manifest_dispatch.py",
+          "required": true
+        },
+        {
+          "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\"",
+          "required": true
+        }
+      ],
+      "notes": "Implemented non-dry-run local bundle-backed execution for AIRA smoke mode. ARA resolves a deterministic bundle producer through manifest allowlist/safety checks, runs it locally, waits for the result bundle, ingests the bundle, and records pipeline state/events/results. Remaining limits: production profiles are currently explicit and start with AIRA smoke/local modes; ABRA/AMRA production bundle producers and full release construction remain separate integration tasks.",
+      "updated_at": "2026-05-19T13:24:00Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode smoke --json >/tmp/ara_bundle_exec.json",
+          "recorded_at": "2026-05-19T13:24:00Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_orchestrator_bundle_path.py tests/test_manifest_dispatch.py",
+          "recorded_at": "2026-05-19T13:24:00Z",
+          "actor": "codex"
+        }
+      ]
+    },
+    {
+      "id": "PIPE-DRAFT-001",
+      "title": "Connect claim-backed drafting context to DraftingAgent artifacts",
+      "requirement_ids": [
+        "REQ-ARA-DRAFT-001",
+        "REQ-ARA-PIPE-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [
+        "PIPE-EXEC-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_pipeline_status.py tests/test_claim_backed_drafting.py",
+          "required": true
+        }
+      ],
+      "notes": "Implemented deterministic public DraftingAgent claim-backed draft packages under drafts/claim_backed/ for bundle-backed dry-run and execution paths. The package emits manuscript_scaffold.md, claim_evidence_matrix.md, figure_options.md, author_decisions.md, claim_backed_context.json, and draft_metadata.json without calling private manuscript writing code.",
+      "updated_at": "2026-05-19T14:28:12Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_pipeline_status.py tests/test_claim_backed_drafting.py",
+          "recorded_at": "2026-05-19T14:26:04Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/ara_spec_sync_audit.json",
+          "recorded_at": "2026-05-19T14:26:04Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260519T142119Z-PIPE-DRAFT-001.md",
+          "recorded_at": "2026-05-19T14:28:12Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260519T142119Z-PIPE-DRAFT-001.json",
+          "recorded_at": "2026-05-19T14:28:12Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-19T14:28:12Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "LIT-MEM-001",
+      "title": "Add persistent literature memory and richer prior-art extraction",
+      "requirement_ids": [
+        "REQ-ARA-LIT-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "ara",
+      "acceptance": [
+        {
+          "command": "python3 -m ara literature scout --topic \"agentic theorem proving\" --json",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_literature_gate.py tests/test_cli.py",
+          "required": true
+        },
+        {
+          "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\"",
+          "required": true
+        }
+      ],
+      "notes": "Implemented repo-local deterministic literature memory in ara/literature/literature_memory.json plus reusable JSON exports. Scout and novelty now reuse paper metadata, summaries, claims, methods, limitations, and open_questions without a required network dependency. Remaining limit: memory quality still depends on imported metadata or local fixtures, not live paper retrieval.",
+      "updated_at": "2026-05-19T04:28:31Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "run",
+      "evidence": [
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260519T041545Z-LIT-MEM-001.md",
+          "recorded_at": "2026-05-19T04:28:31Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260519T041545Z-LIT-MEM-001.json",
+          "recorded_at": "2026-05-19T04:28:31Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-19T04:28:31Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "BUNDLE-DRAFTING-BRIEF-001",
+      "title": "Migrate domain bundles from writing_brief.md to drafting_brief.md",
+      "requirement_ids": [
+        "REQ-ARA-BUNDLE-001",
+        "REQ-ABRA-001",
+        "REQ-AMRA-001",
+        "REQ-AIRA-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "ecosystem",
+      "acceptance": [
+        {
+          "command": "python3 -m ara bundles validate tests/fixtures/bundles/aira_valid --json",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_lab_interfaces.py tests/test_claim_backed_drafting.py",
+          "required": true
+        },
+        {
+          "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\"",
+          "required": true
+        }
+      ],
+      "notes": "ARA result bundle validation and claim-backed drafting treat drafting_brief.md as the canonical public bundle field while preserving writing_brief.md as a warning-only legacy alias. ARA fixture bundles now use drafting_brief.md.",
+      "updated_at": "2026-05-19T14:32:46Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m ara bundles validate tests/fixtures/bundles/aira_valid --json >/tmp/ara_aira_bundle_validate.json",
+          "recorded_at": "2026-05-19T14:31:39Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_lab_interfaces.py tests/test_claim_backed_drafting.py",
+          "recorded_at": "2026-05-19T14:31:39Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/ara_spec_sync_audit.json",
+          "recorded_at": "2026-05-19T14:31:39Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260519T142812Z-BUNDLE-DRAFTING-BRIEF-001.md",
+          "recorded_at": "2026-05-19T14:32:46Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260519T142812Z-BUNDLE-DRAFTING-BRIEF-001.json",
+          "recorded_at": "2026-05-19T14:32:46Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-19T14:32:46Z",
+          "actor": "engineering-harness:auto"
+        }
+      ],
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive"
+    },
+    {
+      "id": "AIRA-REAL-BENCH-001",
+      "title": "Build AIRA real benchmark and experiment agent beyond fixture smoke",
+      "requirement_ids": [
+        "REQ-AIRA-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "aira",
+      "acceptance": [
+        {
+          "command": "python3 -m aira run-local-benchmark --out /tmp/aira_real_benchmark_bundle --json",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/aira"
+        },
+        {
+          "command": "python3 -m aira agent smoke --out /tmp/aira_real_agent_bundle --json",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/aira"
+        },
+        {
+          "command": "python3 -m pytest -q",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/aira"
+        }
+      ],
+      "notes": "Completed in the AIRA repository as a local deterministic experiment MVP: run-local-benchmark emits an enriched AIRA bundle with provenance, ablation report, error analysis, run ledger and experiment memory; agent smoke emits an ARA handoff-ready bundle. Remaining production limits are tracked separately under REQ-AIRA-PROD-001 and AIRA-PROD-* tasks.",
+      "updated_at": "2026-05-20T00:00:00+08:00",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m aira run-local-benchmark --out /tmp/aira_real_benchmark_bundle --json",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m aira agent smoke --out /tmp/aira_real_agent_bundle --json",
+          "actor": "codex"
+        },
+        {
+          "kind": "artifact",
+          "path": "/home/biostar/work/projects/aira/.engineering/spec_tasks.yaml"
+        }
+      ]
+    },
+    {
+      "id": "AIRA-PROD-HANDOFF-001",
+      "title": "Consume AIRA production experiment bundles through ARA only by manifest and bundle contract",
+      "requirement_ids": [
+        "REQ-AIRA-PROD-001",
+        "REQ-ARA-LAB-001",
+        "REQ-ARA-BUNDLE-001",
+        "REQ-ARA-PIPE-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [
+        "AIRA-PROD-RUNNER-001",
+        "AIRA-PROD-REGISTRY-001",
+        "AIRA-PROD-EVAL-001",
+        "AIRA-PROD-MEMORY-001",
+        "AIRA-PROD-ARA-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode production-local --json",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara"
+        },
+        {
+          "command": "python3 -m ara pipeline run --bundle-backed --lab aira --dispatch-mode production-open --json",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara"
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_orchestrator_bundle_path.py tests/test_lab_interfaces.py tests/test_reproduction_gate.py",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara"
+        }
+      ],
+      "notes": "Completed ARA-side production-local and production-open handoff consumption. ARA resolves the AIRA handoff smoke command from research_lab.yaml bundles.handoff_profiles, executes it through manifest allowlist/safety policy, validates the emitted aira_result_bundle including ara-production or ara-production-open metadata, records durable pipeline state/events/results, and keeps AI/ML experiment execution inside AIRA. Remaining release-bundle completion still requires explicit paper/reproduction/release inputs.",
+      "updated_at": "2026-05-20T08:13:28Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "run",
+      "evidence": [
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260520T081105Z-AIRA-PROD-HANDOFF-001.md",
+          "recorded_at": "2026-05-20T08:13:28Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260520T081105Z-AIRA-PROD-HANDOFF-001.json",
+          "recorded_at": "2026-05-20T08:13:28Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-20T08:13:28Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "ABRA-AGENT-001",
+      "title": "Add multi-round ABRA research agent loop and memory",
+      "requirement_ids": [
+        "REQ-ABRA-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "abra",
+      "acceptance": [
+        {
+          "command": "python3 -m abra labs smoke --json",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/abra"
+        },
+        {
+          "command": "python3 -m pytest -q",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/abra"
+        }
+      ],
+      "notes": "Completed in the ABRA repository: `python3 -m abra agent run` now emits local bounded plan-act-observe-reflect agent bundles with memory ledgers, evidence review, and ARA sidecars. Remaining ABRA partial requirements are tracked in ABRA as ABRA-ARCHIVE-REPLAY-001, ABRA-INCIDENT-MEMORY-001, and ABRA-ARA-PRODUCTION-CONTRACT-001.",
+      "updated_at": "2026-05-20T00:00:00+08:00",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "path": "/home/biostar/work/projects/abra/.engineering/spec_tasks.yaml"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m abra agent run --case-fixture tests/fixtures/replay_case.json --out /tmp/abra_agent_bundle --json"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_abra_agent_loop.py tests/test_abra_cli.py"
+        }
+      ]
+    },
+    {
+      "id": "AMRA-ARA-DISPATCH-001",
+      "title": "Add production ARA-to-AMRA campaign dispatch and bundle handoff",
+      "requirement_ids": [
+        "REQ-AMRA-001",
+        "REQ-ARA-PIPE-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "amra",
+      "acceptance": [
+        {
+          "command": "python3 -m ara pipeline run --bundle-backed --lab amra --dispatch-mode known-problem-smoke --json",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_orchestrator_bundle_path.py tests/test_lab_interfaces.py",
+          "required": true
+        },
+        {
+          "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\"",
+          "required": true
+        }
+      ],
+      "notes": "Completed ARA-side production local dispatch for AMRA known-problem smoke. ARA resolves the deterministic AMRA smoke command from research_lab.yaml, runs it through manifest policy, materializes ARA handoff files from the AMRA native bundle without importing AMRA internals, validates/ingests the amra_result_bundle, and records dispatch, handoff, pipeline status, events, and draft state.",
+      "updated_at": "2026-05-19T14:46:38Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m ara pipeline run --bundle-backed --lab amra --dispatch-mode known-problem-smoke --json >/tmp/ara_amra_bundle_exec.json",
+          "recorded_at": "2026-05-19T14:46:38Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_manifest_dispatch.py tests/test_orchestrator_bundle_path.py tests/test_lab_interfaces.py",
+          "recorded_at": "2026-05-19T14:46:38Z",
+          "actor": "codex"
+        }
+      ]
+    },
+    {
+      "id": "REPRO-DOMAIN-001",
+      "title": "Extend reproduction gate with domain-specific replay, Lean, and benchmark templates",
+      "requirement_ids": [
+        "REQ-ARA-REPRO-001",
+        "REQ-ABRA-001",
+        "REQ-AMRA-001",
+        "REQ-AIRA-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "ecosystem",
+      "acceptance": [
+        {
+          "command": "python3 -m ara reproduce run tests/fixtures/reproduction_bundle --out /tmp/ara_repro_gate --json",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_reproduction_gate.py tests/test_release_completion.py",
+          "required": true
+        }
+      ],
+      "notes": "Implemented local deterministic domain reproduction templates in the public reproduction gate: ABRA replay/evidence bundle checks, AMRA Lean/proof bundle checks, and AIRA benchmark bundle checks. Execution remains isolated and static-artifact only; the gate does not run live RPC, live model APIs, or long Lean campaigns.",
+      "updated_at": "2026-05-19T22:12:32Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m ara reproduce run tests/fixtures/reproduction_bundle --out /tmp/ara_repro_gate --json >/tmp/ara_repro_gate.json",
+          "recorded_at": "2026-05-19T22:02:58Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_reproduction_gate.py tests/test_release_completion.py",
+          "recorded_at": "2026-05-19T22:02:58Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260519T220101Z-REPRO-DOMAIN-001.md",
+          "recorded_at": "2026-05-19T22:12:32Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260519T220101Z-REPRO-DOMAIN-001.json",
+          "recorded_at": "2026-05-19T22:12:32Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-19T22:12:32Z",
+          "actor": "engineering-harness:auto"
+        }
+      ],
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive"
+    },
+    {
+      "id": "DASHBOARD-RUNS-001",
+      "title": "Surface live domain run status in unified dashboard",
+      "requirement_ids": [
+        "REQ-ARA-DASH-001"
+      ],
+      "status": "completed",
+      "priority": "medium",
+      "owner": "ara",
+      "acceptance": [
+        {
+          "command": "python3 -m ara dashboard build --json --out /tmp/ara_dashboard.md",
+          "required": true
+        },
+        {
+          "command": "python3 -m pytest -q tests/test_unified_dashboard.py tests/test_project_status_catalog.py",
+          "required": true
+        }
+      ],
+      "notes": "Unified catalog/dashboard now indexes local domain run status from result bundles and reproduction templates: AMRA Lean/proof status, ABRA evidence/replay status, and AIRA experiment/benchmark status. The view remains index-only and local-artifact only; it does not run live RPC, live model APIs, or long Lean campaigns.",
+      "updated_at": "2026-05-19T22:20:05Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m ara dashboard build --json --out /tmp/ara_dashboard.md >/tmp/ara_dashboard_build.json",
+          "recorded_at": "2026-05-19T22:14:16Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_unified_dashboard.py tests/test_project_status_catalog.py",
+          "recorded_at": "2026-05-19T22:14:16Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260519T221233Z-DASHBOARD-RUNS-001.md",
+          "recorded_at": "2026-05-19T22:20:05Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260519T221233Z-DASHBOARD-RUNS-001.json",
+          "recorded_at": "2026-05-19T22:20:05Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-19T22:20:05Z",
+          "actor": "engineering-harness:auto"
+        }
+      ],
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive"
+    },
+    {
+      "id": "MANUSCRIPT-PLUGIN-PACKAGING",
+      "title": "Package ara-manuscript-private as an explicit private plugin",
+      "requirement_ids": [
+        "REQ-MANUSCRIPT-001"
+      ],
+      "status": "completed",
+      "priority": "low",
+      "owner": "ara-manuscript-private",
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        }
+      ],
+      "notes": "Private repository exists and has ManuscriptOrchestrator; packaging, install docs, and permission policy can be improved.",
+      "updated_at": "2026-05-20T07:00:21Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "run",
+      "evidence": [
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260520T065323Z-MANUSCRIPT-PLUGIN-PACKAGING.md",
+          "recorded_at": "2026-05-20T07:00:21Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260520T065323Z-MANUSCRIPT-PLUGIN-PACKAGING.json",
+          "recorded_at": "2026-05-20T07:00:21Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-20T07:00:21Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "ARA-TOPVENUE-PROFILES-001",
+      "title": "Add cross-domain venue and contribution profile schemas",
+      "requirement_ids": [
+        "REQ-ARA-TOPVENUE-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_top_venue_profiles.py tests/test_cli.py",
+          "required": true
+        },
+        {
+          "command": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\"",
+          "required": true
+        }
+      ],
+      "notes": "Implemented ARA-owned top-venue domain profiles, venue profiles, contribution type schema, desk-reject risk schema, required submission item schema, validators, and CLI export for public handoff seed files. ContributionModelAgent, venue-fit alignment, deepening plans, evidence scoring, and private manuscript handoff remain separate follow-up tasks.",
+      "updated_at": "2026-05-21T05:03:59Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_top_venue_profiles.py tests/test_cli.py",
+          "recorded_at": "2026-05-21T05:02:37Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "command",
+          "value": "python3 -c \"import sys; sys.path.insert(0, '/home/biostar/work/projects/engineering-harness/src'); from engineering_harness.cli import main; raise SystemExit(main(['spec-sync', 'audit', '--project-root', '.', '--json']))\" >/tmp/ara_spec_sync_audit.json",
+          "recorded_at": "2026-05-21T05:02:37Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260521T050054Z-ARA-TOPVENUE-PROFILES-001.md",
+          "recorded_at": "2026-05-21T05:03:59Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260521T050054Z-ARA-TOPVENUE-PROFILES-001.json",
+          "recorded_at": "2026-05-21T05:03:59Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-21T05:03:59Z",
+          "actor": "engineering-harness:auto"
+        }
+      ],
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "run"
+    },
+    {
+      "id": "ARA-CONTRIBUTION-MODEL-001",
+      "title": "Implement ContributionModelAgent and venue-fit alignment",
+      "requirement_ids": [
+        "REQ-ARA-TOPVENUE-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [
+        "ARA-TOPVENUE-PROFILES-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_contribution_model.py tests/test_literature_gate.py",
+          "required": true
+        }
+      ],
+      "notes": "Implemented ContributionModelAgent and deterministic contribution modeling from literature/prior-art data plus validated result bundles. Outputs contribution alignment, evidence gaps, venue mismatch risks, desk-reject risk report, and required submission items without generating a formal manuscript in public ARA.",
+      "updated_at": "2026-05-21T05:18:31Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_contribution_model.py tests/test_literature_gate.py",
+          "recorded_at": "2026-05-21T05:21:00Z",
+          "actor": "codex"
+        },
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260521T050855Z-ARA-CONTRIBUTION-MODEL-001.md",
+          "recorded_at": "2026-05-21T05:18:31Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260521T050855Z-ARA-CONTRIBUTION-MODEL-001.json",
+          "recorded_at": "2026-05-21T05:18:31Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-21T05:18:31Z",
+          "actor": "engineering-harness:auto"
+        }
+      ],
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive"
+    },
+    {
+      "id": "ARA-DEEPENING-PLANNER-001",
+      "title": "Route contribution gaps into domain lab deepening tasks",
+      "requirement_ids": [
+        "REQ-ARA-TOPVENUE-001",
+        "REQ-ARA-LAB-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [
+        "ARA-CONTRIBUTION-MODEL-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_research_deepening_planner.py tests/test_manifest_dispatch.py",
+          "required": true
+        }
+      ],
+      "notes": "Implemented ResearchDeepeningPlanner so weak claims produce AIRA/AMRA/ABRA/future-lab task packages instead of being inflated by writing. The planner emits writing gates that block or retarget formal writing when main claims are too weak.",
+      "updated_at": "2026-05-21T05:26:04Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive",
+      "evidence": [
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260521T051838Z-ARA-DEEPENING-PLANNER-001.md",
+          "recorded_at": "2026-05-21T05:26:04Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260521T051838Z-ARA-DEEPENING-PLANNER-001.json",
+          "recorded_at": "2026-05-21T05:26:04Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-21T05:26:04Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "ARA-EVIDENCE-SCORING-001",
+      "title": "Score claim evidence and produce private manuscript handoff bundles",
+      "requirement_ids": [
+        "REQ-ARA-TOPVENUE-001",
+        "REQ-ARA-BUNDLE-001",
+        "REQ-MANUSCRIPT-TOPVENUE-001"
+      ],
+      "status": "completed",
+      "priority": "high",
+      "owner": "ara",
+      "depends_on": [
+        "ARA-DEEPENING-PLANNER-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_claim_evidence_scoring.py tests/test_private_manuscript_handoff.py",
+          "required": true
+        }
+      ],
+      "notes": "Implemented deterministic claim/evidence scoring and pointer-only private manuscript handoff bundles. ARA gates main claims against venue sufficiency, field-specific evidence, prior-art risk, reference audit status, and release/reproduction readiness, emits private handoff contract files for ara-manuscript-private, and does not copy formal manuscript content into public ARA.",
+      "updated_at": "2026-05-21T05:35:26Z",
+      "last_note": "Recorded automatically after a completed harness task.",
+      "last_phase": "drive",
+      "evidence": [
+        {
+          "kind": "record",
+          "value": "task report: .engineering/reports/tasks/20260521T052611Z-ARA-EVIDENCE-SCORING-001.md",
+          "recorded_at": "2026-05-21T05:35:26Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task manifest: .engineering/reports/tasks/20260521T052611Z-ARA-EVIDENCE-SCORING-001.json",
+          "recorded_at": "2026-05-21T05:35:26Z",
+          "actor": "engineering-harness:auto"
+        },
+        {
+          "kind": "record",
+          "value": "task result: All required acceptance commands passed.",
+          "recorded_at": "2026-05-21T05:35:26Z",
+          "actor": "engineering-harness:auto"
+        }
+      ]
+    },
+    {
+      "id": "MANUSCRIPT-TOPVENUE-WORKSPACE-001",
+      "title": "Create private top-tier manuscript workspace manager",
+      "requirement_ids": [
+        "REQ-MANUSCRIPT-TOPVENUE-001"
+      ],
+      "priority": "high",
+      "owner": "ara-manuscript-private",
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_topvenue_workspace.py tests/test_orchestrator.py",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        }
+      ],
+      "status": "completed",
+      "notes": "Completed in ara-manuscript-private commit 156bb4c: private workspace manager writes manifest/hash/version records under ara-manuscript-private/workspaces/<project>, keeps formal manuscripts private by default, and returns pointer/hash/status metadata for public ARA.",
+      "updated_at": "2026-05-21T06:03:56Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_topvenue_workspace.py tests/test_orchestrator.py",
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        },
+        {
+          "kind": "commit",
+          "value": "156bb4c chore(engineering): complete MANUSCRIPT-TOPVENUE-WORKSPACE-001",
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        }
+      ]
+    },
+    {
+      "id": "MANUSCRIPT-TOPVENUE-REVIEW-001",
+      "title": "Add top-tier reviewer simulation and revision strategy",
+      "requirement_ids": [
+        "REQ-MANUSCRIPT-TOPVENUE-001"
+      ],
+      "priority": "high",
+      "owner": "ara-manuscript-private",
+      "depends_on": [
+        "MANUSCRIPT-TOPVENUE-WORKSPACE-001",
+        "ARA-EVIDENCE-SCORING-001"
+      ],
+      "acceptance": [
+        {
+          "command": "python3 -m pytest -q tests/test_topvenue_review.py tests/test_external_feedback.py",
+          "required": true,
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        }
+      ],
+      "status": "completed",
+      "notes": "Completed in ara-manuscript-private commit 6d8788c: top-venue reviewer simulation, external feedback ingestion, revision/rebuttal strategy, submission checklist generation, required forms support, and submission package builder are private-plugin capabilities.",
+      "updated_at": "2026-05-21T06:03:56Z",
+      "evidence": [
+        {
+          "kind": "command",
+          "value": "python3 -m pytest -q tests/test_topvenue_review.py tests/test_external_feedback.py",
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        },
+        {
+          "kind": "commit",
+          "value": "6d8788c chore(engineering): complete MANUSCRIPT-TOPVENUE-REVIEW-001",
+          "workdir": "/home/biostar/work/projects/ara-manuscript-private"
+        }
+      ]
+    }
+  ]
+}

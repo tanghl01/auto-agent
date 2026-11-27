@@ -1,0 +1,91 @@
+{
+  "project_title": "Targeted Revision Remediation for Regularized Classwise Temperature Scaling on Multiclass Tabular Selective Classification",
+  "research_question": "Using only existing trained models and benchmark artifacts, do leakage-free regularized classwise temperature scaling methods provide statistically credible improvements over raw confidence, global temperature scaling, and one stronger multiclass calibration baseline on the retained public tabular benchmark units, and are those conclusions robust to calibration-split variability and benchmark-unit exclusions?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Leakage-Free Calibration Refit and Protocol Audit",
+      "type": "experiment",
+      "description": "Load existing per-dataset-model prediction artifacts, reconstruct the exact calibration object used by each model family, and rerun post-hoc calibration with a leakage-free protocol for all required methods: raw confidence, global temperature scaling, unregularized classwise temperature scaling, shrinkage classwise scaling, and frequency-aware shrinkage. Select each regularization strength using calibration-only inner resampling or held-out folds, record whether inputs are logits, log-probabilities, or probabilities, and run a sanity check explaining the NLL behavior of global temperature scaling.",
+      "dependencies": [],
+      "inputs": [
+        "Existing trained model outputs for each retained dataset-model unit",
+        "Calibration/test split metadata or saved indices",
+        "Stored logits, log-probabilities, or probabilities from each model family",
+        "Existing benchmark manifest listing retained units"
+      ],
+      "outputs": [
+        "Per-unit recalibrated predictions and scores for all five temperature-based methods",
+        "Protocol audit table documenting calibration object, lambda-selection rule, and any units excluded due to missing artifacts",
+        "Sanity-check summary for global temperature scaling NLL behavior"
+      ],
+      "success_criteria": "All retained units are processed with no test-set leakage, every method has comparable NLL/AURC outputs, and the script emits an auditable record of calibration inputs and lambda selection for each unit.",
+      "estimated_compute": "medium",
+      "code_hint": "Single script should read saved prediction artifacts, normalize score formats, fit temperature parameters by minimizing calibration NLL, choose lambda only from calibration data via nested split or K-fold on the calibration set, then write per-unit metrics and metadata to a compact results directory."
+    },
+    {
+      "id": "task_02",
+      "name": "Robustness and Strong-Baseline Evaluation",
+      "type": "baseline",
+      "description": "Run a compact inferential repair using the recalibration outputs from task_01. Add one stronger multiclass post-hoc baseline such as vector scaling or Dirichlet calibration on the same saved scores, then quantify robustness with repeated calibration-set resampling or repeated threshold-evaluation seeds on the retained units. Also audit the full candidate benchmark grid, summarize why only 19 dataset-model units were retained, and perform a sensitivity analysis showing whether plausible exclusion patterns would overturn the main ranking.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Leakage-free calibrated outputs and metadata from task_01",
+        "Full candidate benchmark grid manifest including dropped units and failure reasons",
+        "Saved prediction artifacts needed for vector scaling or Dirichlet calibration"
+      ],
+      "outputs": [
+        "Per-unit and aggregate metrics for the stronger baseline and all temperature-based methods",
+        "Paired confidence intervals or paired significance tests for main AURC and NLL deltas",
+        "Benchmark accounting table with retained vs dropped units and failure modes",
+        "Exclusion sensitivity analysis results"
+      ],
+      "success_criteria": "The script produces at least one stronger falsifiable baseline, uncertainty estimates for the main metric deltas, and a transparent accounting/sensitivity report for benchmark-unit retention.",
+      "estimated_compute": "medium",
+      "code_hint": "Single script should fit one stronger multiclass calibrator on saved scores, run repeated calibration-resampling for a small number of repeats, compute paired bootstrap or t-based confidence intervals on per-unit deltas, and generate a benchmark-audit CSV that includes dropped-unit reasons plus simple worst-case and leave-group-out sensitivity checks."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Aggregation and Claim Reframing",
+      "type": "analysis",
+      "description": "Aggregate outputs from tasks 01 and 02 into the minimal paper-ready evidence package: a completed main table including shrinkage and frequency-aware methods, an appendix per-dataset-model table covering all methods, one robustness figure with intervals, and one benchmark accounting figure/table. Automatically label findings as confirmatory versus descriptive so the paper can narrow claims if the stronger baseline or robustness checks weaken the original headline.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Metric tables and protocol metadata from task_01",
+        "Baseline, robustness, and sensitivity outputs from task_02"
+      ],
+      "outputs": [
+        "Main quantitative summary table for the paper",
+        "Appendix per-dataset-model results table for all methods",
+        "Risk-coverage/robustness and benchmark-accounting figures",
+        "Machine-readable claim summary marking supported, mixed, and unsupported claims"
+      ],
+      "success_criteria": "The final artifacts directly answer the blocking review items and can be inserted into the revision with no additional computation beyond formatting tweaks.",
+      "estimated_compute": "low",
+      "code_hint": "Single script should merge all result files, compute aggregate summaries, render publication-ready CSV/LaTeX tables and PNG/PDF figures, and emit a JSON summary that maps each reviewer blocker to the produced evidence and to the recommended narrowed claim language."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "scikit-learn",
+      "matplotlib",
+      "seaborn",
+      "pyyaml"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts for trained models, saved predictions, split metadata, and benchmark manifests",
+      "Public benchmark metadata originally sourced from OpenML or the paper's existing dataset registry; no new dataset collection required"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

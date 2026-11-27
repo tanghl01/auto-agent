@@ -1,0 +1,90 @@
+{
+  "project_title": "Targeted Revision Remediation for Finite-Sample Calibration of Entropy Thresholds in Abstaining Binary Classifiers",
+  "research_question": "Can the paper's main recommendation about conservative rank-based threshold rules be made scientifically credible under the actual sampling-without-replacement protocol by adding matched-achieved-coverage evaluation, one stronger small-sample baseline comparison, and a compact finite-population calibration audit using existing artifacts and representative benchmark settings?",
+  "tasks": [
+    {
+      "id": "task_01",
+      "name": "Matched-Coverage and Finite-Population Audit",
+      "type": "experiment",
+      "description": "Recompute the key representative benchmark settings using existing saved scores/splits to isolate threshold-estimation noise from evaluation noise. For each threshold rule already in the paper (Naive, Wilson, Exact/Beta, DKW), add matched-achieved-coverage risk comparisons, uncertainty bands across repeated resamples, and a compact finite-population audit that compares observed achieved-coverage dispersion against i.i.d. order-statistic/Beta predictions and a finite-population correction or hypergeometric/Serfling-style approximation. Add test-set resampling to quantify how much of the reported variation is due to finite test evaluation rather than threshold selection.",
+      "dependencies": [],
+      "inputs": [
+        "Existing experiment artifacts: validation scores, test scores, labels, split metadata, and prior threshold outputs for the paper's main audited settings",
+        "A small set of representative conditions already emphasized in the paper, preferably 1-2 datasets x 2 operating points x 1-2 prevalence conditions",
+        "Target coverage levels and rule definitions used in the current manuscript"
+      ],
+      "outputs": [
+        "CSV with per-resample matched-achieved-coverage risk and coverage for each existing rule",
+        "CSV with observed vs predicted coverage dispersion under i.i.d. Beta/order-statistic and finite-population correction approximations",
+        "CSV with test-set bootstrap/resampling variance decomposition for downstream selective risk",
+        "Figure files showing uncertainty bands over operating points and a calibration plot comparing predicted vs observed coverage variability"
+      ],
+      "success_criteria": "Produces quantitative evidence for the two main inferential blockers: fair risk comparison at matched achieved coverage and an explicit audit of how closely the finite-population protocol tracks the i.i.d. approximation, including a bound or correction and the size of test-set noise.",
+      "estimated_compute": "medium",
+      "code_hint": "Write one script that loads cached predictions and split definitions, recomputes thresholds for existing rules without retraining, interpolates or bins risk at matched achieved coverage, bootstraps test sets, estimates observed coverage variance across repeated validation resamples, computes Beta/order-statistic predictions plus a finite-population correction or hypergeometric approximation, and saves tidy result tables and figures."
+    },
+    {
+      "id": "task_02",
+      "name": "Compact Small-Sample Baseline Frontier",
+      "type": "baseline",
+      "description": "Add one compact but stronger baseline comparison for conservative lower-confidence-bound thresholding by evaluating a minimal high-yield set of alternative rules: Jeffreys, Agresti-Coull, and mid-p Clopper-Pearson (optionally continuity-corrected Wilson only if already easy to implement). Run these only on the same representative settings from Task 1 and compare them against Wilson, Exact/Beta, and DKW on undercoverage rate, excess conservatism, matched-coverage selective risk, and stability. The goal is to test whether the current recommendation remains near the efficient frontier rather than exhaustively expanding the benchmark.",
+      "dependencies": [
+        "task_01"
+      ],
+      "inputs": [
+        "Representative settings and cached prediction artifacts from Task 1",
+        "Implementations or formulas for Jeffreys, Agresti-Coull, and mid-p lower confidence bounds"
+      ],
+      "outputs": [
+        "CSV summarizing each rule's undercoverage frequency, mean achieved coverage, matched-coverage selective risk, and variance across resamples",
+        "Figure or table ranking baseline rules on a compact coverage-risk frontier",
+        "Short machine-readable summary identifying whether any new baseline dominates Wilson/Exact/Beta/DKW"
+      ],
+      "success_criteria": "Either confirms that the current rule set is already near the practical frontier or identifies one stronger alternative; in either case, the paper can make a defensible baseline claim backed by quantitative evidence rather than heuristic selection.",
+      "estimated_compute": "low",
+      "code_hint": "Write one script that reuses the exact resample definitions from Task 1, computes threshold indices from alternative binomial lower bounds, evaluates the same matched-coverage and undercoverage metrics, and emits a single compact comparison table plus one frontier plot."
+    },
+    {
+      "id": "task_03",
+      "name": "Paper-Ready Synthesis and Reproducibility Pack",
+      "type": "analysis",
+      "description": "Aggregate the repaired evidence into paper-ready tables, figures, and a short reproducibility checklist. Produce one main summary table covering matched-coverage risk, undercoverage, and stability across the retained rules; one appendix table for finite-population calibration accuracy and test-noise contribution; and a JSON/CSV checklist enumerating code entry points, random seeds, split definitions, dataset versions, and output file hashes. Also generate a claim-discipline summary that labels findings as confirmatory versus descriptive so the manuscript can narrow claims if the added evidence is mixed.",
+      "dependencies": [
+        "task_01",
+        "task_02"
+      ],
+      "inputs": [
+        "Result tables and figures from Tasks 1 and 2",
+        "Existing manuscript operating-point labels and benchmark names",
+        "Seed lists, split metadata, and script arguments used in the remediation run"
+      ],
+      "outputs": [
+        "Final summary CSV/JSON files for manuscript tables",
+        "Publication-ready figure files for main text and appendix",
+        "Reproducibility checklist JSON/CSV with seeds, splits, package versions, and artifact paths",
+        "A short claims summary file marking which conclusions are confirmatory and which are descriptive"
+      ],
+      "success_criteria": "Delivers directly insertable evidence for the revision: a clean matched-coverage comparison, a finite-population justification appendix artifact, a compact baseline frontier, and auditable reproducibility metadata sufficient for exact reruns.",
+      "estimated_compute": "minimal",
+      "code_hint": "Write one script that merges task outputs, formats aggregated metrics with confidence intervals, generates final plots and manuscript tables, records package versions and file hashes, and writes a structured reproducibility checklist plus a claims-summary JSON."
+    }
+  ],
+  "expected_total_tasks": 3,
+  "resource_requirements": {
+    "python_packages": [
+      "numpy",
+      "pandas",
+      "scipy",
+      "matplotlib",
+      "seaborn",
+      "statsmodels",
+      "scikit-learn"
+    ],
+    "data_sources": [
+      "Existing local ARA experiment artifacts from the current paper: saved predictions, labels, split metadata, and prior result files",
+      "No new dataset collection required; optional reuse of the paper's already-downloaded public tabular datasets only if a representative rerun is needed"
+    ],
+    "gpu_required": false,
+    "estimated_runtime_minutes": 75
+  }
+}

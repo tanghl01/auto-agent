@@ -1,0 +1,117 @@
+\section{Method}
+
+This study treats prompt compression as a controlled change in how much benchmark-supplied evidence is retained before a fixed QA reader is invoked. The main analysis is deliberately narrow: a descriptive HotpotQA case study under a transparent head-truncation control, with the cached evidence order, prompt template, reader, and decoding configuration held fixed. A separate auxiliary regression-risk analysis pools HotpotQA and TriviaQA, but it remains exploratory and conditional on the locally labeled head-truncation subset. That narrow framing matters for interpretation. In this section, the audited quantity is the tokenized length of the compressed evidence context before prompt wrapping, not a direct measurement of the full prompt after template insertion and final model-input truncation. The quantity is therefore used as a control-side accounting variable rather than as a general measure of all evidence that the model ultimately consumes. This distinction follows the broader prompt-compression literature, which motivates attention to realized model-facing representations while also making clear that requested budgets alone are often insufficient summaries of what downstream systems actually process \citep{jiang2023llmlingua, li2023selective, xu2024recomp, jiang2024longllmlingua, yoon2024compact, hwang2025exit}.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{system_architecture.png}
+    \caption{Overview of the fixed QA pipeline used in this study. Each question is paired with a cached benchmark context, compressed under a nominal budget, and re-tokenized to audit the compressed-context length before prompt wrapping. The compressed context is then inserted into a fixed prompt template, truncated to the reader's maximum input length, and passed to a fixed reader model for answer generation. The study reports descriptive HotpotQA outcomes and, separately, exploratory held-out regression-risk predictions relative to a higher-budget reference condition.}
+    \label{fig:method_pipeline}
+\end{figure}
+
+\subsection{Fixed QA Pipeline, Prompt Construction, and Study Samples}
+
+The experiments use a cached benchmark rather than a newly trained or rerun retriever. The cache contains 700 HotpotQA distractor-split training examples and 900 TriviaQA RC training examples. These samples are locally reproducible training-split audits, not held-out test submissions, so the reported numbers are used to study measurement behavior under fixed controls rather than to rank systems. For the HotpotQA portion, each example supplies the question, the gold answer, and up to the first ten benchmark-provided context paragraphs; the resulting 700-example sample contains between two and ten paragraphs per question, with a mean of $9.91$. We preserve benchmark paragraph order throughout, so no retrieval drift is introduced after caching. This choice removes a major source of variance emphasized in prior retrieval-augmented QA work and lets the analysis isolate evidence-budget effects under a fixed read-time context \citep{karpukhin2020dpr, lewis2020rag, izacard2021fid, ram2023incontext, izacard2023atlas}. The main descriptive comparison uses only the 700 HotpotQA multi-hop examples. The auxiliary regression-risk analysis uses those same HotpotQA examples together with 900 TriviaQA examples. A separate 400-example TriviaQA diagnostic reuses the same reader and tokenizer to compare matched-budget head truncation, random sentence retention, and a simple BM25 extractive selector; it is included to test whether the accounting conclusions survive a more content-aware compression control.
+
+Let $q_i$ denote question $i$ and let $\mathcal{D}_i = \{d_{i1}, \ldots, d_{iK_i}\}$ denote the ordered benchmark paragraphs associated with that question. We first flatten each paragraph into an ordered sentence sequence using a deterministic punctuation-based splitter. The uncompressed evidence context is
+\begin{equation}
+c_i = \mathrm{Concat}\!\left(d_{i1}, \ldots, d_{iK_i}\right),
+\end{equation}
+and the full reader prompt is formed by inserting $q_i$ and $c_i$ into the fixed template
+\begin{equation}
+p_i = \mathrm{Template}(q_i, c_i),
+\end{equation}
+where the template text is ``Answer the question using only the provided context. Respond with a short answer.'' followed by the fields ``Question:'', ``Context:'', and ``Answer:''. The reader is \texttt{google/flan-t5-base}, loaded through the Hugging Face \texttt{AutoModelForSeq2SeqLM} and \texttt{AutoTokenizer} interfaces with the fast tokenizer enabled. At inference time, the wrapped prompt is tokenized with padding and truncation to the model's maximum input length of 512 tokens. Generation is deterministic (\texttt{do\_sample=False}, \texttt{num\_beams=1}) with \texttt{max\_new\_tokens=24}. Inputs are batched in groups of eight on CUDA when available. The implementation measures latency with \texttt{time.perf\_counter()} around the batch \texttt{generate()} call and reports per-example latency as elapsed batch time divided by batch size. The reported latency numbers are therefore reader-generation times under the fixed local implementation, not end-to-end retrieval latencies. Because the final model input is capped at 512 tokens, those latency values should be interpreted relative to that capped prompt rather than as a general scaling law in the pre-wrap compressed-context length. A prediction is counted as valid if the decoded first-line answer string is non-empty. Exact match and token-level F1 follow the standard normalized string comparison used in extractive QA, with lowercasing and removal of articles and punctuation before matching against the set of gold answers \citep{yang2018hotpotqa}.
+
+Compression is implemented as a control on the tokenized evidence context rather than on the question or instruction prefix. Let $\tau(\cdot)$ denote the FLAN-T5 tokenizer applied without special tokens when budgeting context sentences. For a nominal retention target $\alpha \in (0,1]$, the head-truncation operator $C_{\alpha}$ retains the leading context tokens up to $\lfloor \alpha |\tau(c_i)| \rfloor$, permitting the final retained sentence to be cut at the token boundary if necessary. Formally,
+\begin{equation}
+\tilde{c}_i^{(\alpha)} = C_{\alpha}(c_i),
+\qquad
+\tilde{p}_i^{(\alpha)} = \mathrm{Template}\!\left(q_i, \tilde{c}_i^{(\alpha)}\right).
+\end{equation}
+The actual reader input is then
+\begin{equation}
+x_i^{(\alpha)} = \mathrm{Trunc}_{512}\!\left(\tau\!\left(\tilde{p}_i^{(\alpha)}\right)\right),
+\end{equation}
+where $\mathrm{Trunc}_{512}(\cdot)$ denotes tokenizer-level truncation to the model's maximum input length. The primary exposure remains the pre-wrap compressed context $\tilde{c}_i^{(\alpha)}$, but the revised audit also records an estimated reader-visible context count after template insertion and 512-token truncation. This second quantity is computed by tokenizing the fixed prompt prefix, the compressed context, and the answer suffix with the same FLAN-T5 tokenizer, then counting how many context tokens can fit after the prefix within the 512-token cap. It is an accounting estimate rather than a semantic attribution method, but it directly addresses the measurement boundary between retained source text and final model input. The operator is deliberately simple. It does not test semantic sentence selection or abstractive rewriting; instead, it provides an auditable monotone increase in available context. Table~\ref{tab:method_params} summarizes the protocol.
+
+\begin{table}[t]
+    \centering
+    \caption{Summary of the methodological parameters used in the section's descriptive and exploratory analyses.}
+    \label{tab:method_params}
+    \small
+    \begin{tabular}{p{0.32\linewidth}p{0.60\linewidth}}
+        \hline
+        Component & Setting \\
+        \hline
+        Evidence source & Cached benchmark contexts; no rerun retriever \\
+        Main descriptive sample & 700 HotpotQA distractor-train examples; local audit \\
+        Auxiliary exploratory sample & 900 TriviaQA + 700 HotpotQA examples \\
+        Content-selection diagnostic & 400 TriviaQA examples; BM25, head, random controls \\
+        Reader model & \texttt{google/flan-t5-base} \\
+        Tokenizer & FLAN-T5 fast tokenizer \\
+        Reader input cap & 512 prompt tokens after template wrapping \\
+        Hotpot context budget & Up to 10 benchmark paragraphs per example \\
+        Prompt template & Fixed instruction + question + context + short-answer cue \\
+        Compression control & Head truncation on tokenized context \\
+        Audited exposures & Pre-wrap compressed-context tokens; estimated reader-visible context tokens \\
+        Main nominal settings & $\alpha \in \{0.25, 0.40\}$ on HotpotQA \\
+        Auxiliary nominal settings & $\alpha \in \{0.25, 0.40, 0.55, 0.70, 0.85\}$ \\
+        Decoding & Greedy, \texttt{max\_new\_tokens=24}, batch size 8 \\
+        Primary descriptive outcomes & Exact match, F1, valid output rate, latency \\
+        Exploratory risk-model split & Leave-one-dataset-out held-out prediction \\
+        Calibration summary & Quantile-bin reliability, Brier, ECE, and MCE \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsection{Audited Compressed-Context Length as the Primary Exposure}
+
+The quantity analyzed in this section is the retained evidence-context length after compression and tokenization by the reader tokenizer, measured before prompt wrapping. We therefore distinguish the nominal budget $\alpha$ from the audited compressed-context length actually produced by the implementation. For instance $i$,
+\begin{equation}
+T_i^{(\alpha)} = \left| \tau\!\left(\tilde{c}_i^{(\alpha)}\right) \right|,
+\qquad
+R_i^{(\alpha)} = \frac{\left| \tau\!\left(\tilde{c}_i^{(\alpha)}\right) \right|}{\left| \tau(c_i) \right|}.
+\end{equation}
+Here $T_i^{(\alpha)}$ is the audited compressed-context token count and $R_i^{(\alpha)}$ is the corresponding ratio relative to the uncompressed evidence context. At the dataset level, we summarize these quantities as
+\begin{equation}
+\bar{T}^{(\alpha)} = \frac{1}{N}\sum_{i=1}^{N} T_i^{(\alpha)},
+\qquad
+\bar{R}^{(\alpha)} = \frac{1}{N}\sum_{i=1}^{N} R_i^{(\alpha)}.
+\end{equation}
+This definition is intentionally narrower than a full content-preservation measure for arbitrary compressors. To keep that limitation explicit, the paper separately reports the estimated number of compressed-context tokens that remain visible after prompt wrapping and tokenizer truncation. In the present head-truncation study, $T_i^{(\alpha)}$ and $R_i^{(\alpha)}$ are used as auditable control-side exposures because the method preserves original wording and varies only how much of the ordered context prefix is retained before wrapping; the reader-visible audit is used to determine how much of that retained prefix can actually fit inside the capped input.
+
+The main HotpotQA case study compares $\alpha=0.25$ and $\alpha=0.40$ on the same 700 examples. Increasing the nominal budget from $0.25$ to $0.40$ raises the audited mean compressed-context count from $345.84$ to $553.55$ tokens and the audited mean ratio from $0.2497$ to $0.3997$. The reader-visible audit shows why the two measurements must be separated: after the fixed prompt template and 512-token cap are applied, the estimated visible context counts are $338.30$ and $443.17$ tokens, respectively. Thus the 0.40 condition preserves substantially more source text before wrapping, but only about 84\% of its compressed context remains visible on average after final truncation. Under the same two settings, exact match increases from $0.3043$ to $0.3357$ and F1 increases from $0.3634$ to $0.4003$; the valid output rate is $1.0$ in both conditions, and mean per-example generation latency is $0.02024$ versus $0.01986$ seconds. Because head truncation budgets directly on the same tokenizer used to audit the compressed context, the nominal and pre-wrap ratios remain very close in aggregate. The role of the audit in this comparison is therefore to verify the compressed-context budget and to expose the smaller reader-visible context after template-mediated truncation, not to claim a large nominal-to-pre-wrap mismatch.
+
+\subsection{Regression Event Definition, Predictive Model, and Held-Out Calibration}
+
+The auxiliary regression-risk analysis uses a broader but still controlled sample built from the labeled head-truncation subset only. Specifically, it pools the 700 HotpotQA examples with 900 TriviaQA examples and evaluates each example at five nominal settings, $\alpha \in \{0.25, 0.40, 0.55, 0.70, 0.85\}$, yielding $1600$ example groups and $8000$ labeled rows. This pooled table is distinct from the 700-example HotpotQA descriptive comparison above, so the larger calibration-bin counts do not refer to additional HotpotQA examples. Per-example predictive labels were not available in a unified form for the other compressor families, so this auxiliary model is restricted to the labeled head-truncation slice.
+
+For each example $i$, the reference condition is the highest-budget labeled head-truncation variant, which in the local artifacts is $\alpha=0.85$. Let $f_i^{\mathrm{ref}}$ and $e_i^{\mathrm{ref}}$ denote the reference F1 and exact-match scores, and let $f_i^{(\alpha)}$ and $e_i^{(\alpha)}$ denote the corresponding scores under budget $\alpha$. We define the nonnegative score drops
+\begin{equation}
+\Delta F1_i^{(\alpha)} = \max\!\left(f_i^{\mathrm{ref}} - f_i^{(\alpha)}, 0\right),
+\qquad
+\Delta EM_i^{(\alpha)} = \max\!\left(e_i^{\mathrm{ref}} - e_i^{(\alpha)}, 0\right),
+\end{equation}
+and the binary regression event
+\begin{equation}
+y_i^{(\alpha)} = \mathbb{I}\!\left[\Delta EM_i^{(\alpha)} > 0 \;\; \lor \;\; \Delta F1_i^{(\alpha)} \ge 0.2\right].
+\end{equation}
+Under this definition, the event prevalence in the pooled $8000$-row analysis table is $0.0136$, corresponding to 109 events, so the classification problem is strongly imbalanced. The event definition is intentionally identical in the method and experiment sections: it captures exact-match degradation or a practically noticeable F1 drop relative to the highest-budget labeled head-truncation reference.
+
+The auxiliary event predictors are logistic regression models using one or two audited budget features. For a single feature $x_i$ such as nominal ratio, pre-wrap retention ratio, or reader-visible context count, the model is
+\begin{equation}
+\Pr\!\left(y_i^{(\alpha)} = 1 \mid R_i^{(\alpha)}\right)
+= \sigma\!\left(\beta_0 + \beta_1 R_i^{(\alpha)}\right),
+\end{equation}
+where $\sigma(\cdot)$ is the logistic link. The implementation uses \texttt{LogisticRegression} with \texttt{class\_weight=balanced}, \texttt{solver=lbfgs}, and \texttt{max\_iter=1000}. The revised audit estimates four predictors with the same fitting procedure: nominal ratio, pre-wrap retention ratio, reader-visible context count, and a two-feature pre-wrap-plus-visible model. The headline held-out protocol for this auxiliary analysis is leave-one-dataset-out prediction, implemented by training on one dataset and evaluating on the other, then pooling the out-of-dataset predictions. The reported headline metrics are the resulting held-out AUROC and AUPRC, with calibration summaries reported for the event probabilities rather than treated as deployment-ready risk scores.
+
+Calibration is assessed only on these held-out probabilities. Let $\hat{p}_i$ denote the held-out predicted event probability. We partition $\{\hat{p}_i\}$ into $B=10$ quantile bins and compute
+\begin{equation}
+\mathrm{ECE} = \sum_{b=1}^{B} \frac{|B_b|}{N}
+\left|
+\frac{1}{|B_b|}\sum_{i \in B_b} \hat{p}_i -
+\frac{1}{|B_b|}\sum_{i \in B_b} y_i
+\right|,
+\end{equation}
+along with the maximum calibration error (MCE) and the Brier score. In the revised held-out comparison, reader-visible context is the strongest single feature, with AUROC $0.9460$ and AUPRC $0.1703$. Nominal ratio reaches $0.7773/0.0460$, pre-wrap ratio reaches $0.7921/0.0564$, and the two-feature pre-wrap-plus-visible model reaches $0.9125/0.1732$. These results should be interpreted as ranking evidence rather than as evidence of well-calibrated absolute risk. The calibration summaries remain poor in absolute terms: for the earlier audited-ratio probability model, the held-out Brier score is $0.1746$, ECE is $0.2989$, and MCE is $0.7910$. The three lowest predicted-risk bins contain $800$, $801$, and $829$ rows with mean predicted probabilities $0.0204$, $0.0318$, and $0.0553$, respectively, yet all three have observed event rate $0.0$. Accordingly, the auxiliary predictive analysis supports only a narrow conclusion: reader-visible token accounting is more informative than nominal or pre-wrap retention alone for held-out regression-event ranking in this pooled setting, but the raw probabilities are miscalibrated and should not be treated as deployment-ready quantitative risk estimates \citep{guo2017calibration, nixon2019measuring}.

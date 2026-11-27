@@ -1,0 +1,53 @@
+{
+  "schema_version": "ara.deepening-protocol.v1",
+  "paper_id": "20260419aiuncertainty0008",
+  "project_slug": "umbrellascreen-20260419-02-reliability-failure-modes-in-tabular-uncertainty",
+  "protocol_date": "2026-08-20",
+  "status": "draft",
+  "research_question": "Can missingness-pattern-aware calibration improve worst-pattern reliability without degrading global calibration across heterogeneous tabular datasets?",
+  "primary_hypotheses": [
+    {
+      "id": "H1",
+      "statement": "The proposed method reduces worst-pattern calibration error relative to strong global and group-aware baselines without materially degrading global calibration.",
+      "falsifier": "The worst-pattern gain is non-positive or exceeds the frozen global-degradation tolerance."
+    },
+    {
+      "id": "H2",
+      "statement": "The improvement persists across MCAR, MAR, structured missingness, and naturally missing datasets rather than a single synthetic mask family.",
+      "falsifier": "The effect is absent outside the development mask family."
+    }
+  ],
+  "primary_metrics": [
+    "worst_pattern_calibration_error",
+    "worst_pattern_selective_risk",
+    "global_calibration_degradation"
+  ],
+  "data_plan": {
+    "status": "three_dataset_pilot_pending",
+    "pilot_datasets": 3,
+    "full_panel_minimum_datasets": 6,
+    "required_missingness_regimes": ["mcar", "mar", "structured", "natural_if_available"],
+    "requires_nondegenerate_pattern_descriptor": true
+  },
+  "split_plan": {
+    "status": "not_materialized",
+    "partitions": ["train", "calibration", "development_test", "confirmatory_test"],
+    "grouping_unit": "dataset_seed_mask_regime",
+    "confirmatory_unlocks": 1
+  },
+  "go_no_go": {
+    "go": "All three pilot datasets produce non-degenerate pattern descriptors and at least two show a positive worst-pattern signal without forbidden global degradation.",
+    "no_go": "Descriptors remain constant, patterns are too sparse for inference, or the signal is confined to one dataset; repair representation before scaling."
+  },
+  "stopping_rules": [
+    "Abort a run before modeling if the pattern descriptor is constant or nearly constant.",
+    "Do not select mask regimes using confirmatory outcomes.",
+    "Dataset exclusions require a recorded pre-outcome reason."
+  ],
+  "evidence_boundary": {
+    "old_results_read_only": true,
+    "exploratory_outputs_separate": true,
+    "confirmatory_unlocked": false,
+    "manuscript_updates_allowed": false
+  }
+}
