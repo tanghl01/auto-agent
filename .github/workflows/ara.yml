@@ -16,16 +16,23 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.longpaths
+      GIT_CONFIG_VALUE_0: "true"
     defaults:
       run:
         working-directory: ARA
     steps:
-      - name: Enable Git long paths on Windows
-        if: runner.os == 'Windows'
-        run: git config --global core.longpaths true
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: ARA
+          persist-credentials: false
+          sparse-checkout: |
+            ARA/ara
+            ARA/frontend
+            ARA/scripts
+            ARA/tests
+            ARA/third_party
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -58,7 +65,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: ARA
+          persist-credentials: false
+          sparse-checkout: |
+            ARA/ara
+            ARA/frontend
+            ARA/tests
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

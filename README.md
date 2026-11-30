@@ -25,3 +25,16 @@ bash frontend/start.sh
 ~~~
 
 浏览器打开 [本地面板](http://127.0.0.1:8000)。Windows 启动命令、模型配置和共享部署见 [ARA 使用说明](ARA/README.md#running)。
+
+## 提交前检查路径
+
+在仓库根目录运行以下命令。第一条检查暂存区新增的路径和改名后的路径，第二条扫描当前所有已跟踪的文件并列出问题。
+
+~~~powershell
+python -B .github/scripts/check_repo_paths.py --staged
+python -B .github/scripts/check_repo_paths.py --all
+~~~
+
+新路径的预算是 180 个 UTF-16 代码单元，给 Windows 检出目录留出余量。GitHub 的 [路径检查](.github/workflows/paths.yml) 同时覆盖 ARA 和 AMRA，也检查 Windows 保留文件名、非法字符及大小写冲突。
+
+新增实验和复现包时可以用短运行 ID 命名目录。完整研究主题、输入和产物来源写在清单里。旧路径保留在全量检查报告中，ARA 的运行时检查只检出所需源码和测试夹具。

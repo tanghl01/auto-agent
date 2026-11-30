@@ -4,7 +4,19 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from ara.llm import LLMClient
+
+
+@pytest.fixture(autouse=True)
+def isolate_fake_process_signals(monkeypatch):
+    # The watchdog tests use synthetic PIDs. A runner can have a real group with that ID.
+    if hasattr(os, "killpg"):
+        def signal_fake_group(pid, _signal):
+            raise ProcessLookupError(pid)
+
+        monkeypatch.setattr(os, "killpg", signal_fake_group)
 
 
 def test_call_codex_cli_uses_configured_binary_path(monkeypatch, tmp_path):
