@@ -12,6 +12,7 @@ permissions:
 jobs:
   runtime:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -19,6 +20,9 @@ jobs:
       run:
         working-directory: ARA
     steps:
+      - name: Enable Git long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
       - uses: actions/checkout@v4
         with:
           sparse-checkout: ARA
