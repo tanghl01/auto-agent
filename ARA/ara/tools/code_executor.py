@@ -1,9 +1,11 @@
-"""Safe code execution via subprocess sandbox."""
+"""Generated Python execution with Docker isolation or explicit trusted host execution."""
 
 import importlib.util
 import json
 import logging
 import os
+import shutil
+import sys
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -11,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from packaging.requirements import Requirement
+
+from ara.tools.sandbox import run_in_container
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +40,12 @@ class CodeExecutor:
         exec_cfg = cfg.get("execution", {})
         self.timeout = exec_cfg.get("timeout", 600)
         self.max_retries = exec_cfg.get("max_retries", 3)
-        self.python = exec_cfg.get("python_path", "python3")
+        self.python = exec_cfg.get("python_path") or ""
+        self.backend = exec_cfg.get("backend", "trusted_host")
+        if self.backend not in {"docker", "trusted_host"}:
+            raise ValueError("execution.backend must be docker or trusted_host.")
+        self.docker_image = exec_cfg.get("docker_image", "ara-experiment:local")
+        self.docker_memory = exec_cfg.get("docker_memory", "2g")
         self.package_constraints = {
             str(name).lower(): str(spec)
             for name, spec in (exec_cfg.get("package_constraints", {}) or {}).items()
@@ -58,10 +67,35 @@ class CodeExecutor:
         work_dir: str | None = None,
         timeout: int | None = None,
         env_extra: dict[str, str] | None = None,
+        *,
+        sandbox_root: Path | None = None,
+        input_files: list[Path] | None = None,
+        output_files: set[str] | None = None,
     ) -> ExecutionResult:
         """Run a Python script file."""
-        t = timeout or self.timeout
-        env = os.environ.copy()
+        t = int(timeout or self.timeout)
+        if self.backend == "docker":
+            script = Path(script_path).absolute()
+            cwd = Path(work_dir).resolve() if work_dir else script.parent.resolve()
+            root = (sandbox_root or cwd).resolve()
+            try:
+                script_arg = f"/work/{script.resolve().relative_to(root).as_posix()}"
+                result = self._docker(
+                    [script_arg], root=root, cwd=cwd, inputs=[script, *(input_files or ())],
+                    destination=cwd, outputs=output_files, timeout=t,
+                )
+            except subprocess.TimeoutExpired:
+                return ExecutionResult(-1, "", "Docker execution timed out.", timed_out=True)
+            except (OSError, RuntimeError, ValueError) as exc:
+                return ExecutionResult(-1, "", str(exc))
+            if result.returncode in {124, 137}:
+                return ExecutionResult(result.returncode, result.stdout, result.stderr or "Sandbox limit reached.",
+                                       timed_out=result.returncode == 124)
+            return ExecutionResult(result.returncode, result.stdout, result.stderr)
+        env = {key: os.environ[key] for key in (
+            "PATH", "HOME", "USERPROFILE", "SystemRoot", "SYSTEMROOT", "COMSPEC",
+            "TEMP", "TMP", "LANG", "LC_ALL", "CUDA_VISIBLE_DEVICES",
+        ) if key in os.environ}
         self._apply_resource_environment(env)
         if env_extra:
             env.update(env_extra)
@@ -87,6 +121,15 @@ class CodeExecutor:
             return ExecutionResult(
                 returncode=-1, stdout="", stderr="Timed out", timed_out=True,
             )
+
+    def _docker(self, arguments: list[str], **kwargs) -> subprocess.CompletedProcess:
+        variables: dict[str, str] = {}
+        self._apply_resource_environment(variables)
+        variables.pop("PYTHONPATH", None)
+        return run_in_container(
+            arguments, image=self.docker_image, memory=str(self.docker_memory),
+            cpus=float(self._configured_cpu_threads() or 1), variables=variables, **kwargs,
+        )
 
     def run_code(
         self,
@@ -119,6 +162,9 @@ class CodeExecutor:
             logger.info("All requested packages already available; skipping pip install")
             return ExecutionResult(returncode=0, stdout="already satisfied", stderr="")
 
+        if self.backend == "docker":
+            message = f"Add packages to the prebuilt {self.docker_image} image: {', '.join(missing)}"
+            return ExecutionResult(1, "", message)
         python_bin = self._resolve_python(work_dir)
         cmd = [python_bin, "-m", "pip", "install", "--quiet"] + missing
         logger.info("pip install via %s: %s", python_bin, " ".join(missing))
@@ -265,13 +311,18 @@ for target in signature_targets:
 print(json.dumps(payload))
 """
         try:
-            result = subprocess.run(
-                [python_bin, "-c", probe_code],
-                capture_output=True,
-                text=True,
-                timeout=60,
-                cwd=work_dir,
-            )
+            if self.backend == "docker":
+                with tempfile.TemporaryDirectory(prefix="ara-runtime-probe-") as directory:
+                    root = Path(directory)
+                    result = self._docker(
+                        ["-c", probe_code], root=root, cwd=root, inputs=[],
+                        destination=None, outputs=None, timeout=30,
+                    )
+            else:
+                result = subprocess.run(
+                    [python_bin, "-c", probe_code], capture_output=True, text=True,
+                    timeout=60, cwd=work_dir,
+                )
             if result.returncode == 0 and result.stdout.strip():
                 data = json.loads(result.stdout)
                 if isinstance(data, dict):
@@ -301,22 +352,20 @@ print(json.dumps(payload))
             return False
 
     def _resolve_python(self, work_dir: str | None = None) -> str:
-        configured = Path(self.python)
-        if configured.is_absolute() and configured.exists():
-            return str(configured)
-
+        if self.python and (configured := shutil.which(self.python)):
+            return configured
         for root in self._candidate_roots(work_dir):
-            for rel in (".venv/bin/python", "venv/bin/python", ".ara_venv/bin/python"):
-                candidate = root / rel
-                if candidate.exists():
+            for env_name in (".venv", "venv", ".ara_venv"):
+                candidate = root / env_name / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+                if candidate.is_file():
                     return str(candidate)
-        return self.python
+        return sys.executable
 
     def _bootstrap_local_venv(self, work_dir: str | None = None) -> str | None:
         base_python = self._resolve_python(work_dir)
         for root in self._candidate_roots(work_dir):
             venv_dir = root / ".ara_venv"
-            python_bin = venv_dir / "bin" / "python"
+            python_bin = venv_dir / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
             key = str(venv_dir)
             if python_bin.exists():
                 return str(python_bin)

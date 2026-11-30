@@ -778,12 +778,10 @@ def _manifest_handoff_bundle_command(
         command_text = command_template
         if source_bundle_path is None:
             command_text = command_text.replace("--source-bundle <source_bundle>", "")
-        for placeholder, value in replacements.items():
-            command_text = command_text.replace(placeholder, value)
-        if "<" in command_text or ">" in command_text:
-            continue
         argv = shlex.split(command_text)
-        if not argv:
+        for placeholder, value in replacements.items():
+            argv = [arg.replace(placeholder, value) for arg in argv]
+        if not argv or any("<" in arg or ">" in arg for arg in argv):
             continue
         return ManifestCommand(
             name=f"bundle-{mode_key}",

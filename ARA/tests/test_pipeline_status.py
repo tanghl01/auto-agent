@@ -1,4 +1,6 @@
 import json
+import shutil
+import sys
 from pathlib import Path
 
 from ara.agents.drafting import DraftingAgent
@@ -43,6 +45,7 @@ def test_orchestrator_writes_pipeline_status(tmp_path):
         "reference_validation": TEST_REFERENCE_VALIDATION,
     }
     orch = Orchestrator(cfg, "demo-project")
+    orch.project.write_text("writing/paper/main.tex", "example manuscript")
     orch.agents = {
         "ideation": DummyStageAgent({"status": "completed"}),
         "planning": DummyStageAgent({"status": "completed"}),
@@ -61,7 +64,7 @@ def test_orchestrator_writes_pipeline_status(tmp_path):
     assert status["state"] == "completed"
     assert status["current_stage"] == "writing"
     assert status["stages"]["writing"]["state"] == "completed"
-    assert status["expected_execution_python"] == "/usr/bin/python3"
+    assert status["expected_execution_python"] == (shutil.which("/usr/bin/python3") or sys.executable)
     assert status["python_executable"]
     assert status["run_id"].startswith("run_")
     assert status["topic"] == "demo topic"

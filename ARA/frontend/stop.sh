@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-for pidfile in /tmp/ara_frontend_api.pid; do
-  if [[ -f "$pidfile" ]]; then
-    pid=$(cat "$pidfile")
-    kill "$pid" 2>/dev/null || true
-    rm -f "$pidfile"
+cd "$(dirname "$0")/.."
+runtime_dir=${ARA_RUNTIME_DIR:-"$PWD/.ara-runtime"}
+pidfile="$runtime_dir/api.pid"
+[[ -f "$pidfile" ]] || exit 0
+pid=$(cat "$pidfile")
+if [[ "$pid" =~ ^[0-9]+$ && -r "/proc/$pid/cmdline" ]]; then
+  if [[ $(readlink "/proc/$pid/cwd") == "$PWD" ]] && tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq frontend.api_server; then
+    kill "$pid"
+    for ((i=0; i<50; i++)); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.1
+    done
   fi
-done
-pkill -f 'frontend/api_server.py' 2>/dev/null || true
+fi
+rm -f "$pidfile"

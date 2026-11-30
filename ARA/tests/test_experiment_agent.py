@@ -342,6 +342,14 @@ def test_experiment_agent_persists_explicit_and_fallback_research_seeds(tmp_path
     assert any(entry["seed_type"] == "failure_mode" for entry in saved_entries)
 
 
+def _commit_fixture_task(agent, task_id):
+    plan = agent.project.read_json("exp/task_plan.json")
+    task = next(item for item in plan["tasks"] if item["id"] == task_id)
+    task_dir = agent.project.exp_dir / task_id
+    agent.project.write_json(f"exp/{task_id}/results.json", {"success": True, "rows": 1})
+    agent._commit_task_result(task_dir, task, agent._cache_context(plan, None, None))
+
+
 def test_experiment_agent_resume_reruns_failed_tasks_and_downstream_dependents(tmp_path, monkeypatch):
     cfg = {
         "execution": {"python_path": "/usr/bin/python3"},
@@ -361,10 +369,10 @@ def test_experiment_agent_resume_reruns_failed_tasks_and_downstream_dependents(t
     )
     agent = ExperimentAgent(DummyLLM(), project, cfg)
 
-    for task_id, status in (("task_01", "success"), ("task_02", "failed"), ("task_03", "success")):
-        task_dir = project.exp_dir / task_id
-        task_dir.mkdir(parents=True, exist_ok=True)
-        (task_dir / "status.json").write_text(f'{{"status": "{status}"}}', encoding="utf-8")
+    _commit_fixture_task(agent, "task_01")
+    _commit_fixture_task(agent, "task_02")
+    _commit_fixture_task(agent, "task_03")
+    (project.exp_dir / "task_02" / "results.json").unlink()
 
     executed: list[str] = []
 
@@ -421,13 +429,13 @@ def test_experiment_agent_writes_execution_report(tmp_path, monkeypatch):
     result = agent.run()
 
     report = project.read_json("exp/execution_report.json")
-    assert result["execution_report_path"].endswith("exp/execution_report.json")
-    assert result["task_events_path"].endswith("exp/task_events.jsonl")
+    assert Path(result["execution_report_path"]).as_posix().endswith("exp/execution_report.json")
+    assert Path(result["task_events_path"]).as_posix().endswith("exp/task_events.jsonl")
     assert report["completed_tasks"] == ["task_01"]
     assert report["failed_tasks"] == ["task_02"]
     assert report["failure_summaries"][0]["id"] == "task_02"
     assert report["tasks"][0]["paths"]["status_path"] == "exp/task_01/status.json"
-    assert report["task_events_path"].endswith("exp/task_events.jsonl")
+    assert Path(report["task_events_path"]).as_posix().endswith("exp/task_events.jsonl")
 
 
 def test_experiment_agent_writes_task_events_for_resume_and_completion(tmp_path, monkeypatch):
@@ -448,9 +456,7 @@ def test_experiment_agent_writes_task_events_for_resume_and_completion(tmp_path,
     )
     agent = ExperimentAgent(DummyLLM(), project, cfg)
 
-    task_01_dir = project.exp_dir / "task_01"
-    task_01_dir.mkdir(parents=True, exist_ok=True)
-    (task_01_dir / "status.json").write_text('{"status": "success"}', encoding="utf-8")
+    _commit_fixture_task(agent, "task_01")
 
     def fake_execute_task(task, task_dir, **kwargs):
         task_path = Path(task_dir)
@@ -496,7 +502,13 @@ def test_execute_task_logs_attempt_events(tmp_path, monkeypatch):
             ExecutionResult(returncode=0, stdout="ok", stderr=""),
         ]
     )
-    monkeypatch.setattr(agent.executor, "run_script", lambda script_path, work_dir=None: next(results))
+    def run_attempt(script_path, work_dir=None):
+        result = next(results)
+        if result.success:
+            Path(work_dir, "results.json").write_text('{"success": true}', encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(agent.executor, "run_script", run_attempt)
 
     success = agent._execute_task(
         {"id": "task_01", "name": "Run", "dependencies": []},
@@ -561,7 +573,7 @@ def test_execute_task_recovers_from_nonzero_exit_with_successful_results_json(tm
     assert status["returncode"] == 1
 
 
-def test_experiment_agent_resume_reuses_task_recovered_from_successful_results_json(tmp_path, monkeypatch):
+def test_experiment_agent_reruns_legacy_results_without_input_receipts(tmp_path, monkeypatch):
     cfg = {
         "execution": {"python_path": "/usr/bin/python3"},
         "resources": {"gpu": {"available": False}},
@@ -600,12 +612,9 @@ def test_experiment_agent_resume_reuses_task_recovered_from_successful_results_j
 
     result = agent.run()
 
-    assert executed == []
+    assert executed == ["task_01", "task_02"]
     assert result["status"] == "completed"
-    assert result["reused_tasks"] == ["task_01", "task_02"]
-    repaired_status = project.read_json("exp/task_01/status.json")
-    assert repaired_status["status"] == "success"
-    assert repaired_status["recovered_from_results"] is True
+    assert result["reused_tasks"] == []
 
 
 def test_experiment_agent_rejects_invalid_task_graph(tmp_path):
@@ -732,7 +741,7 @@ def test_experiment_agent_blocks_unsafe_external_command(tmp_path):
     assert "blocked pattern" in manifest["commands"][0]["error"]
 
 
-def test_experiment_agent_isolates_external_command_setup_failure(tmp_path):
+def test_experiment_agent_isolates_external_command_setup_failure(tmp_path, monkeypatch):
     cfg = {
         "execution": {"python_path": sys.executable, "timeout": 30, "max_retries": 1},
         "resources": {"gpu": {"available": False}},
@@ -766,6 +775,10 @@ def test_experiment_agent_isolates_external_command_setup_failure(tmp_path):
     )
     agent = ExperimentAgent(DummyLLM(), project, cfg)
 
+    monkeypatch.setattr(
+        agent, "_generate_code",
+        lambda *args, **kwargs: "from pathlib import Path\nPath('results.json').write_text('{\"success\": true}')",
+    )
     result = agent.run()
 
     assert result["status"] == "error"

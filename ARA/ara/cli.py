@@ -81,6 +81,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--name", "--project-name", dest="project_name", help="Project directory name.")
     parser.add_argument("--start-from", choices=Orchestrator.STAGES, default="ideation", help="Stage to start from.")
     parser.add_argument("--stop-after", choices=Orchestrator.STAGES, help="Stage to stop after.")
+    parser.add_argument("--resume-run", help="Resume a prior run ID using its verified stage checkpoints.")
     parser.add_argument("--config", dest="config_path", help="Path to config YAML. Defaults to config.yaml.")
     parser.add_argument(
         "--domain",
@@ -1144,7 +1145,7 @@ def _build_summary(
         state = "error"
     return {
         "project_name": project_name,
-        "project_root": str(Path(str(cfg["output"]["projects_dir"])) / project_name),
+        "project_root": (Path(str(cfg["output"]["projects_dir"])) / project_name).as_posix(),
         "topic": topic,
         "start_from": start_from,
         "stop_after": stop_after,
@@ -1205,7 +1206,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             stop_after=args.stop_after,
         )
         orchestrator = Orchestrator(cfg, project_name, config_path=args.config_path)
-        results = orchestrator.run(topic, start_from=args.start_from, stop_after=args.stop_after)
+        resume = {"resume_from_run": args.resume_run} if args.resume_run else {}
+        results = orchestrator.run(topic, start_from=args.start_from, stop_after=args.stop_after, **resume)
     except Exception as exc:
         if args.json:
             print(json.dumps({"state": "error", "error": str(exc)}, ensure_ascii=False))

@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 import json
 from types import SimpleNamespace
 
@@ -90,7 +92,7 @@ def test_bootstrap_local_venv_uses_resolved_python(monkeypatch, tmp_path):
 
     python_bin = executor._bootstrap_local_venv(work_dir=str(tmp_path))
 
-    assert python_bin == str(tmp_path / ".ara_venv" / "bin" / "python")
+    assert python_bin == str(tmp_path / ".ara_venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python"))
     assert calls == [([
         "/usr/bin/python3",
         "-m",
@@ -125,7 +127,7 @@ def test_run_script_applies_resource_environment(tmp_path):
         "  'tokenizers': os.environ.get('TOKENIZERS_PARALLELISM'),\n"
         "  'gpu_fraction': os.environ.get('ARA_GPU_MEMORY_FRACTION'),\n"
         "  'gpu_util': os.environ.get('ARA_GPU_MAX_UTILIZATION_PERCENT'),\n"
-        "  'pythonpath_first': os.environ.get('PYTHONPATH', '').split(':')[0],\n"
+        "  'pythonpath_first': os.environ.get('PYTHONPATH', '').split(os.pathsep)[0],\n"
         "}))\n",
         encoding="utf-8",
     )
@@ -140,4 +142,4 @@ def test_run_script_applies_resource_environment(tmp_path):
     assert payload["tokenizers"] == "false"
     assert payload["gpu_fraction"] == "0.8000"
     assert payload["gpu_util"] == "80"
-    assert payload["pythonpath_first"].endswith("ara/runtime/resource_limits")
+    assert Path(payload["pythonpath_first"]).as_posix().endswith("ara/runtime/resource_limits")

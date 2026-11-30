@@ -1,8 +1,8 @@
 import type { DashboardStatus, FileContentResponse, FileListResponse, ProjectInsights, ProjectStatus, RunRequest, TaskStatus } from './types';
 
 const trimSlash = (value: string) => value.replace(/\/+$/, '');
-const API_BASE = trimSlash((import.meta.env.VITE_API_BASE_URL as string | undefined) || `${window.location.protocol}//${window.location.hostname}:8000`);
-export const WS_BASE = trimSlash((import.meta.env.VITE_WS_BASE_URL as string | undefined) || `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:8000`);
+const API_BASE = trimSlash((import.meta.env.VITE_API_BASE_URL as string | undefined) || window.location.origin);
+export const WS_BASE = trimSlash((import.meta.env.VITE_WS_BASE_URL as string | undefined) || API_BASE.replace(/^http/, 'ws'));
 
 async function getJson<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`);
@@ -29,6 +29,14 @@ export const api = {
     });
     if (!res.ok) {
       throw new Error(`${res.status} ${res.statusText}`);
+    }
+    return res.json() as Promise<{ task_id: string; status: string; project_name: string }>;
+  },
+  resumeTask: async (id: string) => {
+    const res = await fetch(`${API_BASE}/api/tasks/${id}/resume`, { method: 'POST' });
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.detail || res.statusText);
     }
     return res.json() as Promise<{ task_id: string; status: string; project_name: string }>;
   },

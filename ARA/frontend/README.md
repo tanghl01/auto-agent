@@ -23,5 +23,7 @@ bash start.sh
 ```
 
 Then open:
-- http://localhost:8000
-- API: http://localhost:8000/docs
+- http://127.0.0.1:8000
+- API 文档 http://127.0.0.1:8000/docs
+
+恢复任务和共享部署详见 [ARA 使用说明](../README.md#runtime-and-recovery)。

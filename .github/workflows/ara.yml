@@ -1,0 +1,65 @@
+name: ARA checks
+
+on:
+  push:
+    paths: ["ARA/**", ".github/workflows/ara.yml"]
+  pull_request:
+    paths: ["ARA/**", ".github/workflows/ara.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  runtime:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: ARA
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ARA
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pytest -r frontend/requirements.txt
+      - run: python -m ara --help
+      - run: python -m pytest -q tests/test_pipeline_status.py tests/test_pipeline_contract.py tests/test_orchestrator_bundle_path.py tests/test_code_executor.py tests/test_api_server.py tests/test_experiment_agent.py tests/test_runtime_recovery.py tests/test_reproduction_gate.py tests/test_reference_validator.py tests/test_cli.py tests/test_llm_client.py tests/test_manifest_dispatch.py tests/test_domain_smoke_contracts.py
+      - run: python -m scripts.demo_resume
+      - run: python -m scripts.demo_resume --discard-proposal
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ARA/frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ARA/frontend
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run build
+
+  sandbox:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ARA
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ARA
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pytest -r frontend/requirements.txt
+      - run: docker build -f Dockerfile.experiment -t ara-experiment:local .
+      - run: python -m pytest -q tests/test_runtime_recovery.py -k real_container
+        env:
+          ARA_TEST_DOCKER_IMAGE: ara-experiment:local

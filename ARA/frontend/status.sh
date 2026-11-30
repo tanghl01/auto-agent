@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-printf 'API PID: '; cat /tmp/ara_frontend_api.pid 2>/dev/null || echo not-running
-curl -fsS http://localhost:8000/api/status >/dev/null && echo 'API OK' || echo 'API FAIL'
-curl -fsS http://localhost:8000 >/dev/null && echo 'WEB OK' || echo 'WEB FAIL'
+cd "$(dirname "$0")/.."
+runtime_dir=${ARA_RUNTIME_DIR:-"$PWD/.ara-runtime"}
+printf 'API PID: '; cat "$runtime_dir/api.pid" 2>/dev/null || echo not-running
+curl -s -o /dev/null -w 'HTTP %{http_code}\n' "http://127.0.0.1:${ARA_API_PORT:-8000}/api/status"

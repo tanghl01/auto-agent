@@ -1432,11 +1432,17 @@ Output ONLY the Python code, no markdown fences."""
 
         return code if code else None
 
-    def _run_figure_generation(self, script_path: str, work_dir: str) -> None:
+    def _run_figure_generation(
+        self, script_path: str, work_dir: str, artifact_paths: list[Path] | None = None,
+    ) -> None:
         """Execute the figure generation script."""
         from ara.tools.code_executor import CodeExecutor
         executor = CodeExecutor(self.cfg)
-        result = executor.run_script(script_path, work_dir=work_dir, timeout=120)
+        result = executor.run_script(
+            script_path, work_dir=work_dir, timeout=120,
+            sandbox_root=self.project.root, input_files=artifact_paths,
+            output_files={"figures/quality_by_task.png", "figures/mechanism_diagnostics.png"},
+        )
         if not result.success:
             raise RuntimeError(f"Figure generation failed: {result.stderr[:500]}")
 
@@ -1463,7 +1469,7 @@ Output ONLY the Python code, no markdown fences."""
                 current_script = self._normalize_figure_script_contract(current_script)
                 self._assert_figure_script_uses_real_artifacts(current_script, artifact_paths)
                 self.project.write_text(script_rel_path, current_script)
-                self._run_figure_generation(script_abs_path, str(paper_dir))
+                self._run_figure_generation(script_abs_path, str(paper_dir), artifact_paths)
                 self._validate_result_figures(paper_dir)
                 report = validator.validate_figure_layout(paper_dir, current_script)
                 if report["ok"]:

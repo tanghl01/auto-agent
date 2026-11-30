@@ -337,12 +337,13 @@ export interface TaskLogEntry {
 
 export interface TaskStatus {
   task_id: string;
-  status: 'running' | 'completed' | 'failed' | 'error';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'interrupted' | 'error';
   topic: string;
   project_name: string;
   project_root?: string;
   started_at: string;
   completed_at?: string;
+  resumed_from?: string;
   current_stage: StageName;
   progress: number;
   logs: TaskLogEntry[];

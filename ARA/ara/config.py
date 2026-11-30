@@ -30,15 +30,15 @@ def load_config(config_path: str | None = None) -> dict[str, Any]:
         config_file = Path(config_path).expanduser()
     config_base = config_file.resolve().parent
 
-    with config_file.open() as f:
+    with config_file.open(encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 
     # Environment variable overrides
     if api_key := os.environ.get("OPENAI_API_KEY"):
-        cfg["llm"].setdefault("openai", {})["api_key"] = api_key
+        cfg.setdefault("llm", {}).setdefault("openai", {})["api_key"] = api_key
 
     if api_key := os.environ.get("ANTHROPIC_API_KEY"):
-        cfg["llm"]["anthropic"]["api_key"] = api_key
+        cfg.setdefault("llm", {}).setdefault("anthropic", {})["api_key"] = api_key
 
     if google_key := os.environ.get("GOOGLE_API_KEY"):
         cfg.setdefault("diagrams", {})["google_api_key"] = google_key

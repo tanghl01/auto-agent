@@ -86,15 +86,37 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const ws = new WebSocket(wsUrl);
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data) as WsPayload;
-      setProjects(data.projects);
-      setStatus({ timestamp: data.timestamp, projects: { total: data.projects.length, active: data.projects.filter((p) => p.current_stage !== 'completed' && p.current_stage !== 'unknown').length, completed: data.projects.filter((p) => p.current_stage === 'completed').length }, resources: data.resources });
-      setTasks(Object.values(data.tasks));
+    let ws: WebSocket | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
+    const connect = () => {
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => setError(null);
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data) as WsPayload;
+        setProjects(data.projects);
+        setStatus({
+          timestamp: data.timestamp,
+          projects: {
+            total: data.projects.length,
+            active: data.projects.filter((project) => !['completed', 'unknown'].includes(project.current_stage)).length,
+            completed: data.projects.filter((project) => project.current_stage === 'completed').length,
+          },
+          resources: data.resources,
+        });
+        setTasks(Object.values(data.tasks));
+      };
+      ws.onerror = () => setError('实时连接已断开，正在重新连接。');
+      ws.onclose = () => {
+        if (!disposed) retry = setTimeout(connect, 1500);
+      };
     };
-    ws.onerror = () => setError('实时连接已断开，当前显示最后一次成功读取的数据。');
-    return () => ws.close();
+    connect();
+    return () => {
+      disposed = true;
+      clearTimeout(retry);
+      ws?.close();
+    };
   }, [wsUrl]);
 
   const portfolio = useMemo(() => ({

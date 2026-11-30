@@ -1,9 +1,39 @@
 """Shared filesystem management for ARA projects."""
 
 import json
+import hashlib
 import os
+import tempfile
 from pathlib import Path
 from typing import Any
+
+
+def atomic_write_json(path: Path, data: Any) -> Path:
+    """Publish a complete JSON document with an atomic rename."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    encoded = json.dumps(data, indent=2, ensure_ascii=False)
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False,
+    ) as handle:
+        temporary_path = Path(handle.name)
+        try:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        except BaseException:
+            handle.close()
+            temporary_path.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(temporary_path, path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return path
+
+
+def file_digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 class ProjectFS:
@@ -82,10 +112,7 @@ class ProjectFS:
         return (self.root / rel_path).read_text(encoding="utf-8")
 
     def write_json(self, rel_path: str, data: Any) -> Path:
-        p = self.root / rel_path
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
-        return p
+        return atomic_write_json(self.root / rel_path, data)
 
     def append_jsonl(self, rel_path: str, data: Any) -> Path:
         p = self.root / rel_path

@@ -747,7 +747,7 @@ def _required_file_index(files: Mapping[str, Mapping[str, Any]]) -> dict[str, di
 def _release_member_paths(release_path: Path, release_paths: Any) -> dict[str, str | None]:
     if not isinstance(release_paths, Mapping):
         release_paths = {}
-    indexed: dict[str, str | None] = {"release_manifest": str(release_path / "release_manifest.json")}
+    indexed: dict[str, str | None] = {"release_manifest": (release_path / "release_manifest.json").as_posix()}
     for key in [
         "paper",
         "domain_result_bundle",
@@ -756,7 +756,7 @@ def _release_member_paths(release_path: Path, release_paths: Any) -> dict[str, s
         "reproduction_status",
     ]:
         relative = release_paths.get(key)
-        indexed[key] = str(release_path / relative) if isinstance(relative, str) else None
+        indexed[key] = (release_path / relative).as_posix() if isinstance(relative, str) else None
     return indexed
 
 

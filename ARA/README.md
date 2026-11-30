@@ -84,13 +84,43 @@ projects/<name>/
 
 ## Running
 
-Install dependencies:
+Use Python 3.11 or 3.12. Install the CLI and research dependencies from the ARA directory.
 
-```bash
-python3 -m venv .venv
+~~~bash
+python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-```
+python -m pip install -r requirements.txt
+python -m ara --help
+~~~
+
+Prepare the Docker image before live experiments. Model-assisted stages use the
+provider configured in config.yaml. The supplied profile uses Codex CLI.
+Install a LaTeX distribution with pdflatex and bibtex for PDF generation.
+
+~~~bash
+docker build -f Dockerfile.experiment -t ara-experiment:local .
+~~~
+
+On Linux or WSL, install Python venv support, Node.js 22, and curl, then run bash frontend/start.sh. The launcher builds the frontend
+and serves the UI and API on 127.0.0.1:8000. Use bash frontend/stop.sh to stop the
+API. Running workers retain their task IDs.
+
+On Windows PowerShell, run the following from ARA.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r frontend/requirements.txt
+npm --prefix frontend ci
+npm --prefix frontend run build
+.\.venv\Scripts\python.exe -m frontend.api_server
+~~~
+
+Run the fixture-only recovery demonstration from either platform.
+
+~~~bash
+python -m scripts.demo_resume
+python -m scripts.demo_resume --discard-proposal
+~~~
 
 Run a full pipeline:
 
@@ -144,6 +174,37 @@ Each project now records run metadata in:
 - `pipeline_status.json`: latest aggregate status
 - `pipeline_run.json`: latest run metadata
 - `pipeline_events.jsonl`: append-only stage/run event log
+
+## Runtime and recovery
+
+The dashboard stores task admission and worker heartbeats in SQLite under
+.ara-runtime/. A duplicate submission returns the existing task ID. When the
+worker heartbeat expires and its project lock is released, the interrupted job
+can be resumed. Use the dashboard recovery button or pass --resume-run with the
+original run ID, project, topic, phases, and config. The dashboard reconnects
+to persisted tasks after a restart. Stage receipts and archived results are
+stored under projects/<name>/.ara-runs/<run-id>/.
+
+A task plan can declare project-relative input_files, required_output_files,
+and required_result_fields. Results are reusable when the receipt agrees with
+the task definition, generated script, declared inputs, dependency outputs
+and checked result files. A legacy run with a missing receipt is recomputed
+on resume. Its original result remains in the task's .ara-previous directory.
+
+The Docker backend copies the script and declared inputs into an isolated
+temporary workspace. It uses a non-root user, a read-only container filesystem,
+disabled networking, and CPU, memory, process, and time limits. Add the required
+Python packages to the image before running a task. Supply datasets as declared
+project inputs. Existing local workflows can explicitly select
+execution.backend: trusted_host for reviewed scripts and external repository
+commands.
+
+For remote access, set ARA_API_HOST, ARA_ALLOWED_HOSTS, and ARA_ACCESS_TOKEN
+and serve the UI and API through the same HTTPS origin. The browser can use
+HTTP Basic with username ara and the token as the password. API clients can
+send a bearer token. Operators can enable exact configuration paths through
+ARA_ALLOWED_CONFIGS, separated by the platform path separator. Authenticated
+dashboard runs require Docker. The dashboard assumes a single trusted operator.
 
 ## Configuration
 

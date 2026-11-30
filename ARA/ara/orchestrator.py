@@ -1,5 +1,6 @@
 """Main orchestrator — serial public pipeline ending in formal manuscript generation."""
 
+from functools import wraps
 import logging
 import sys
 import time
@@ -26,7 +27,9 @@ from ara.math_manuscript_pipeline import (
     is_formal_math_amra_context,
 )
 from ara.pipeline_contract import BUNDLE_BACKED_STAGES, evaluate_bundle_backed_pipeline_contract
-from ara.shared_fs import ProjectFS
+from ara.checkpoint import reusable_receipts, run_path, save_stage_receipt, stage_receipt
+from ara.file_lock import LockBusy, exclusive_lock
+from ara.shared_fs import ProjectFS, file_digest
 from ara.stage_limiter import acquire_stage_slot
 
 logger = logging.getLogger("ara.orchestrator")
@@ -58,7 +61,10 @@ def slugify_project_name(topic: str, max_length: int = 60) -> str:
 
 def resolve_project_name(topic: str, project_name: str | None = None) -> str:
     name = str(project_name or "").strip()
-    return name or slugify_project_name(topic)
+    name = name or slugify_project_name(topic)
+    if name in {".", ".."} or name.startswith(".") or any(char in name for char in '/\\:<>"|?*'):
+        raise ValueError("Project name must be a single directory name.")
+    return name
 
 
 def validate_stage_sequence(
@@ -97,14 +103,28 @@ def validate_pipeline_request(
         raise ValueError(f"A non-empty topic is required when starting from {stage_order[0]}.")
     if not topic_text and not str(project_name or "").strip():
         raise ValueError("Provide either a topic or an explicit project name.")
+    projects_dir = Path(cfg["output"]["projects_dir"]).resolve()
+    project_root = (projects_dir / resolved_project_name).resolve()
+    if project_root.parent != projects_dir:
+        raise ValueError("Project directory must be inside the configured projects directory.")
     if start_from != stage_order[0]:
-        project_root = Path(cfg["output"]["projects_dir"]) / resolved_project_name
         if not project_root.exists():
             raise FileNotFoundError(
                 f"Cannot resume from stage {start_from}: project {resolved_project_name} does not exist "
                 f"under {project_root.parent}."
             )
     return resolved_project_name
+
+
+def project_writer(method):
+    @wraps(method)
+    def locked(self, *args, **kwargs):
+        try:
+            with exclusive_lock(self.project.root / ".ara-project.lock"):
+                return method(self, *args, **kwargs)
+        except LockBusy as exc:
+            raise RuntimeError(f"Project {self.project_name} already has an active run.") from exc
+    return locked
 
 
 class Orchestrator:
@@ -120,11 +140,14 @@ class Orchestrator:
         self.pause = cfg.get("orchestrator", {}).get("pause_between_agents", False)
         self.expected_python = resolve_execution_python(cfg)
         self.config_path = str(Path(config_path).resolve()) if config_path else None
+        self.config_digest = file_digest(Path(self.config_path)) if self.config_path and Path(self.config_path).is_file() else None
         self.active_run_id: str | None = None
         self.run_started_at: str | None = None
         self.run_topic: str | None = None
         self.run_start_from: str | None = None
         self.run_stop_after: str | None = None
+        self.resume_from_run: str | None = None
+        self.requested_start: str | None = None
 
         self.agents = {
             "ideation": IdeationAgent(self.llm, self.project, cfg),
@@ -164,8 +187,11 @@ class Orchestrator:
             "updated_at": self._now_iso(),
             "completed_at": completed_at,
             "start_from": self.run_start_from,
+            "requested_start": self.requested_start or self.run_start_from,
+            "resumed_from": self.resume_from_run,
             "stop_after": self.run_stop_after,
             "config_path": self.config_path,
+            "config_digest": self.config_digest,
             "python_executable": sys.executable,
             "expected_execution_python": self.expected_python,
             "interpreter_aligned": sys.executable == self.expected_python,
@@ -176,6 +202,8 @@ class Orchestrator:
         if error:
             payload["error"] = error
         self.project.write_json("pipeline_run.json", payload)
+        if self.active_run_id:
+            self.project.write_json(run_path(self.active_run_id, "pipeline_run.json"), payload)
         return payload
 
     def _append_pipeline_event(
@@ -203,6 +231,8 @@ class Orchestrator:
             if value is not None:
                 payload[key] = value
         self.project.append_jsonl("pipeline_events.jsonl", payload)
+        if self.active_run_id:
+            self.project.append_jsonl(run_path(self.active_run_id, "pipeline_events.jsonl"), payload)
         return payload
 
     def _write_pipeline_status(
@@ -216,9 +246,10 @@ class Orchestrator:
         error: str | None = None,
     ) -> dict[str, Any]:
         existing: dict[str, Any] = {}
-        if self.project.exists("pipeline_status.json"):
+        status_path = run_path(self.active_run_id, "pipeline_status.json") if self.active_run_id else "pipeline_status.json"
+        if self.project.exists(status_path):
             try:
-                loaded = self.project.read_json("pipeline_status.json")
+                loaded = self.project.read_json(status_path)
                 if isinstance(loaded, dict):
                     existing = loaded
             except Exception:
@@ -259,7 +290,9 @@ class Orchestrator:
                 f"Current interpreter {sys.executable} does not match configured execution.python_path "
                 f"{self.expected_python}."
             )
-        self.project.write_json("pipeline_status.json", payload)
+        self.project.write_json(status_path, payload)
+        if status_path != "pipeline_status.json":
+            self.project.write_json("pipeline_status.json", payload)
         self._write_pipeline_run(
             state,
             current_stage,
@@ -269,59 +302,78 @@ class Orchestrator:
         )
         return payload
 
+    @project_writer
     def run(
         self,
         topic: str,
         start_from: str = "ideation",
         stop_after: str | None = None,
+        *,
+        run_id: str | None = None,
+        resume_from_run: str | None = None,
     ) -> dict[str, Any]:
-        """Run the full or partial pipeline.
-
-        Args:
-            topic: research topic/question for ideation.
-            start_from: which stage to start from (skips earlier stages).
-            stop_after: which stage to stop after (skips later stages).
-
-        Returns:
-            dict mapping stage name → agent result dict.
-        """
+        """Run or resume the serial pipeline with one writer per project."""
         validate_stage_sequence(start_from, stop_after, stages=self.STAGES)
         topic_text = str(topic or "").strip()
         results: dict[str, Any] = {}
-        self.active_run_id = self._new_run_id()
+        self.active_run_id = run_id or self._new_run_id()
+        if self.project.exists(run_path(self.active_run_id, "pipeline_run.json")):
+            raise ValueError("Run ID already exists.")
         self.run_started_at = self._now_iso()
         self.run_topic = topic_text
-        self.run_start_from = start_from
-        self.run_stop_after = stop_after
-        if start_from != self.STAGES[0] and self.project.exists("pipeline_results.json"):
+        self.resume_from_run = resume_from_run
+        self.requested_start = start_from
+        stage_range = self.STAGES[self.STAGES.index(start_from):]
+        if stop_after:
+            stage_range = stage_range[:stage_range.index(stop_after) + 1]
+        if resume_from_run:
+            parent = self.project.read_json(run_path(resume_from_run, "pipeline_run.json"))
+            if parent.get("topic") != topic_text or parent.get("requested_start") != start_from:
+                raise ValueError("Resume must use the original topic and starting stage.")
+            if (
+                parent.get("stop_after") != stop_after or parent.get("config_path") != self.config_path
+                or parent.get("config_digest") != self.config_digest
+            ):
+                raise ValueError("Resume must use the original end stage and configuration. Start a new run after editing it.")
+            receipts = reusable_receipts(self.project, resume_from_run, stage_range)
+            for stage, receipt in receipts.items():
+                results[stage] = receipt["result"]
+                save_stage_receipt(self.project, self.active_run_id, stage, receipt)
+            stage_range = stage_range[len(receipts):]
+        elif start_from != self.STAGES[0] and self.project.exists("pipeline_results.json"):
             try:
                 existing = self.project.read_json("pipeline_results.json")
                 if isinstance(existing, dict):
-                    results.update(existing)
-            except Exception:
+                    earlier = self.STAGES[:self.STAGES.index(start_from)]
+                    results.update((stage, existing[stage]) for stage in earlier if stage in existing)
+            except (OSError, ValueError):
                 logger.warning("Failed to load existing pipeline_results.json for resume", exc_info=True)
-        started = False
+        self.run_start_from = stage_range[0] if stage_range else stop_after or self.STAGES[-1]
+        self.run_stop_after = stop_after
         self._append_pipeline_event(
             "pipeline_started",
-            stage=start_from,
+            stage=self.run_start_from,
             state="running",
-            message=f"Pipeline running from stage {start_from}",
+            message=f"Pipeline running from stage {self.run_start_from}",
             topic=topic_text,
-            start_from=start_from,
+            start_from=self.run_start_from,
             stop_after=stop_after,
+            resumed_from=resume_from_run,
         )
+        for stage in results:
+            if resume_from_run:
+                self._append_pipeline_event("stage_reused", stage=stage, state="completed")
+                self._write_pipeline_status(
+                    "running", self.run_start_from, f"Reused {stage}",
+                    stage_update={"stage": stage, "state": "completed"},
+                )
         self._write_pipeline_status(
             "running",
-            start_from,
-            f"Pipeline running from stage {start_from}",
+            self.run_start_from,
+            f"Pipeline running from stage {self.run_start_from}",
         )
 
-        for stage in self.STAGES:
-            if stage == start_from:
-                started = True
-            if not started:
-                logger.info("Skipping stage: %s", stage)
-                continue
+        for stage in stage_range:
 
             logger.info("=" * 60)
             logger.info("STAGE: %s", stage.upper())
@@ -390,10 +442,17 @@ class Orchestrator:
                         result = agent.run(topic=topic_text)
                     else:
                         result = agent.run()
+                result["elapsed_seconds"] = round(time.time() - t0, 1)
+                if result.get("status") != "error":
+                    receipt = stage_receipt(self.project, stage, result)
+                    save_stage_receipt(self.project, self.active_run_id, stage, receipt)
+                results[stage] = result
+                self._save_pipeline_results(results)
             except Exception as exc:
                 logger.exception("Stage %s failed", stage)
                 completed_at = self._now_iso()
                 results[stage] = {"status": "error", "error": str(exc)[:500]}
+                self._save_pipeline_results(results)
                 self._append_pipeline_event(
                     "stage_failed",
                     stage=stage,
@@ -418,9 +477,7 @@ class Orchestrator:
                 )
                 break
 
-            elapsed = time.time() - t0
-            result["elapsed_seconds"] = round(elapsed, 1)
-            results[stage] = result
+            elapsed = result["elapsed_seconds"]
             logger.info("Stage %s completed in %.1fs", stage, elapsed)
             completed_at = self._now_iso()
             self._append_pipeline_event(
@@ -480,8 +537,7 @@ class Orchestrator:
             if self.pause and stage != self.STAGES[-1]:
                 input(f"\n[ARA] Stage '{stage}' complete. Press Enter to continue...")
 
-        # Write pipeline summary
-        self.project.write_json("pipeline_results.json", results)
+        self._save_pipeline_results(results)
         final_stage = next((stage for stage in reversed(self.STAGES) if stage in results), start_from)
         final_state = "completed"
         if any(isinstance(result, dict) and result.get("status") == "error" for result in results.values()):
@@ -505,6 +561,11 @@ class Orchestrator:
 
         return results
 
+    def _save_pipeline_results(self, results: dict[str, Any]) -> None:
+        self.project.write_json(run_path(self.active_run_id, "pipeline_results.json"), results)
+        self.project.write_json("pipeline_results.json", results)
+
+    @project_writer
     def run_bundle_backed_dry_run(
         self,
         *,
@@ -705,6 +766,7 @@ class Orchestrator:
             self.project.write_json("pipeline_run.json", run_payload)
         return payload
 
+    @project_writer
     def run_bundle_backed_execution(
         self,
         *,

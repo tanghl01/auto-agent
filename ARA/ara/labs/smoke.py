@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
+import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Callable
@@ -273,11 +275,19 @@ def _run_shell_command(command: str, timeout_seconds: float) -> CommandExecution
     start = time.monotonic()
     env = os.environ.copy()
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    working_directory = repo_root()
+    argv = command
+    shell = True
+    prefix, separator, check = command.partition(" && ")
+    if separator and prefix.startswith("cd ") and check.startswith("python3 "):
+        working_directory = prefix[3:].strip().strip("'").strip('"')
+        argv = [sys.executable, *shlex.split(check.removeprefix("python3 "))]
+        shell = False
     try:
         completed = subprocess.run(
-            command,
-            cwd=repo_root(),
-            shell=True,
+            argv,
+            cwd=working_directory,
+            shell=shell,
             check=False,
             capture_output=True,
             text=True,

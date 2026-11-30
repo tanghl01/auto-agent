@@ -214,7 +214,7 @@ class TopVenueWorkspaceManager:
             version=version,
             source_path=str(source_path.resolve()) if source_path is not None else None,
             workspace_path=str(final_path),
-            workspace_relative_path=str(final_path.relative_to(self.workspace_root)),
+            workspace_relative_path=final_path.relative_to(self.workspace_root).as_posix(),
             sha256=_sha256(final_path),
             size_bytes=final_path.stat().st_size,
             created_at=_now_iso(),
@@ -281,7 +281,7 @@ class TopVenueWorkspaceManager:
         if isinstance(content, bytes):
             destination.write_bytes(content)
         else:
-            destination.write_text(content, encoding="utf-8")
+            destination.write_text(content, encoding="utf-8", newline="\n")
         return self._record_copied_artifact(
             category=category,
             role=role or category[:-1],

@@ -13,6 +13,8 @@ export const stageLabels: Record<StageName, string> = {
 };
 
 export const taskStatusLabels: Record<TaskStatus['status'], string> = {
+  queued: '排队中',
+  interrupted: '已中断',
   running: '运行中',
   completed: '已完成',
   failed: '失败',

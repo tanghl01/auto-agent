@@ -394,6 +394,12 @@ class LLMClient:
                 return timeout_status, final_stdout, final_stderr
 
             def _terminate_codex_process_group(proc: Any) -> None:
+                if os.name == "nt":
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    return
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
                 except ProcessLookupError:
@@ -455,7 +461,8 @@ class LLMClient:
                     stderr=subprocess.PIPE,
                     text=True,
                     env=env,
-                    start_new_session=True,
+                    **({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+                       if os.name == "nt" else {"start_new_session": True}),
                 )
 
                 heartbeats_sent = 0

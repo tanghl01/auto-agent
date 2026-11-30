@@ -2,23 +2,27 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+from binascii import Error as InvalidBase64
+from hmac import compare_digest
+from ipaddress import ip_address
 import json
 import os
 import subprocess
 import threading
-import uuid
-from collections import deque
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from ara.config import load_config, resolve_execution_python
 from ara.orchestrator import validate_pipeline_request
+from frontend.task_store import TaskStore
 
 ARA_ROOT = Path(__file__).resolve().parent.parent
 DIST_DIR = Path(__file__).resolve().parent / 'dist'
@@ -82,17 +86,91 @@ _paper_inventory_mtime_ns: int | None = None
 _paper_inventory_by_root: dict[str, dict[str, Any]] = {}
 _paper_inventory_records: list[dict[str, Any]] = []
 
-app = FastAPI(title='ARA Frontend API')
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=['*'],
-    allow_credentials=True,
-    allow_methods=['*'],
-    allow_headers=['*'],
-)
+API_HOST = os.getenv("ARA_API_HOST", "127.0.0.1")
+ACCESS_TOKEN = os.getenv("ARA_ACCESS_TOKEN", "")
+TRUSTED_HOSTS = ["127.0.0.1", "localhost"]
+TRUSTED_HOSTS.extend(host.strip() for host in os.getenv("ARA_ALLOWED_HOSTS", "").split(",") if host.strip())
+ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ARA_ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+ALLOWED_CONFIGS = {
+    DEFAULT_CONFIG_PATH,
+    *(str(Path(path).resolve()) for path in os.getenv("ARA_ALLOWED_CONFIGS", "").split(os.pathsep) if path),
+}
+if "*" in TRUSTED_HOSTS or "*" in ALLOWED_ORIGINS:
+    raise RuntimeError("Set explicit dashboard hosts and origins.")
+if API_HOST not in {"127.0.0.1", "localhost"} and not (
+    ACCESS_TOKEN and os.getenv("ARA_ALLOWED_HOSTS", "").strip()
+):
+    raise RuntimeError("Non-loopback access requires ARA_ACCESS_TOKEN and ARA_ALLOWED_HOSTS.")
 
-running_tasks: dict[str, dict[str, Any]] = {}
-_task_lock = threading.Lock()
+app = FastAPI(title='ARA Frontend API')
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=TRUSTED_HOSTS, www_redirect=False)
+if ALLOWED_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=ALLOWED_ORIGINS,
+        allow_credentials=True,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+task_store = TaskStore(Path(os.getenv("ARA_RUNTIME_DIR", ARA_ROOT / ".ara-runtime")).resolve())
+
+
+def _authorized(headers) -> bool:
+    if not ACCESS_TOKEN:
+        return True
+    scheme, _, value = headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "basic":
+        try:
+            username, _, value = base64.b64decode(value, validate=True).decode("utf-8").partition(":")
+        except (InvalidBase64, UnicodeError):
+            return False
+        if username != "ara":
+            return False
+    elif scheme.lower() != "bearer":
+        return False
+    return compare_digest(value.encode("utf-8"), ACCESS_TOKEN.encode("utf-8"))
+
+
+def _allowed_origin(headers) -> bool:
+    origin = headers.get("origin")
+    host = headers.get("host", "")
+    return not origin or origin in (f"http://{host}", f"https://{host}") or origin in ALLOWED_ORIGINS
+
+
+def _allowed_client(client) -> bool:
+    if ACCESS_TOKEN:
+        return True
+    try:
+        return client is not None and ip_address(client.host).is_loopback
+    except ValueError:
+        return False
+
+
+@app.middleware("http")
+async def dashboard_access(request, call_next):
+    if not _allowed_client(request.client):
+        return JSONResponse({"detail": "External access requires an access token."}, status_code=403)
+    if not _allowed_origin(request.headers):
+        return JSONResponse({"detail": "Untrusted request origin."}, status_code=403)
+    if request.method == "OPTIONS" and request.headers.get("origin") in ALLOWED_ORIGINS:
+        return await call_next(request)
+    if not _authorized(request.headers):
+        return JSONResponse(
+            {"detail": "Authentication required."},
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="ARA"'},
+        )
+    return await call_next(request)
+
+
+async def _accept_dashboard_socket(websocket: WebSocket) -> bool:
+    if not (
+        _allowed_client(websocket.client) and _authorized(websocket.headers) and _allowed_origin(websocket.headers)
+    ):
+        await websocket.close(code=1008)
+        return False
+    await websocket.accept()
+    return True
 _stage_order = ['ideation', 'planning', 'experiment', 'analysis_report', 'writing', 'revision', 'submission']
 
 
@@ -486,7 +564,7 @@ def _project_relative_path(project_dir: Path, path: Path | None) -> str | None:
     if path is None:
         return None
     try:
-        return str(path.resolve().relative_to(project_dir.resolve()))
+        return path.resolve().relative_to(project_dir.resolve()).as_posix()
     except Exception:
         return None
 
@@ -727,7 +805,7 @@ def _record_relative_file(record_root: Path, repo_relative: Any) -> str | None:
         return None
     candidate = (ARA_ROOT / repo_relative).resolve()
     try:
-        return str(candidate.relative_to(record_root.resolve()))
+        return candidate.relative_to(record_root.resolve()).as_posix()
     except ValueError:
         return None
 
@@ -795,8 +873,10 @@ def get_all_projects() -> list[dict[str, Any]]:
         _build_registered_paper_status(record, paper_records)
         for record in _load_paper_inventory_records()
     ]
-    with _task_lock:
-        active = {task['project_name']: task for task in running_tasks.values() if task['status'] == 'running'}
+    active = {
+        task['project_name']: _snapshot_task(task, log_limit=0)
+        for task in task_store.list_recent() if task['status'] in {'queued', 'running'}
+    }
     for project in projects:
         task = active.get(project['name'])
         if task:
@@ -809,28 +889,23 @@ def get_all_projects() -> list[dict[str, Any]]:
     return projects
 
 
-def _sync_task_from_project_state(task: dict[str, Any]) -> dict[str, Any]:
-    project_dir = _project_dir(task['project_name'], task.get('config_path'))
-    pipeline_status = _safe_json(project_dir / 'pipeline_status.json')
-    if not isinstance(pipeline_status, dict):
-        return task
-    current_stage = str(pipeline_status.get('current_stage') or task.get('current_stage') or 'unknown')
-    if pipeline_status.get('state') == 'completed':
-        current_stage = 'completed'
-    task['current_stage'] = current_stage
-    task['progress'] = _progress_from_pipeline_status(pipeline_status) or task.get('progress', 0)
-    task['pipeline_state'] = pipeline_status.get('state')
-    task['status_message'] = pipeline_status.get('message')
-    if pipeline_status.get('state') == 'error' and task.get('status') == 'running':
-        task['status'] = 'failed'
-        task['error'] = pipeline_status.get('error') or task.get('error')
-    return task
-
-
-def _snapshot_task(task: dict[str, Any]) -> dict[str, Any]:
-    snap = dict(task)
-    snap['logs'] = list(task['logs'])
-    return _sync_task_from_project_state(snap)
+def _snapshot_task(task: dict[str, Any], log_limit: int = 100) -> dict[str, Any]:
+    status = task_store.run_status(task)
+    completed = task['status'] == 'completed'
+    stage = 'completed' if completed else status.get('current_stage') or task['start_from']
+    snap = {
+        key: task[key]
+        for key in ('task_id', 'status', 'topic', 'project_name', 'project_root', 'started_at',
+                    'completed_at', 'error', 'resumed_from')
+    }
+    snap.update(
+        current_stage=stage,
+        progress=100 if completed else (_progress_from_pipeline_status(status) or _stage_progress(stage)),
+        pipeline_state=task['status'] if task['status'] == 'interrupted' else status.get('state'),
+        status_message=status.get('message'),
+        logs=task_store.logs(task['task_id'], log_limit) if log_limit else [],
+    )
+    return snap
 
 
 def _cpu_usage() -> tuple[int, int]:
@@ -892,117 +967,96 @@ def get_resources() -> dict[str, Any]:
     }
 
 
-def _append_log(task_id: str, line: str) -> None:
-    with _task_lock:
-        task = running_tasks.get(task_id)
-        if not task:
-            return
-        task['logs'].append({'timestamp': _now(), 'message': line.rstrip()})
-        if 'STAGE:' in line:
-            stage = line.split('STAGE:', 1)[1].strip().lower()
-            if stage in _stage_order:
-                task['current_stage'] = stage
-                task['progress'] = _stage_progress(stage)
-        else:
-            lowered = line.lower()
-            for stage in _stage_order:
-                if stage in lowered:
-                    task['current_stage'] = stage
-                    task['progress'] = max(task['progress'], _stage_progress(stage))
+def _dashboard_config(config_path: str | None):
+    resolved = str(Path(config_path or DEFAULT_CONFIG_PATH).resolve())
+    if resolved not in ALLOWED_CONFIGS:
+        raise ValueError("This configuration is not enabled for the dashboard.")
+    cfg, resolved = _load_runtime_config(resolved)
+    if ACCESS_TOKEN and cfg.get("execution", {}).get("backend") != "docker":
+        raise ValueError("Authenticated dashboard runs require the Docker execution backend.")
+    return cfg, resolved
 
 
-def run_pipeline_background(request: RunRequest, task_id: str, project_name: str, config_path: str) -> None:
-    cfg, resolved_config_path = _load_runtime_config(config_path)
-    python_bin = resolve_execution_python(cfg)
-    cmd = [python_bin, '-m', 'ara', '--name', project_name, '--start-from', request.start_from]
-    if str(request.topic or '').strip():
-        cmd.extend(['--topic', request.topic])
-    if request.stop_after:
-        cmd.extend(['--stop-after', request.stop_after])
-    cmd.extend(['--config', resolved_config_path])
-    with _task_lock:
-        running_tasks[task_id] = {
-            'task_id': task_id,
-            'status': 'running',
-            'topic': request.topic,
-            'project_name': project_name,
-            'config_path': resolved_config_path,
-            'project_root': str(_project_dir(project_name, resolved_config_path)),
-            'started_at': _now(),
-            'current_stage': request.start_from,
-            'progress': _stage_progress(request.start_from),
-            'logs': deque(maxlen=500),
-        }
-    try:
+def _launch_worker(task: dict, python_bin: str) -> None:
+    path = task_store.log_path(task['task_id'])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    detach = (
+        {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+        if os.name == "nt" else {"start_new_session": True}
+    )
+    with path.open("ab") as log:
         process = subprocess.Popen(
-            cmd,
-            cwd=str(ARA_ROOT),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
+            [python_bin, '-u', '-m', 'frontend.task_worker', str(task_store.root), task['task_id']],
+            cwd=str(ARA_ROOT), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+            env={key: value for key, value in os.environ.items() if key != "ARA_ACCESS_TOKEN"}, **detach,
         )
-        assert process.stdout is not None
-        for line in process.stdout:
-            _append_log(task_id, line)
-        return_code = process.wait()
-        with _task_lock:
-            task = running_tasks[task_id]
-            task['completed_at'] = _now()
-            if return_code == 0:
-                task['status'] = 'completed'
-                task['current_stage'] = 'completed'
-                task['progress'] = 100
-                task['logs'].append({'timestamp': _now(), 'message': 'Pipeline completed.'})
-            else:
-                task['status'] = 'failed'
-                task['error'] = f'Process exited with code {return_code}'
-    except Exception as exc:
-        with _task_lock:
-            task = running_tasks[task_id]
-            task['status'] = 'error'
-            task['error'] = str(exc)
-            task['completed_at'] = _now()
+    threading.Thread(target=process.wait, daemon=True).start()
+
+
+def _schedule(request: RunRequest, *, resumed_from: str | None = None):
+    try:
+        cfg, resolved = _dashboard_config(request.config)
+        project_name = validate_pipeline_request(
+            cfg, request.topic, request.project_name, start_from=request.start_from, stop_after=request.stop_after,
+        )
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    task, created = task_store.reserve(
+        project_root=_project_dir(project_name, resolved).resolve(),
+        project_name=project_name, config_path=resolved, topic=request.topic.strip(),
+        start_from=request.start_from, stop_after=request.stop_after, resumed_from=resumed_from,
+    )
+    if created:
+        try:
+            _launch_worker(task, resolve_execution_python(cfg))
+        except OSError as exc:
+            task_store.finish(task['task_id'], 'failed', str(exc)[:500])
+            raise HTTPException(status_code=503, detail="Unable to start the ARA worker.") from exc
+    return {
+        'task_id': task['task_id'], 'status': 'started' if created else 'already_running',
+        'project_name': project_name,
+    }
 
 
 @app.post('/api/run')
-async def run_project(request: RunRequest):
-    cfg, resolved_config_path = _load_runtime_config(request.config)
-    try:
-        project_name = validate_pipeline_request(
-            cfg,
-            request.topic,
-            request.project_name,
-            start_from=request.start_from,
-            stop_after=request.stop_after,
-        )
-    except (FileNotFoundError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    task_id = str(uuid.uuid4())
-    thread = threading.Thread(
-        target=run_pipeline_background,
-        args=(request, task_id, project_name, resolved_config_path),
-        daemon=True,
-    )
-    thread.start()
-    return {'task_id': task_id, 'status': 'started', 'project_name': project_name}
+def run_project(request: RunRequest):
+    return _schedule(request)
 
 
 @app.get('/api/tasks')
-async def list_tasks():
-    with _task_lock:
-        tasks = [_snapshot_task(task) for task in running_tasks.values()]
-    return {'tasks': tasks}
+def list_tasks():
+    return {'tasks': [_snapshot_task(task) for task in task_store.list_recent()]}
 
 
 @app.get('/api/tasks/{task_id}')
-async def get_task(task_id: str):
-    with _task_lock:
-        task = running_tasks.get(task_id)
-        if not task:
-            raise HTTPException(status_code=404, detail='Task not found')
-        result = _snapshot_task(task)
-    return result
+def get_task(task_id: str):
+    task_store.reap_stale()
+    task = task_store.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail='Task not found')
+    return _snapshot_task(task)
+
+
+@app.post('/api/tasks/{task_id}/resume')
+def resume_task(task_id: str):
+    task_store.reap_stale()
+    task = task_store.get(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail='Task not found')
+    if task['status'] not in {'interrupted', 'failed'}:
+        raise HTTPException(status_code=409, detail='Only interrupted or failed tasks can be resumed.')
+    try:
+        cfg, _ = _dashboard_config(task['config_path'])
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    current_root = (Path(cfg["output"]["projects_dir"]) / task["project_name"]).resolve()
+    if current_root != Path(task["project_root"]):
+        raise HTTPException(status_code=409, detail='Project directory changed. Start a new run.')
+    request = RunRequest(
+        topic=task['topic'], project_name=task['project_name'], config=task['config_path'],
+        start_from=task['start_from'], stop_after=task['stop_after'],
+    )
+    return _schedule(request, resumed_from=task_id)
 
 
 @app.get('/api/projects')
@@ -1114,7 +1168,8 @@ async def file_pdf(project_id: str, path: str):
 
 @app.websocket('/ws')
 async def ws_updates(websocket: WebSocket):
-    await websocket.accept()
+    if not await _accept_dashboard_socket(websocket):
+        return
     try:
         while True:
             try:
@@ -1123,12 +1178,8 @@ async def ws_updates(websocket: WebSocket):
                     return
             except TimeoutError:
                 pass
-            with _task_lock:
-                tasks = {}
-                for task_id, task in running_tasks.items():
-                    snap = _snapshot_task(task)
-                    snap['logs'] = snap['logs'][-50:]
-                    tasks[task_id] = snap
+            recent = await asyncio.to_thread(task_store.list_recent)
+            tasks = {task['task_id']: _snapshot_task(task, log_limit=50) for task in recent}
             await websocket.send_json({
                 'type': 'update',
                 'timestamp': _now(),
@@ -1143,7 +1194,8 @@ async def ws_updates(websocket: WebSocket):
 
 @app.websocket('/ws/tasks/{task_id}')
 async def ws_task(websocket: WebSocket, task_id: str):
-    await websocket.accept()
+    if not await _accept_dashboard_socket(websocket):
+        return
     try:
         while True:
             try:
@@ -1152,13 +1204,12 @@ async def ws_task(websocket: WebSocket, task_id: str):
                     return
             except TimeoutError:
                 pass
-            with _task_lock:
-                task = running_tasks.get(task_id)
-                payload = None if task is None else _snapshot_task(task)
-                if payload is not None:
-                    payload['logs'] = payload['logs'][-100:]
-            if payload is not None:
-                await websocket.send_json(payload)
+            await asyncio.to_thread(task_store.reap_stale)
+            task = await asyncio.to_thread(task_store.get, task_id)
+            if task is None:
+                await websocket.close(code=1008)
+                return
+            await websocket.send_json(_snapshot_task(task))
             await asyncio.sleep(1.0)
     except (WebSocketDisconnect, RuntimeError, OSError, asyncio.CancelledError):
         return
@@ -1190,4 +1241,4 @@ async def serve_static(path: str):
 if __name__ == '__main__':
     import uvicorn
 
-    uvicorn.run(app, host='0.0.0.0', port=8000)
+    uvicorn.run(app, host=API_HOST, port=int(os.getenv("ARA_API_PORT", "8000")))

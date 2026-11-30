@@ -137,8 +137,9 @@ def test_drafting_agent_writes_public_claim_backed_draft_package(tmp_path):
     assert result["status"] == "completed"
     assert result["relative_output_dir"] == "drafts/claim_backed"
     assert result["final_manuscript"] is False
-    assert result["draft_pdf"] is True
-    assert Path(result["entrypoint"]).exists()
+    can_compile_pdf = LaTeXCompiler.is_available()
+    assert result["draft_pdf"] is can_compile_pdf
+    assert Path(result["entrypoint"]).is_file()
 
     scaffold = project.read_text("drafts/claim_backed/manuscript_scaffold.md")
     assert "public draft-only first manuscript" in scaffold
@@ -182,7 +183,7 @@ def test_drafting_agent_writes_public_claim_backed_draft_package(tmp_path):
     assert "conventional 9" not in tex
     assert "9--10 page" not in tex
     assert "12 pages" not in tex
-    assert project.root.joinpath("drafts/claim_backed/draft_manuscript.pdf").is_file()
+    assert project.root.joinpath("drafts/claim_backed/draft_manuscript.pdf").is_file() is can_compile_pdf
     assert project.root.joinpath("drafts/claim_backed/draft_manuscript.zh.md").is_file()
     assert project.root.joinpath("drafts/claim_backed/draft_manuscript.zh.tex").is_file()
     if LaTeXCompiler.compiler_available("xelatex"):
@@ -229,8 +230,9 @@ def test_drafting_agent_writes_public_claim_backed_draft_package(tmp_path):
     assert metadata["completion_level"] == "paper_draft"
     assert metadata["figure_count"] >= 6
     assert metadata["draft_only"] is True
-    assert metadata["draft_pdf"] is True
-    assert metadata["entrypoint"] == "drafts/claim_backed/draft_manuscript.pdf"
+    assert metadata["draft_pdf"] is can_compile_pdf
+    suffix = "pdf" if can_compile_pdf else "tex"
+    assert metadata["entrypoint"] == f"drafts/claim_backed/draft_manuscript.{suffix}"
     assert metadata["entrypoint_zh"].startswith("drafts/claim_backed/draft_manuscript.zh.")
     assert metadata["chinese_translation"]["enabled"] is True
     assert metadata["human_author_required"] is True

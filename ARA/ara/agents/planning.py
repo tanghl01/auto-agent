@@ -12,7 +12,9 @@ concrete, executable experiment plans. You think carefully about dependencies,
 resource requirements, and success criteria. Always respond in valid JSON when asked."""
 
 TASK_PLAN_SCHEMA = """\
-The task_plan.json must follow this schema:
+The task_plan.json must follow this schema. Populate input_files only with actual
+project-relative files. Use required_output_files for exact output paths and
+required_result_fields for the guaranteed keys in results.json.
 {
   "project_title": "string",
   "research_question": "string",
@@ -24,6 +26,9 @@ The task_plan.json must follow this schema:
       "description": "string — what this task does",
       "dependencies": ["task_id", ...],
       "inputs": ["description of required inputs"],
+      "input_files": [],
+      "required_output_files": ["results.json"],
+      "required_result_fields": [],
       "outputs": ["description of expected outputs"],
       "success_criteria": "string — how to know this task succeeded",
       "estimated_compute": "minimal | low | medium | high",

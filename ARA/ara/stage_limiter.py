@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import fcntl
-import json
 import logging
-import os
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+
+from ara.file_lock import LockBusy, exclusive_lock
 from typing import Any, Iterator
 
 logger = logging.getLogger("ara.stage_limiter")
@@ -77,54 +76,22 @@ def acquire_stage_slot(
     while True:
         for slot_index in range(limit):
             lock_path = lock_dir / f"slot_{slot_index}.lock"
-            handle = lock_path.open("a+", encoding="utf-8")
-            try:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                handle.close()
-                continue
-
-            waited = time.monotonic() - start_time
-            handle.seek(0)
-            handle.truncate()
-            handle.write(
-                json.dumps(
-                    {
-                        "pid": os.getpid(),
-                        "owner": owner,
-                        "stage": stage,
-                        "slot_index": slot_index,
-                        "acquired_at": time.time(),
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-            handle.flush()
-
-            slot = StageSlot(
-                stage=stage,
-                slot_index=slot_index,
-                lock_path=lock_path,
-                waited_seconds=waited,
-            )
-            logger.info(
-                "Acquired stage slot: stage=%s slot=%d owner=%s waited=%.1fs",
-                stage,
-                slot_index,
-                owner,
-                waited,
-            )
-            try:
-                yield slot
-            finally:
+            with ExitStack() as stack:
                 try:
-                    handle.seek(0)
-                    handle.truncate()
-                    handle.flush()
-                finally:
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-                    handle.close()
+                    stack.enter_context(exclusive_lock(lock_path))
+                except LockBusy:
+                    continue
+
+                waited = time.monotonic() - start_time
+                slot = StageSlot(stage, slot_index, lock_path, waited)
+                logger.info(
+                    "Acquired stage slot: stage=%s slot=%d owner=%s waited=%.1fs",
+                    stage,
+                    slot_index,
+                    owner,
+                    waited,
+                )
+                yield slot
             return
 
         if not wait_logged:
