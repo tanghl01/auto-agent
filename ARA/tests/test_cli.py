@@ -87,6 +87,12 @@ def test_cli_isolates_operator_projects_and_requires_docker(tmp_path, monkeypatc
     assert json.loads(capsys.readouterr().out)["project_root"] == (tmp_path / "demo").as_posix()
 
 
+def test_cli_reports_partial_when_requested_report_is_skipped(tmp_path):
+    cfg = {"output": {"projects_dir": str(tmp_path)}}
+    results = {"planning": {"status": "completed"}, "analysis_report": {"status": "skipped"}}
+    assert cli._build_summary(cfg, "demo", "topic", results, "ideation", "analysis_report")["state"] == "partial"
+
+
 def test_cli_rejects_conflicting_topic_inputs():
     try:
         cli.main(["topic-a", "--topic", "topic-b"])

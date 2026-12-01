@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import tempfile
@@ -102,18 +103,23 @@ def verify_proof(
                     'case "$(lean --version)" in *"version ${AMRA_LEAN_VERSION},"*) ;; *) exit 78 ;; esac && '
                     'lean -o Goal.olean Goal.lean && lean -o Candidate.olean Candidate.lean && lean Verify.lean',
                 ]
+                run_id = os.environ.get("OPERATOR_RESEARCH_RUN_ID", "")
+                if re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", run_id):
+                    command[2:2] = ["--label", f"operator.research.run={run_id}"]
                 result = subprocess.run(
                     command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout + 8,
                 )
                 diagnostics = (result.stdout + result.stderr)[-4000:]
                 if result.returncode:
                     raise ValueError(diagnostics.strip() or f"Lean verification exited with code {result.returncode}.")
-        except subprocess.TimeoutExpired as exc:
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
             if trusted_lean is None:
                 try:
                     subprocess.run(["docker", "rm", "-f", container], capture_output=True, timeout=5, check=False)
                 except (OSError, subprocess.TimeoutExpired):
                     pass
+            if isinstance(exc, KeyboardInterrupt):
+                raise
             return {"status": "failed", "lean_version": version, "diagnostics": str(exc)[-4000:]}
         except (OSError, ValueError) as exc:
             return {"status": "failed", "lean_version": version, "diagnostics": str(exc)[-4000:]}

@@ -3,6 +3,7 @@
 import csv
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -73,13 +74,16 @@ def run_in_container(
             "--env", "HOME=/tmp", "--env", "MPLCONFIGDIR=/tmp/matplotlib",
             "--env", "PYTHONDONTWRITEBYTECODE=1",
         ]
+        run_id = os.environ.get("OPERATOR_RESEARCH_RUN_ID", "")
+        if re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", run_id):
+            command.extend(["--label", f"operator.research.run={run_id}"])
         for key, value in variables.items():
             command.extend(["--env", f"{key}={value}"])
         command.extend([image, "timeout", "--kill-after=2s", f"{timeout}s", "python", *arguments])
         try:
             result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
                                     errors="replace", timeout=timeout + 8)
-        except subprocess.TimeoutExpired:
+        except (subprocess.TimeoutExpired, KeyboardInterrupt):
             try:
                 subprocess.run([docker, "rm", "-f", name], capture_output=True, timeout=5, check=False)
             except (OSError, subprocess.TimeoutExpired):

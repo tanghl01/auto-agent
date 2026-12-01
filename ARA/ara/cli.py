@@ -83,6 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--start-from", choices=Orchestrator.STAGES, default="ideation", help="Stage to start from.")
     parser.add_argument("--stop-after", choices=Orchestrator.STAGES, help="Stage to stop after.")
     parser.add_argument("--resume-run", help="Resume a prior run ID using its verified stage checkpoints.")
+    parser.add_argument("--run-id", help="Assign an ID to this execution for checkpoint tracking.")
     parser.add_argument("--config", dest="config_path", help="Path to config YAML. Defaults to config.yaml.")
     parser.add_argument("--output-dir", type=Path, help="Override the directory for research projects.")
     parser.add_argument("--require-docker", action="store_true", help="Reject execution without the Docker sandbox.")
@@ -1149,6 +1150,8 @@ def _build_summary(
     state = "completed"
     if any(isinstance(result, dict) and result.get("status") == "error" for result in results.values()):
         state = "error"
+    elif stop_after and results.get(stop_after, {}).get("status") == "skipped":
+        state = "partial"
     return {
         "project_name": project_name,
         "project_root": (Path(str(cfg["output"]["projects_dir"])) / project_name).as_posix(),
@@ -1230,6 +1233,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         orchestrator = Orchestrator(cfg, project_name, config_path=args.config_path)
         resume = {"resume_from_run": args.resume_run} if args.resume_run else {}
+        if args.run_id:
+            resume["run_id"] = args.run_id
         results = orchestrator.run(topic, start_from=args.start_from, stop_after=args.stop_after, **resume)
     except Exception as exc:
         if args.json:
