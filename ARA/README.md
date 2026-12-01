@@ -106,6 +106,8 @@ python -m ara --help
 Prepare the Docker image before live experiments. The supplied profile uses the
 OpenAI API. Choose a different [hosted model API](#hosted-model-apis) as needed.
 Install a LaTeX distribution with pdflatex and bibtex for PDF generation.
+See the [container build and runtime guide](docs/docker.zh.md) for image
+dependencies, real API runs, container checks, and recovery.
 
 ~~~bash
 docker build -f Dockerfile.experiment -t ara-experiment:local .

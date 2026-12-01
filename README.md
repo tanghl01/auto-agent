@@ -19,4 +19,4 @@ cd ARA
 python -m ara --provider deepseek --model deepseek-flash --stop-after ideation "小样本分类任务中的概率校准"
 ~~~
 
-[启动运行面板和 Docker 实验](ARA/README.md#running) · [提交前检查路径](ARA/README.md#checking-repository-paths)
+[容器构建与运行](ARA/docs/docker.zh.md) · [安装和启动面板](ARA/README.md#running) · [提交前检查路径](ARA/README.md#checking-repository-paths)
