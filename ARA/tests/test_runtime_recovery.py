@@ -10,6 +10,7 @@ import pytest
 from ara.agents import experiment
 from ara.agents.analysis_report import AnalysisReportAgent
 from ara.agents.experiment import ExperimentAgent
+from ara.reproduction.metrics import verify_task_metrics
 from ara.file_lock import LockBusy, exclusive_lock
 from ara.shared_fs import ProjectFS
 from ara.tools.code_executor import CodeExecutor, ExecutionResult
@@ -99,6 +100,46 @@ def test_task_receipt_invalidates_result_code_input_and_plan(tmp_path):
     assert not agent._task_completed_successfully(work, task, {})
     (work / "results.json").unlink()
     assert not agent._task_completed_successfully(work, task, {})
+
+
+def test_rebuilt_image_invalidates_experiment_tasks_and_downstream(tmp_path, monkeypatch):
+    project = ProjectFS(str(tmp_path), "research")
+    agent = ExperimentAgent(None, project, {"execution": {"backend": "docker"}})
+    tasks = [{"id": "upstream"}, {"id": "downstream", "dependencies": ["upstream"]}]
+    image = "sha256:" + "a" * 64
+    monkeypatch.setattr(experiment, "docker_image_id", lambda tag: image)
+    context = agent._cache_context({}, None, None)
+    for task in tasks:
+        project.write_json(f"exp/{task['id']}/results.json", {"score": 5})
+        agent._commit_task_result(project.exp_dir / task["id"], task, context)
+    assert agent._resolve_tasks_to_rerun(tasks, resume_completed=True, force_rerun_tasks=set(), cache_context=context) == set()
+    image = "sha256:" + "b" * 64
+    rebuilt = agent._cache_context({}, None, None)
+    assert rebuilt["docker_image"]["tag"] == context["docker_image"]["tag"]
+    assert agent._resolve_tasks_to_rerun(tasks, resume_completed=True, force_rerun_tasks=set(), cache_context=rebuilt) == {
+        "upstream", "downstream",
+    }
+
+
+@pytest.mark.parametrize(("predictions", "train", "error"), [
+    ("id,predicted\na,y\nb,n\n", "id\nx\n", None),
+    ("id,predicted,actual\na,y,n\nb,n,y\n", "id\nx\n", "original test set"),
+    ("id,predicted\na,y\na,n\n", "id\nx\n", "duplicate sample ID"),
+    ("id,predicted\na,y\n", "id\nx\n", "coverage mismatch"),
+    ("id,predicted\na,y\nb,n\n", "id\na\n", "overlap"),
+])
+def test_independent_dataset_metric_checks_sample_identity(tmp_path, predictions, train, error):
+    (tmp_path / "train.csv").write_text(train, encoding="utf-8")
+    (tmp_path / "test.csv").write_text("id,actual\na,y\nb,n\n", encoding="utf-8")
+    (tmp_path / "predictions.csv").write_text(predictions, encoding="utf-8")
+    checks = [{"metric": "accuracy", "result_key": "accuracy", "evidence": "predictions.csv"}]
+    split = {"train": "train.csv", "test": "test.csv", "seed": 42}
+    if error:
+        with pytest.raises(ValueError, match=error):
+            verify_task_metrics(tmp_path, checks, {"accuracy": 1.0}, project_root=tmp_path, split=split)
+    else:
+        result = verify_task_metrics(tmp_path, checks, {"accuracy": 1.0}, project_root=tmp_path, split=split)
+        assert result[0]["computed"] == 1.0
 
 
 @pytest.mark.parametrize("interruption", ["during_execution", "during_publication", "after_commit"])

@@ -1,0 +1,40 @@
+name: AMRA checks
+
+on:
+  push:
+    paths: ["AMRA/**", ".github/workflows/amra.yml"]
+  pull_request:
+    paths: ["AMRA/**", ".github/workflows/amra.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: AMRA
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /AMRA/src/
+            /AMRA/tests/
+            /AMRA/Dockerfile.proof
+            /AMRA/pyproject.toml
+            /AMRA/README.md
+            AMRA/amra_library/formal/lakefile.lean
+            AMRA/amra_library/formal/lake-manifest.json
+            AMRA/amra_library/formal/lean-toolchain
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pytest -e .
+      - run: docker build --target mathlib -f Dockerfile.proof -t amra-proof:ci .
+      - run: python -m pytest -q tests/test_locked_proof.py
+        env:
+          AMRA_TEST_LEAN_IMAGE: amra-proof:ci
+          AMRA_TEST_MATHLIB: "1"

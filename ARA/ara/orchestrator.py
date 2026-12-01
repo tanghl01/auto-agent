@@ -340,7 +340,13 @@ class Orchestrator:
                 raise ValueError("Resume must use the original end stage and configuration. Start a new run after editing it.")
             if "api_model" in parent and parent["api_model"] != self.api_model:
                 raise ValueError("Resume must use the original API provider and model. Start a new run to change models.")
-            receipts = reusable_receipts(self.project, resume_from_run, stage_range)
+            execution = self.cfg.get("execution", {})
+            expected_image = (
+                execution.get("docker_image", "ara-experiment:local") if execution.get("backend") == "docker" else None
+            )
+            receipts = reusable_receipts(
+                self.project, resume_from_run, stage_range, expected_docker_image=expected_image,
+            )
             for stage, receipt in receipts.items():
                 results[stage] = receipt["result"]
                 save_stage_receipt(self.project, self.active_run_id, stage, receipt)

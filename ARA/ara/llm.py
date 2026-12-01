@@ -30,6 +30,20 @@ class LLMClient:
     def __init__(self, cfg: dict[str, Any]):
         self.backend = cfg["llm"]["backend"]
         self.cfg = cfg["llm"]
+        self.usage = {"responses": 0, "metered_responses": 0, "input_tokens": 0, "output_tokens": 0}
+
+    def _record_usage(self, data: dict[str, Any]) -> None:
+        self.usage["responses"] += 1
+        usage = data.get("usage")
+        if not isinstance(usage, dict):
+            return
+        input_tokens = usage.get("input_tokens", usage.get("prompt_tokens"))
+        output_tokens = usage.get("output_tokens", usage.get("completion_tokens"))
+        if any(type(value) is not int or value < 0 for value in (input_tokens, output_tokens)):
+            return
+        self.usage["metered_responses"] += 1
+        self.usage["input_tokens"] += input_tokens
+        self.usage["output_tokens"] += output_tokens
 
     def _prepare_codex_cli_env(self, env: dict[str, str]) -> dict[str, str]:
         """Point Codex CLI state at a writable home while reusing existing auth/config."""
@@ -721,6 +735,7 @@ class LLMClient:
                 )
                 if resp.is_success:
                     data = resp.json()
+                    self._record_usage(data)
                     text = self._extract_openai_responses_text(data)
                     if text:
                         return text
@@ -774,6 +789,7 @@ class LLMClient:
         if not resp.is_success:
             raise RuntimeError(f"OpenAI API request failed: {last_chat_error}")
         data = resp.json()
+        self._record_usage(data)
         text = self._extract_openai_chat_text(data)
         if not text:
             raise RuntimeError("OpenAI API returned no text content")
@@ -830,11 +846,11 @@ class LLMClient:
         settings = provider_settings(self.cfg, provider)
         preset = API_PROVIDERS[provider]
         key = settings["api_key"]
-        if not key:
+        if not key and preset.key_vars:
             raise ValueError(f"{preset.label} API key is missing. Set {' or '.join(preset.key_vars)}.")
         headers = (
             {"x-api-key": key, "anthropic-version": "2023-06-01"}
-            if anthropic else {"Authorization": f"Bearer {key}"}
+            if anthropic else ({"Authorization": f"Bearer {key}"} if key else {})
         )
         endpoint = f"{settings['base_url'].rstrip('/')}/{suffix}"
         for attempt in range(3):
@@ -843,7 +859,9 @@ class LLMClient:
             except httpx.HTTPError as exc:
                 raise RuntimeError(f"{preset.label} API connection failed ({type(exc).__name__}).") from None
             if response.is_success:
-                return response.json()
+                data = response.json()
+                self._record_usage(data)
+                return data
             status = response.status_code
             if attempt < 2 and (status == 429 or status >= 500):
                 time.sleep(2 ** attempt)

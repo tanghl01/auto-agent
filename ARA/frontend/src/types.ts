@@ -338,6 +338,7 @@ export interface ApiModelProvider {
   models: string[];
   configured: boolean;
   key_env: string;
+  local: boolean;
 }
 
 export interface ApiModelCatalog {

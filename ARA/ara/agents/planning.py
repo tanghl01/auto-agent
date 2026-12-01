@@ -19,6 +19,9 @@ For accuracy, MAE, or RMSE computed from sample-level predictions, declare a
 metric check for each reported value. Use an exact top-level results.json key,
 metric accuracy/mae/rmse and a task-relative CSV with actual,predicted columns.
 Use an empty list when the task has no applicable prediction metric.
+When pre-existing train and test CSVs are available, declare dataset_split with
+project-relative train/test paths and a nonnegative seed. Both files must have
+stable id values and the test file must have an actual column.
 {
   "project_title": "string",
   "research_question": "string",
@@ -33,6 +36,7 @@ Use an empty list when the task has no applicable prediction metric.
       "input_files": [],
       "required_output_files": ["results.json"],
       "required_result_fields": [],
+      "dataset_split": null,
       "metric_checks": [{"result_key": "accuracy", "metric": "accuracy", "evidence": "predictions.csv"}],
       "outputs": ["description of expected outputs"],
       "success_criteria": "string — how to know this task succeeded",

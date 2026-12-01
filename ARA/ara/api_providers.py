@@ -42,6 +42,9 @@ API_PROVIDERS = {
     "openrouter": ApiProvider("OpenRouter", ("OPENROUTER_API_KEY",), "https://openrouter.ai/api/v1",
                              ("openai/gpt-6.2-sol", "anthropic/claude-sonnet-5", "google/gemini-4-hydrogen",
                               "openai/gpt-5.4-mini")),
+    "ollama": ApiProvider("本地 Ollama", (), "http://127.0.0.1:11434/v1",
+                          ("qwen3:8b", "deepseek-r1:8b", "qwen2.5-coder:7b")),
+    "local": ApiProvider("本地兼容接口", (), "http://127.0.0.1:1234/v1", ("local-model",)),
 }
 
 
@@ -59,10 +62,20 @@ def provider_settings(llm: dict[str, Any], provider: str) -> dict[str, Any]:
     preset = API_PROVIDERS[provider]
     configured = llm.get(provider, {})
     api_key = next((key for name in preset.key_vars if (key := os.getenv(name))), None)
+    url_variable = {"ollama": "ARA_OLLAMA_URL", "local": "ARA_LOCAL_BASE_URL"}.get(provider)
+    base_url = os.getenv(url_variable) if url_variable else None
+    default_config = {key: value for key, value in configured.items() if value is not None and value != ""}
+    if provider == "ollama":
+        # Legacy Ollama configuration uses the native endpoint without /v1.
+        default_config["base_url"] = (base_url or default_config.get("base_url", preset.base_url)).rstrip("/")
+        if not default_config["base_url"].endswith("/v1"):
+            default_config["base_url"] += "/v1"
+    elif base_url:
+        default_config["base_url"] = base_url
     return {
         "base_url": preset.base_url,
         "model": preset.models[0],
-        **{key: value for key, value in configured.items() if value is not None and value != ""},
+        **default_config,
         "api_key": api_key or configured.get("api_key") or "",
     }
 
@@ -81,7 +94,7 @@ def configure_api_model(cfg: dict[str, Any], provider: str | None, model: str | 
     preset = API_PROVIDERS[provider]
     if llm.get("disable_api_backends"):
         raise ValueError("Model API backends are disabled in this configuration.")
-    if not settings["api_key"]:
+    if preset.key_vars and not settings["api_key"]:
         raise ValueError(f"{preset.label} API key is missing. Set {' or '.join(preset.key_vars)} on the server.")
     model = settings["model"] if model is None else model
     if isinstance(model, str):
@@ -107,8 +120,9 @@ def provider_catalog(llm: dict[str, Any]) -> list[dict[str, Any]]:
             "id": provider,
             "label": preset.label,
             "models": list(dict.fromkeys((settings["model"], *preset.models))),
-            "configured": bool(settings["api_key"]) and not llm.get("disable_api_backends"),
+            "configured": (not preset.key_vars or bool(settings["api_key"])) and not llm.get("disable_api_backends"),
             "key_env": " / ".join(preset.key_vars),
+            "local": not preset.key_vars,
         }
         for provider, preset in API_PROVIDERS.items()
         for settings in (provider_settings(llm, provider),)

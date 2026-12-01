@@ -1,0 +1,16 @@
+FROM ubuntu:24.04 AS lean
+ARG LEAN_VERSION=4.26.0
+ARG LEAN_SHA256=873c252b1c6b1392e5720ad8d5a137aabbe72c9f96a930fdb5a1dd1ddc5da454
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git zstd \
+    && curl -fsSL --connect-timeout 15 --max-time 300 --retry 2 --retry-max-time 330 "https://github.com/leanprover/lean4/releases/download/v${LEAN_VERSION}/lean-${LEAN_VERSION}-linux.tar.zst" -o /tmp/lean.tar.zst \
+    && echo "${LEAN_SHA256}  /tmp/lean.tar.zst" | sha256sum -c - \
+    && mkdir -p /opt/lean && tar --zstd -xf /tmp/lean.tar.zst -C /opt/lean --strip-components=1 \
+    && rm /tmp/lean.tar.zst && rm -rf /var/lib/apt/lists/*
+ENV PATH="/opt/lean/bin:${PATH}"
+
+FROM lean AS sandbox
+
+FROM lean AS mathlib
+WORKDIR /opt/amra-mathlib
+COPY amra_library/formal/lakefile.lean amra_library/formal/lake-manifest.json amra_library/formal/lean-toolchain ./
+RUN lake exe cache get && lake env printenv LEAN_PATH > /opt/amra-mathlib/lean-path

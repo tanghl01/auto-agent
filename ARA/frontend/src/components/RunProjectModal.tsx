@@ -54,7 +54,7 @@ export function RunProjectModal({ onClose, onStarted }: Props) {
     api.getModels().then((catalog) => {
       if (!active) return;
       const selected = catalog.providers.find((item) => item.id === catalog.default?.provider && item.configured)
-        || catalog.providers.find((item) => item.configured)
+        || catalog.providers.find((item) => item.configured && !item.local)
         || catalog.providers.find((item) => item.id === catalog.default?.provider);
       setProviders(catalog.providers);
       setProviderId(selected?.id || '');

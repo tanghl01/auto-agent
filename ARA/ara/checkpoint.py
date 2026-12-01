@@ -5,6 +5,7 @@ import re
 import shutil
 
 from ara.shared_fs import ProjectFS, file_digest
+from ara.tools.sandbox import docker_image_id
 
 
 STAGE_ARTIFACTS = {
@@ -95,12 +96,20 @@ def save_stage_receipt(project: ProjectFS, run_id: str, stage: str, receipt: dic
     project.write_json(run_path(run_id, f"stages/{stage}.json"), receipt)
 
 
-def reusable_receipts(project: ProjectFS, run_id: str, stages: list[str]) -> dict[str, dict]:
+def reusable_receipts(
+    project: ProjectFS, run_id: str, stages: list[str], *, expected_docker_image: str | None = None,
+) -> dict[str, dict]:
     receipts = {}
     for stage in stages:
         try:
             receipt = project.read_json(run_path(run_id, f"stages/{stage}.json"))
             result = receipt["result"]
+            if stage == "experiment" and isinstance(result, dict):
+                image = result.get("docker_image")
+                if expected_docker_image and (not image or image.get("tag") != expected_docker_image):
+                    break
+                if image and docker_image_id(image["tag"]) != image["id"]:
+                    break
             # Rebuild the manifest so a truncated or edited receipt cannot hide an artifact.
             if not isinstance(result, dict) or receipt != stage_receipt(project, stage, result):
                 break

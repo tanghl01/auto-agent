@@ -12,7 +12,7 @@ from ara.labs.manifest import LabManifest, load_lab_manifest
 
 DEFAULT_LABS: dict[str, dict[str, Any]] = {
     "amra": {
-        "path_candidates": ["../amra", "../ara-math", "projects/amra-bundle-backed-dispatch"],
+        "path_candidates": ["../AMRA", "../amra", "../ara-math", "projects/amra-bundle-backed-dispatch"],
         "manifest": "research_lab.yaml",
         "legacy_lab_ids": ["ara_math"],
         "legacy_repo_names": ["ara-math"],

@@ -24,7 +24,8 @@ def isolate_fake_process_signals(monkeypatch):
 @pytest.mark.parametrize("provider", API_PROVIDERS)
 def test_hosted_model_selection_uses_provider_protocol_and_key(monkeypatch, provider):
     preset = API_PROVIDERS[provider]
-    monkeypatch.setenv(preset.key_vars[0], "test-api-key")
+    if preset.key_vars:
+        monkeypatch.setenv(preset.key_vars[0], "test-api-key")
     cfg = {"llm": {"backend": "ollama"}}
     configure_api_model(cfg, provider, "account/custom-model")
     requests = []
@@ -48,8 +49,10 @@ def test_hosted_model_selection_uses_provider_protocol_and_key(monkeypatch, prov
     assert len(requests) == 1
     if provider == "anthropic":
         assert options["headers"]["x-api-key"] == "test-api-key"
-    else:
+    elif preset.key_vars:
         assert options["headers"]["Authorization"] == "Bearer test-api-key"
+    else:
+        assert "Authorization" not in options["headers"]
 
 
 def test_api_error_does_not_fall_back_or_include_provider_response(monkeypatch):

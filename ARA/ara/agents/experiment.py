@@ -18,7 +18,8 @@ from typing import Any
 from ara.domain_context import configured_external_repositories, repo_root
 from ara.agents.base import BaseAgent
 from ara.checkpoint import accepts_task_receipt
-from ara.reproduction.metrics import metric_checks, verify_task_metrics
+from ara.reproduction.metrics import dataset_identity, dataset_split_files, metric_checks, verify_task_metrics
+from ara.tools.sandbox import docker_image_id
 from ara.research_seed_bank import (
     load_seed_entries,
     merge_seed_entries,
@@ -416,6 +417,8 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             )
             raise
         cache_context = self._cache_context(plan, model_override, backend_override)
+        image = cache_context.get("docker_image")
+        self.executor.pinned_image_id = image["id"] if image else None
         rerun_task_ids = self._resolve_tasks_to_rerun(
             tasks,
             resume_completed=resume_completed,
@@ -613,6 +616,8 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             "research_seed_count": len(seed_entries),
             "seed_bank": seed_metadata,
         }
+        if image:
+            result["docker_image"] = image
         self._append_task_event(
             events_rel_path,
             "experiment_completed",
@@ -648,7 +653,7 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
 
     def _cache_context(self, plan, model_override, backend_override) -> dict:
         llm = self.cfg.get("llm", {})
-        return {
+        context = {
             "resources": plan.get("resource_requirements", {}),
             "research_domain": self.cfg.get("research_domain"),
             "model": model_override or llm.get("model"),
@@ -662,6 +667,10 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             "resource_limits": self.cfg.get("resources", {}),
             "external_repositories": self.cfg.get("external_repositories", {}),
         }
+        if self.executor.backend == "docker":
+            tag = self.executor.docker_image
+            context["docker_image"] = {"tag": tag, "id": docker_image_id(tag)}
+        return context
 
     def _input_files(self, task: dict) -> list[Path]:
         root = self.project.root.resolve()
@@ -676,7 +685,9 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             if dependency.is_symlink() or not dependency.resolve().is_relative_to(root) or not dependency.is_file():
                 raise ValueError(f"Missing result for experiment dependency: {dep}")
             files.append(dependency)
-        return files
+        if task.get("dataset_split") is not None:
+            files.extend(dataset_split_files(root, task["dataset_split"]).values())
+        return list(dict.fromkeys(files))
 
     @staticmethod
     def _required_outputs(task: dict) -> set[str]:
@@ -718,13 +729,22 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
         if missing_keys:
             raise ValueError(f"results.json is missing required fields: {', '.join(sorted(missing_keys))}")
         checks = metric_checks(task.get("metric_checks", []))
-        verified = verify_task_metrics(task_dir, checks, results)
+        split = task.get("dataset_split")
+        dataset = dataset_identity(project_root, split) if split is not None else None
+        verified = verify_task_metrics(task_dir, checks, results, project_root=project_root, split=split)
         if any(artifacts[item["evidence"]] != item["evidence_sha256"] for item in verified):
             raise ValueError("Experiment evidence changed during verification.")
-        return {
+        receipt = {
             "version": 2, "returncode": 0, "input_hash": fingerprint, "inputs": inputs, "artifacts": artifacts,
             "verified_metrics": verified,
         }
+        if dataset is not None:
+            if dataset_identity(project_root, split) != dataset:
+                raise ValueError("Dataset split changed during verification.")
+            receipt["dataset_split"] = dataset
+        if image := cache_context.get("docker_image"):
+            receipt["docker_image"] = image
+        return receipt
 
     def _receipt_path(self, task_dir: Path) -> Path:
         return self.project.exp_dir / ".ara-cache" / f"{task_dir.name}.json"
@@ -1455,12 +1475,18 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                 Path(script_path).write_text(code, encoding="utf-8")
 
                 if self.executor.backend == "docker":
+                    input_files = self._input_files(task)
+                    input_hashes = {
+                        path.resolve().relative_to(self.project.root.resolve()).as_posix(): file_digest(path)
+                        for path in input_files
+                    }
                     result = self.executor.run_script(
                         script_path, work_dir=str(attempt_dir), sandbox_root=self.project.root,
-                        input_files=self._input_files(task),
+                        input_files=input_files,
                         output_files=outputs if task.get("required_output_files") else None,
                     )
                 else:
+                    input_hashes = None
                     result = self.executor.run_script(script_path, work_dir=str(attempt_dir))
                 last_returncode = result.returncode
                 task_dir_path.joinpath("stdout.txt").write_text(result.stdout, encoding="utf-8")
@@ -1477,6 +1503,8 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                         if path.is_file() and path.stat().st_size > 0:
                             generated.append(relative.as_posix())
                     prepared_receipt = self._task_receipt(attempt_dir, task, cache_context, extra_outputs=generated)
+                    if input_hashes is not None and input_hashes != prepared_receipt["inputs"]:
+                        raise ValueError("Experiment inputs changed while the container was running.")
                     publishing = prepared_receipt["artifacts"]
                     atomic_write_json(pending_path, list(publishing))
                     self._publish_attempt(attempt_dir, task_dir_path, publishing)
@@ -1829,6 +1857,12 @@ When the task involves model training or fine-tuning:
                 "Export all evaluation rows to the specified CSV with columns actual,predicted. "
                 "Use accuracy as a fraction, mae as mean absolute error, and rmse as root mean squared error."
             )
+            if split := task.get("dataset_split"):
+                context += (
+                    "\nThe fixed dataset_split is " + json.dumps(split) +
+                    ". Preserve its sample IDs and seed. Train only on the train split, "
+                    "evaluate on the test split, and export one id,predicted row per test sample."
+                )
         prompt = f"""{context}
 
 {self.stage_skill_context()}

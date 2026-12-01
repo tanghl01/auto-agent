@@ -45,6 +45,7 @@ class CodeExecutor:
         if self.backend not in {"docker", "trusted_host"}:
             raise ValueError("execution.backend must be docker or trusted_host.")
         self.docker_image = exec_cfg.get("docker_image", "ara-experiment:local")
+        self.pinned_image_id: str | None = None
         self.docker_memory = exec_cfg.get("docker_memory", "2g")
         self.package_constraints = {
             str(name).lower(): str(spec)
@@ -127,7 +128,7 @@ class CodeExecutor:
         self._apply_resource_environment(variables)
         variables.pop("PYTHONPATH", None)
         return run_in_container(
-            arguments, image=self.docker_image, memory=str(self.docker_memory),
+            arguments, image=self.pinned_image_id or self.docker_image, memory=str(self.docker_memory),
             cpus=float(self._configured_cpu_threads() or 1), variables=variables, **kwargs,
         )
 

@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from ara.agents.reporting_support import NON_EVIDENCE_TASK_STATES, ReportingSupportAgent, is_experiment_evidence_path
-from ara.reproduction.metrics import metric_checks, verify_task_metrics
+from ara.reproduction.metrics import dataset_identity, metric_checks, verify_task_metrics
 from ara.shared_fs import file_digest
 from ara.tools.latex_compiler import LaTeXCompiler
 
@@ -265,7 +265,12 @@ class AnalysisReportAgent(ReportingSupportAgent):
                 file_digest(results_path) != receipt["artifacts"].get("results.json")
             ):
                 raise ValueError(f"Committed experiment results changed for {task_id}.")
-            recomputed = verify_task_metrics(task_dir, checks, results)
+            split = receipt.get("dataset_split")
+            if split is not None and dataset_identity(self.project.root, split) != split:
+                raise ValueError(f"Committed dataset split changed for {task_id}.")
+            recomputed = verify_task_metrics(
+                task_dir, checks, results, project_root=self.project.root, split=split,
+            )
             if recomputed != committed:
                 raise ValueError(f"Committed metric evidence changed for {task_id}.")
             verified.extend({"task_id": task_id, **item} for item in recomputed)

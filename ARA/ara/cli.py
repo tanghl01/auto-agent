@@ -84,7 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--stop-after", choices=Orchestrator.STAGES, help="Stage to stop after.")
     parser.add_argument("--resume-run", help="Resume a prior run ID using its verified stage checkpoints.")
     parser.add_argument("--config", dest="config_path", help="Path to config YAML. Defaults to config.yaml.")
-    parser.add_argument("--provider", choices=API_PROVIDERS, help="Select a hosted model API provider.")
+    parser.add_argument("--provider", choices=API_PROVIDERS, help="Select a hosted or local model API provider.")
     parser.add_argument("--model", help="API model or inference endpoint ID.")
     parser.add_argument("--list-models", action="store_true", help="List hosted providers and model presets.")
     parser.add_argument(

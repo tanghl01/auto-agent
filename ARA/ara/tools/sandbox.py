@@ -8,6 +8,23 @@ import tempfile
 import uuid
 
 
+def docker_image_id(image: str) -> str:
+    docker = shutil.which("docker")
+    if not docker:
+        raise ValueError("Docker CLI is unavailable.")
+    try:
+        result = subprocess.run(
+            [docker, "image", "inspect", "--format", "{{.Id}}", image],
+            capture_output=True, text=True, timeout=15, check=True,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(f"Docker image {image} is unavailable. Check the engine and build the image.") from exc
+    image_id = result.stdout.strip()
+    if not image_id.startswith("sha256:") or len(image_id) != 71:
+        raise ValueError(f"Docker returned an invalid image ID for {image}.")
+    return image_id
+
+
 def run_in_container(
     arguments: list[str], *, root: Path, cwd: Path, inputs: list[Path],
     destination: Path | None, outputs: set[str] | None, image: str,
