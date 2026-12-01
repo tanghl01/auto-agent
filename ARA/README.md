@@ -85,10 +85,20 @@ projects/<name>/
 ## Running
 
 Use Python 3.11 or 3.12. Install the CLI and research dependencies from the ARA directory.
+On Linux or WSL, run these commands.
 
 ~~~bash
 python -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m ara --help
+~~~
+
+On Windows PowerShell, run these commands.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m ara --help
 ~~~
@@ -105,22 +115,28 @@ On Linux or WSL, install Python venv support, Node.js 22, and curl, then run bas
 and serves the UI and API on 127.0.0.1:8000. Use bash frontend/stop.sh to stop the
 API. Running workers retain their task IDs.
 
-On Windows PowerShell, run the following from ARA.
+On Windows PowerShell, run the following from ARA to start the dashboard.
 
 ~~~powershell
-python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r frontend/requirements.txt
 npm --prefix frontend ci
 npm --prefix frontend run build
 .\.venv\Scripts\python.exe -m frontend.api_server
 ~~~
 
-Run the fixture-only recovery demonstration from either platform.
+Open the dashboard at `http://127.0.0.1:8000` after starting it.
+
+The recovery demonstration runs on either platform with the CLI dependencies
+above. It uses local fixtures and requires neither a model account nor Docker.
 
 ~~~bash
 python -m scripts.demo_resume
 python -m scripts.demo_resume --discard-proposal
 ~~~
+
+The first command stops a worker during planning and resumes from the saved
+proposal. The second removes that proposal before resuming, so ideation is
+recomputed.
 
 Run a full pipeline:
 
@@ -185,11 +201,18 @@ original run ID, project, topic, phases, and config. The dashboard reconnects
 to persisted tasks after a restart. Stage receipts and archived results are
 stored under projects/<name>/.ara-runs/<run-id>/.
 
-A task plan can declare project-relative input_files, required_output_files,
-and required_result_fields. Results are reusable when the receipt agrees with
-the task definition, generated script, declared inputs, dependency outputs
-and checked result files. A legacy run with a missing receipt is recomputed
-on resume. Its original result remains in the task's .ara-previous directory.
+A task plan can declare project-relative `input_files`, `required_output_files`,
+and `required_result_fields`. Results are reusable when the receipt agrees with
+the task definition, generated script, declared inputs, dependency outputs,
+and checked result files. A task without a valid receipt is rerun on resume.
+Previous outputs are archived under the task's `.ara-previous-*` directories.
+
+Tasks can declare `metric_checks` for accuracy, MAE, and RMSE. Each check names a
+top-level `result_key`, a `metric` (`accuracy`, `mae`, or `rmse`), and a
+task-relative `evidence` CSV with `actual` and `predicted` columns. The verifier
+recomputes the declared metrics before committing task results and again before
+building the analysis report. The report records both values. Changed evidence
+or a mismatch blocks report generation.
 
 The Docker backend copies the script and declared inputs into an isolated
 temporary workspace. It uses a non-root user, a read-only container filesystem,
@@ -259,6 +282,24 @@ See `projects/README.md` and `docs/repository_hygiene.zh.md` for the detailed
 policy. The audited formal-paper list is documented in
 `paper_inventory/AUDIT_20260719.md`; submission-readiness triage is documented
 separately in `paper_inventory/STATUS_AUDIT_20260720.md`.
+
+## Checking repository paths
+
+Run these commands from the repository root. The first checks newly added or
+renamed staged paths. The second scans all tracked files, including legacy paths.
+
+~~~powershell
+python -B .github/scripts/check_repo_paths.py --staged
+python -B .github/scripts/check_repo_paths.py --all
+~~~
+
+New paths have a budget of 180 UTF-16 code units to leave room for the Windows
+checkout directory. The [path workflow](../.github/workflows/paths.yml) checks
+ARA and AMRA for path length, reserved Windows filenames, invalid characters,
+and case conflicts. Use short run IDs for new experiment and reproduction
+directories. Record the full topic, inputs, and artifact provenance in the
+manifest. The ARA runtime workflow checks out the source and test fixtures it
+needs so legacy paths stay outside its Windows checkout.
 
 ## Paper Inventory
 
