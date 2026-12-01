@@ -15,6 +15,10 @@ TASK_PLAN_SCHEMA = """\
 The task_plan.json must follow this schema. Populate input_files only with actual
 project-relative files. Use required_output_files for exact output paths and
 required_result_fields for the guaranteed keys in results.json.
+For accuracy, MAE, or RMSE computed from sample-level predictions, declare a
+metric check for each reported value. Use an exact top-level results.json key,
+metric accuracy/mae/rmse and a task-relative CSV with actual,predicted columns.
+Use an empty list when the task has no applicable prediction metric.
 {
   "project_title": "string",
   "research_question": "string",
@@ -29,6 +33,7 @@ required_result_fields for the guaranteed keys in results.json.
       "input_files": [],
       "required_output_files": ["results.json"],
       "required_result_fields": [],
+      "metric_checks": [{"result_key": "accuracy", "metric": "accuracy", "evidence": "predictions.csv"}],
       "outputs": ["description of expected outputs"],
       "success_criteria": "string — how to know this task succeeded",
       "estimated_compute": "minimal | low | medium | high",

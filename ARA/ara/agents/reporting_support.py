@@ -10,6 +10,14 @@ from typing import Any
 from ara.agents.base import BaseAgent
 
 
+NON_EVIDENCE_TASK_STATES = {"running", "started", "pending", "failed", "error", "blocked", "interrupted"}
+
+
+def is_experiment_evidence_path(path: Path, exp_dir: Path, blocked: set[str]) -> bool:
+    parts = path.relative_to(exp_dir).parts
+    return (len(parts) == 1 or parts[0] not in blocked) and not any(part.startswith(".") for part in parts)
+
+
 class ReportingSupportAgent(BaseAgent):
     """Base helpers for report and manuscript agents.
 
@@ -40,6 +48,10 @@ class ReportingSupportAgent(BaseAgent):
         for entry in entries:
             task_id = entry.name
             section = f"### Task: {task_id}\n"
+            status = self._read_experiment_task_status(entry)
+            if status in NON_EVIDENCE_TASK_STATES:
+                parts.append(section + f"Status: {status}\n")
+                continue
 
             results_file = entry / "results.json"
             if results_file.exists():
@@ -206,8 +218,9 @@ class ReportingSupportAgent(BaseAgent):
         }
         if not self.project.exp_dir.exists():
             return []
+        blocked = self._non_evidence_task_dirs()
         for path in sorted(self.project.exp_dir.rglob("*")):
-            if not path.is_file():
+            if not is_experiment_evidence_path(path, self.project.exp_dir, blocked) or not path.is_file():
                 continue
             if path.name in excluded_names:
                 continue
@@ -240,6 +253,12 @@ class ReportingSupportAgent(BaseAgent):
 
         candidates.sort(key=artifact_sort_key)
         return candidates[:60]
+
+    def _non_evidence_task_dirs(self) -> set[str]:
+        return {
+            path.name for path in self._prioritized_experiment_task_dirs()
+            if self._read_experiment_task_status(path) in NON_EVIDENCE_TASK_STATES
+        }
 
     def _format_artifact_inventory(self, artifact_paths: list[Path]) -> str:
         lines = []

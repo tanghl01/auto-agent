@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import math
 import shutil
@@ -11,6 +12,8 @@ from typing import Any
 
 from ara.reproduction.bundle import ReproductionBundleValidationResult
 from ara.reproduction.domain_templates import evaluate_domain_template
+from ara.reproduction.metrics import METRIC_TOLERANCE, VERIFIER_VERSION, recompute_metric
+from ara.shared_fs import file_digest
 
 
 GATE_STATUSES = {"pass", "conditional_pass", "fail"}
@@ -36,10 +39,8 @@ class ReproductionEvaluationResult:
 class IsolatedReproductionAgent:
     """Evaluate a release bundle from a copied workspace only.
 
-    The MVP intentionally does not execute bundled commands. It copies the
-    supplied bundle into a fresh local workspace, ignores prior gate outputs,
-    and evaluates declared expected-result checks against artifacts that are
-    present in that copied bundle.
+    Declarative checks can compare recorded artifacts or recompute metrics from
+    pinned CSV evidence. Neither path executes code from the bundle.
     """
 
     def __init__(
@@ -216,6 +217,7 @@ class IsolatedReproductionAgent:
             "comparison": comparison,
             "optional": optional,
             "expected": expected,
+            "verification": "metric_recomputation" if "recompute" in check else "artifact_comparison",
         }
 
         artifact = artifact_details.get(artifact_id)
@@ -239,6 +241,27 @@ class IsolatedReproductionAgent:
             actual = _extract_value(artifact_payload, check)
         except KeyError as exc:
             return {**base, "status": "warn" if optional else "fail", "message": str(exc)}
+
+        recompute = check.get("recompute")
+        if recompute is not None:
+            failure = "warn" if optional else "fail"
+            evidence = artifact_details.get(_string_token(recompute, "artifact_id"), {})
+            evidence_path = self._workspace_member_path(evidence.get("path") or "")
+            try:
+                if evidence_path is None or not evidence_path.is_file() or evidence_path.suffix.lower() != ".csv":
+                    raise ValueError("Recomputation evidence must be a bundle-local CSV.")
+                digest = file_digest(evidence_path)
+                if digest != _string_token(recompute, "sha256"):
+                    raise ValueError("Metric evidence SHA-256 mismatch.")
+                metric = _string_token(recompute, "metric")
+                computed, count = recompute_metric(evidence_path, metric)
+                base.update(recomputed=computed, rows=count, evidence_sha256=digest, verifier=VERIFIER_VERSION)
+                if type(actual) not in {int, float} or not math.isclose(
+                    actual, computed, rel_tol=0, abs_tol=METRIC_TOLERANCE,
+                ):
+                    raise ValueError(f"Reported value {actual!r} differs from recomputed value {computed}.")
+            except (OSError, ValueError, OverflowError, csv.Error) as exc:
+                return {**base, "status": failure, "actual": actual, "message": str(exc)}
 
         comparison_result = _compare_values(actual, expected, comparison, tolerances.get(tolerance_id))
         status = "pass" if comparison_result["matched"] else ("warn" if optional else "fail")

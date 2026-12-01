@@ -1,14 +1,18 @@
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
+from pathlib import Path
 import sys
 
 from fastapi.testclient import TestClient
 import pytest
 
+from ara.agents import experiment
+from ara.agents.analysis_report import AnalysisReportAgent
 from ara.agents.experiment import ExperimentAgent
 from ara.file_lock import LockBusy, exclusive_lock
 from ara.shared_fs import ProjectFS
-from ara.tools.code_executor import CodeExecutor
+from ara.tools.code_executor import CodeExecutor, ExecutionResult
 from frontend import api_server
 from frontend.task_store import TaskStore
 
@@ -85,6 +89,95 @@ def test_task_receipt_invalidates_result_code_input_and_plan(tmp_path):
     assert not agent._task_completed_successfully(work, task, {})
     (work / "results.json").unlink()
     assert not agent._task_completed_successfully(work, task, {})
+
+
+@pytest.mark.parametrize("interruption", ["during_execution", "during_publication", "after_commit"])
+def test_experiment_resumes_committed_tasks_and_recomputes_report_metrics(tmp_path, monkeypatch, interruption):
+    project = ProjectFS(str(tmp_path), "research")
+    cfg = {"output": {"projects_dir": str(tmp_path)}, "execution": {"max_retries": 1}}
+    plan = {"tasks": [
+        {"id": "prepare", "dependencies": []},
+        {"id": "score", "dependencies": ["prepare"], "metric_checks": [
+            {"result_key": "accuracy", "metric": "accuracy", "evidence": "predictions.csv"},
+        ]},
+    ]}
+    project.write_json("exp/task_plan.json", plan)
+    project.write_json("exp/results_summary.json", {"tasks": {"score": {"accuracy": 42}}})
+    executed = []
+
+    def prepare_agent(agent, *, interrupt=False):
+        monkeypatch.setattr(agent, "_generate_code", lambda task, *args, **kwargs: task["id"])
+
+        def run_script(script_path, work_dir=None):
+            task_id = Path(script_path).read_text(encoding="utf-8")
+            executed.append(task_id)
+            workspace = Path(work_dir)
+            result = {"rows": 2}
+            if task_id == "score":
+                result["accuracy"] = 0.5
+                (workspace / "predictions.csv").write_text("actual,predicted\ny,y\ny,n\n", encoding="utf-8")
+                if interrupt and interruption == "during_execution":
+                    (workspace / "results.json").write_text('{"accuracy":', encoding="utf-8")
+                    raise KeyboardInterrupt
+                if interrupt and interruption == "during_publication":
+                    (workspace / "stale.csv").write_text("unfinished\n", encoding="utf-8")
+            (workspace / "results.json").write_text(json.dumps(result), encoding="utf-8")
+            return ExecutionResult(returncode=0, stdout="", stderr="")
+
+        monkeypatch.setattr(agent.executor, "run_script", run_script)
+
+    first = ExperimentAgent(None, project, cfg)
+    prepare_agent(first, interrupt=True)
+    publish = first._publish_attempt
+    atomic_write = experiment.atomic_write_json
+
+    def interrupted_publish(attempt_dir, task_dir, artifacts):
+        if task_dir.name == "score" and interruption == "during_publication":
+            publish(attempt_dir, task_dir, {"stale.csv": artifacts["stale.csv"]})
+            raise KeyboardInterrupt
+        publish(attempt_dir, task_dir, artifacts)
+
+    def interrupted_status(path, payload):
+        if path.parent.name == "score" and interruption == "after_commit" and payload.get("status") == "success":
+            raise KeyboardInterrupt
+        return atomic_write(path, payload)
+
+    monkeypatch.setattr(first, "_publish_attempt", interrupted_publish)
+    with monkeypatch.context() as patch:
+        patch.setattr(experiment, "atomic_write_json", interrupted_status)
+        with pytest.raises(KeyboardInterrupt):
+            first.run()
+
+    assert "score" not in project.read_json("exp/results_summary.json")["tasks"]
+    assert project.exists("exp/.ara-cache/prepare.json")
+    assert project.exists("exp/.ara-cache/score.json") == (interruption == "after_commit")
+    resumed = ExperimentAgent(None, project, cfg)
+    prepare_agent(resumed)
+    result = resumed.run()
+    assert result["status"] == "completed"
+    if interruption == "after_commit":
+        assert result["reused_tasks"] == ["prepare", "score"]
+        assert project.read_json("exp/score/status.json")["recovered_from_receipt"] is True
+        assert executed == ["prepare", "score"]
+    else:
+        assert result["reused_tasks"] == ["prepare"]
+        assert executed == ["prepare", "score", "score"]
+    assert not project.exists("exp/score/stale.csv")
+
+    report = AnalysisReportAgent(None, project, cfg)
+    payload = report._collect_report_payload()
+    assert payload["verified_metrics"][0]["computed"] == 0.5
+    assert "Independently Recomputed Metrics" in report._format_system_metric_section(payload)
+    summary = project.read_json("exp/results_summary.json")
+    summary["tasks"]["score"]["accuracy"] = 0.9
+    project.write_json("exp/results_summary.json", summary)
+    with pytest.raises(ValueError, match="disagrees with its evidence"):
+        report._collect_report_payload()
+    summary["tasks"]["score"]["accuracy"] = 0.5
+    project.write_json("exp/results_summary.json", summary)
+    project.write_text("exp/score/predictions.csv", "actual,predicted\ny,n\ny,y\n")
+    with pytest.raises(ValueError, match="Committed metric evidence changed"):
+        report._collect_report_payload()
 
 
 @pytest.mark.skipif(not os.getenv("ARA_TEST_DOCKER_IMAGE"), reason="Set ARA_TEST_DOCKER_IMAGE to a built sandbox image")

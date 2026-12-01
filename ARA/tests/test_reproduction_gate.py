@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ara.reproduction.bundle import validate_reproduction_bundle
 from ara.reproduction.checker import run_reproduction_check
+from ara.shared_fs import file_digest
 
 
 FIXTURE = Path(__file__).parent / "fixtures" / "reproduction_bundle"
@@ -70,6 +71,43 @@ def test_reproduction_gate_fails_on_mismatched_required_result(tmp_path):
     assert result.status == "fail"
     assert result.project_completion_allowed is False
     assert any(check["id"] == "fixture_score" and check["status"] == "fail" for check in result.result_checks)
+
+
+def test_reproduction_gate_independently_recomputes_metrics_from_pinned_evidence(tmp_path):
+    bundle = _copy_fixture(tmp_path)
+    evidence = bundle / "artifacts/predictions.csv"
+    evidence.write_text("actual,predicted\na,a\na,b\n", encoding="utf-8")
+    manifest_path = bundle / "artifact_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["artifacts"].append({"artifact_id": "predictions", "path": "artifacts/predictions.csv", "kind": "data"})
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    expected_path = bundle / "expected_results.json"
+    expected = json.loads(expected_path.read_text(encoding="utf-8"))
+    expected["results"][0].update(expected=0.5, recompute={
+        "metric": "accuracy", "artifact_id": "predictions", "sha256": file_digest(evidence),
+    })
+    expected_path.write_text(json.dumps(expected), encoding="utf-8")
+    metrics_path = bundle / "artifacts/metrics.json"
+    metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+    metrics["metrics"]["score"] = 0.5
+    metrics_path.write_text(json.dumps(metrics), encoding="utf-8")
+
+    result = run_reproduction_check(bundle, output_dir=tmp_path / "gate")
+    assert result.status == "pass", result.to_dict()
+    check = result.result_checks[0]
+    assert check["verification"] == "metric_recomputation"
+    assert check["recomputed"] == 0.5
+
+    metrics["metrics"]["score"] = 0.6
+    metrics_path.write_text(json.dumps(metrics), encoding="utf-8")
+    result = run_reproduction_check(bundle, output_dir=tmp_path / "gate")
+    assert result.status == "fail"
+    assert "differs from recomputed value" in result.result_checks[0]["message"]
+
+    evidence.write_text("actual,predicted\na,b\na,a\n", encoding="utf-8")
+    result = run_reproduction_check(bundle, output_dir=tmp_path / "gate")
+    assert result.status == "fail"
+    assert "SHA-256 mismatch" in result.result_checks[0]["message"]
 
 
 def test_reproduction_gate_supports_conditional_pass_for_optional_checks(tmp_path):

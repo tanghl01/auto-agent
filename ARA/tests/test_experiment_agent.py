@@ -533,7 +533,7 @@ def test_execute_task_logs_attempt_events(tmp_path, monkeypatch):
     assert status["attempt"] == 2
 
 
-def test_execute_task_recovers_from_nonzero_exit_with_successful_results_json(tmp_path, monkeypatch):
+def test_execute_task_rejects_nonzero_exit_with_successful_results_json(tmp_path, monkeypatch):
     cfg = {
         "execution": {"python_path": "/usr/bin/python3", "max_retries": 2},
         "resources": {"gpu": {"available": False}},
@@ -560,17 +560,22 @@ def test_execute_task_recovers_from_nonzero_exit_with_successful_results_json(tm
         task_count=1,
     )
 
-    assert success is True
+    assert success is False
     events = _read_jsonl(project.root / "exp" / "task_events.jsonl")
     assert [event["event"] for event in events] == [
         "task_attempt_started",
-        "task_attempt_succeeded",
+        "task_attempt_failed",
+        "task_attempt_started",
+        "task_attempt_failed",
+        "task_terminal_failure",
     ]
-    assert events[1]["recovered_from_results"] is True
+    assert events[1]["returncode"] == 1
+    assert not (task_dir / "results.json").exists()
+    assert not agent._receipt_path(task_dir).exists()
     status = project.read_json("exp/task_01/status.json")
-    assert status["status"] == "success"
-    assert status["recovered_from_results"] is True
+    assert status["status"] == "failed"
     assert status["returncode"] == 1
+    assert project.exists(f"{status['attempt_workspace']}/results.json")
 
 
 def test_experiment_agent_reruns_legacy_results_without_input_receipts(tmp_path, monkeypatch):

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ara.agents.base import BaseAgent
+from ara.agents.reporting_support import NON_EVIDENCE_TASK_STATES, is_experiment_evidence_path
 from ara.tools.latex_compiler import LaTeXCompiler
 from ara.tools.author_info import load_author_profile, write_author_profile
 from ara.tools.chinese_companion import build_formal_chinese_companion
@@ -599,6 +600,10 @@ Funding statement: {author_profile.funding_en}
         for entry in entries:
             task_id = entry.name
             section = f"### Task: {task_id}\n"
+            status = self._read_experiment_task_status(entry)
+            if status in NON_EVIDENCE_TASK_STATES:
+                parts.append(section + f"Status: {status}\n")
+                continue
 
             results_file = entry / "results.json"
             if results_file.exists():
@@ -1977,8 +1982,12 @@ if __name__ == "__main__":
         }
         if not self.project.exp_dir.exists():
             return []
+        blocked = {
+            path.name for path in self._prioritized_experiment_task_dirs()
+            if self._read_experiment_task_status(path) in NON_EVIDENCE_TASK_STATES
+        }
         for path in sorted(self.project.exp_dir.rglob('*')):
-            if not path.is_file():
+            if not is_experiment_evidence_path(path, self.project.exp_dir, blocked) or not path.is_file():
                 continue
             if path.name in excluded_names:
                 continue

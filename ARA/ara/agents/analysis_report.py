@@ -17,7 +17,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ara.agents.reporting_support import ReportingSupportAgent
+from ara.agents.reporting_support import NON_EVIDENCE_TASK_STATES, ReportingSupportAgent, is_experiment_evidence_path
+from ara.reproduction.metrics import metric_checks, verify_task_metrics
+from ara.shared_fs import file_digest
 from ara.tools.latex_compiler import LaTeXCompiler
 
 
@@ -219,6 +221,7 @@ class AnalysisReportAgent(ReportingSupportAgent):
         task_plan = self._read_project_json_if_exists("exp/task_plan.json")
         results_summary = self._read_project_json_if_exists("exp/results_summary.json")
         execution_report = self._read_project_json_if_exists("exp/execution_report.json")
+        verified_metrics = self._recompute_report_metrics(results_summary, task_plan)
         task_details = self._collect_task_details(
             max_tasks=None,
             max_results_chars=1800,
@@ -236,11 +239,37 @@ class AnalysisReportAgent(ReportingSupportAgent):
             "task_plan": task_plan,
             "results_summary": results_summary,
             "execution_report": execution_report,
+            "verified_metrics": verified_metrics,
             "task_details": task_details,
             "artifact_paths": artifact_paths,
             "artifact_inventory": artifact_inventory,
             "structured_result_digest": structured_result_digest,
         }
+
+    def _recompute_report_metrics(self, summary: dict, plan: dict) -> list[dict[str, Any]]:
+        planned = {task["id"]: task.get("metric_checks", []) for task in plan.get("tasks", []) if "id" in task}
+        verified = []
+        for task_id, results in summary.get("tasks", {}).items():
+            if not re.fullmatch(r"[\w-][\w.-]{0,119}", task_id):
+                raise ValueError(f"Invalid report task ID: {task_id!r}")
+            receipt = self._read_project_json_if_exists(f"exp/.ara-cache/{task_id}.json")
+            committed = receipt.get("verified_metrics", [])
+            if not committed and not planned.get(task_id):
+                continue
+            if receipt.get("version") != 2 or receipt.get("returncode") != 0:
+                raise ValueError(f"Missing committed metric evidence for {task_id}.")
+            checks = metric_checks(planned.get(task_id) or committed)
+            task_dir = self.project.exp_dir / task_id
+            results_path = task_dir / "results.json"
+            if results_path.is_symlink() or not results_path.is_file() or (
+                file_digest(results_path) != receipt["artifacts"].get("results.json")
+            ):
+                raise ValueError(f"Committed experiment results changed for {task_id}.")
+            recomputed = verify_task_metrics(task_dir, checks, results)
+            if recomputed != committed:
+                raise ValueError(f"Committed metric evidence changed for {task_id}.")
+            verified.extend({"task_id": task_id, **item} for item in recomputed)
+        return verified
 
     def _collect_report_artifacts(self) -> list[Path]:
         """Collect data and figure artifacts relevant to an experiment report."""
@@ -248,6 +277,8 @@ class AnalysisReportAgent(ReportingSupportAgent):
         seen: set[Path] = set()
 
         def add_candidate(path: Path, *, allowed_suffixes: set[str]) -> None:
+            if not is_experiment_evidence_path(path, self.project.exp_dir, blocked):
+                return
             if not path.is_file() or path.suffix.lower() not in allowed_suffixes:
                 return
             try:
@@ -264,6 +295,7 @@ class AnalysisReportAgent(ReportingSupportAgent):
         report_suffixes = {".png", ".jpg", ".jpeg", ".svg", ".pdf"}
         if not self.project.exp_dir.exists():
             return candidates
+        blocked = self._non_evidence_task_dirs()
 
         priority_names = {
             "metrics_by_split.csv",
@@ -746,6 +778,7 @@ REPORT FORMAT REQUIREMENTS:
 - Keep every table within the text block: use p{{...}} columns, tabularx, longtable, or short numeric tables; never use a bare ll table for long text.
 - Be explicit about missing data, failed tasks, schema limitations, and unsupported claims.
 - Do not invent numeric results. Only use numbers present in the inputs.
+- Describe metrics as independently recomputed only when they appear in VERIFIED METRICS.
 - Treat STRUCTURED RESULT DIGEST as the preferred source for task-level numeric metrics. Do not describe fields as unavailable merely because TASK DETAILS snippets are truncated.
 - Never mention prompts, prompt excerpts, text snippets, or input truncation in the report. The report should discuss experiment artifacts and data limitations, not generation mechanics.
 - Mention artifact paths exactly as provided when making claims.
@@ -761,6 +794,9 @@ TASK PLAN JSON:
 
 RESULTS SUMMARY JSON:
 {self._truncate_for_prompt(json.dumps(payload["results_summary"], ensure_ascii=False, indent=2), self.max_results_summary_chars)}
+
+VERIFIED METRICS:
+{self._truncate_for_prompt(json.dumps(payload.get("verified_metrics", []), ensure_ascii=False), 5000)}
 
 EXECUTION REPORT JSON:
 {self._truncate_for_prompt(json.dumps(payload["execution_report"], ensure_ascii=False, indent=2), 5000)}
@@ -1109,7 +1145,26 @@ REPAIR RULES:
         if task_status_table:
             parts.append(task_status_table)
 
+        verified_metrics = payload.get("verified_metrics", [])
+        if verified_metrics:
+            parts.append(self._format_rows_table(
+                "Independently Recomputed Metrics",
+                ["Task / Metric", "Reported", "Recomputed", "Rows"],
+                [
+                    [
+                        self._escape_latex_text(f"{item['task_id']} / {item['result_key']}"),
+                        self._format_latex_metric_value(item["reported"]),
+                        self._format_latex_metric_value(item["computed"]),
+                        str(item["rows"]),
+                    ]
+                    for item in verified_metrics
+                ],
+                [0.43, 0.16, 0.16, 0.12],
+            ))
+
         for task_dir in sorted(self._prioritized_experiment_task_dirs(), key=lambda path: path.name):
+            if self._read_experiment_task_status(task_dir) in NON_EVIDENCE_TASK_STATES:
+                continue
             results_path = task_dir / "results.json"
             if not results_path.exists():
                 continue
@@ -1512,6 +1567,8 @@ REPAIR RULES:
         """Build a compact per-task metric digest without starving later tasks."""
         parts: list[str] = []
         for task_dir in sorted(self._prioritized_experiment_task_dirs(), key=lambda path: path.name):
+            if self._read_experiment_task_status(task_dir) in NON_EVIDENCE_TASK_STATES:
+                continue
             results_path = task_dir / "results.json"
             if not results_path.exists():
                 continue
@@ -1649,6 +1706,7 @@ REPAIR RULES:
             "pdf_path": str(pdf_path.relative_to(self.project.root)),
             "source_results_summary": "exp/results_summary.json" if self.project.exists("exp/results_summary.json") else None,
             "source_execution_report": "exp/execution_report.json" if self.project.exists("exp/execution_report.json") else None,
+            "verified_metrics": payload.get("verified_metrics", []),
             "artifact_count": len(artifact_paths),
             "artifact_paths": artifact_paths,
             "report_figure_count": len(report_figure_paths),

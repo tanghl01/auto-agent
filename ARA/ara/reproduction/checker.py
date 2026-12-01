@@ -96,8 +96,9 @@ def _render_report(result: ReproductionRunResult, validation: dict[str, Any]) ->
     ]
     if result.result_checks:
         for check in result.result_checks:
+            method = " (independent metric recomputation)" if check.get("verification") == "metric_recomputation" else ""
             lines.append(
-                f"- `{check.get('id')}`: `{check.get('status')}` - {check.get('message', '')}"
+                f"- `{check.get('id')}`: `{check.get('status')}`{method} - {check.get('message', '')}"
             )
     else:
         lines.append("- None")

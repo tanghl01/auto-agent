@@ -25,12 +25,29 @@ def run_path(run_id: str, name: str = "") -> str:
     return f".ara-runs/{run_id}/{name}".rstrip("/")
 
 
+def accepts_task_receipt(receipt, status) -> bool:
+    if not isinstance(receipt, dict):
+        return False
+    if receipt.get("version") == 2:
+        return receipt.get("returncode") == 0
+    return (
+        receipt.get("version") == 1 and isinstance(status, dict)
+        and status.get("status") == "success" and status.get("returncode") == 0
+        and not status.get("recovered_from_results")
+    )
+
+
 def stage_file_paths(project: ProjectFS, stage: str, result: dict) -> list[Path]:
     paths = [Path(result[key]) for key in STAGE_ARTIFACTS.get(stage, ()) if result.get(key)]
     if stage == "experiment":
         for task_id in result.get("completed_tasks", []):
             receipt_path = project.exp_dir / ".ara-cache" / f"{task_id}.json"
             receipt = project.read_json(receipt_path.relative_to(project.root).as_posix())
+            status = None
+            if receipt.get("version") == 1:
+                status = project.read_json(f"exp/{task_id}/status.json")
+            if not accepts_task_receipt(receipt, status):
+                raise ValueError(f"Uncommitted experiment task: {task_id}")
             paths.append(receipt_path)
             paths.extend(project.exp_dir / task_id / item for item in receipt["artifacts"])
     if stage == "writing" and result.get("tex_path"):

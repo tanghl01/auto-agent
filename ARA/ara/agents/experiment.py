@@ -10,12 +10,15 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from ara.domain_context import configured_external_repositories, repo_root
 from ara.agents.base import BaseAgent
+from ara.checkpoint import accepts_task_receipt
+from ara.reproduction.metrics import metric_checks, verify_task_metrics
 from ara.research_seed_bank import (
     load_seed_entries,
     merge_seed_entries,
@@ -148,16 +151,6 @@ class ExperimentAgent(BaseAgent):
         if len(value) <= limit:
             return value
         return value[: limit - 3].rstrip() + "..."
-
-    @staticmethod
-    def _results_payload_indicates_success(payload: Any) -> bool:
-        if not isinstance(payload, dict):
-            return False
-        if payload.get("success") is True:
-            return True
-        if str(payload.get("status", "")).strip().lower() == "success":
-            return True
-        return str(payload.get("success", "")).strip().lower() in {"true", "success"}
 
     @staticmethod
     def _is_explanatory_line(line: str) -> bool:
@@ -429,6 +422,11 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             force_rerun_tasks=force_rerun_tasks,
             cache_context=cache_context,
         )
+        if append_summary and self.project.exists(summary_rel_path):
+            previous_summary = self.project.read_json(summary_rel_path)
+            for task_id in rerun_task_ids:
+                previous_summary.get("tasks", {}).pop(task_id, None)
+            self.project.write_json(summary_rel_path, previous_summary)
         reused_tasks: list[str] = []
         self._append_task_event(
             events_rel_path,
@@ -470,7 +468,7 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                 if not isinstance(status, dict) or status.get("status") != "success":
                     atomic_write_json(task_dir / "status.json", {
                         "status": "success", "recovered_from_receipt": True,
-                        "results_path": str(task_dir / "results.json"),
+                        "results_path": str(task_dir / "results.json"), "returncode": 0,
                     })
                 completed.append(task_id)
                 reused_tasks.append(task_id)
@@ -508,6 +506,10 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             unmet = set(task.get("dependencies") or []) - set(completed)
             if unmet:
                 self.logger.warning("Task %s blocked by unfinished dependencies: %s", task_id, sorted(unmet))
+                self._reset_task_publication(task_dir, self._required_outputs(task))
+                atomic_write_json(task_dir / "status.json", {
+                    "status": "blocked", "last_error": "Unfinished dependencies: " + ", ".join(sorted(unmet)),
+                })
                 success = False
             else:
                 success = self._execute_task(
@@ -676,7 +678,19 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             files.append(dependency)
         return files
 
-    def _task_receipt(self, task_dir: Path, task: dict, cache_context: dict) -> dict:
+    @staticmethod
+    def _required_outputs(task: dict) -> set[str]:
+        outputs = {"results.json", *task.get("required_output_files", []),
+                   *(check["evidence"] for check in metric_checks(task.get("metric_checks", [])))}
+        for name in outputs:
+            artifact = Path(name)
+            if (artifact.is_absolute() or artifact.drive or not artifact.parts
+                or any(piece.startswith(".") for piece in artifact.parts)
+                or artifact.as_posix() in {"status.json", "stdout.txt", "stderr.txt", "run.py"}):
+                raise ValueError(f"Invalid experiment output file: {name}")
+        return outputs
+
+    def _task_receipt(self, task_dir: Path, task: dict, cache_context: dict, *, extra_outputs=()) -> dict:
         project_root = self.project.root.resolve()
         inputs = {
             path.resolve().relative_to(project_root).as_posix(): file_digest(path)
@@ -686,11 +700,11 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             {"task": task, "context": cache_context, "inputs": inputs}, sort_keys=True,
         ).encode("utf-8")).hexdigest()
         results_path = task_dir / "results.json"
-        outputs = ["results.json", *task.get("required_output_files", [])]
+        outputs = self._required_outputs(task) | set(extra_outputs)
         if (task_dir / "run.py").is_file():
-            outputs.append("run.py")
+            outputs.add("run.py")
         artifacts = {}
-        for item in outputs:
+        for item in sorted(outputs):
             path = task_dir / item
             if path.is_symlink() or not path.resolve().is_relative_to(task_dir.resolve()) or not path.is_file():
                 raise ValueError(f"Missing or invalid experiment artifact: {item}")
@@ -703,33 +717,61 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
         missing_keys = set(task.get("required_result_fields", [])) - results.keys()
         if missing_keys:
             raise ValueError(f"results.json is missing required fields: {', '.join(sorted(missing_keys))}")
-        return {"version": 1, "input_hash": fingerprint, "inputs": inputs, "artifacts": artifacts}
+        checks = metric_checks(task.get("metric_checks", []))
+        verified = verify_task_metrics(task_dir, checks, results)
+        if any(artifacts[item["evidence"]] != item["evidence_sha256"] for item in verified):
+            raise ValueError("Experiment evidence changed during verification.")
+        return {
+            "version": 2, "returncode": 0, "input_hash": fingerprint, "inputs": inputs, "artifacts": artifacts,
+            "verified_metrics": verified,
+        }
 
     def _receipt_path(self, task_dir: Path) -> Path:
         return self.project.exp_dir / ".ara-cache" / f"{task_dir.name}.json"
 
+    def _pending_outputs_path(self, task_dir: Path) -> Path:
+        receipt_path = self._receipt_path(task_dir)
+        return receipt_path.with_name(f".{receipt_path.name}.pending")
+
+    def _reset_task_publication(self, task_dir: Path, required_outputs: set[str]) -> None:
+        receipt_path = self._receipt_path(task_dir)
+        pending_path = self._pending_outputs_path(task_dir)
+        receipt = self._read_json_if_exists(receipt_path)
+        pending = self._read_json_if_exists(pending_path)
+        artifacts = receipt.get("artifacts", {}) if isinstance(receipt, dict) else {}
+        outputs = required_outputs | set(artifacts) | set(pending or ())
+        atomic_write_json(pending_path, sorted(outputs))
+        receipt_path.unlink(missing_ok=True)
+        self._archive_previous_outputs(task_dir, outputs)
+        pending_path.unlink(missing_ok=True)
+
     def _task_completed_successfully(self, task_dir: Path, task: dict, cache_context: dict) -> bool:
         receipt = self._read_json_if_exists(self._receipt_path(task_dir))
-        if not isinstance(receipt, dict):
+        if not accepts_task_receipt(receipt, self._read_json_if_exists(task_dir / "status.json")):
             return False
         try:
-            return receipt == self._task_receipt(task_dir, task, cache_context)
-        except (OSError, TypeError, ValueError):
+            current = self._task_receipt(task_dir, task, cache_context, extra_outputs=receipt.get("artifacts", ()))
+            if receipt["version"] == 1:
+                return not current["verified_metrics"] and all(
+                    receipt.get(key) == current[key] for key in ("input_hash", "inputs", "artifacts")
+                )
+            return receipt == current
+        except (OSError, TypeError, ValueError, OverflowError, csv.Error):
             return False
 
     def _commit_task_result(
         self, task_dir: Path, task: dict, cache_context: dict, *, attempt: int | None = None,
-        returncode: int = 0,
+        prepared_receipt: dict | None = None, status_fields: dict | None = None,
     ) -> None:
-        receipt = self._task_receipt(task_dir, task, cache_context)
+        receipt = prepared_receipt if prepared_receipt is not None else self._task_receipt(task_dir, task, cache_context)
         atomic_write_json(self._receipt_path(task_dir), receipt)
         atomic_write_json(task_dir / "status.json", {
+            **(status_fields or {}),
             "status": "success",
             "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "results_path": str(task_dir / "results.json"),
             "attempt": attempt,
-            "returncode": returncode,
-            "recovered_from_results": returncode != 0,
+            "returncode": 0,
         })
 
     def _validate_task_graph(self, tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -744,6 +786,7 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                 duplicate_ids.append(task_id)
             task_map[task_id] = task
             task_ids.append(task_id)
+            self._required_outputs(task)
         if duplicate_ids:
             raise ValueError(f"Experiment task plan contains duplicate task ids: {', '.join(sorted(duplicate_ids))}")
 
@@ -1292,11 +1335,11 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             for key, value in external_command_summary.items():
                 if key.startswith("scanner_") or key == "sample_findings":
                     results_payload[key] = value
-        (task_dir_path / "results.json").write_text(json.dumps(results_payload, indent=2), encoding="utf-8")
+        atomic_write_json(task_dir_path / "results.json", results_payload)
         (task_dir_path / "status.json").write_text(
             json.dumps(
                 {
-                    "status": "success" if success else "failed",
+                    "status": "running" if success else "failed",
                     "executor": "external_command",
                     "repository": repo_id,
                     "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -1336,12 +1379,16 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
         cache_context = cache_context or {}
         task_dir_path = Path(task_dir)
         task_dir_path.mkdir(parents=True, exist_ok=True)
-        self._receipt_path(task_dir_path).unlink(missing_ok=True)
+        receipt_path = self._receipt_path(task_dir_path)
+        pending_path = self._pending_outputs_path(task_dir_path)
+        outputs = self._required_outputs(task)
+        self._reset_task_publication(task_dir_path, outputs)
         external_spec = self._external_execution_spec(task)
         if external_spec is not None:
             try:
                 if self.executor.backend == "docker":
                     raise ValueError("External repository commands require execution.backend=trusted_host.")
+                atomic_write_json(task_dir_path / "status.json", {"status": "running", "executor": "external_command"})
                 success = self._execute_external_command_task(
                     task,
                     external_spec,
@@ -1351,9 +1398,12 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                     task_count=task_count,
                 )
                 if success:
-                    self._commit_task_result(task_dir_path, task, cache_context)
+                    external_status = self._read_json_if_exists(task_dir_path / "status.json")
+                    self._commit_task_result(task_dir_path, task, cache_context, status_fields=external_status)
                 return success
             except Exception as exc:
+                if receipt_path.exists():
+                    raise
                 self._record_external_task_setup_failure(
                     task,
                     task_dir,
@@ -1367,24 +1417,15 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
         max_retries = self.executor.max_retries
         last_error = ""
         task_id = str(task.get("id", "")).strip()
-        task_dir_path = Path(task_dir)
         rel_task_dir = self._relative_path(task_dir_path)
+        last_attempt_dir = None
+        last_returncode = None
 
         for attempt in range(1, max_retries + 1):
-            for name in ("results.json", *task.get("required_output_files", [])):
-                artifact = Path(name)
-                if artifact.is_absolute() or ".." in artifact.parts or any(piece.startswith(".") for piece in artifact.parts):
-                    raise ValueError(f"Invalid experiment output file: {name}")
-                previous = task_dir_path / artifact
-                if not previous.parent.resolve().is_relative_to(task_dir_path.resolve()):
-                    raise ValueError(f"Invalid experiment output directory: {previous.parent}")
-                if previous.is_file() or previous.is_symlink():
-                    archive_root = task_dir_path / ".ara-previous"
-                    if attempt > 1:
-                        archive_root /= f"attempt-{attempt - 1}"
-                    archive = archive_root / artifact
-                    archive.parent.mkdir(parents=True, exist_ok=True)
-                    previous.replace(archive)
+            attempt_dir = Path(tempfile.mkdtemp(prefix=".ara-attempt-", dir=task_dir_path.parent))
+            last_attempt_dir = self._relative_path(attempt_dir)
+            last_returncode = None
+            publishing = {}
             self.logger.info("Attempt %d/%d for %s", attempt, max_retries, task["id"])
             self._append_task_event(
                 events_rel_path,
@@ -1396,48 +1437,53 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                 attempt=attempt,
                 max_attempts=max_retries,
             )
-            task_dir_path.joinpath("status.json").write_text(
-                json.dumps(
-                    {
-                        "status": "running",
-                        "attempt": attempt,
-                        "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                        "last_error": self._trim_text(last_error, 500),
-                    }
-                ),
-                encoding="utf-8",
-            )
+            atomic_write_json(task_dir_path / "status.json", {
+                "status": "running", "attempt": attempt, "attempt_workspace": last_attempt_dir,
+                "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "last_error": self._trim_text(last_error, 500),
+            })
             try:
                 code = self._generate_code(
                     task,
                     last_error,
                     model_override=model_override,
                     backend_override=backend_override,
-                    work_dir=task_dir,
+                    work_dir=str(attempt_dir),
                 )
 
-                script_path = str((task_dir_path / "run.py").resolve())
+                script_path = str((attempt_dir / "run.py").resolve())
                 Path(script_path).write_text(code, encoding="utf-8")
 
                 if self.executor.backend == "docker":
                     result = self.executor.run_script(
-                        script_path, work_dir=task_dir, sandbox_root=self.project.root,
+                        script_path, work_dir=str(attempt_dir), sandbox_root=self.project.root,
                         input_files=self._input_files(task),
-                        output_files={"results.json", *task.get("required_output_files", [])}
-                        if task.get("required_output_files") else None,
+                        output_files=outputs if task.get("required_output_files") else None,
                     )
                 else:
-                    result = self.executor.run_script(script_path, work_dir=task_dir)
+                    result = self.executor.run_script(script_path, work_dir=str(attempt_dir))
+                last_returncode = result.returncode
                 task_dir_path.joinpath("stdout.txt").write_text(result.stdout, encoding="utf-8")
                 task_dir_path.joinpath("stderr.txt").write_text(result.stderr, encoding="utf-8")
 
-                recovered = not result.timed_out and self._results_payload_indicates_success(
-                    self._read_json_if_exists(task_dir_path / "results.json")
-                )
-                if result.success or recovered:
+                if result.success:
+                    generated = []
+                    for path in attempt_dir.rglob("*"):
+                        relative = path.relative_to(attempt_dir)
+                        if relative.as_posix() in {"status.json", "stdout.txt", "stderr.txt"}:
+                            continue
+                        if any(part.startswith(".") for part in relative.parts) or path.is_symlink():
+                            continue
+                        if path.is_file() and path.stat().st_size > 0:
+                            generated.append(relative.as_posix())
+                    prepared_receipt = self._task_receipt(attempt_dir, task, cache_context, extra_outputs=generated)
+                    publishing = prepared_receipt["artifacts"]
+                    atomic_write_json(pending_path, list(publishing))
+                    self._publish_attempt(attempt_dir, task_dir_path, publishing)
                     self._commit_task_result(
-                        task_dir_path, task, cache_context, attempt=attempt, returncode=result.returncode,
+                        task_dir_path, task, cache_context, attempt=attempt, prepared_receipt=prepared_receipt,
                     )
+                    pending_path.unlink(missing_ok=True)
                     self._append_task_event(
                         events_rel_path,
                         "task_attempt_succeeded",
@@ -1447,14 +1493,16 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                         task_count=task_count,
                         attempt=attempt,
                         max_attempts=max_retries,
-                        recovered_from_results=not result.success,
+                        verified_metric_count=len(prepared_receipt["verified_metrics"]),
                         status_path=f"{rel_task_dir}/status.json",
                         script_path=f"{rel_task_dir}/run.py",
                         results_path=f"{rel_task_dir}/results.json",
                     )
+                    shutil.rmtree(attempt_dir, ignore_errors=True)
                     return True
 
-                last_error = result.stderr[-2000:] if result.stderr else "Unknown error"
+                failure_kind = "timeout" if result.timed_out else "runtime_error"
+                last_error = result.stderr[-2000:] if result.stderr else f"Process exited with code {result.returncode}"
                 self.logger.warning(
                     "Task %s attempt %d failed: %s",
                     task["id"], attempt, last_error[:200],
@@ -1468,12 +1516,19 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                     task_count=task_count,
                     attempt=attempt,
                     max_attempts=max_retries,
-                    failure_kind="runtime_error",
+                    failure_kind=failure_kind,
+                    returncode=result.returncode,
+                    attempt_workspace=last_attempt_dir,
                     error_preview=self._trim_text(last_error, 500),
                     status_path=f"{rel_task_dir}/status.json",
                     stderr_path=f"{rel_task_dir}/stderr.txt",
                 )
             except Exception as exc:
+                if publishing:
+                    if receipt_path.exists():
+                        raise
+                    self._archive_previous_outputs(task_dir_path, set(publishing))
+                    pending_path.unlink(missing_ok=True)
                 last_error = str(exc)[:2000] or "Unknown error"
                 task_dir_path.joinpath("stderr.txt").write_text(last_error, encoding="utf-8")
                 self.logger.warning(
@@ -1490,22 +1545,18 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                     attempt=attempt,
                     max_attempts=max_retries,
                     failure_kind="exception",
+                    attempt_workspace=last_attempt_dir,
                     error_preview=self._trim_text(last_error, 500),
                     status_path=f"{rel_task_dir}/status.json",
                     stderr_path=f"{rel_task_dir}/stderr.txt",
                 )
 
-        task_dir_path.joinpath("status.json").write_text(
-            json.dumps(
-                {
-                    "status": "failed",
-                    "attempts": max_retries,
-                    "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                    "last_error": last_error[:500],
-                }
-            ),
-            encoding="utf-8",
-        )
+        atomic_write_json(task_dir_path / "status.json", {
+            "status": "failed", "attempts": max_retries, "attempt_workspace": last_attempt_dir,
+            "returncode": last_returncode,
+            "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "last_error": last_error[:500],
+        })
         self._append_task_event(
             events_rel_path,
             "task_terminal_failure",
@@ -1519,6 +1570,35 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             stderr_path=f"{rel_task_dir}/stderr.txt",
         )
         return False
+
+    @staticmethod
+    def _archive_previous_outputs(task_dir: Path, outputs: set[str]) -> None:
+        archive_dir = None
+        for name in sorted(outputs):
+            artifact = Path(name)
+            if artifact.is_absolute() or artifact.drive or any(piece.startswith(".") for piece in artifact.parts):
+                raise ValueError(f"Invalid experiment output file: {name}")
+            previous = task_dir / artifact
+            if not previous.parent.resolve().is_relative_to(task_dir.resolve()):
+                raise ValueError(f"Invalid experiment output directory: {previous.parent}")
+            if previous.is_file() or previous.is_symlink():
+                if archive_dir is None:
+                    archive_dir = Path(tempfile.mkdtemp(prefix=".ara-previous-", dir=task_dir))
+                archive = archive_dir / artifact
+                archive.parent.mkdir(parents=True, exist_ok=True)
+                previous.replace(archive)
+
+    @staticmethod
+    def _publish_attempt(attempt_dir: Path, task_dir: Path, artifacts: dict[str, str]) -> None:
+        for relative, digest in artifacts.items():
+            source = attempt_dir / relative
+            target = task_dir / relative
+            if not target.resolve().is_relative_to(task_dir.resolve()):
+                raise ValueError(f"Invalid experiment output path: {relative}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            source.replace(target)
+            if file_digest(target) != digest:
+                raise ValueError(f"Experiment output changed during publication: {relative}")
 
     def _record_external_task_setup_failure(
         self,
@@ -1646,7 +1726,7 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
         context = self._compact_task_context(task, minimal_mode=minimal_mode)
 
         special_clause = ""
-        if self._should_use_openml_curated_template(task, last_error_lower):
+        if not task.get("metric_checks") and self._should_use_openml_curated_template(task, last_error_lower):
             template_path = Path(__file__).resolve().parents[1] / "templates_openml_curated_task01.py"
             return template_path.read_text(encoding="utf-8")
 
@@ -1741,6 +1821,14 @@ When the task involves model training or fine-tuning:
                 }
             )
 
+        checks = metric_checks(task.get("metric_checks", []))
+        if checks:
+            context += "\nIndependent metric checks: " + json.dumps(checks, ensure_ascii=False)
+            context += (
+                "\nWrite each reported metric as a full-precision number at its result_key in results.json. "
+                "Export all evaluation rows to the specified CSV with columns actual,predicted. "
+                "Use accuracy as a fraction, mae as mean absolute error, and rmse as root mean squared error."
+            )
         prompt = f"""{context}
 
 {self.stage_skill_context()}
@@ -1749,6 +1837,7 @@ Write a complete, self-contained Python script for this task.
 Requirements:
 - The script should be runnable with `python run.py` from the task directory
 - Save all results/outputs to the current directory (use relative paths)
+- Record output references relative to the task, since the execution directory is temporary
 - Save key metrics to a file called `results.json`
 - If the task uncovers a genuinely surprising negative result, contradiction, subgroup reversal, or broken assumption that could seed a future paper, save it to `research_seed.json` (single object) or `research_seeds.json` (list of objects)
 - Research seed objects should use fields such as: `title`, `summary`, `seed_type`, `trigger`, `follow_up_questions`, `tags`, `confidence`, and `evidence_paths`

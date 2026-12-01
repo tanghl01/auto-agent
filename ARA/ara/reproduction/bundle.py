@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from ara.labs.claim_checker import validate_claims_payload
 from ara.reproduction.domain_templates import validate_domain_template_specs
+from ara.reproduction.metrics import METRICS
 
 
 VALIDATION_SCHEMA_VERSION = "ara.reproduction_bundle.validation.v1"
@@ -236,6 +238,19 @@ def _validate_expected_results(
             errors.append(f"{prefix}.tolerance_id references an undeclared tolerance: {tolerance_id}")
         if "optional" in item and not isinstance(item["optional"], bool):
             errors.append(f"{prefix}.optional must be a boolean when present.")
+        if "recompute" in item:
+            recompute = item["recompute"]
+            if not isinstance(recompute, dict):
+                errors.append(f"{prefix}.recompute must be an object.")
+            elif (
+                _artifact_token(recompute, "metric") not in METRICS
+                or _artifact_token(recompute, "artifact_id") not in artifact_refs
+                or not re.fullmatch(r"[0-9a-f]{64}", _artifact_token(recompute, "sha256"))
+                or type(item.get("expected")) not in {int, float}
+                or comparison == "contains"
+            ):
+                errors.append(f"{prefix}.recompute requires a supported metric, declared evidence artifact_id, "
+                              "SHA-256, and a numeric comparison.")
 
         summaries.append(
             {
