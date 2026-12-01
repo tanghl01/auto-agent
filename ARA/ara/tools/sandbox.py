@@ -1,5 +1,6 @@
 """Bounded Docker execution for model-generated Python."""
 
+import csv
 import os
 from pathlib import Path
 import shutil
@@ -29,11 +30,13 @@ def run_in_container(
     arguments: list[str], *, root: Path, cwd: Path, inputs: list[Path],
     destination: Path | None, outputs: set[str] | None, image: str,
     timeout: int, cpus: float, memory: str, variables: dict[str, str],
+    private_label_file: Path | None = None,
 ) -> subprocess.CompletedProcess:
     docker = shutil.which("docker")
     if not docker:
         raise RuntimeError("Docker CLI is unavailable. Start Docker and build the ARA experiment image.")
     root = root.resolve()
+    label_source = private_label_file.resolve() if private_label_file else None
     cwd_relative = cwd.resolve().relative_to(root)
     name = f"ara-experiment-{uuid.uuid4().hex}"
     uid, gid = (os.getuid(), os.getgid()) if os.name == "posix" else (1000, 1000)
@@ -51,7 +54,10 @@ def run_in_container(
             relative = resolved.relative_to(root)
             target = workspace / relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(resolved, target)
+            if resolved == label_source:
+                _copy_without_labels(resolved, target)
+            else:
+                shutil.copyfile(resolved, target)
         if uid == 0:
             for path in (workspace, *[item for item in workspace.rglob("*") if item.is_dir()]):
                 path.chmod(0o777)
@@ -99,3 +105,18 @@ def run_in_container(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(path, target)
         return result
+
+
+def _copy_without_labels(source: Path, target: Path) -> None:
+    with source.open(encoding="utf-8-sig", newline="") as original, target.open("w", encoding="utf-8", newline="") as copy:
+        reader = csv.reader(original)
+        header = next(reader, [])
+        if header.count("actual") != 1:
+            raise ValueError("The test dataset must contain exactly one actual column.")
+        index = header.index("actual")
+        writer = csv.writer(copy)
+        writer.writerow(header[:index] + header[index + 1:])
+        for row in reader:
+            if len(row) != len(header):
+                raise ValueError(f"Invalid test dataset row {reader.line_num}.")
+            writer.writerow(row[:index] + row[index + 1:])

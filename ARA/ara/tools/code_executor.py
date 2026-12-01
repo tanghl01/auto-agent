@@ -72,6 +72,7 @@ class CodeExecutor:
         sandbox_root: Path | None = None,
         input_files: list[Path] | None = None,
         output_files: set[str] | None = None,
+        private_label_file: Path | None = None,
     ) -> ExecutionResult:
         """Run a Python script file."""
         t = int(timeout or self.timeout)
@@ -83,7 +84,7 @@ class CodeExecutor:
                 script_arg = f"/work/{script.resolve().relative_to(root).as_posix()}"
                 result = self._docker(
                     [script_arg], root=root, cwd=cwd, inputs=[script, *(input_files or ())],
-                    destination=cwd, outputs=output_files, timeout=t,
+                    destination=cwd, outputs=output_files, timeout=t, private_label_file=private_label_file,
                 )
             except subprocess.TimeoutExpired:
                 return ExecutionResult(-1, "", "Docker execution timed out.", timed_out=True)

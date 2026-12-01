@@ -707,9 +707,10 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
             path.resolve().relative_to(project_root).as_posix(): file_digest(path)
             for path in self._input_files(task)
         }
-        fingerprint = hashlib.sha256(json.dumps(
-            {"task": task, "context": cache_context, "inputs": inputs}, sort_keys=True,
-        ).encode("utf-8")).hexdigest()
+        fingerprint_data = {"task": task, "context": cache_context, "inputs": inputs}
+        if task.get("dataset_split") and cache_context.get("docker_image"):
+            fingerprint_data["test_input_policy"] = "exclude_actual_column"
+        fingerprint = hashlib.sha256(json.dumps(fingerprint_data, sort_keys=True).encode("utf-8")).hexdigest()
         results_path = task_dir / "results.json"
         outputs = self._required_outputs(task) | set(extra_outputs)
         if (task_dir / "run.py").is_file():
@@ -1476,6 +1477,8 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
 
                 if self.executor.backend == "docker":
                     input_files = self._input_files(task)
+                    split = task.get("dataset_split")
+                    private_labels = dataset_split_files(self.project.root, split)["test"] if split is not None else None
                     input_hashes = {
                         path.resolve().relative_to(self.project.root.resolve()).as_posix(): file_digest(path)
                         for path in input_files
@@ -1483,6 +1486,7 @@ Code hint: {self._trim_text(task.get('code_hint', ''), hint_limit)}"""
                     result = self.executor.run_script(
                         script_path, work_dir=str(attempt_dir), sandbox_root=self.project.root,
                         input_files=input_files,
+                        private_label_file=private_labels,
                         output_files=outputs if task.get("required_output_files") else None,
                     )
                 else:
@@ -1861,7 +1865,8 @@ When the task involves model training or fine-tuning:
                 context += (
                     "\nThe fixed dataset_split is " + json.dumps(split) +
                     ". Preserve its sample IDs and seed. Train only on the train split, "
-                    "evaluate on the test split, and export one id,predicted row per test sample."
+                    "evaluate on the test split, and export one id,predicted row per test sample. "
+                    "The sandbox removes the actual column from the test CSV."
                 )
         prompt = f"""{context}
 

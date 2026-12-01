@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from ara.reproduction.metrics import verify_task_metrics
 from ara.file_lock import LockBusy, exclusive_lock
 from ara.shared_fs import ProjectFS
 from ara.tools.code_executor import CodeExecutor, ExecutionResult
+from ara.tools import sandbox
 from frontend import api_server
 from frontend.task_store import TaskStore
 
@@ -140,6 +142,23 @@ def test_independent_dataset_metric_checks_sample_identity(tmp_path, predictions
     else:
         result = verify_task_metrics(tmp_path, checks, {"accuracy": 1.0}, project_root=tmp_path, split=split)
         assert result[0]["computed"] == 1.0
+
+
+def test_container_stages_test_features_without_access_to_original_labels(tmp_path, monkeypatch):
+    source = tmp_path / "test.csv"
+    source.write_text('id,actual,feature\nx,positive,"value, with comma"\n', encoding="utf-8")
+
+    def check_container_input(command, **kwargs):
+        mount = command[command.index("--mount") + 1]
+        staged = Path(mount.removeprefix("type=bind,source=").removesuffix(",target=/work"))
+        assert (staged / source.name).read_text(encoding="utf-8") == 'id,feature\nx,"value, with comma"\n'
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(sandbox.shutil, "which", lambda _: "docker")
+    monkeypatch.setattr(sandbox.subprocess, "run", check_container_input)
+    sandbox.run_in_container([], root=tmp_path, cwd=tmp_path, inputs=[source], destination=None, outputs=None,
+        image="test-image", timeout=10, cpus=1, memory="128m", variables={}, private_label_file=source)
+    assert "positive" in source.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("interruption", ["during_execution", "during_publication", "after_commit"])
