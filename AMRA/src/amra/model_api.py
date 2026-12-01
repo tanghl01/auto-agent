@@ -1,4 +1,4 @@
-"""OpenAI-compatible text inference for locked proof search."""
+"""Model API requests for locked proof search."""
 
 import json
 import os

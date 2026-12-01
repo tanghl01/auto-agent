@@ -13,8 +13,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from amra.agents.model_api import PROVIDERS, model_api_settings, request_proof
 from amra.lean.independent import PINNED_LEAN_VERSION, VERIFY, goal_source, resolve_proof_image, verify_proof
+from amra.model_api import PROVIDERS, model_api_settings, request_proof
 
 
 BENCHMARK_GOALS = [
