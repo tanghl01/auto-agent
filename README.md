@@ -8,15 +8,15 @@
 - **中断恢复**。继续运行时，复用已完成且通过输入、代码和产物校验的任务，重跑未完成任务和受影响的下游任务。
 - **独立复算**。生成报告前，从逐条预测记录复算已声明的准确率、平均绝对误差（MAE）和均方根误差（RMSE）。报告列出原值和复算值，指标不符或证据文件发生变化时会阻止生成。
 
-## 试跑离线恢复
+## 使用真实模型 API
 
-按 [安装说明](ARA/README.md#running) 准备 Python 和依赖。从仓库根目录运行。演示使用内置样例，无需模型账号或 Docker。
+支持 OpenAI、Claude、Gemini、DeepSeek、通义千问、Kimi、智谱 GLM、豆包、MiniMax、Grok、Mistral 和 OpenRouter。面板可选择服务商和常用模型，也可填写账号支持的模型或推理接入点 ID。密钥在运行 ARA 的环境中配置。 [安装文档](ARA/README.md#running) · [API 配置](ARA/README.md#hosted-model-apis)
 
-~~~bash
+例如，设置 `DEEPSEEK_API_KEY` 后，从仓库根目录运行下面的命令。它会调用 DeepSeek 生成研究提案并在选题阶段结束。
+
+~~~text
 cd ARA
-python -m scripts.demo_resume
+python -m ara --provider deepseek --model deepseek-flash --stop-after ideation "小样本分类任务中的概率校准"
 ~~~
-
-演示会在实验规划阶段结束工作进程，再启动恢复。终端会显示研究提案已复用、规划阶段已完成。
 
 [启动运行面板和 Docker 实验](ARA/README.md#running) · [提交前检查路径](ARA/README.md#checking-repository-paths)

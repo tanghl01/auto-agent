@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from ara.api_providers import API_PROVIDERS, provider_for_backend, provider_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -129,7 +131,8 @@ class LLMClient:
         """Send a prompt and return the assistant's text response."""
         backend = backend_override or self.backend
         disable_api_backends = self.cfg.get("disable_api_backends", False)
-        if disable_api_backends and backend in ("openai-api", "gpt-api", "anthropic-api"):
+        provider = provider_for_backend(backend)
+        if disable_api_backends and provider:
             raise ValueError(
                 f"LLM backend {backend} is disabled by configuration; use subscription backends instead"
             )
@@ -152,6 +155,8 @@ class LLMClient:
             return self._call_openai_api(prompt, system, model_override)
         if backend == "anthropic-api":
             return self._call_anthropic_api(prompt, system, model_override)
+        if provider:
+            return self._call_chat_api(provider, prompt, system, model_override)
         if backend == "ollama":
             return self._call_ollama(prompt, system, model_override)
         raise ValueError(f"Unknown LLM backend: {backend}")
@@ -673,8 +678,8 @@ class LLMClient:
     ) -> str:
         import httpx
 
-        openai_cfg = self.cfg.get("openai", {})
-        api_key = openai_cfg.get("api_key") or os.getenv("OPENAI_API_KEY", "")
+        openai_cfg = provider_settings(self.cfg, "openai")
+        api_key = openai_cfg["api_key"]
         if not api_key:
             raise ValueError(
                 "OpenAI API key not set. Set OPENAI_API_KEY env var or configure "
@@ -819,43 +824,74 @@ class LLMClient:
     # Anthropic API backend (optional)
     # ------------------------------------------------------------------
 
+    def _api_request(self, provider: str, suffix: str, body: dict[str, Any], *, anthropic: bool = False) -> dict:
+        import httpx
+
+        settings = provider_settings(self.cfg, provider)
+        preset = API_PROVIDERS[provider]
+        key = settings["api_key"]
+        if not key:
+            raise ValueError(f"{preset.label} API key is missing. Set {' or '.join(preset.key_vars)}.")
+        headers = (
+            {"x-api-key": key, "anthropic-version": "2023-06-01"}
+            if anthropic else {"Authorization": f"Bearer {key}"}
+        )
+        endpoint = f"{settings['base_url'].rstrip('/')}/{suffix}"
+        for attempt in range(3):
+            try:
+                response = httpx.post(endpoint, headers=headers, json=body, timeout=settings.get("timeout", 300))
+            except httpx.HTTPError as exc:
+                raise RuntimeError(f"{preset.label} API connection failed ({type(exc).__name__}).") from None
+            if response.is_success:
+                return response.json()
+            status = response.status_code
+            if attempt < 2 and (status == 429 or status >= 500):
+                time.sleep(2 ** attempt)
+                continue
+            raise RuntimeError(f"{preset.label} API rejected model {body['model']} (HTTP {status}).")
+        raise RuntimeError(f"{preset.label} API request failed.")
+
+    def _call_chat_api(self, provider: str, prompt: str, system: str | None, model_override: str | None) -> str:
+        settings = provider_settings(self.cfg, provider)
+        model = model_override or settings["model"]
+        messages = [{"role": "user", "content": prompt}]
+        if system:
+            messages.insert(0, {"role": "system", "content": system})
+        body = {"model": model, "messages": messages, "max_tokens": settings.get("max_tokens", 8192)}
+        if provider == "deepseek" and model == "deepseek-flash":
+            body["thinking"] = {"type": settings.get("thinking", "disabled")}
+        if "temperature" in settings:
+            body["temperature"] = settings["temperature"]
+        text = self._extract_openai_chat_text(self._api_request(provider, "chat/completions", body))
+        if not text:
+            raise RuntimeError(f"{API_PROVIDERS[provider].label} returned no text for model {model}.")
+        return text
+
     def _call_anthropic_api(
         self,
         prompt: str,
         system: str | None,
         model_override: str | None = None,
     ) -> str:
-        import httpx
-
-        api_key = self.cfg["anthropic"]["api_key"]
-        if not api_key:
-            raise ValueError(
-                "Anthropic API key not set. Set ANTHROPIC_API_KEY env var or configure in config.yaml"
-            )
-
-        model = model_override or self.cfg["anthropic"]["model"]
+        settings = provider_settings(self.cfg, "anthropic")
+        model = model_override or settings["model"]
         messages = [{"role": "user", "content": prompt}]
         body: dict[str, Any] = {
             "model": model,
-            "max_tokens": 8192,
+            "max_tokens": settings.get("max_tokens", 8192),
             "messages": messages,
         }
         if system:
             body["system"] = system
 
-        resp = httpx.post(
-            "https://api.anthropic.com/v1/messages",
-            headers={
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-                "content-type": "application/json",
-            },
-            json=body,
-            timeout=300,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        return data["content"][0]["text"]
+        data = self._api_request("anthropic", "messages", body, anthropic=True)
+        text = "\n".join(
+            item["text"] for item in data.get("content", [])
+            if isinstance(item, dict) and item.get("type") == "text" and isinstance(item.get("text"), str)
+        ).strip()
+        if not text:
+            raise RuntimeError(f"Anthropic Claude returned no text for model {model}.")
+        return text
 
     # ------------------------------------------------------------------
     # Ollama backend (optional local)

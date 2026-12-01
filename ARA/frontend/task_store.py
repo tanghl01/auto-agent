@@ -40,15 +40,24 @@ class TaskStore:
                     start_from TEXT NOT NULL, stop_after TEXT,
                     resumed_from TEXT, status TEXT NOT NULL,
                     heartbeat REAL NOT NULL, started_at TEXT NOT NULL,
-                    completed_at TEXT, error TEXT
+                    completed_at TEXT, error TEXT, model_provider TEXT, model_id TEXT
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_task_per_project
                     ON tasks (project_key) WHERE status IN ('queued', 'running');
             """)
+            columns = {column["name"] for column in db.execute("PRAGMA table_info(tasks)")}
+            if not {"model_provider", "model_id"} <= columns:
+                db.execute("BEGIN IMMEDIATE")
+                columns = {column["name"] for column in db.execute("PRAGMA table_info(tasks)")}
+                for name in ("model_provider", "model_id"):
+                    if name not in columns:
+                        db.execute(f"ALTER TABLE tasks ADD COLUMN {name} TEXT")
+                db.commit()
             yield db
 
     def reserve(self, *, project_root: Path, project_name: str, config_path: str, topic: str,
-                start_from: str, stop_after: str | None, resumed_from: str | None = None):
+                start_from: str, stop_after: str | None, resumed_from: str | None = None,
+                model_provider: str | None = None, model_id: str | None = None):
         self.reap_stale()
         project_key = os.path.normcase(str(project_root.resolve()))
         task_id = "run_" + uuid.uuid4().hex
@@ -62,10 +71,10 @@ class TaskStore:
                 return dict(active), False
             db.execute("""
                 INSERT INTO tasks (task_id, project_key, project_root, project_name, config_path,
-                    topic, start_from, stop_after, resumed_from, status, heartbeat, started_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)
+                    topic, start_from, stop_after, resumed_from, status, heartbeat, started_at, model_provider, model_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?)
             """, (task_id, project_key, str(project_root), project_name, config_path,
-                  topic, start_from, stop_after, resumed_from, time.time(), timestamp()))
+                  topic, start_from, stop_after, resumed_from, time.time(), timestamp(), model_provider, model_id))
             return dict(db.execute("SELECT * FROM tasks WHERE task_id = ?", (task_id,)).fetchone()), True
 
     def get(self, task_id: str) -> dict | None:

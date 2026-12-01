@@ -20,6 +20,7 @@ from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
+from ara.api_providers import api_model_selection, configure_api_model, provider_catalog
 from ara.config import load_config, resolve_execution_python
 from ara.orchestrator import validate_pipeline_request
 from frontend.task_store import TaskStore
@@ -180,6 +181,8 @@ class RunRequest(BaseModel):
     start_from: str = 'ideation'
     stop_after: str | None = None
     config: str | None = None
+    model_provider: str | None = None
+    model_id: str | None = None
 
 
 def _now() -> str:
@@ -899,6 +902,8 @@ def _snapshot_task(task: dict[str, Any], log_limit: int = 100) -> dict[str, Any]
                     'completed_at', 'error', 'resumed_from')
     }
     snap.update(
+        model_provider=task.get('model_provider'),
+        model_id=task.get('model_id'),
         current_stage=stage,
         progress=100 if completed else (_progress_from_pipeline_status(status) or _stage_progress(stage)),
         pipeline_state=task['status'] if task['status'] == 'interrupted' else status.get('state'),
@@ -996,6 +1001,7 @@ def _launch_worker(task: dict, python_bin: str) -> None:
 def _schedule(request: RunRequest, *, resumed_from: str | None = None):
     try:
         cfg, resolved = _dashboard_config(request.config)
+        provider, model = configure_api_model(cfg, request.model_provider, request.model_id)
         project_name = validate_pipeline_request(
             cfg, request.topic, request.project_name, start_from=request.start_from, stop_after=request.stop_after,
         )
@@ -1005,6 +1011,7 @@ def _schedule(request: RunRequest, *, resumed_from: str | None = None):
         project_root=_project_dir(project_name, resolved).resolve(),
         project_name=project_name, config_path=resolved, topic=request.topic.strip(),
         start_from=request.start_from, stop_after=request.stop_after, resumed_from=resumed_from,
+        model_provider=provider, model_id=model,
     )
     if created:
         try:
@@ -1021,6 +1028,16 @@ def _schedule(request: RunRequest, *, resumed_from: str | None = None):
 @app.post('/api/run')
 def run_project(request: RunRequest):
     return _schedule(request)
+
+
+@app.get('/api/models')
+def list_api_models():
+    try:
+        cfg, _ = _dashboard_config(None)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    llm = cfg.get('llm', {})
+    return {'providers': provider_catalog(llm), 'default': api_model_selection(llm)}
 
 
 @app.get('/api/tasks')
@@ -1055,6 +1072,7 @@ def resume_task(task_id: str):
     request = RunRequest(
         topic=task['topic'], project_name=task['project_name'], config=task['config_path'],
         start_from=task['start_from'], stop_after=task['stop_after'],
+        model_provider=task.get('model_provider'), model_id=task.get('model_id'),
     )
     return _schedule(request, resumed_from=task_id)
 

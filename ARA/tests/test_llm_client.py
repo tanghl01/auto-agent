@@ -4,8 +4,10 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
+from ara.api_providers import API_PROVIDERS, configure_api_model
 from ara.llm import LLMClient
 
 
@@ -17,6 +19,54 @@ def isolate_fake_process_signals(monkeypatch):
             raise ProcessLookupError(pid)
 
         monkeypatch.setattr(os, "killpg", signal_fake_group)
+
+
+@pytest.mark.parametrize("provider", API_PROVIDERS)
+def test_hosted_model_selection_uses_provider_protocol_and_key(monkeypatch, provider):
+    preset = API_PROVIDERS[provider]
+    monkeypatch.setenv(preset.key_vars[0], "test-api-key")
+    cfg = {"llm": {"backend": "ollama"}}
+    configure_api_model(cfg, provider, "account/custom-model")
+    requests = []
+
+    def post(url, **kwargs):
+        requests.append((url, kwargs))
+        if provider == "openai":
+            payload = {"output_text": "OK"}
+        elif provider == "anthropic":
+            payload = {"content": [{"type": "thinking", "thinking": "hidden"}, {"type": "text", "text": "OK"}]}
+        else:
+            payload = {"choices": [{"message": {"content": "OK"}}]}
+        return httpx.Response(200, json=payload)
+
+    monkeypatch.setattr(httpx, "post", post)
+    assert LLMClient(cfg).chat("test", system="system instruction") == "OK"
+    url, options = requests[0]
+    suffix = {"openai": "responses", "anthropic": "messages"}.get(provider, "chat/completions")
+    assert url == f"{preset.base_url}/{suffix}"
+    assert options["json"]["model"] == "account/custom-model"
+    assert len(requests) == 1
+    if provider == "anthropic":
+        assert options["headers"]["x-api-key"] == "test-api-key"
+    else:
+        assert options["headers"]["Authorization"] == "Bearer test-api-key"
+
+
+def test_api_error_does_not_fall_back_or_include_provider_response(monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-api-key")
+    cfg = {"llm": {}}
+    configure_api_model(cfg, "deepseek", "deepseek-flash")
+    calls = []
+
+    def unauthorized(url, **kwargs):
+        calls.append(url)
+        return httpx.Response(401, text="internal-provider-payload")
+
+    monkeypatch.setattr(httpx, "post", unauthorized)
+    with pytest.raises(RuntimeError, match="HTTP 401") as exc:
+        LLMClient(cfg).chat("test")
+    assert "internal-provider-payload" not in str(exc.value)
+    assert calls == ["https://api.deepseek.com/chat/completions"]
 
 
 def test_call_codex_cli_uses_configured_binary_path(monkeypatch, tmp_path):

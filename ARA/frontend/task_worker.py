@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 from threading import Event, Thread
 
+from ara.api_providers import configure_api_model
 from ara.config import load_config
 from ara.orchestrator import Orchestrator, validate_pipeline_request
 from frontend.task_store import HEARTBEAT_SECONDS, TaskStore
@@ -28,6 +29,7 @@ def run_task(store: TaskStore, task_id: str) -> int:
     ticker.start()
     try:
         cfg = load_config(task["config_path"])
+        configure_api_model(cfg, task.get("model_provider"), task.get("model_id"))
         name = validate_pipeline_request(
             cfg, task["topic"], task["project_name"],
             start_from=task["start_from"], stop_after=task["stop_after"],

@@ -17,6 +17,7 @@ from ara.agents.drafting import DraftingAgent
 from ara.agents.revision import RevisionAgent
 from ara.agents.submission import SubmissionAgent
 from ara.agents.writing import WritingAgent
+from ara.api_providers import api_model_selection
 from ara.config import load_config, resolve_execution_python
 from ara.labs.bundle_ingest import materialize_result_bundle_handoff, validate_result_bundle
 from ara.labs.dispatcher import dispatch_lab_bundle_command
@@ -136,6 +137,7 @@ class Orchestrator:
         self.cfg = cfg
         self.project_name = project_name
         self.llm = LLMClient(cfg)
+        self.api_model = api_model_selection(cfg.get("llm", {}))
         self.project = ProjectFS(cfg["output"]["projects_dir"], project_name)
         self.pause = cfg.get("orchestrator", {}).get("pause_between_agents", False)
         self.expected_python = resolve_execution_python(cfg)
@@ -192,6 +194,7 @@ class Orchestrator:
             "stop_after": self.run_stop_after,
             "config_path": self.config_path,
             "config_digest": self.config_digest,
+            "api_model": self.api_model,
             "python_executable": sys.executable,
             "expected_execution_python": self.expected_python,
             "interpreter_aligned": sys.executable == self.expected_python,
@@ -335,6 +338,8 @@ class Orchestrator:
                 or parent.get("config_digest") != self.config_digest
             ):
                 raise ValueError("Resume must use the original end stage and configuration. Start a new run after editing it.")
+            if "api_model" in parent and parent["api_model"] != self.api_model:
+                raise ValueError("Resume must use the original API provider and model. Start a new run to change models.")
             receipts = reusable_receipts(self.project, resume_from_run, stage_range)
             for stage, receipt in receipts.items():
                 results[stage] = receipt["result"]

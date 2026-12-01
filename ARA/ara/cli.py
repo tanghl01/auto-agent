@@ -11,6 +11,7 @@ from typing import Sequence
 
 import yaml
 
+from ara.api_providers import API_PROVIDERS, configure_api_model, provider_catalog
 from ara.catalog import (
     apply_harness_status_reconciliation,
     build_harness_status_audit,
@@ -83,6 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--stop-after", choices=Orchestrator.STAGES, help="Stage to stop after.")
     parser.add_argument("--resume-run", help="Resume a prior run ID using its verified stage checkpoints.")
     parser.add_argument("--config", dest="config_path", help="Path to config YAML. Defaults to config.yaml.")
+    parser.add_argument("--provider", choices=API_PROVIDERS, help="Select a hosted model API provider.")
+    parser.add_argument("--model", help="API model or inference endpoint ID.")
+    parser.add_argument("--list-models", action="store_true", help="List hosted providers and model presets.")
     parser.add_argument(
         "--domain",
         dest="research_domain",
@@ -1192,11 +1196,24 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     parser = build_parser()
     args = parser.parse_args(argv_list)
+    if args.list_models:
+        try:
+            providers = provider_catalog(load_config(args.config_path).get("llm", {}))
+        except (OSError, ValueError) as exc:
+            print(f"ARA failed: {exc}", file=sys.stderr)
+            return 1
+        if args.json:
+            print(json.dumps(providers, ensure_ascii=False))
+        else:
+            for provider in providers:
+                print(f"{provider['id']}  [{provider['key_env']}]  {', '.join(provider['models'])}")
+        return 0
     topic = _resolve_topic(parser, args)
     _configure_logging(args.log_level)
 
     try:
         cfg = load_config(args.config_path)
+        configure_api_model(cfg, args.provider, args.model)
         _apply_runtime_overrides(parser, cfg, args)
         project_name = validate_pipeline_request(
             cfg,

@@ -44,13 +44,19 @@ def test_dashboard_auth_and_config_guard(tmp_path, monkeypatch):
     monkeypatch.setattr(api_server, "ACCESS_TOKEN", "demo-test-token")
     monkeypatch.setattr(api_server, "DEFAULT_CONFIG_PATH", str(config))
     monkeypatch.setattr(api_server, "ALLOWED_CONFIGS", {str(config)})
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-api-key")
     monkeypatch.setattr(api_server, "task_store", TaskStore(tmp_path / "runtime"))
     launched = []
     monkeypatch.setattr(api_server, "_launch_worker", lambda task, _python: launched.append(task["task_id"]))
     headers = {"Authorization": "Bearer demo-test-token"}
     client = TestClient(api_server.app, base_url="http://localhost")
-    body = {"topic": "Demo", "project_name": "demo", "stop_after": "planning"}
+    body = {"topic": "Demo", "project_name": "demo", "stop_after": "planning",
+            "model_provider": "deepseek", "model_id": "deepseek-v4-pro"}
     assert client.post("/api/run", json=body).status_code == 401
+    catalog = client.get("/api/models", headers=headers)
+    assert catalog.status_code == 200
+    assert "test-api-key" not in catalog.text
+    assert any(p["id"] == "deepseek" and p["configured"] for p in catalog.json()["providers"])
     assert client.post("/api/run", headers={**headers, "Origin": "https://example.invalid"}, json=body).status_code == 403
     assert client.post("/api/run", headers=headers, json={**body, "config": "unlisted.yaml"}).status_code == 400
     assert client.post("/api/run", headers=headers, json={**body, "project_name": "../demo"}).status_code == 400
@@ -60,11 +66,15 @@ def test_dashboard_auth_and_config_guard(tmp_path, monkeypatch):
     repeat = client.post("/api/run", headers=headers, json=body).json()
     assert repeat["task_id"] == first["task_id"]
     assert launched == [first["task_id"]]
-    assert client.get(f"/api/tasks/{first['task_id']}", headers=headers).json()["status"] == "queued"
+    task = client.get(f"/api/tasks/{first['task_id']}", headers=headers).json()
+    assert task["status"] == "queued"
+    assert (task["model_provider"], task["model_id"]) == ("deepseek", "deepseek-v4-pro")
     api_server.task_store.finish(first["task_id"], "interrupted")
     assert client.post(f"/api/tasks/{first['task_id']}/resume", headers=headers).status_code == 200
     assert len(launched) == 2
-    assert api_server.task_store.get(launched[-1])["resumed_from"] == first["task_id"]
+    resumed = api_server.task_store.get(launched[-1])
+    assert resumed["resumed_from"] == first["task_id"]
+    assert (resumed["model_provider"], resumed["model_id"]) == ("deepseek", "deepseek-v4-pro")
 
 
 def test_task_receipt_invalidates_result_code_input_and_plan(tmp_path):

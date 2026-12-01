@@ -103,8 +103,8 @@ python -m pip install -r requirements.txt
 python -m ara --help
 ~~~
 
-Prepare the Docker image before live experiments. Model-assisted stages use the
-provider configured in config.yaml. The supplied profile uses Codex CLI.
+Prepare the Docker image before live experiments. The supplied profile uses the
+OpenAI API. Choose a different [hosted model API](#hosted-model-apis) as needed.
 Install a LaTeX distribution with pdflatex and bibtex for PDF generation.
 
 ~~~bash
@@ -125,18 +125,6 @@ npm --prefix frontend run build
 ~~~
 
 Open the dashboard at `http://127.0.0.1:8000` after starting it.
-
-The recovery demonstration runs on either platform with the CLI dependencies
-above. It uses local fixtures and requires neither a model account nor Docker.
-
-~~~bash
-python -m scripts.demo_resume
-python -m scripts.demo_resume --discard-proposal
-~~~
-
-The first command stops a worker during planning and resumes from the saved
-proposal. The second removes that proposal before resuming, so ideation is
-recomputed.
 
 Run a full pipeline:
 
@@ -228,6 +216,40 @@ HTTP Basic with username ara and the token as the password. API clients can
 send a bearer token. Operators can enable exact configuration paths through
 ARA_ALLOWED_CONFIGS, separated by the platform path separator. Authenticated
 dashboard runs require Docker. The dashboard assumes a single trusted operator.
+
+## Hosted model APIs
+
+Set the provider's key in the process environment before starting ARA or its
+dashboard. The dashboard labels providers with a configured key and accepts
+model IDs beyond the suggested list. The provider account determines which
+models are accessible. Keys stay on the server.
+
+| Provider | CLI ID | API key environment variable |
+| --- | --- | --- |
+| [OpenAI](https://developers.openai.com/api/docs/models/all) | `openai` | `OPENAI_API_KEY` |
+| [Anthropic Claude](https://docs.anthropic.com/en/docs/about-claude/models/overview) | `anthropic` | `ANTHROPIC_API_KEY` |
+| [Google Gemini](https://ai.google.dev/gemini-api/docs/openai) | `gemini` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` |
+| [DeepSeek](https://api-docs.deepseek.com/) | `deepseek` | `DEEPSEEK_API_KEY` |
+| [Qwen / DashScope](https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope) | `qwen` | `DASHSCOPE_API_KEY` |
+| [Kimi / Moonshot](https://platform.kimi.com/docs/get-api-key) | `kimi` | `MOONSHOT_API_KEY` |
+| [Zhipu GLM](https://docs.bigmodel.cn/cn/guide/models/text/glm-5.1) | `glm` | `ZHIPUAI_API_KEY` or `ZHIPU_API_KEY` |
+| [Doubao / Volcengine Ark](https://console.volcengine.com/ark/region%3Acn-beijing/docs/compatible-with-openai-sdk) | `doubao` | `ARK_API_KEY` |
+| [MiniMax](https://platform.minimax.cn/docs/api-reference/text-openai-api) | `minimax` | `MINIMAX_API_KEY` |
+| [Mistral](https://docs.mistral.ai/api/endpoint/chat) | `mistral` | `MISTRAL_API_KEY` |
+| [xAI Grok](https://docs.x.ai/developers/models) | `xai` | `XAI_API_KEY` |
+| [OpenRouter](https://openrouter.ai/docs/quickstart) | `openrouter` | `OPENROUTER_API_KEY` |
+
+~~~bash
+python -m ara --list-models
+python -m ara --provider deepseek --model deepseek-flash --stop-after ideation "Probability calibration for small classifiers"
+~~~
+
+To set persistent defaults, use `llm.backend: <provider>-api` and
+`llm.<provider>.model` in the YAML configuration. A provider's
+`llm.<provider>.base_url` can point to its account's region or workspace
+endpoint. For Volcengine Ark, `--model` also accepts an account's inference
+endpoint ID. Dashboard recovery reuses the recorded provider and model. When
+resuming from the CLI, pass the same provider and model used for the original run.
 
 ## Configuration
 

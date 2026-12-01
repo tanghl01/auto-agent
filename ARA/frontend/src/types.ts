@@ -328,6 +328,21 @@ export interface RunRequest {
   start_from?: PipelineStageName;
   stop_after?: PipelineStageName;
   config?: string;
+  model_provider?: string;
+  model_id?: string;
+}
+
+export interface ApiModelProvider {
+  id: string;
+  label: string;
+  models: string[];
+  configured: boolean;
+  key_env: string;
+}
+
+export interface ApiModelCatalog {
+  providers: ApiModelProvider[];
+  default: { provider: string; model: string } | null;
 }
 
 export interface TaskLogEntry {
@@ -339,6 +354,8 @@ export interface TaskStatus {
   task_id: string;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'interrupted' | 'error';
   topic: string;
+  model_provider?: string | null;
+  model_id?: string | null;
   project_name: string;
   project_root?: string;
   started_at: string;

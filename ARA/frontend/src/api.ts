@@ -1,4 +1,4 @@
-import type { DashboardStatus, FileContentResponse, FileListResponse, ProjectInsights, ProjectStatus, RunRequest, TaskStatus } from './types';
+import type { ApiModelCatalog, DashboardStatus, FileContentResponse, FileListResponse, ProjectInsights, ProjectStatus, RunRequest, TaskStatus } from './types';
 
 const trimSlash = (value: string) => value.replace(/\/+$/, '');
 const API_BASE = trimSlash((import.meta.env.VITE_API_BASE_URL as string | undefined) || window.location.origin);
@@ -21,6 +21,7 @@ export const api = {
   getResources: () => getJson<DashboardStatus['resources']>('/api/resources'),
   getTasks: () => getJson<{ tasks: TaskStatus[] }>('/api/tasks'),
   getTask: (id: string) => getJson<TaskStatus>(`/api/tasks/${id}`),
+  getModels: () => getJson<ApiModelCatalog>('/api/models'),
   runProject: async (payload: RunRequest) => {
     const res = await fetch(`${API_BASE}/api/run`, {
       method: 'POST',
@@ -28,7 +29,8 @@ export const api = {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      throw new Error(`${res.status} ${res.statusText}`);
+      const error = await res.json().catch(() => null);
+      throw new Error(typeof error?.detail === 'string' ? error.detail : `${res.status} ${res.statusText}`);
     }
     return res.json() as Promise<{ task_id: string; status: string; project_name: string }>;
   },
