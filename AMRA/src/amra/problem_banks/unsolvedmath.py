@@ -697,7 +697,7 @@ class UnsolvedMathImporter:
             [
                 entry(
                     "unsolvedmath_index",
-                    "unsolvedmath_index.yaml",
+                    "unsolvedmath_all.yaml",
                     "Compatibility alias for the full normalized UnsolvedMath concept snapshot.",
                     counts["all_records"],
                     ["unsolvedmath", "research_problem", "compatibility_alias"],
@@ -748,7 +748,7 @@ class UnsolvedMathImporter:
         banks = dict(collection.get("banks") or {})
         banks.update(
             {
-                "unsolvedmath_index": "data/banks/unsolvedmath_index.yaml",
+                "unsolvedmath_index": "data/banks/unsolvedmath_all.yaml",
                 "unsolvedmath_all": "data/banks/unsolvedmath_all.yaml",
                 "unsolvedmath_open": "data/banks/unsolvedmath_open.yaml",
                 "unsolvedmath_open_non_erdos": "data/banks/unsolvedmath_open_non_erdos.yaml",
@@ -973,9 +973,6 @@ class UnsolvedMathImporter:
             self.bank_root / "unsolvedmath_source_id_collisions.yaml",
             collision_records,
         )
-        # Preserve the historical bank name while upgrading it to the current full index.
-        _write_yaml(self.bank_root / "unsolvedmath_index.yaml", records)
-
         counts = {
             "index_records": len(source_ids),
             "index_page_count": index_stats["page_count"],

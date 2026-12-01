@@ -2,14 +2,17 @@
 
 Downloaded: 2026-05-20
 
-This directory contains local copies of public mathematics benchmarks used to
-exercise AMRA across easy arithmetic reasoning, contest problem solving,
-natural-language proof reconstruction, Lean proof generation, and IMO-level
-answer/proof/grading evaluation.
+This directory catalogs public mathematics benchmarks for AMRA. The source
+revisions, licenses and dataset paths are recorded in `suite.json`.
 
-The downloaded raw files are intentionally kept under `raw/` and are not yet
-normalized into AMRA problem-bank YAML. Use `suite.json` as the source manifest
-for future importers.
+Restore the exact archived files and licenses into `raw/` on demand. Run this
+from the root of the auto-agent checkout.
+
+```powershell
+git restore --source=1d70c8b123dedffead821c2215e5ddd9e2c20057 --worktree --ignore-skip-worktree-bits -- AMRA/data/benchmarks/external/raw
+```
+
+The snapshot can also be browsed on [GitHub](https://github.com/tanghl01/auto-agent/tree/1d70c8b123dedffead821c2215e5ddd9e2c20057/AMRA/data/benchmarks/external/raw).
 
 ## Coverage
 

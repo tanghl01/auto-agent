@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 import amra.problem_banks.unsolvedmath as unsolvedmath
+from amra.problem_banks.registry import load_problem_bank, resolve_bank_path
 from amra.problem_banks.unsolvedmath import (
     UnsolvedMathImporter,
     parse_unsolvedmath_detail_page,
@@ -195,6 +196,12 @@ def test_importer_preserves_cross_page_source_id_collisions(
     assert payload["counts"]["source_ids_with_title_collisions"] == 1
     assert payload["counts"]["source_id_collision_records"] == 1
     assert payload["counts"]["all_records"] == 2
+    banks = tmp_path / "data" / "banks"
+    registry = tmp_path / "data" / "bank_registry.yaml"
+    assert not (banks / "unsolvedmath_index.yaml").exists()
+    canonical = banks / "unsolvedmath_all.yaml"
+    assert resolve_bank_path(bank_name="unsolvedmath_index", registry_path=registry) == canonical
+    assert load_problem_bank(banks / "unsolvedmath_index.yaml") == load_problem_bank(canonical)
     assert all_records[0]["metadata"]["statement_quality"] == "detail_page"
     assert all_records[1]["metadata"]["statement_quality"] == "index_collision_snippet"
     assert all_records[1]["metadata"]["canonical_source_record_id"] == "unsolvedmath-c-001"

@@ -6,7 +6,7 @@ expected outputs, checksums, and verification boundaries.
 
 The central files are:
 
-- `all_cayley_tables.txt.gz`: complete deterministic raw table stream;
+- [`all_cayley_tables.txt.gz`](../../../result_bundle/artifacts/all_cayley_tables.txt.gz): complete deterministic raw table stream;
 - `classification_certificate.json`: all 2669 per-group outcomes;
 - `enumerate_smallgroups_tables.g`: predicate-free exporter;
 - `verify_smallgroups_classification.py`: fail-closed table verifier;

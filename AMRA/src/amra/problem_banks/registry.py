@@ -15,6 +15,14 @@ DEFAULT_BANK_PATH = DATA_ROOT / "problem_bank.yaml"
 DEFAULT_BANK_REGISTRY_PATH = DATA_ROOT / "bank_registry.yaml"
 
 
+def _resolve_legacy_bank_file(bank_path: Path) -> Path:
+    if bank_path.name == "unsolvedmath_index.yaml" and not bank_path.exists():
+        canonical = bank_path.with_name("unsolvedmath_all.yaml")
+        if canonical.is_file():
+            return canonical
+    return bank_path
+
+
 def _infer_domain(tags: list[str]) -> str:
     normalized = {tag.strip().lower() for tag in tags}
     if "geometry" in normalized:
@@ -44,7 +52,7 @@ def _normalize_bank_entry(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_problem_bank(path: Path | str | None = None) -> list[ProblemRecord]:
-    bank_path = Path(path) if path else DEFAULT_BANK_PATH
+    bank_path = _resolve_legacy_bank_file(Path(path)) if path else DEFAULT_BANK_PATH
     payload = yaml.safe_load(bank_path.read_text(encoding="utf-8")) or []
     return [ProblemRecord.from_dict(item) for item in payload]
 
@@ -92,11 +100,17 @@ def resolve_bank_path(
     registry_path: Path | str | None = None,
 ) -> Path:
     if bank_path:
-        return Path(bank_path)
+        return _resolve_legacy_bank_file(Path(bank_path))
     if bank_name:
         for entry in load_bank_registry(registry_path):
             if entry["name"] == bank_name:
-                return Path(entry["path"])
+                registered = _resolve_legacy_bank_file(Path(entry["path"]))
+                if bank_name in {"unsolvedmath_index", "unsolvedmath_all"} and not registered.is_file():
+                    registry = Path(registry_path) if registry_path else DEFAULT_BANK_REGISTRY_PATH
+                    canonical = registry.parent / "banks" / "unsolvedmath_all.yaml"
+                    if canonical.is_file():
+                        return canonical
+                return registered
         raise KeyError(f"Registered bank '{bank_name}' was not found.")
     return DEFAULT_BANK_PATH
 

@@ -27,7 +27,7 @@ hit list
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `supplement/all_cayley_tables.txt.gz` | 15,789,051 | `c740fdcc2899e076798d8540a690503dd3464e5b20fbf6c4ab3be0ef283a624f` |
+| `../../result_bundle/artifacts/all_cayley_tables.txt.gz` | 15,789,051 | `c740fdcc2899e076798d8540a690503dd3464e5b20fbf6c4ab3be0ef283a624f` |
 | `supplement/classification_certificate.json` | 946,412 | `dde78d035b2ba833538a6dfb743a685c8b1a1b4b16a69084afd11043da45805f` |
 | `supplement/enumerate_smallgroups_tables.g` | 2,363 | `7bbc763ba4de79b953f8a5a965c5df61b883402cc7d3b6487934dcbee7444c6d` |
 | `supplement/gap_predicate_crosscheck.g` | 5,002 | `33d364f9f1775ce1b2bc0db1c679df5fc8e41435613df6eb9dd02c765c0a84f2` |
@@ -108,7 +108,7 @@ The gzip output is deterministic (`mtime=0`).  A reviewer may first check
 the supplied packet without rerunning:
 
 ```bash
-sha256sum supplement/all_cayley_tables.txt.gz \
+sha256sum ../../result_bundle/artifacts/all_cayley_tables.txt.gz \
   supplement/classification_certificate.json \
   supplement/gap_predicate_crosscheck.txt
 ```
