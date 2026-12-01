@@ -84,6 +84,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--stop-after", choices=Orchestrator.STAGES, help="Stage to stop after.")
     parser.add_argument("--resume-run", help="Resume a prior run ID using its verified stage checkpoints.")
     parser.add_argument("--config", dest="config_path", help="Path to config YAML. Defaults to config.yaml.")
+    parser.add_argument("--output-dir", type=Path, help="Override the directory for research projects.")
+    parser.add_argument("--require-docker", action="store_true", help="Reject execution without the Docker sandbox.")
     parser.add_argument("--provider", choices=API_PROVIDERS, help="Select a hosted or local model API provider.")
     parser.add_argument("--model", help="API model or inference endpoint ID.")
     parser.add_argument("--list-models", action="store_true", help="List hosted providers and model presets.")
@@ -1213,6 +1215,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         cfg = load_config(args.config_path)
+        if args.output_dir is not None:
+            cfg["output"]["projects_dir"] = str(args.output_dir.expanduser().resolve())
+        if args.require_docker and cfg.get("execution", {}).get("backend") != "docker":
+            raise ValueError("This workflow requires execution.backend: docker.")
         configure_api_model(cfg, args.provider, args.model)
         _apply_runtime_overrides(parser, cfg, args)
         project_name = validate_pipeline_request(

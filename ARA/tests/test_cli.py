@@ -73,6 +73,20 @@ def test_cli_applies_domain_and_external_repo_overrides(monkeypatch):
     assert captured["cfg"]["external_repositories"]["abra"]["path"] == "/tmp/security"
 
 
+def test_cli_isolates_operator_projects_and_requires_docker(tmp_path, monkeypatch, capsys):
+    cfg = {"output": {"projects_dir": "projects"}, "execution": {"backend": "trusted_host"}}
+    monkeypatch.setattr(cli, "load_config", lambda config_path=None: cfg)
+    monkeypatch.setattr(cli, "validate_pipeline_request", lambda *args, **kwargs: "demo")
+    monkeypatch.setattr(cli, "Orchestrator", DummyOrchestrator)
+    args = ["--topic", "demo", "--output-dir", str(tmp_path), "--require-docker", "--json"]
+
+    assert cli.main(args) == 1
+    assert "requires execution.backend: docker" in json.loads(capsys.readouterr().out)["error"]
+    cfg["execution"]["backend"] = "docker"
+    assert cli.main(args) == 0
+    assert json.loads(capsys.readouterr().out)["project_root"] == (tmp_path / "demo").as_posix()
+
+
 def test_cli_rejects_conflicting_topic_inputs():
     try:
         cli.main(["topic-a", "--topic", "topic-b"])
